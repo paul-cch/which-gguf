@@ -1,0 +1,4 @@
+interface:
+  display_name: "Which GGUF?"
+  short_description: "Find a local LLM that fits your memory and context"
+  default_prompt: "Use $which-gguf to see which Qwen file fits 16 GiB of RAM at 32K context with 3 GiB kept free."

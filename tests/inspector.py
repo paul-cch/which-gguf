@@ -29,6 +29,7 @@ def check(browser, file, case, width):
     expect(page.locator("#file-name")).to_have_text(file.name)
     expect(page.locator("#share-file")).to_be_hidden()
     expect(page.locator("#share-badge")).to_be_hidden()
+    expect(page.locator("#alternatives")).to_be_hidden()
     assert file.name not in page.url
     assert page.locator("#map thead th:nth-child(2)").is_visible()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
@@ -37,6 +38,7 @@ def check(browser, file, case, width):
     with page.expect_download() as downloading:
         page.locator("#csv").click()
     rows = list(csv.DictReader(downloading.value.path().read_text().splitlines()))
+    assert {r["planner"] for r in rows} == {"wasm"}
     row = next(
         r for r in rows
         if r["kv_type"] == case["cache"] and int(r["context_tokens"]) == case["context"]

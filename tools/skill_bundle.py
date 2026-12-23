@@ -1,0 +1,31 @@
+"""Build a self-contained offline copy of the skill with its CLI and data."""
+
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SKILL = ROOT / "skills/which-gguf"
+
+
+def main():
+    files = {
+        "SKILL.md": SKILL / "SKILL.md",
+        "agents/openai.yaml": SKILL / "agents/openai.yaml",
+        "scripts/which_gguf.py": ROOT / "which_gguf.py",
+        "scripts/docs/catalog.json": ROOT / "docs/catalog.json",
+        "LICENSE": ROOT / "LICENSE",
+        "scripts/docs/LICENSE.md": ROOT / "data/LICENSE.md",
+    }
+    out = ROOT / "dist/which-gguf-skill.zip"
+    out.parent.mkdir(exist_ok=True)
+    with zipfile.ZipFile(out, "w") as archive:
+        for path, source in files.items():
+            entry = zipfile.ZipInfo("which-gguf/" + path)
+            entry.compress_type = zipfile.ZIP_DEFLATED
+            entry.external_attr = 0o100644 << 16
+            archive.writestr(entry, source.read_bytes())
+    print(out.name, out.stat().st_size, "bytes")
+
+
+if __name__ == "__main__":
+    main()

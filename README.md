@@ -2,7 +2,7 @@
 
 **Find a local LLM that fits your memory before you download it.** Pick your RAM, context length and KV cache. The picker shows which files fit, how much memory is left and the exact llama.cpp command to run.
 
-[Open on Hugging Face](https://huggingface.co/spaces/paulccg/which-gguf) · [Check a GGUF file or URL](https://paulccg-which-gguf.static.hf.space/inspect.html) · [Use the CLI](#command-line) · [Get the dataset](https://huggingface.co/datasets/paulccg/which-gguf)
+[Open on Hugging Face](https://huggingface.co/spaces/paulccg/which-gguf) · [Check a GGUF file or URL](https://paulccg-which-gguf.static.hf.space/inspect.html) · [CLI](#command-line) · [Agent skill](#agent-skill) · [Dataset](https://huggingface.co/datasets/paulccg/which-gguf)
 
 ## Why check the context window?
 
@@ -42,7 +42,11 @@ The picker runs locally in the browser. The hosted version fetches a public inde
 
 The inspector needs a current browser with WebAssembly memory64. It accepts up to 32 standard GGUF parts and limits Wasm memory to 512 MiB. It can reject unusual splits, oversized headers and unsupported architectures. Browser support was checked in Chromium, Firefox and WebKit with a real local file and networking disabled.
 
-In a [sample of 75 indexed builds](data/browser-checks.csv) across all 33 architectures, the browser matched the Linux context and compute allocations for all 1,605 plans. Weight buffers matched in 72 builds. Linux reserved more for some repacked Gemma weights. The differences were 288 MiB for Gemma 3n E2B, 540 MiB for Gemma 4 12B and 756 MiB for Gemma 4 31B, all with Q4_K_M weights. Keep a reserve for platform differences.
+### How close are the two planners?
+
+The [browser replay](data/browser-checks.csv) covered every indexed build. Context and compute buffers matched Linux x86-64 byte for byte in all 46,032 plans. Weight buffers matched in 2,127 of 2,185 builds. Linux reserved an extra 140.625 to 756 MiB for the other 58, spread across Gemma 4, Gemma 3n, LFM2 MoE and Qwen3.5. The biggest gap was on Gemma 4 31B.
+
+When a file matches one of those 58 builds, switch between **Linux x86-64** and **Browser** to see how the difference affects fit. The larger estimate appears first unless a shared link specifies a view. The CSV records your choice. The match checks each shard’s length and header digest locally, then checks the browser’s weight total. A changed header or unavailable Web Crypto leaves the browser estimate alone. A header match says nothing about the contents of the weights or peak RAM during inference.
 
 ### Link from a model card
 
@@ -62,17 +66,32 @@ The [standalone script](https://github.com/paul-cch/which-gguf/releases/latest/d
 python3 which_gguf.py Qwen3.5-9B --memory 12 --context 32k
 python3 which_gguf.py --memory 16 --reserve 3 --kv q8_0 --context 128k --limit 5
 python3 which_gguf.py gemma --device mac --memory 24 --all --pinned --json
+python3 which_gguf.py unsloth/Qwen3-4B-Instruct-2507-GGUF --check --quant Q4_K_M --memory 16 --context 128k
 ```
+
+The last command checks one exact build. It shows a 7.43 GiB shortfall, the memory cost of each cache and the longest sampled F16 window that fits. The CLI withholds the run command for an over-budget result. An empty JSON list with `--check` means the index has no matching plan.
 
 To install the `which-gguf` command in a Python environment, run `python3 -m pip install .` in this repository. For a one-off run with [uv](https://docs.astral.sh/uv/), use the tagged source.
 
 ```sh
-uvx --from git+https://github.com/paul-cch/which-gguf.git@v1.1.0 which-gguf --memory 16 --context 32k
+uvx --from git+https://github.com/paul-cch/which-gguf.git@v1.2.0 which-gguf --memory 16 --context 32k
 ```
 
 The CLI prints a suggestion per model and defaults to files labelled four bits or above. Use `--all` for individual builds, `--quant Q4_K_M` for an exact label or `--offline` to require bundled or cached data. A common quantization gets priority over another file of the same model. Ordering makes no claim about model quality.
 
 Only running the suggested command downloads weights. It requires a recent [llama.cpp](https://github.com/ggml-org/llama.cpp/blob/master/docs/install.md). The pinned option also needs the [Hugging Face CLI](https://huggingface.co/docs/huggingface_hub/guides/cli). Review the files and the publisher’s terms first.
+
+## Agent skill
+
+The [Which GGUF skill](skills/which-gguf/SKILL.md) helps coding assistants check a file and explain alternatives before downloading weights. For example, ask “Can I run Qwen3-4B-Instruct-2507 Q4_K_M at 128K on a 16 GiB laptop if I leave 3 GiB free? Show me the effect of changing just the cache.”
+
+For Codex, install in the current project with the [skills CLI](https://github.com/vercel-labs/skills) and Node 22.20+. The skill uses the installed CLI or `uvx`.
+
+```sh
+npx skills add paul-cch/which-gguf --skill which-gguf --agent codex
+```
+
+For offline use, [download the skill bundle](https://github.com/paul-cch/which-gguf/releases/latest/download/which-gguf-skill.zip). Extract its `which-gguf` folder into your assistant’s skills directory. It includes the Python script, the verified index and licenses. Rebuild it with `python3 tools/skill_bundle.py`.
 
 ## Method
 
@@ -146,7 +165,15 @@ python3 tests/browser.py
 python3 tests/inspector.py /path/to/SmolLM2-135M-Instruct-Q4_K_M.gguf
 ```
 
-The prebuilt browser engine is included. To rebuild it from the pinned llama.cpp checkout, activate [emsdk](https://emscripten.org/docs/getting_started/downloads.html) 7.0.5 and install Ninja. Run `tools/build-browser.sh`, then `python3 tools/offline.py`. The Wasm build uses a smaller scheduler input pool on a single CPU backend. After collecting all headers, run `python3 tools/check_browser.py --output browser-checks.csv` for the sample or add `--full` for every build. The test replays the cached tensor directories with zero padding for read-ahead. It passes the original file sizes to the offline browser worker.
+The prebuilt browser engine is included. To rebuild it from the pinned llama.cpp checkout, activate [emsdk](https://emscripten.org/docs/getting_started/downloads.html) 7.0.5 and install Ninja. Run `tools/build-browser.sh`, then `python3 tools/offline.py`. The Wasm build uses a smaller scheduler input pool on a single CPU backend.
+
+After collecting all headers and building the offline inspector, replay the cached tensor directories in Chromium. The worker receives the original file sizes and zero padding for read-ahead. Run the following to rebuild the comparison and package the matching header digests.
+
+```sh
+python3 tools/check_browser.py --full --output data/browser-checks.csv
+python3 tools/repack.py
+python3 tools/offline.py
+```
 
 ## Contributing and reuse
 

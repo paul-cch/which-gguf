@@ -15,7 +15,7 @@
   const fileExample = 'https://huggingface.co/bartowski/SmolLM2-360M-Instruct-GGUF/blob/7be6f65f1db715fe5dc5a4634c0d459b4eed42ec/SmolLM2-360M-Instruct-Q4_K_M.gguf';
   const inspector = 'https://paulccg-which-gguf.static.hf.space/inspect.html';
   const params = new URLSearchParams(location.hash.slice(1));
-  let active, choices = [], result, selected;
+  let active, choices = [], result, selected, shared;
   let memory = Fit.parseNum(params.get('memory'),16,1,2048);
   let reserve = Fit.parseNum(params.get('reserve'),Fit.reserveFor('cpu',memory),0,memory-0.25);
   const pool = () => ({memory,reserve});
@@ -108,10 +108,14 @@
         }
       }
       $('progress').textContent = 'Planning CPU buffers in this browser…';
+      const weights = await GGUFInput.matchingWeights(parts,typeof Repacking === 'undefined' ? null : Repacking)
+        .catch(() => null);
+      if (job.signal.aborted) return;
       const report = await analyze(parts,job.signal);
       if (job.signal.aborted) return;
       result = {...GGUFInput.decodePlan(report.lines),name,remote,count:parts.length,
         bytes:sum(parts.map(p => p.size)),read:report.bytesRead};
+      if (weights && result.plans.every(p => p.model === weights.browser)) result.weights = weights;
       selected = result.plans.find(p => p.ctx === Number(params.get('ctx')) && p.kv === params.get('kv')) ??
         result.plans.find(p => p.ctx === 32768 && p.kv === 'f16') ??
         result.plans.filter(p => p.kv === 'f16' && p.ctx < 32768).at(-1) ?? result.plans[0];
@@ -119,6 +123,18 @@
       active = null;
     } catch (e) { fail(job,e); }
     finally { clearTimeout(timeout); }
+  }
+  function applyWeights(linux) {
+    if (!result?.weights) return;
+    const model = linux ? result.weights.linux : result.weights.browser;
+    for (const p of result.plans) {
+      p.model = model;
+      p.total = model + p.state + p.compute;
+    }
+    result.linux = linux;
+    $('plan-origin').textContent = linux ? 'Linux CPU plan' : 'Browser CPU plan';
+    $('linux').setAttribute('aria-pressed',linux);
+    $('browser-plan').setAttribute('aria-pressed',!linux);
   }
   function showReport() {
     $('files').value = '';
@@ -129,8 +145,19 @@
     $('copy-status').replaceChildren();
     for (const id of ['origin','share-file','share-badge','sharing-note']) $(id).hidden = !result.remote;
     if (result.remote) $('origin').href = 'https://huggingface.co/' + result.remote.repo + '/tree/' + result.remote.revision;
-    $('exception').hidden = !result.architecture.startsWith('gemma');
-    $('exception').textContent = 'On some Gemma models the Linux build used extra memory for repacked weights. The largest difference seen in testing was 756 MiB. Keep additional headroom.';
+    $('alternatives').hidden = !result.weights;
+    $('plan-origin').textContent = 'Browser CPU plan';
+    if (result.weights) {
+      const {linux,browser} = result.weights;
+      const restored = result.remote && shared?.repo === result.remote.repo &&
+        shared.revision === result.remote.revision && shared.path === result.name &&
+        ['wasm','linux'].includes(params.get('planner'));
+      $('exception').textContent = 'These headers match an indexed build. The Linux planner reserved ' +
+        unit(linux) + ' for weights and the browser reserved ' + unit(browser) +
+        '. Context and compute buffers matched. ' + (restored ?
+          'The shared link chose the initial estimate.' : 'The larger estimate is selected first.');
+      applyWeights(restored ? params.get('planner') === 'linux' : linux > browser);
+    }
     $('report').hidden = false;
     $('busy').hidden = true;
     $('start').hidden = true;
@@ -241,9 +268,10 @@
     }
   }
   function save() {
-    const rows = ['context_tokens,kv_type,model_bytes,context_bytes,compute_bytes,total_bytes,available_bytes,spare_bytes'];
+    const rows = ['context_tokens,kv_type,model_bytes,context_bytes,compute_bytes,total_bytes,available_bytes,spare_bytes,planner'];
     for (const p of result.plans) {
-      rows.push([p.ctx,p.kv,p.model,p.state,p.compute,p.total,Fit.available(pool()),Fit.available(pool())-p.total].join(','));
+      rows.push([p.ctx,p.kv,p.model,p.state,p.compute,p.total,Fit.available(pool()),Fit.available(pool())-p.total,
+        result.linux ? 'linux-x86-64' : 'wasm'].join(','));
     }
     const a = el('a');
     a.href = URL.createObjectURL(new Blob([rows.join('\n')+'\n'],{type:'text/csv;charset=utf-8'}));
@@ -290,6 +318,8 @@
   };
   $('reserve').onchange = () => { reserve = Fit.parseNum($('reserve').value,reserve,0,memory-0.25); render(); };
   $('mode-local').onclick = () => mode('local');
+  $('linux').onclick = () => { applyWeights(true); render(); };
+  $('browser-plan').onclick = () => { applyWeights(false); render(); };
   $('mode-hub').onclick = () => { mode('hub'); $('url').focus(); };
   $('choose').onclick = () => $('files').click();
   $('files').onchange = () => { if ($('files').files.length) plan([...$('files').files]); };
@@ -331,7 +361,9 @@
   function shareURL() {
     const {repo,revision,files} = result.remote;
     const url = 'https://huggingface.co/' + repo + '/blob/' + revision + '/' + files[0].path;
-    return inspector + '#' + new URLSearchParams({url,ctx:selected.ctx,kv:selected.kv,memory,reserve});
+    const entries = {url,ctx:selected.ctx,kv:selected.kv,memory,reserve};
+    if (result.weights) entries.planner = result.linux ? 'linux' : 'wasm';
+    return inspector + '#' + new URLSearchParams(entries);
   }
   $('share-file').onclick = () => copy(shareURL());
   $('share-badge').onclick = () => copy(Fit.badge(shareURL()));
@@ -347,8 +379,8 @@
   const link = params.get('url');
   if (link) {
     try {
-      const q = GGUFInput.parseLink(link);
-      mode('hub'); $('url').value = GGUFInput.publicURL(q);
+      shared = GGUFInput.parseLink(link);
+      mode('hub'); $('url').value = GGUFInput.publicURL(shared);
     } catch { showError('The link is invalid. Paste a public Hugging Face repository or file URL.'); }
   }
 })();

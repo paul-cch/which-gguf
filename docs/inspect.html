@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="inspect.css">
   <script defer src="engine.js"></script>
   <script defer src="inspect-core.js"></script>
+  <script defer src="repack.js"></script>
   <script defer src="inspect.js"></script>
 </head>
 <body>
@@ -70,9 +71,16 @@
   <p id="failure" class="warning" hidden role="alert"></p>
   <section id="report" hidden>
     <div class="card summary">
-      <div class="row"><div class="eyebrow">Browser CPU plan</div><button id="reset" class="outline">Check another</button></div>
+      <div class="row"><div class="eyebrow" id="plan-origin">Browser CPU plan</div><button id="reset" class="outline">Check another</button></div>
       <h1 id="file-name" tabindex="-1"></h1>
       <p id="file-meta"></p>
+      <div id="alternatives" hidden>
+        <p id="exception"></p>
+        <div class="toggle" role="group" aria-label="CPU weight allocation">
+          <button id="linux" aria-pressed="false">Linux x86-64</button>
+          <button id="browser-plan" aria-pressed="true">Browser</button>
+        </div>
+      </div>
       <div class="budget">
         <label for="memory">Total RAM (GiB)<input type="number" step="0.25" min="1" max="2048" id="memory" value="16" inputmode="decimal"></label>
         <label for="reserve">Keep free (GiB)<input type="number" step="0.25" min="0" id="reserve" value="3" inputmode="decimal"></label>
@@ -82,7 +90,6 @@
       <div class="bar" id="breakdown" aria-hidden="true"></div>
       <div class="legend" id="legend"></div>
       <p class="note" id="budget-note"></p>
-      <p class="warning" id="exception" hidden></p>
     </div>
     <section class="card grid-card" aria-labelledby="map-title">
       <h2 id="map-title">Memory map <span>GiB</span></h2>
@@ -111,10 +118,10 @@
   <section class="explain">
     <h2>What this checks</h2>
     <p>A WebAssembly build of llama.cpp reads the GGUF metadata and tensor directory. It estimates CPU buffers for one text sequence with Flash Attention, 512 batch tokens and 128 microbatch tokens. It does not run inference or check the contents of the weights.</p>
-    <p>Keep room for the runtime, operating system and other apps. CPU repacking, GPU offload and other backends can change memory use. Some Gemma builds needed up to 756 MiB more in the Linux index. <a href="https://github.com/paul-cch/which-gguf#browser-inspector" target="_blank" rel="noopener">See the comparison</a>.</p>
+    <p>Keep room for the runtime, operating system and other apps. CPU repacking, GPU offload and other backends can change memory use. If the file lengths and headers match a known difference between the browser and Linux planner, you can switch between those estimates. A missing match leaves the browser estimate alone. <a href="https://github.com/paul-cch/which-gguf#browser-inspector" target="_blank" rel="noopener">See the comparison</a>.</p>
     <details><summary>Privacy and limits</summary>
       <p>Use a current browser with WebAssembly memory64 support. The planner runs in a disposable worker with a 512 MiB Wasm memory limit. Up to 32 shards are supported. Very large headers, some architectures, nonstandard splits and auxiliary files may fail.</p>
-      <p>The local option opens files read-only. File names stay in this tab. The public link option sends the requested model path to Hugging Face, and ignores query strings and credentials. Use only public, ungated repositories. No model code runs. Check each publisher’s terms.</p>
+      <p>The local option opens files read-only. File names and header hashes stay in this tab. The public link option sends the requested model path to Hugging Face and ignores query strings. Use only public, ungated repositories. No model code runs. Check each publisher’s terms.</p>
     </details>
   </section>
   <footer>

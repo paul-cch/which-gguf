@@ -61,7 +61,7 @@ const GGUFInput = (() => {
     const sizes = new Map();
     for (const f of info.siblings) {
       if (safePath(f.rfilename) && /\.gguf$/i.test(f.rfilename) && sizeOK(f.size) &&
-          !/(?:mmproj|projector|vocoder|imatrix)/i.test(f.rfilename)) sizes.set(f.rfilename, f.size);
+          !/(?:mmproj|projector|vocoder|imatrix|(?:^|[/_.-])(?:mtp|draft)(?:[/_.-]|$))/i.test(f.rfilename)) sizes.set(f.rfilename, f.size);
     }
     const groups = new Map();
     for (const path of sizes.keys()) {
@@ -121,6 +121,24 @@ const GGUFInput = (() => {
     if (data.length !== end+1) error('The file header was cut short. Try again or use a local file.');
     return data.buffer;
   }
+  async function matchingWeights(parts, registry) {
+    // Nothing about the input is sent to a service. A length alone is insufficient.
+    const identity = parts.map(p => p.size).join('-');
+    const candidates = registry?.[identity];
+    if (!candidates || !globalThis.crypto?.subtle) return null;
+    for (const [browser,linux,headers] of candidates) {
+      if (headers.length !== parts.length) continue;
+      let ok = true;
+      for (const [i,[length,expected]] of headers.entries()) {
+        if (length < 24 || parts[i].bytes.byteLength < length) { ok=false; break; }
+        const digest = await crypto.subtle.digest('SHA-256',new Uint8Array(parts[i].bytes,0,length));
+        const hex = Array.from(new Uint8Array(digest),n => n.toString(16).padStart(2,'0')).join('');
+        if (hex !== expected) { ok=false; break; }
+      }
+      if (ok) return {browser,linux};
+    }
+    return null;
+  }
   function decodePlan(lines) {
     const [meta,...rows] = lines;
     if (!meta || !rows.length || rows.length > 24) error('No supported text plan for this GGUF.');
@@ -142,6 +160,7 @@ const GGUFInput = (() => {
     }
     return {architecture,limit:Number(limit),parameters:Number(parameters),layers:Number(layers),plans};
   }
-  return {parseLink, publicURL, localFiles, manifest, fetchManifest, remoteBudget, prefix, decodePlan, safePath};
+  return {parseLink, publicURL, localFiles, manifest, fetchManifest, remoteBudget, prefix,
+    matchingWeights, decodePlan, safePath};
 })();
 if (typeof module !== 'undefined') module.exports = GGUFInput;

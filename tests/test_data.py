@@ -1,3 +1,4 @@
+import csv
 import json
 import unittest
 from pathlib import Path
@@ -11,6 +12,35 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class DataTest(unittest.TestCase):
+    def test_browser_plans_cover_index_and_weight_overrides(self):
+        index = load_index(offline=True)
+        expected = {
+            (s["repo"], v["quant"]): (s["revision"], v)
+            for s in index["sources"] for v in s["variants"]
+        }
+        registry = (ROOT / "docs/repack.js").read_text().split("const Repacking = ")[1]
+        recorded = {
+            (sizes, wasm, linux)
+            for sizes, variants in json.loads(registry.rstrip(";\n")).items()
+            for wasm, linux, _ in variants
+        }
+        differences = set()
+        with (ROOT / "data/browser-checks.csv").open(newline="") as stream:
+            for row in csv.DictReader(stream):
+                revision, build = expected.pop((row["repo"], row["quant"]))
+                self.assertEqual((row["status"], row["revision"]), ("ok", revision))
+                plans = sum(map(len, index["profiles"][build["profile"]].values()))
+                self.assertEqual(int(row["plans"]), plans)
+                linux = int(row["linux_model_bytes"])
+                wasm = int(row["wasm_model_bytes"])
+                self.assertEqual(linux, build["model_bytes"])
+                self.assertEqual(linux - wasm, int(row["linux_minus_wasm_bytes"]))
+                if linux != wasm:
+                    sizes = "-".join(str(f["bytes"]) for f in build["files"])
+                    differences.add((sizes, wasm, linux))
+        self.assertFalse(expected)
+        self.assertEqual(differences, recorded)
+
     def test_table_matches_browser_index(self):
         index = load_index(offline=True)
         profiles = index["profiles"]

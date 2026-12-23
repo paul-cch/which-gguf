@@ -25,6 +25,10 @@ input,select,textarea,.setting strong{display:block;width:100%;margin-top:7px;bo
 #transfer{margin:13px 0}
 .note{font-size:13px;line-height:1.55;margin-top:17px}
 .note svg{vertical-align:-3px;margin-right:6px}
+#alternatives{background:#fff5da;border:1px solid #f1e2b9;border-radius:12px;padding:13px 15px;margin-top:18px}
+#alternatives p{color:#684707;font-size:14px}
+#alternatives .toggle{max-width:310px;margin-top:12px;background:#efe5cc}
+#alternatives button{padding-inline:6px;color:#433317}
 #busy,#busy [role=status]{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
 #busy [role=status]{justify-content:flex-start;font-weight:560}
 .pulse{width:12px;height:12px;background:#1a8970;border-radius:50%}

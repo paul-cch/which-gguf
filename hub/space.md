@@ -17,6 +17,7 @@ tags:
   - kv-cache
   - vram
   - memory-calculator
+  - webassembly
 datasets:
   - paulccg/which-gguf
 models:
@@ -25,6 +26,11 @@ models:
   - unsloth/Qwen3-4B-Instruct-2507-GGUF
   - unsloth/Qwen3.5-4B-GGUF
   - unsloth/Qwen4-35B-A3B-GGUF
+  - ggml-org/Qwen4-35B-A3B-GGUF
+  - lmstudio-community/Qwen4-35B-A3B-GGUF
+  - bartowski/Qwen4-35B-A3B-GGUF
+  - unsloth/gpt-oss-120b-GGUF
+  - unsloth/Inkling-2-Mini-GGUF
   - unsloth/Qwen3.8-27B-GGUF
   - unsloth/gemma-4-12b-it-GGUF
   - unsloth/SmolLM2-135M-Instruct-GGUF
@@ -47,6 +53,10 @@ Set your memory and context window. Search for a local model, choose a file and 
 
 **[Q8 cache or Q3 weights?](https://paul-cch.github.io/which-gguf/cache-vs-weights/)** Changing the cache saved more memory in 7 of 56 matched model pairs at 8K tokens and 42 at 128K. Check your model in the interactive guide.
 
+**[Both say Q8_0. Why is one Qwen4 download 10 GiB smaller?](https://paul-cch.github.io/which-gguf/qwen4-gguf-sizes/)** Compare eight builds from Unsloth, ggml-org, LM Studio and Bartowski. One embedding table accounts for 93% of the size difference between the Unsloth and ggml-org Q8_0 sets. [Browse all four publishers on the Hub](https://huggingface.co/collections/paulccg/qwen4-35b-a3b-gguf-sizes-across-four-publishers-6b2b257e38ca2fa26b12442f).
+
+For another example, open [gpt-oss-120b Q8_0](https://paulccg-which-gguf.static.hf.space/#repo=unsloth/gpt-oss-120b-GGUF&quant=Q8_0&memory=96&reserve=4&ctx=32768&kv=f16&device=cpu) or [Inkling-2-Mini UD-Q4_K_M](https://paulccg-which-gguf.static.hf.space/#repo=unsloth/Inkling-2-Mini-GGUF&quant=UD-Q4_K_M&memory=24&reserve=3&ctx=32768&kv=f16&device=cpu). Choose **Files & details** and expand the tensor types. Most of the bytes use MXFP4 in the first model and NVFP4 in the second.
+
 ## Before downloading
 
 1. Set your memory pool and how much to keep free. Use the memory of one device.
@@ -58,7 +68,9 @@ The [dataset](https://huggingface.co/datasets/paulccg/which-gguf) contains 46,03
 
 Mac and GPU estimates use the CPU plans as an approximation. Actual device allocations and peak process memory vary. This is a text-only planning tool. No inference runs when you visit the Space.
 
-The picker reads a public, versioned data file. Searches and settings stay in your tab unless you share them. The inspector’s WebAssembly build can allocate different weight buffers from the Linux build. [See the verification results](https://github.com/paul-cch/which-gguf#browser-inspector).
+The picker reads a public, versioned data file. Searches and settings stay in your tab unless you share them. Across [all 46,032 plans](https://github.com/paul-cch/which-gguf#how-close-are-the-two-planners), the browser and Linux planners agreed on context and compute buffers. Linux reserved more memory for weights in 58 builds. When the inspector recognises those headers, you can switch between both estimates.
+
+[Use the command line](https://github.com/paul-cch/which-gguf#command-line) to check one model or get a list in JSON. The [agent skill](https://github.com/paul-cch/which-gguf#agent-skill) can run offline with the same index.
 
 [Four examples for 16 GiB](https://huggingface.co/collections/paulccg/which-gguf-local-llms-on-16-gib-of-ram-6b2b12e2f4cc786c141c8023) · [Offline picker](https://github.com/paul-cch/which-gguf/releases/latest/download/which-gguf.html) · [Offline inspector](https://github.com/paul-cch/which-gguf/releases/latest/download/check-gguf.html) · [Source, CLI and six runtime checks](https://github.com/paul-cch/which-gguf) · [Report a mismatch](https://github.com/paul-cch/which-gguf/issues/new)
 

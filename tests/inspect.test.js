@@ -9,6 +9,7 @@ const manifest = {
   id:repo, sha:revision, private:false, gated:false, siblings:[
     {rfilename:first, size:3000000000}, {rfilename:second, size:1200000000},
     {rfilename:'weights.gguf',size:123456789}, {rfilename:'mmproj.gguf',size:123456},
+    {rfilename:'mtp/model-Q8_0.gguf',size:123456}, {rfilename:'model-draft.gguf',size:123456},
     {rfilename:'x;other.gguf',size:1000}, {rfilename:'--option.gguf',size:2000},
     {rfilename:'../unsafe.gguf',size:1000}, {rfilename:'README.md',size:50},
     {rfilename:'miss-00001-of-00002.gguf',size:2222},
@@ -102,4 +103,18 @@ test('model-card badges point to the public setup and reject other URLs', () => 
   for (const link of [app,inspector]) assert.ok(Fit.badge(link).endsWith(']('+link+')'));
   assert.throws(() => Fit.badge('https://example.com/'));
   assert.throws(() => Fit.badge(app+') [other](https://example.com/'));
+});
+
+test('weight comparison requires matching lengths and header digests for every shard', async () => {
+  const {createHash} = require('node:crypto');
+  const bytes = new Uint8Array(64).buffer;
+  const digest = createHash('sha256').update(new Uint8Array(32)).digest('hex');
+  const registry = {'4096-2048':[[3000,3500,[[32,digest],[32,digest]]]]};
+  const parts = [{size:4096,bytes},{size:2048,bytes}];
+  assert.deepEqual(await Input.matchingWeights(parts,registry),{browser:3000,linux:3500});
+  assert.equal(await Input.matchingWeights(parts.slice(0,1),registry),null);
+  const changed = bytes.slice(0);
+  new Uint8Array(changed)[0] = 1;
+  assert.equal(await Input.matchingWeights([parts[0],{size:2048,bytes:changed}],registry),null);
+  assert.equal(await Input.matchingWeights([parts[0],{size:2048,bytes:bytes.slice(0,31)}],registry),null);
 });
