@@ -1,6 +1,6 @@
 ---
 name: which-gguf
-description: Choose a llama.cpp GGUF file for a memory budget, check whether a specific build fits at a given context length, compare KV cache settings, or include a vision projector before downloading weights.
+description: Choose a llama.cpp GGUF file for a memory budget, check whether a specific build fits at a given context length, compare KV cache settings, check multi-token prediction (MTP) and draft files, or include a vision projector before downloading weights.
 ---
 
 # Which GGUF?
@@ -12,7 +12,7 @@ Use the user's target device and context. If the target is this computer and har
 Use the installed `which-gguf` command, or run the tagged CLI with [uv](https://docs.astral.sh/uv/). In the offline bundle, use `python3 scripts/which_gguf.py --offline` from the skill folder. The online CLI downloads a checksum-verified public index on first use. The query stays local.
 
 ```sh
-uvx --from git+https://github.com/paul-cch/which-gguf.git@v1.4.0 which-gguf Qwen3.5 --memory 16 --reserve 3 --context 32k --pinned --limit 4 --json
+uvx --from git+https://github.com/paul-cch/which-gguf.git@v1.5.0 which-gguf Qwen3.5 --memory 16 --reserve 3 --context 32k --pinned --limit 4 --json
 ```
 
 Set `--device cpu`, `--device mac` or `--device gpu`. Values for memory and reserve are in 0.25 GiB steps. A 16 GiB device with 3 GiB kept free leaves 13 GiB for inference buffers. Adjust the reserve for current usage. Context windows double from 2K through 256K. For an intermediate length, check the next larger window and state the rounding.
@@ -22,6 +22,16 @@ For one exact publisher and label, use `--check`. This also returns an over-budg
 ```sh
 which-gguf unsloth/Qwen3-4B-Instruct-2507-GGUF --check --quant Q4_K_M --memory 16 --reserve 3 --context 128k --kv f16 --pinned --json
 ```
+
+## Check multi-token prediction
+
+Use `--mtp` for one text-only CPU slot. Specify the exact repository and quantization. Compare all same-revision draft choices with `--all`, or select a specific one by exact path or digest with `--draft-file`. Set `--draft-max` to 1, 2, 4 or 8. Two is the default.
+
+```sh
+which-gguf ggml-org/gemma-4-E2B-it-GGUF --check --quant Q4_0 -m 8 --reserve 3 -c 32K --mtp --all --json
+```
+
+Report whether the prediction block is built in or uses a separate draft. Use `mtp_delta_bytes` relative to `mtp_off_bytes` in the same row. The regular text planner has different buffer settings. An empty result only rules out a matching plan in this snapshot. For a local file use the [inspector](https://paul-cch.github.io/which-gguf/inspect.html). For throughput point to the [paired CPU test](https://github.com/paul-cch/which-gguf/blob/main/tools/mtp/benchmark.md).
 
 ## Include images
 

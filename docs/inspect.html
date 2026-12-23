@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Check a GGUF file in your browser · Which GGUF?</title>
-  <meta name="description" content="Drop a local GGUF or paste a public Hugging Face URL. Run the llama.cpp memory planner in your browser for 2K to 256K context. No file uploads.">
+  <title>GGUF inspector · Check RAM, context and built-in MTP</title>
+  <meta name="description" content="Drop a GGUF or paste a public Hugging Face link. Check for embedded multi-token prediction weights and plan llama.cpp memory at 2K to 256K. No file uploads.">
   <meta name="theme-color" content="#f5f6f3">
   <meta name="referrer" content="no-referrer">
   <meta property="og:title" content="How much memory does this GGUF need?">
@@ -32,7 +32,7 @@
   <section id="start" class="card">
     <div class="eyebrow">GGUF inspector</div>
     <h1>How much RAM does this file need?</h1>
-    <p>Run the llama.cpp memory planner in your browser, even for models outside the index.</p>
+    <p>Plan RAM and check whether your GGUF already contains a multi-token prediction (MTP) layer. Everything runs in this tab.</p>
     <noscript>Enable JavaScript to run the planner.</noscript>
     <div class="toggle modes" role="group" aria-label="Where is the model?">
       <button id="mode-local" aria-pressed="true" aria-controls="local">Local file</button>
@@ -74,6 +74,11 @@
       <div class="row"><div class="eyebrow" id="plan-origin">Browser CPU plan</div><button id="reset" class="outline">Check another</button></div>
       <h1 id="file-name" tabindex="-1"></h1>
       <p id="file-meta"></p>
+      <div id="nextn" hidden>
+        <h2 id="nextn-title"></h2>
+        <p id="nextn-note"></p>
+        <a id="nextn-link" href="https://paul-cch.github.io/which-gguf/mtp/" rel="noopener noreferrer" target="_blank" hidden>Compare MTP memory ↗</a>
+      </div>
       <div id="alternatives" hidden>
         <p id="exception"></p>
         <div class="toggle" role="group" aria-label="CPU weight allocation">
@@ -119,6 +124,10 @@
     <h2>What this checks</h2>
     <p>A WebAssembly build of llama.cpp reads the GGUF metadata and tensor directory. It estimates CPU buffers for one text sequence with Flash Attention, 512 batch tokens and 128 microbatch tokens. It does not run inference or check the contents of the weights.</p>
     <p>Keep room for the runtime, operating system and other apps. CPU repacking, GPU offload and other backends can change memory use. If the file lengths and headers match a known difference between the browser and Linux planner, you can switch between those estimates. A missing match leaves the browser estimate alone. <a href="https://github.com/paul-cch/which-gguf#browser-inspector" target="_blank" rel="noopener">See the comparison</a>.</p>
+    <details><summary>How does the MTP check work?</summary>
+      <p>The inspector reads the layer count and searches every part for the NextN projection and two normalization tensors in the declared prediction block. It counts all the tensors in that block. A filename or layer count alone can be misleading.</p>
+      <p>The RAM map and run command use ordinary decoding. Enabling MTP adds weights and draft buffers. Some models support separate drafts or a different method such as DFlash. This check covers the single embedded NextN layout in llama.cpp b13638. It cannot verify the weights, compatibility or a speed gain.</p>
+    </details>
     <details><summary>Privacy and limits</summary>
       <p>Use a current browser with WebAssembly memory64 support. The planner runs in a disposable worker with a 512 MiB Wasm memory limit. Up to 32 shards are supported. Very large headers, some architectures, nonstandard splits and auxiliary files may fail.</p>
       <p>The local option opens files read-only. File names and header hashes stay in this tab. The public link option sends the requested model path to Hugging Face and ignores query strings. Use only public, ungated repositories. No model code runs. Check each publisher’s terms.</p>

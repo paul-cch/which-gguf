@@ -175,6 +175,64 @@ server.registerTool('compare_gguf_vision',{
   });
 });
 
+const MTP = require('../docs/mtp/plan.js');
+const mtp = require('../docs/mtp/plans.json');
+if (mtp.schema!==1 || mtp.snapshot!==index.data.snapshot || mtp.llama_cpp!==index.data.llama_cpp) {
+  throw Error('MTP and text snapshots differ.');
+}
+server.registerTool('compare_gguf_mtp',{
+  title:'Check a GGUF for multi-token prediction',
+  description:'Check a main GGUF for an embedded MTP block or a same-revision draft. Compare CPU RAM with drafting on and off and get a pinned llama-server command. Does not measure speed.',
+  inputSchema:{
+    ...budget,device:z.literal('cpu').default('cpu'),repo,quant,
+    draft_max:z.union([1,2,4,8].map(n=>z.literal(n))).default(2).describe('Maximum draft tokens per step.'),
+    draft_file:z.string().min(1).max(512).optional().describe('Select a separate draft by exact path or full SHA-256.'),
+  },annotations,
+},async args => {
+  const s=options(args);
+  if (!s) return error('Reserve must be less than the size of the memory pool.');
+  const {source,build,issue}=lookup(args);
+  if (issue) return error(issue);
+  const src=mtp.sources.find(x=>x.repo===source.repo && x.revision===source.revision);
+  const b=src?.builds.find(x=>x.quant===build.quant);
+  if (!b) return error('Missing MTP inventory for this build.');
+  const setup=MTP.choose(mtp,src,b,{...s,ram:s.memory,limit:args.draft_max});
+  const url=selected=>base+'mtp/index.html#'+MTP.encode(selected);
+  const response={
+    ...meta(s),repo:src.repo,revision:src.revision,quant:b.quant,files:b.files,
+    mtp:b.route,block_tensors:b.tensors,draft_max:args.draft_max,
+    runtime:'llama-server b13638',
+    limits:'One CPU slot, no repacking, text only. A successful memory plan does not establish speed, accuracy or weight compatibility.',
+    command_note:'Review the model terms before running commands. They download files to a fresh folder and start a local server.',
+  };
+  if (!b.plans.length) {
+    if (args.draft_file) return error('No matching separate draft in the indexed revision.');
+    return reply({...response,results:[],url:url(setup),
+      note:'No embedded NextN block or matching draft here. Other revisions or separate draft repositories may exist.'});
+  }
+  if (setup.ctx!==s.ctx) return error('No MTP plan at this context. Choose a shorter window.');
+  const results=[];
+  for (const option of b.plans) {
+    const selected={...setup,option};
+    const draft=MTP.draft(selected);
+    if (args.draft_file && (!draft || ![draft.path,draft.sha256,...draft.aliases.split('|')].includes(args.draft_file))) continue;
+    const d=MTP.delta(mtp,selected);
+    const p=d.on;
+    const launch=MTP.commands(mtp,selected);
+    results.push({
+      draft:draft ? {path:draft.path,sha256:draft.sha256,bytes:draft.bytes} : null,
+      planned:gib(p.total),status:p.left<0?'over':p.left<Fit.GiB/2?'tight':'fits',
+      total_bytes:p.total,spare_bytes:p.left,file_bytes:p.disk,mtp_off_bytes:d.off.total,
+      mtp_delta_bytes:d.ram,mtp_weights_bytes:d.weights,extra_download_bytes:d.disk,
+      model_bytes:p.model+p.head,context_bytes:p.state+p.draftState,compute_bytes:p.compute,
+      url:url(selected),command:p.left<0 ? null : launch.download.split('\n').concat(launch.run).join(' && '),
+    });
+  }
+  if (!results.length) return error('No matching separate draft in the indexed revision.');
+  results.sort((a,b)=>a.total_bytes-b.total_bytes);
+  return reply({...response,results});
+});
+
 server.connect(new StdioServerTransport()).catch(() => {
   process.stderr.write('Could not open the MCP stdio transport.\n');
   process.exitCode=1;

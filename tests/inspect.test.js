@@ -118,3 +118,30 @@ test('weight comparison requires matching lengths and header digests for every s
   assert.equal(await Input.matchingWeights([parts[0],{size:2048,bytes:changed}],registry),null);
   assert.equal(await Input.matchingWeights([parts[0],{size:2048,bytes:bytes.slice(0,31)}],registry),null);
 });
+
+test('combined MTP files remain selectable without listing known draft sidecars', () => {
+  const full = 'Family-6GB-TQ1_0-MTP.gguf';
+  const names = [full, 'mtp-Model-Q4_0.gguf', 'MTP/weights.gguf', 'dflash2-model.gguf',
+    'DSpark-model.gguf', 'eagle3-draft.gguf', 'other/model-draft.gguf', 'mmproj-Q8_0.gguf'];
+  const files = names.map(rfilename => ({rfilename, size:6440000000}));
+  const query = {repo, path:'', revision:'main'};
+  const list = Input.manifest({...manifest, siblings:files}, query);
+  assert.deepEqual(list.map(b => b.files[0].path), [full]);
+  assert.equal(Input.manifest({...manifest, siblings:files}, {...query,path:full}).length,1);
+});
+
+test('distinguish embedded NextN weights, empty declarations and unsupported reports', () => {
+  const line = 'nextn embedded 65 1 15 238983168 1 1 1 1 0 1 0 0';
+  const read = s => Input.decodeNextn(s,64,6402709280);
+  assert.deepEqual(read(line), {status:'embedded', count:1, tensors:15, bytes:238983168,
+    ownEmbedding:false, ownNorm:true, ownOutput:false});
+  assert.equal(read('nextn empty 65 1 0 0 1 0 0 0 0 0 0 0').status, 'empty');
+  assert.equal(read('nextn none 64 0 0 0 1 0 0 0 0 0 0 0').status, 'none');
+  assert.equal(read('nextn partial 65 1 12 3000 1 1 0 1 0 1 0 0').status, 'partial');
+  for (const bad of [undefined, '', line + ' 0', line.replace('65','64'), line.replace('15','1'),
+    line.replace('238983168','99999999999'), line.replace('238983168','-1'),
+    line.replace(' 1 1 1 1 ',' 0 1 1 1 '), line.replace(' 1 1 1 1 ',' 1 1 0 1 '),
+    line.replace('embedded','<script>'), line.replace('embedded','empty'), line.replace(/0$/,'2')]) {
+    assert.equal(read(bad),null);
+  }
+});

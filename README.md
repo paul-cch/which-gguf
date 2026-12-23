@@ -4,6 +4,8 @@
 
 [Open on Hugging Face](https://huggingface.co/spaces/paulccg/which-gguf) · [Check a GGUF file or URL](https://paulccg-which-gguf.static.hf.space/inspect.html) · [Add vision](#add-image-input) · [Check RAM and VRAM](#device-check) · [CLI](#command-line) · [MCP](#offline-mcp-server) · [Agent skill](#agent-skill) · [Dataset](https://huggingface.co/datasets/paulccg/which-gguf)
 
+**[Does this GGUF include MTP?](https://paul-cch.github.io/which-gguf/mtp/)** Check a file before trying speculative decoding. Of 2,185 builds, 169 include prediction weights and 199 more pair with a separate draft. [Qwen3.5 0.8B Q8_0](https://paul-cch.github.io/which-gguf/mtp/#repo=ggml-org/Qwen3.5-0.8B-GGUF&quant=Q8_0) has the block, while [Q4_0](https://paul-cch.github.io/which-gguf/mtp/#repo=ggml-org/Qwen3.5-0.8B-GGUF&quant=Q4_0) leaves it out. Get the exact llama-server command and [test the speed on your own CPU](https://github.com/paul-cch/which-gguf/blob/main/tools/mtp/benchmark.md).
+
 **[How much RAM does Muse Glimmer 1.5 need?](https://paul-cch.github.io/which-gguf/muse-glimmer/)** At 256K context, Glimmer’s KV cache takes 3.34 GiB in F16 and 1.36 GiB with Q8 keys and Q4 values. Compare 59 text files up to 1M context, add DFlash-2 or [smaller vision files](https://huggingface.co/paulccg/Muse-Glimmer-1.5-30B-mmproj-GGUF), or [plan GPU offload locally](tools/glimmer/memory.md#try-your-actual-gpu-backend).
 
 **[Which coding model fits my RAM?](https://paul-cch.github.io/which-gguf/coding-models/)** Compare 55 GGUF builds by [OpenEvals](https://huggingface.co/spaces/OpenEvals/local-llm-leaderboard) scores and CPU memory. With 3 GiB kept free at 32K and F16, [five builds with complete scores fit in 16 GiB](https://paul-cch.github.io/which-gguf/coding-models/#memory=16) and [18 fit on a 32 GiB machine](https://paul-cch.github.io/which-gguf/coding-models/#memory=32). The scores come from GPU tests at 256K.
@@ -64,6 +66,25 @@ The [Q8 projector](https://huggingface.co/paulccg/Qwen4-35B-A3B-mmproj-GGUF) use
 
 [Browse 234,984 combined plans](https://huggingface.co/datasets/paulccg/which-gguf/viewer/vision_plans/train) · [See the individual vision files](https://huggingface.co/datasets/paulccg/which-gguf/viewer/vision/train) · [Download the offline calculator](https://github.com/paul-cch/which-gguf/releases/latest/download/vision.html). Save the offline pages in the same folder to follow links between them.
 
+## Add multi-token prediction
+
+[Compare CPU memory with MTP on and off](https://paul-cch.github.io/which-gguf/mtp/). At 32K with an F16 cache and a limit of two draft tokens, [Gemma 4 E2B Q4_0](https://paul-cch.github.io/which-gguf/mtp/#repo=ggml-org/gemma-4-E2B-it-GGUF&quant=Q4_0) needs an extra 41.7 MiB with its Q4_0 assistant. [Unsloth’s Qwen4 35B UD-Q4_K_M](https://paul-cch.github.io/which-gguf/mtp/#repo=unsloth/Qwen4-35B-A3B-GGUF&quant=UD-Q4_K_M) needs an extra 651.4 MiB with its built-in block.
+
+```sh
+hf gguf ggml-org/gemma-4-E2B-it-GGUF:Q4_0 --mtp -m 8 --all
+hf gguf --cached --mtp --draft-max 4
+```
+
+A successful plan checks buffer sizes. Speed depends on how many proposals the main model accepts and how much work the draft adds. Run the [local benchmark](tools/mtp/benchmark.md) to compare drafting off with limits of 1, 2 and 4 tokens on a Linux CPU. The [browser inspector](https://paul-cch.github.io/which-gguf/inspect.html) can also distinguish a built-in block from a bare metadata declaration in a local file.
+
+[Browse 84,720 CPU plans](https://huggingface.co/datasets/paulccg/which-gguf/viewer/mtp_plans/train) · [Save the offline calculator](https://github.com/paul-cch/which-gguf/releases/latest/download/mtp.html) · [Reproduce a plan without downloading weights](tools/mtp/)
+
+## Use the five tools offline
+
+[Download the offline ZIP](https://github.com/paul-cch/which-gguf/releases/latest/download/which-gguf-offline.zip), extract the whole folder and open `which-gguf.html`. The picker links to the file inspector, vision calculator, MTP finder and memory log viewer. Keep the five HTML files together. No installation or local server is needed.
+
+You can check local GGUFs, paste memory reports and compare the saved plans without a network connection. Public file lookups, downloads and links to external guides need internet access. Local files and logs stay on your machine.
+
 ## Find a file
 
 1. Set the memory of one device and how much to keep free. Use the actual space left after the OS, other apps and runtime overhead. Mac and GPU modes give rough estimates based on CPU plans.
@@ -84,6 +105,10 @@ The picker runs locally in the browser. The hosted version fetches a public inde
 3. **Results** estimate CPU buffers. For example, the 258 MiB SmolLM2-360M file above needs 605 MiB of planned buffers at 8K with an F16 cache. All nine browser plans for that file matched the native planner. The inspector reads the header and tensor directory. It cannot verify the weights or predict the model’s accuracy.
 
 The inspector needs a current browser with WebAssembly memory64. It accepts up to 32 standard GGUF parts and limits Wasm memory to 512 MiB. It can reject unusual splits, oversized headers and unsupported architectures. Browser support was checked in Chromium, Firefox and WebKit with a real local file and networking disabled.
+
+### Have a draft file already?
+
+Paste its name, Hugging Face URL or SHA-256 into the [MTP finder](https://paul-cch.github.io/which-gguf/mtp/#lookup) to see the main files we could pair with it. For example, try `mtp-gemma-4-E2B-it-Q8_0.gguf`. This name appears under several publishers. Use a pinned URL or compare the checksum to select the right file.
 
 ### How close are the two planners?
 
@@ -163,10 +188,17 @@ The last command checks one exact build. It shows a 7.43 GiB shortfall, the memo
 To install the `which-gguf` command in a Python environment, run `python3 -m pip install .` in this repository. For a one-off run with [uv](https://docs.astral.sh/uv/), use the tagged source.
 
 ```sh
-uvx --from git+https://github.com/paul-cch/which-gguf.git@v1.4.0 which-gguf --memory 16 --context 32k
+uvx --from git+https://github.com/paul-cch/which-gguf.git@v1.5.0 which-gguf --memory 16 --context 32k
 ```
 
 The CLI prints a suggestion per model and defaults to files labelled four bits or above. Use `--all` for individual builds, `--quant Q4_K_M` for an exact label or `--offline` to require bundled or cached data. A common quantization gets priority over another file of the same model. Ordering makes no claim about model quality.
+
+Use `--mtp` for text-only CPU plans with multi-token prediction. Select the maximum draft length with `--draft-max 1`, `2`, `4` or `8`. A separate draft can be selected by exact path or digest with `--draft-file`. Each result includes the memory difference from the same server with drafting off. Commands pin both downloads.
+
+```sh
+which-gguf ggml-org/Qwen3.5-0.8B-GGUF --check --quant Q8_0 -m 8 --mtp
+which-gguf ggml-org/gemma-4-E2B-it-GGUF --check --quant Q4_0 -m 8 --mtp --all --json
+```
 
 For a CPU plan with image input, use `--vision`. The CLI chooses the smallest extra allocation for a given text build. Add `--all` to compare matching encoders. Use `--projector` with an exact projector path or SHA-256 to select a file, or set `--image-max-tokens 256`, `512`, `1024` or `2048` to filter for that image budget. Unsupported combinations are omitted. Vision commands always pin revisions.
 
@@ -183,7 +215,7 @@ Only running the suggested command downloads weights. It requires a recent [llam
 
 Ask an assistant “Can I run Qwen3-4B-Instruct-2507 and Qwen3.5-4B with Q4_K_M weights at 128K on a 16 GiB laptop? Keep 3 GiB free and compare F16 with Q8 cache.”
 
-The [MCP bundle](https://github.com/paul-cch/which-gguf/releases/download/v1.4.0/which-gguf.mcpb) includes the text, tensor and vision indexes. Open it in a client that supports MCP bundles. For other stdio clients, download [which-gguf-mcp.cjs](https://github.com/paul-cch/which-gguf/releases/download/v1.4.0/which-gguf-mcp.cjs) and run it with Node.js 20+. Check the release [SHA-256 sums](https://github.com/paul-cch/which-gguf/releases/download/v1.4.0/SHA256SUMS) before installing.
+The [MCP bundle](https://github.com/paul-cch/which-gguf/releases/download/v1.5.0/which-gguf.mcpb) includes the text, tensor, MTP and vision indexes. Open it in a client that supports MCP bundles. For other stdio clients, download [which-gguf-mcp.cjs](https://github.com/paul-cch/which-gguf/releases/download/v1.5.0/which-gguf-mcp.cjs) and run it with Node.js 20+. Check the release [SHA-256 sums](https://github.com/paul-cch/which-gguf/releases/download/v1.5.0/SHA256SUMS) before installing.
 
 For clients that use an `mcpServers` object, replace the example path with the location of your download.
 
@@ -203,6 +235,7 @@ For clients that use an `mcpServers` object, replace the example path with the l
 | `search_gguf` | Fitting builds for a budget and context, with one result per matching model name. |
 | `compare_gguf` | Up to four exact builds, spare bytes or shortfall, alternative caches, longest sampled window that fits, pinned files and a comparison link. |
 | `gguf_tensor_types` | Counts, bytes and storage types across every shard of a build. |
+| `compare_gguf_mtp` | Built-in block or separate draft files, CPU memory with drafting on and off, and pinned server commands. |
 | `compare_gguf_vision` | Text plus vision totals on CPU, extra memory and pinned commands for each matching image encoder. |
 
 The server uses standard input and output. It does not open a port, call the network, inspect your hardware, read model files or execute the commands it returns. Your MCP client controls what it sends to an assistant. Model download commands are suggestions for a separate, deliberate step.
@@ -219,7 +252,7 @@ For Codex, install in the current project with the [skills CLI](https://github.c
 npx skills add paul-cch/which-gguf --skill which-gguf --agent codex
 ```
 
-For offline use, [download the skill bundle](https://github.com/paul-cch/which-gguf/releases/latest/download/which-gguf-skill.zip). Extract its `which-gguf` folder into your assistant’s skills directory. It includes the Python script, the verified index and licenses. Rebuild it with `python3 tools/skill_bundle.py`.
+For offline use, [download the skill bundle](https://github.com/paul-cch/which-gguf/releases/latest/download/which-gguf-skill.zip). Extract its `which-gguf` folder into your assistant’s skills directory. It includes the Python script, the verified text, MTP and vision indexes and licenses. Rebuild it with `python3 tools/skill_bundle.py`.
 
 ## Method
 
@@ -293,19 +326,24 @@ python3 tools/check_device.py /path/to/ggufs --binary .work/build/bin/llama-fit-
 
 Run `python3 tools/tensors.py` after the full collection to rebuild the storage table and Qwen4 comparison. It reads the cached GGUF directories with the same pinned library, checks tensor extents and totals, then groups the entries by type across all shards.
 
+Use the [MTP instructions](tools/mtp/) for the prediction block inventory, same-revision draft checks, offline replay and CPU server tests.
+
 Follow the [vision plan instructions](tools/vision/README.md#pair-the-text-and-image-plans) to regenerate the two vision tables, browser index and matching CLI checksum.
 
 ```sh
 python3 -m unittest discover -s tests
 node --test tests/*.test.js
 python3 tools/offline.py
+python3 tools/offline_kit.py
 # Optional end-to-end checks with the network disabled
 python3 -m pip install playwright
 python3 -m playwright install chromium
 python3 tests/browser.py
 python3 tests/vision.py
+python3 tests/mtp.py
 python3 tests/device.py
 python3 tests/inspector.py /path/to/SmolLM2-135M-Instruct-Q4_K_M.gguf
+python3 tests/offline_kit.py /path/to/SmolLM2-135M-Instruct-Q4_K_M.gguf
 ```
 
 The prebuilt browser engine is included. To rebuild it from the pinned llama.cpp checkout, activate [emsdk](https://emscripten.org/docs/getting_started/downloads.html) 7.0.5 and install Ninja. Run `tools/build-browser.sh`, then `python3 tools/offline.py`. The Wasm build uses a smaller scheduler input pool on a single CPU backend.

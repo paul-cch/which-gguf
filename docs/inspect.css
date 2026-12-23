@@ -8,6 +8,11 @@ p{font-size:14px;line-height:1.55;color:#4b625b}
 #start>p{font-size:16px}
 h1#file-name{font-size:clamp(22px,3vw,30px);line-height:1.15;letter-spacing:-.035em;margin:13px 0 8px;overflow-wrap:anywhere;outline:none}
 h2{font-size:19px}
+#nextn{margin:17px 0 2px;padding:14px 17px;border-radius:12px;background:#eff3ef}
+#nextn[data-status=embedded]{background:#e5f5ec}
+#nextn h2{font-size:16px;letter-spacing:-.3px;color:#133b37;margin:0}
+#nextn p{font-size:14px;line-height:1.55;margin:5px 0 0;color:#415b53}
+#nextn-link{display:inline-block;margin-top:8px;font-size:14px;font-weight:600;color:#056049}
 label,.setting{display:block;font-weight:570;color:var(--muted);height:auto;margin:0;font-size:13px}
 input,select,textarea,.setting strong{display:block;width:100%;margin-top:7px;border:1px solid #becfc6;border-radius:9px;padding:10px 12px;color:var(--ink);font-size:16px;height:44px;background:white}
 .modes{margin:29px 0 18px;max-width:370px}

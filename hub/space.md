@@ -7,7 +7,7 @@ sdk: static
 app_file: index.html
 license: mit
 pinned: true
-short_description: Drop a GGUF or paste a model link to check RAM and KV cache
+short_description: Check GGUF memory, MTP drafts and KV cache before download
 thumbnail: https://huggingface.co/spaces/paulccg/which-gguf/resolve/main/cover.png
 tags:
   - gguf
@@ -17,6 +17,8 @@ tags:
   - local-llm
   - quantization
   - kv-cache
+  - multi-token-prediction
+  - speculative-decoding
   - vram
   - memory-calculator
   - webassembly
@@ -29,6 +31,9 @@ models:
   - paulccg/Loyal-6GB-TQ1_0-GGUF
   - paulccg/Loyal-6GB-MTP-GGUF
   - ggml-org/Qwen3.8-27B-GGUF
+  - ggml-org/Qwen3.5-0.8B-GGUF
+  - ggml-org/gemma-4-E2B-it-GGUF
+  - unsloth/Qwen3.8-Flash-Next-GGUF
   - LoyalAI/Loyal-Puli-30B
   - paulccg/Loyal-Puli-30B-AVX2
   - paulccg/Loyal-Puli-30B-GGUF
@@ -63,6 +68,8 @@ models:
 # Which GGUF?
 
 Set your memory and context window. Search for a local model, choose a file and copy the llama.cpp command. You can compare four builds, change their cache settings together and share the result.
+
+**[Does this GGUF include MTP?](https://paulccg-which-gguf.static.hf.space/mtp/index.html)** Check a file before trying speculative decoding. Of 2,185 builds, 169 include prediction weights and 199 more pair with a separate draft. [Qwen3.5 0.8B Q8_0](https://paulccg-which-gguf.static.hf.space/mtp/index.html#repo=ggml-org/Qwen3.5-0.8B-GGUF&quant=Q8_0) has the block, while [Q4_0](https://paulccg-which-gguf.static.hf.space/mtp/index.html#repo=ggml-org/Qwen3.5-0.8B-GGUF&quant=Q4_0) leaves it out. Get the exact llama-server command and [test the speed on your own CPU](https://github.com/paul-cch/which-gguf/blob/main/tools/mtp/benchmark.md).
 
 **[How much RAM does Muse Glimmer 1.5 need?](https://paulccg-which-gguf.static.hf.space/muse-glimmer/index.html)** Compare F16, Q8, mixed Q8/Q4 and Q4 caches from 2K to 1M context. Include DFlash-2, choose a [smaller vision file](https://huggingface.co/paulccg/Muse-Glimmer-1.5-30B-mmproj-GGUF) or check GPU offload on your machine.
 
@@ -114,6 +121,6 @@ The picker reads a public, versioned data file. Searches and settings stay in yo
 
 [Use the command line](https://github.com/paul-cch/which-gguf#command-line) to check one model or get a list in JSON. The [agent skill](https://github.com/paul-cch/which-gguf#agent-skill) and [offline MCP server](https://github.com/paul-cch/which-gguf#offline-mcp-server) use the same snapshot.
 
-[Four examples for 16 GiB](https://huggingface.co/collections/paulccg/which-gguf-local-llms-on-16-gib-of-ram-6b2b12e2f4cc786c141c8023) · [Offline picker](https://github.com/paul-cch/which-gguf/releases/latest/download/which-gguf.html) · [Offline inspector](https://github.com/paul-cch/which-gguf/releases/latest/download/check-gguf.html) · [Source, CLI and six runtime checks](https://github.com/paul-cch/which-gguf) · [Report a mismatch](https://github.com/paul-cch/which-gguf/issues/new)
+[Four examples for 16 GiB](https://huggingface.co/collections/paulccg/which-gguf-local-llms-on-16-gib-of-ram-6b2b12e2f4cc786c141c8023) · [All five tools offline (ZIP)](https://github.com/paul-cch/which-gguf/releases/latest/download/which-gguf-offline.zip) · [Source, CLI and six runtime checks](https://github.com/paul-cch/which-gguf) · [Report a mismatch](https://github.com/paul-cch/which-gguf/issues/new)
 
 Code is MIT licensed. The original memory index is CC0. Inter and IBM Plex Mono use the SIL Open Font License. Model terms remain with the original publishers.

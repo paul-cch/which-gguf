@@ -1,0 +1,238 @@
+{
+  "browser": {
+    "archive": "7eb29190219f2be2aa27cfb6976ec1dc8e5278cc007bda00060ea804d9fe1799",
+    "builds": 2185,
+    "checker": "71f675c1c01c59651431972db849bed34e229c87d4ae55e5ae42d98b3dc74c39",
+    "chromium": "161.0.8219.4",
+    "embedded": 169,
+    "inspect-core.js": "23a91cc2110b3126d181b56f8310cdfae74601377c828fe526a6268e1a1c5da9",
+    "inspect-worker.js": "0db77351f706f857585369f850f870046045b2b3f56ef17a101479f9f7e85192",
+    "llama_cpp": "5c9cd370bbf6c9fa4aaf4a73fd28c89df47d6098",
+    "planner.js": "615ee56c99d3b03677f6ad219d2fd57fef6b4a6486a6f3baf15eb1d376526596",
+    "planner.wasm": "5945130462779bc476184043ed5711597de7ce770baf9deb6198dcf0914b2f7c",
+    "plans": 46032
+  },
+  "controls": [
+    {
+      "files": [
+        {
+          "bytes": 833590240,
+          "path": "Qwen3.5-0.8B-Q8_0.gguf",
+          "sha256": "49738991d8d1441056f9048043a518bf61ff8c83bb51eed9b621358f7797da30"
+        }
+      ],
+      "matches": 120,
+      "quant": "Q8_0",
+      "repo": "ggml-org/Qwen3.5-0.8B-GGUF",
+      "revision": "1c0b5292de5ccd62235595d1557c0d70d46c3d9d"
+    },
+    {
+      "files": [
+        {
+          "bytes": 23664328800,
+          "path": "UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf",
+          "sha256": "d37d19099ff3c2eebc58c0bea9e0919fb4a1a4697d61e6081660762489b5f433"
+        },
+        {
+          "bytes": 11520258240,
+          "path": "UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf",
+          "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+        }
+      ],
+      "matches": 120,
+      "quant": "UD-Q4_K_M",
+      "repo": "unsloth/Qwen4-35B-A3B-GGUF",
+      "revision": "3260a77d6f04ad2a5b227b1915b6a1d148140fad"
+    },
+    {
+      "files": [
+        {
+          "bytes": 2841481184,
+          "path": "gemma-4-E2B-it-Q4_0.gguf",
+          "sha256": "8e30dff3ac4c8434c49a7036fa15564bdbb6044e42bf04550bf1a096ad7e6a52"
+        },
+        {
+          "bytes": 59235872,
+          "path": "mtp-gemma-4-E2B-it-Q4_0.gguf",
+          "sha256": "718d3a44057924d5840c65a0aeedf7929366adeeda92a2006955ccabaf645ef4"
+        }
+      ],
+      "matches": 105,
+      "quant": "Q4_0",
+      "repo": "ggml-org/gemma-4-E2B-it-GGUF",
+      "revision": "2a8538c2e2d4687953a86c422c7c623cfd022880"
+    }
+  ],
+  "cpu": {
+    "model_sha256": "49738991d8d1441056f9048043a518bf61ff8c83bb51eed9b621358f7797da30",
+    "prompt": "List the numbers 1 to 25 separated by commas. Return only the list.",
+    "results": [
+      {
+        "accepted": 0,
+        "allocations": {
+          "KV_mib": [
+            24.0
+          ],
+          "RS_mib": [
+            19.27
+          ],
+          "compute_mib": [
+            15.08
+          ],
+          "model_mib": [
+            763.78
+          ],
+          "n_batch": [
+            512
+          ],
+          "n_ctx": [
+            2048
+          ],
+          "n_outputs_max": [
+            1
+          ],
+          "n_rs_seq": [
+            0
+          ],
+          "n_seq_max": [
+            1
+          ],
+          "n_ubatch": [
+            128
+          ]
+        },
+        "begins_counting": true,
+        "cache_n": 0,
+        "context_tokens": 2048,
+        "draft": 0,
+        "draft_max": 0,
+        "generated": 32,
+        "kv_type": "f16",
+        "peak_kib": 973740,
+        "prompt_n": 30,
+        "prompt_sha256": "1273940c4d4c6aa1545c20562c293cd06d4ddd875df7b032d0ab554c8f370fbe",
+        "stop": "limit",
+        "tokens_sha256": "3c728818b64a30e0a5a58ab4f7245e28de63738361883c6fde462aa788e5a980"
+      },
+      {
+        "accepted": 20,
+        "allocations": {
+          "KV_mib": [
+            24.0,
+            4.0
+          ],
+          "RS_mib": [
+            21.38
+          ],
+          "compute_mib": [
+            14.01,
+            14.01,
+            14.01,
+            14.01
+          ],
+          "model_mib": [
+            784.52
+          ],
+          "n_batch": [
+            512,
+            512
+          ],
+          "n_ctx": [
+            2048,
+            2048
+          ],
+          "n_outputs_max": [
+            3,
+            1
+          ],
+          "n_rs_seq": [
+            2,
+            0
+          ],
+          "n_seq_max": [
+            1,
+            1
+          ],
+          "n_ubatch": [
+            128,
+            128
+          ]
+        },
+        "begins_counting": true,
+        "cache_n": 0,
+        "context_tokens": 2048,
+        "draft": 20,
+        "draft_max": 2,
+        "generated": 32,
+        "kv_type": "f16",
+        "peak_kib": 1033788,
+        "prompt_n": 30,
+        "prompt_sha256": "1273940c4d4c6aa1545c20562c293cd06d4ddd875df7b032d0ab554c8f370fbe",
+        "stop": "limit",
+        "tokens_sha256": "3c728818b64a30e0a5a58ab4f7245e28de63738361883c6fde462aa788e5a980"
+      },
+      {
+        "accepted": 24,
+        "allocations": {
+          "KV_mib": [
+            51.0,
+            16.0
+          ],
+          "RS_mib": [
+            22.79
+          ],
+          "compute_mib": [
+            15.51,
+            15.51,
+            15.51,
+            15.51
+          ],
+          "model_mib": [
+            784.52
+          ],
+          "n_batch": [
+            512,
+            512
+          ],
+          "n_ctx": [
+            8192,
+            8192
+          ],
+          "n_outputs_max": [
+            5,
+            1
+          ],
+          "n_rs_seq": [
+            4,
+            0
+          ],
+          "n_seq_max": [
+            1,
+            1
+          ],
+          "n_ubatch": [
+            128,
+            128
+          ],
+          "rotation_mib": [
+            1.59
+          ]
+        },
+        "begins_counting": true,
+        "cache_n": 0,
+        "context_tokens": 8192,
+        "draft": 26,
+        "draft_max": 4,
+        "generated": 32,
+        "kv_type": "q8_0",
+        "peak_kib": 1082304,
+        "prompt_n": 30,
+        "prompt_sha256": "1273940c4d4c6aa1545c20562c293cd06d4ddd875df7b032d0ab554c8f370fbe",
+        "stop": "limit",
+        "tokens_sha256": "3c728818b64a30e0a5a58ab4f7245e28de63738361883c6fde462aa788e5a980"
+      }
+    ],
+    "server_sha256": "70ed81e32ded506c82d4a8681719333684382f4cc65d6d5c8a459663d8871357"
+  },
+  "llama_cpp": "5c9cd370bbf6c9fa4aaf4a73fd28c89df47d6098"
+}

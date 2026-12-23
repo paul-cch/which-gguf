@@ -2,6 +2,7 @@
 #include "gguf.h"
 #include "llama.h"
 #include "llama-ext.h"
+#include "mtp/directory.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -105,6 +106,15 @@ int main(int argc, char ** argv) {
     }, nullptr);
     if (argc == 3 && std::string(argv[1]) == "--header") return header(std::stoull(argv[2]));
     if (argc == 5 && std::string(argv[1]) == "--load") return plan(argv[2], std::stoi(argv[3]), argv[4]);
+    if (argc >= 3 && argc <= 34 && std::string(argv[1]) == "--inspect") {
+        nextn::Directory report;
+        if (nextn::inspect(argc-2, argv+2, report)) {
+            report.print(std::cout);
+            std::cout.flush();
+            if (std::string(report.status()) == "draft") return 9;
+        }
+        return plan(argv[2]);
+    }
 #ifndef __EMSCRIPTEN__
     if (argc == 4 && std::string(argv[1]) == "--ubatch") {
         std::string value(argv[2]);
@@ -113,7 +123,7 @@ int main(int argc, char ** argv) {
     }
 #endif
     if (argc == 2) return plan(argv[1]);
-    std::cerr << "usage: planner FILE.gguf | "
+    std::cerr << "usage: planner FILE.gguf | planner --inspect FIRST.gguf [PART.gguf ...] | "
 #ifndef __EMSCRIPTEN__
                  "planner --ubatch SIZE FILE.gguf | "
 #endif

@@ -110,18 +110,20 @@ def command(*args):
     return ["prlimit", f"--as={cap}", "--cpu=60", "--core=0", "--", str(PLANNER), *map(str, args)]
 
 
-def fetch_header(source, part):
+def fetch_header(source, part, *, max_prefix=32 * MIB, read_timeout=45):
     key = part["sha256"]
     cache = WORK / "headers" / key
     if cache.exists():
         return cache
     size = part["bytes"]
-    end = min(size, 32 * MIB) - 1
+    if not 24 <= max_prefix <= 32 * MIB:
+        raise ValueError("Invalid prefix limit")
+    end = min(size, max_prefix) - 1
     url = f"{HUB}/{source['repo']}/resolve/{source['revision']}/{quote(part['path'])}"
     with SESSION.get(
         url,
         headers={"Range": f"bytes=0-{end}", "Accept-Encoding": "identity"},
-        timeout=(15, 45),
+        timeout=(15, read_timeout),
         stream=True,
     ) as resp:
         if resp.status_code != 206 or resp.headers.get("Content-Range") != f"bytes 0-{end}/{size}":

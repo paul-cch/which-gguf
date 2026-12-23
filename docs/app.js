@@ -24,7 +24,7 @@
   const selection = () => index.keys.get(s.repo + ':' + s.quant);
   const deviceName = () => ({cpu:'CPU RAM', mac:'unified memory', gpu:'VRAM'})[s.device];
   const shareUrl = () => shareBase + '#' + Fit.encode(s);
-  const deviceUrl = () => 'https://paul-cch.github.io/which-gguf/device/#' +
+  const deviceUrl = () => (window.OFFLINE_KIT ? 'llama-memory.html#' : 'https://paul-cch.github.io/which-gguf/device/#') +
     new URLSearchParams({repo:s.repo,quant:s.quant,ctx:s.ctx,kv:s.kv});
   function openDialog(title, html) {
     $('modal-title').textContent = title;
@@ -80,6 +80,17 @@
     const params = new URLSearchParams({ctx:s.ctx,kv:s.kv});
     if (s.device === 'cpu') {
       params.set('memory',s.memory);
+      params.set('reserve',s.reserve);
+    }
+    return page + '#' + params;
+  }
+
+  function mtpLink(source, build) {
+    const page = window.OFFLINE_INDEX ? 'mtp.html' : 'mtp/index.html';
+    const params = new URLSearchParams({repo:source.repo,revision:source.revision,quant:build.quant,kv:s.kv});
+    if (s.ctx <= Math.min(build.context_limit,262144)) params.set('ctx',s.ctx);
+    if (s.device === 'cpu') {
+      params.set('ram',s.memory);
       params.set('reserve',s.reserve);
     }
     return page + '#' + params;
@@ -227,6 +238,7 @@
       </div>
       <div class="related">
         <a id="add-vision" hidden></a>
+        <a id="add-mtp" href="${esc(mtpLink(source,build))}">Check MTP and draft files →</a>
         <a class="result-coding" href="${esc(codingLink())}">Compare coding scores on CPU →</a>
       </div>
       ${Fit.bitDepth(build.quant) < 4 ? '<p class="warning">Below four bits, quality can drop substantially. Try a smaller model at four bits or above.</p>' : ''}

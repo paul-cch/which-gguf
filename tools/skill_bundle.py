@@ -14,6 +14,7 @@ def main():
         "scripts/which_gguf.py": ROOT / "which_gguf.py",
         "scripts/docs/catalog.json": ROOT / "docs/catalog.json",
         "scripts/docs/vision.json": ROOT / "docs/vision.json",
+        "scripts/docs/mtp/plans.json": ROOT / "docs/mtp/plans.json",
         "LICENSE": ROOT / "LICENSE",
         "scripts/docs/LICENSE.md": ROOT / "data/LICENSE.md",
     }

@@ -1,0 +1,93 @@
+"""Follow all five pages in an extracted offline download, without a network."""
+
+import argparse
+import tempfile
+import zipfile
+from pathlib import Path
+from urllib.parse import urlparse
+
+from playwright.sync_api import expect, sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+PAGES = {"which-gguf", "mtp", "vision", "llama-memory", "check-gguf"}
+
+
+def exercise(browser, folder, model):
+    context = browser.new_context(offline=True, viewport={"width": 1140, "height": 865})
+    external = []
+    errors = []
+    context.on("request", lambda r: external.append(urlparse(r.url).scheme))
+    context.on("weberror", lambda e: errors.append(str(e.error)))
+    p = context.new_page()
+    p.set_default_timeout(30000)
+    home = (folder / "which-gguf.html").as_uri()
+    p.goto(home + "#repo=unsloth/Qwen4-35B-A3B-GGUF&quant=UD-Q4_K_M&ctx=16384&kv=q8_0")
+    expect(p.locator("#tool")).to_be_visible()
+    links = {}
+    for key in ("vision", "mtp"):
+        links[key] = p.locator("#add-" + key).evaluate("a=>a.href")
+    p.locator("[data-action=files]").click()
+    links["llama-memory"] = p.get_by_role(
+        "link", name="Plan on your own hardware before downloading"
+    ).evaluate("a=>a.href")
+    for name, link in links.items():
+        assert link.startswith((folder / f"{name}.html").as_uri() + "#")
+        assert "Qwen4-35B-A3B-GGUF" in link and "UD-Q4_K_M" in link
+        p.goto(link)
+        if name == "mtp":
+            expect(p.locator("#route")).to_have_text("Built in")
+            expect(p.locator("#run")).to_contain_text("-c 16384 -ctk q8_0")
+        elif name == "llama-memory":
+            expect(p.locator("#quant")).to_have_value("UD-Q4_K_M")
+            expect(p.locator("#ctx")).to_have_value("16384")
+        else:
+            expect(p.locator("#tool")).to_be_visible()
+            assert "UD-Q4_K_M" in p.locator("#back").get_attribute("href")
+        assert p.locator("a.brand").evaluate("a=>a.href") == home
+    p.goto(links["mtp"])
+    p.locator("header a[href='check-gguf.html']").click()
+    assert p.url == (folder / "check-gguf.html").as_uri()
+    p.wait_for_function("typeof document.getElementById('files')?.onchange === 'function'")
+    p.locator("#files").set_input_files(model)
+    p.wait_for_selector("#report:visible,#failure:visible", timeout=90000)
+    assert p.locator("#report").is_visible(), p.locator("#failure").inner_text()[:100]
+    expect(p.locator("#share-file")).to_be_hidden()
+    assert model.name not in p.url
+    result = p.locator("#nextn-link").get_attribute("href")
+    assert result == (folder / "mtp.html").as_uri() + "#lookup"
+    p.goto(result)
+    expect(p.locator("#selection")).to_be_hidden()
+    expect(p.locator("#miss")).to_contain_text("private")
+    p.locator("#query").fill("mtp-gemma-4-E2B-it-Q8_0.gguf")
+    expect(p.locator("#route")).to_have_text("Separate file")
+    expect(p.locator("#run")).to_contain_text("mtp-gemma-4-E2B-it-Q8_0.gguf")
+    assert not errors, errors[:1]
+    assert not set(external) & {"http", "https"}
+    context.close()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("model", type=Path, help="a complete supported GGUF")
+    parser.add_argument("engines", nargs="*", default=["chromium"])
+    args = parser.parse_args()
+    with tempfile.TemporaryDirectory(prefix="GGUF kit ") as dest:
+        with zipfile.ZipFile(ROOT / "dist/which-gguf-offline.zip") as kit:
+            assert set(kit.namelist()) == {f"which-gguf/{n}.html" for n in PAGES} | {
+                "which-gguf/README.txt"
+            }
+            assert kit.testzip() is None
+            kit.extractall(dest)
+        with sync_playwright() as pw:
+            for name in args.engines:
+                assert name in ("chromium", "firefox", "webkit")
+                browser = getattr(pw, name).launch()
+                try:
+                    exercise(browser, Path(dest) / "which-gguf", args.model.resolve())
+                    print(name, "offline archive, local links and private GGUF passed")
+                finally:
+                    browser.close()
+
+
+if __name__ == "__main__":
+    main()

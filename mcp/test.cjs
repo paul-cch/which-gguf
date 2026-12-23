@@ -103,3 +103,40 @@ test('the offline vision tool checks all projectors and pins both publishers',as
     assert.equal(response.isError,true);
   }
 });
+test('MTP distinguishes one missing block, one embedded block and three separate drafts',async () => {
+  const name='compare_gguf_mtp';
+  const q={...budget,ctx:32768,repo:'ggml-org/Qwen3.5-0.8B-GGUF',quant:'Q8_0'};
+  const embedded=await result(name,q);
+  assert.equal(embedded.mtp,'embedded');
+  const [one]=embedded.results;
+  assert.equal(one.mtp_delta_bytes,89953088);
+  assert.equal(one.extra_download_bytes,0);
+  assert.equal(one.draft,null);
+  assert.doesNotMatch(one.command,/ -md /);
+  assert.match(one.command,/--spec-type draft-mtp/);
+  const missing=await result(name,{...q,quant:'Q4_0'});
+  assert.equal(missing.mtp,'unconfirmed');
+  assert.deepEqual(missing.results,[]);
+  const g={...q,repo:'ggml-org/gemma-4-E2B-it-GGUF',quant:'Q4_0'};
+  const pairs=await result(name,g);
+  assert.equal(pairs.mtp,'separate');
+  assert.equal(pairs.results.length,3);
+  assert.equal(pairs.results[0].mtp_delta_bytes,43711616);
+  for (const p of pairs.results) {
+    assert.ok(p.command.includes(' -md ') && p.command.includes(p.draft.path));
+    assert.equal(p.command.split('--revision '+pairs.revision).length,3);
+    assert.equal(p.total_bytes,p.model_bytes+p.context_bytes+p.compute_bytes);
+    assert.equal(p.total_bytes,p.mtp_off_bytes+p.mtp_delta_bytes);
+    const hash=new URLSearchParams(new URL(p.url).hash.slice(1));
+    assert.equal(hash.get('draft'),p.draft.path);
+    assert.equal(hash.get('ctx'),'32768');
+  }
+  const exact=await result(name,{...g,draft_file:pairs.results[1].draft.sha256,draft_max:4});
+  assert.equal(exact.results.length,1);
+  assert.match(exact.results[0].command,/--spec-draft-n-max 4/);
+  const over=await result(name,{...g,memory:4,reserve:2});
+  assert.ok(over.results.every(r=>r.command===null && r.status==='over'));
+  for (const invalid of [{draft_file:'absent.gguf'},{draft_max:3},{ctx:262144},{device:'gpu'},{reserve:16}]) {
+    assert.equal((await call(name,{...g,...invalid})).isError,true);
+  }
+});

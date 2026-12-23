@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Does this GGUF include MTP? · llama.cpp draft files and RAM</title>
+  <meta name="description" content="Check 2,185 GGUF builds for multi-token prediction in llama.cpp. Find the right draft file, compare CPU memory with MTP on and off, and get the command.">
+  <meta name="theme-color" content="#113c36">
+  <link rel="canonical" href="https://paul-cch.github.io/which-gguf/mtp/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Does this GGUF include MTP?">
+  <meta property="og:description" content="Find the right file, check the extra RAM and copy a llama.cpp command.">
+  <meta property="og:image" content="https://paul-cch.github.io/which-gguf/mtp/cover.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="../icon.svg">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="mtp.css">
+  <script defer src="plan.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+<header class="wrap masthead">
+  <a class="brand" href="../"><img src="../icon.svg" width="38" height="38" alt="">Which GGUF?</a>
+  <nav aria-label="Project">
+    <a class="quiet" href="#evidence">Method</a>
+    <a class="outline" href="../inspect.html">Check a local file</a>
+  </nav>
+</header>
+<main class="wrap">
+  <section class="intro">
+    <p class="kicker">LLAMA.CPP &nbsp; / &nbsp; SPECULATIVE DECODING</p>
+    <h1>Does this GGUF include MTP?</h1>
+    <p>Multi-token prediction lets a model propose several tokens at once. Find the right draft file and check how much RAM it adds.</p>
+    <div class="examples" aria-label="Open examples">
+      <span>Try</span>
+      <button type="button" data-example="small">Qwen3.5 0.8B</button>
+      <button type="button" data-example="qwen">Qwen4 35B</button>
+      <button type="button" data-example="gemma">Gemma 4 E2B</button>
+      <button type="button" data-example="loose">Qwen3.8 27B</button>
+      <a href="../loyal-6gb/index.html#mtp">Loyal 6GB ↗</a>
+    </div>
+  </section>
+  <p id="loading" role="status">Opening the file index…</p>
+  <noscript><p>Enable JavaScript to compare builds, or <a href="https://github.com/paul-cch/which-gguf/blob/main/data/mtp-builds.csv">read the CSV</a>.</p></noscript>
+  <div id="tool" hidden>
+    <section class="panel choose" aria-label="Select a GGUF">
+      <div class="topline">
+        <h2>Find your file</h2>
+        <span id="matches" role="status"></span>
+      </div>
+      <div class="selects">
+        <label>Model, draft file, SHA-256 or Hugging Face URL
+          <input type="search" id="query" placeholder="Search by name or paste a file link" autocomplete="off" spellcheck="false" maxlength="512">
+        </label>
+        <label>Filter
+          <select id="filter">
+            <option value="all">All files</option>
+            <option value="planned">With MTP plans</option>
+            <option value="embedded">Built in</option>
+            <option value="separate">Separate file</option>
+            <option value="unconfirmed">No match</option>
+          </select>
+        </label>
+        <label>Repository<select id="repo"></select></label>
+        <label>Quantization<select id="quant"></select></label>
+      </div>
+      <p class="notice" id="miss" hidden></p>
+      <p class="sub" id="found-draft" hidden></p>
+      <div class="notice" id="mismatch" hidden>
+        <p>That exact revision, file or setting is outside this snapshot. Pick a file above or <a href="../inspect.html">inspect the actual GGUF</a>.</p>
+        <button type="button" class="outline" id="reset">Show an example</button>
+      </div>
+    </section>
+    <div id="selection" hidden>
+      <section id="answer" class="panel">
+        <div class="answer-row">
+          <div class="answer-title">
+            <span class="pill" id="route"></span>
+            <h2 id="model-title"></h2>
+          </div>
+          <button type="button" id="copy-setup" class="outline">Copy setup link</button>
+        </div>
+        <p id="reason"></p>
+        <p id="warn" hidden></p>
+        <label id="draft-field" hidden>Draft file <select id="draft"></select></label>
+        <div class="file-note"><a id="origin" target="_blank" rel="noopener"></a><span id="file-summary"></span></div>
+        <div id="suggest" hidden>
+          <h3>Other files for this model</h3>
+          <div id="choices" class="examples"></div>
+        </div>
+      </section>
+      <div id="with-plans">
+        <div class="calculator">
+          <section class="panel cpu-options">
+            <h2>CPU settings</h2>
+            <label>Context length<select id="ctx"></select></label>
+            <label>Target KV cache<select id="kv">
+              <option value="f16">F16</option><option value="q8_0">Q8_0</option><option value="q4_0">Q4_0</option>
+            </select></label>
+            <label>Max draft tokens<select id="max">
+              <option>1</option><option selected>2</option><option>4</option><option>8</option>
+            </select></label>
+            <div class="budgets">
+              <label>RAM (GiB)<input type="number" id="ram" min="1" max="8192" step="0.01" value="16"></label>
+              <label>Keep free<input type="number" id="reserve" min="0" max="8192" step="0.01" value="3"></label>
+            </div>
+            <p class="sub" id="budget-warning">Leave room for your OS and llama.cpp overhead.</p>
+          </section>
+          <section class="panel comparison" aria-labelledby="plan-title">
+            <h2 id="plan-title">What does MTP add?</h2>
+            <div class="headline" aria-live="polite">
+              <div><strong id="extra"></strong><span>Extra CPU buffers</span></div>
+              <div><strong id="disk"></strong><span>Extra download</span></div>
+            </div>
+            <div class="bar-label"><span>MTP off</span><strong id="off"></strong></div>
+            <div class="bars" aria-hidden="true"><div id="bar-off"></div></div>
+            <div class="bar-label"><span>MTP on</span><strong id="on"></strong></div>
+            <div class="bars" aria-hidden="true"><div id="bar-on"></div><div id="bar-head"></div></div>
+            <p id="fits"></p>
+            <dl class="changes">
+              <div><dt>Prediction weights</dt><dd id="weights"></dd></div>
+              <div><dt>Cache and state</dt><dd id="state"></dd></div>
+              <div><dt>Compute space</dt><dd id="work"></dd></div>
+            </dl>
+            <p id="trade" class="sub"></p>
+          </section>
+        </div>
+        <section class="panel" id="commands">
+          <div class="topline">
+            <h2>Run with llama.cpp</h2>
+            <div class="modes" aria-label="Command type">
+              <button type="button" aria-pressed="true" id="enable">MTP on</button>
+              <button type="button" aria-pressed="false" id="disable">Off</button>
+            </div>
+          </div>
+          <p id="command-info"></p>
+          <div class="instruct"><h3 id="title-download">Download</h3><button class="outline" type="button" data-copy="download">Copy downloads</button></div>
+          <pre tabindex="0" id="download" aria-labelledby="title-download"></pre>
+          <div class="instruct"><h3 id="title-run">Start the server</h3><button class="outline" type="button" data-copy="run">Copy command</button></div>
+          <pre tabindex="0" id="run" aria-labelledby="title-run"></pre>
+          <p class="sub">Use a fresh folder and the <a target="_blank" rel="noopener" href="https://huggingface.co/docs/huggingface_hub/guides/cli">Hugging Face CLI</a>. Already have a file? Skip its download and edit the path. Review the publisher’s terms first.</p>
+          <details>
+            <summary>Files, sizes and SHA-256 digests</summary>
+            <ul id="files"></ul>
+          </details>
+          <details id="test-speed">
+            <summary>Does MTP speed up this model on your CPU?</summary>
+            <p>Stop other model servers first. This test runs the same two prompts with drafting off and at limits of 1, 2 and 4 tokens. It uses four CPU threads and a 2K F16 cache, regardless of the settings above.</p>
+            <p id="bench-size"></p>
+            <p>Save the <a href="https://github.com/paul-cch/which-gguf/releases/download/v1.5.0/gguf-mtp-bench.pyz" target="_blank" rel="noopener">benchmark script</a> beside your download folder. Use Linux, Python 3.11 or later and <a href="https://github.com/ggml-org/llama.cpp/releases/tag/b13638" target="_blank" rel="noopener">llama.cpp b13638</a>. Replace the server path below with your own.</p>
+            <div class="instruct"><h3 id="title-bench">Quick check</h3><button class="outline" type="button" data-copy="bench">Copy test</button></div>
+            <pre tabindex="0" id="bench" aria-labelledby="title-bench"></pre>
+            <p class="sub">Check the number of proposals, peak memory and decode rate. For a balanced comparison, remove <code>--quick</code> and choose a new output directory. The server uses a private socket. All files and measurements stay on your machine. <a href="https://github.com/paul-cch/which-gguf/blob/main/tools/mtp/benchmark.md" target="_blank" rel="noopener">Read the protocol ↗</a></p>
+          </details>
+        </section>
+        <section class="panel" id="sweep">
+          <h2>How much does a longer context cost?</h2>
+          <p id="sweep-note"></p>
+          <div class="scroller" tabindex="0" role="region" aria-label="Compare context lengths">
+            <table>
+              <thead><tr><th scope="col">Context</th><th scope="col">MTP off</th><th scope="col">MTP on</th><th scope="col">Extra RAM</th><th scope="col">Spare with MTP</th></tr></thead>
+              <tbody id="matrix"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+    <p id="copy-feedback" role="status" hidden></p>
+  </div>
+  <section class="notes" id="evidence">
+    <p class="kicker">READING THE RESULTS</p>
+    <h2>Check the file, even if the model supports MTP</h2>
+    <p>For ggml-org’s Qwen3.5 0.8B, the Q8_0 and BF16 files include the prediction block. Q4_0 leaves it out. Qwen4 35B also varies by publisher. Unsloth’s UD-Q4_K_M includes the block. The ggml-org Q4_K_M release offers a separate draft.</p>
+    <h3>What does multi-token prediction do?</h3>
+    <p>A draft proposes tokens and the main model checks them. The server may finish sooner if it accepts enough proposals. Extra computation, rejected proposals or memory pressure can slow it down. Try the same prompts with MTP on and off.</p>
+    <details open>
+      <summary>What the check covers</summary>
+      <p id="coverage">We read the metadata and tensor directories for 2,185 GGUF builds, including every part of split models. We found embedded prediction weights in 169 builds.</p>
+      <p>For a built-in block, we check the layer count, a NextN projection and two normalization tensors alongside the main layers. For a separate draft, we check files named <code>mtp-*.gguf</code> from the same repository and revision. We group identical files by SHA-256.</p>
+      <p>“No match” means we found neither option here. Other revisions, dedicated draft repositories and other speculative decoding methods may exist. Have a different file? <a href="../inspect.html">Check its header locally</a>.</p>
+    </details>
+    <details>
+      <summary>Memory planning and limits</summary>
+      <p>We used the <a href="https://github.com/ggml-org/llama.cpp/releases/tag/b13638" target="_blank" rel="noopener">llama.cpp b13638 libraries</a> and <a href="https://github.com/ggml-org/llama.cpp/tree/5c9cd370bbf6c9fa4aaf4a73fd28c89df47d6098" target="_blank" rel="noopener">these source headers</a> to build the CPU graphs from the files’ tensor shapes. The plan includes model weights, both contexts and the larger shared compute buffer. One slot, four CPU threads, 512 batch tokens, 128 microbatch tokens, Flash Attention on and repacking off. The draft uses F16 where it has its own KV cache.</p>
+      <p>These are planned buffers. Leave room for the OS, tokenizer, runtime state and other allocations. File mappings can also change the resident memory you observe. A successful plan alone cannot confirm correct weights, output quality, throughput or GPU support.</p>
+    </details>
+    <details>
+      <summary>Checks with real weights</summary>
+      <p>On a Linux CPU, ggml-org’s Qwen3.5 0.8B Q8_0 produced the same 32 tokens on a counting prompt in three settings. With two draft tokens at 2K F16 it accepted 20 of 20 proposals. With four at 8K Q8_0 it accepted 24 of 26. The baseline ran at 2K F16 with drafting off. A short counting task tells us very little about chat or code.</p>
+      <p><a href="https://github.com/paul-cch/which-gguf/blob/main/data/mtp-checks.json" target="_blank" rel="noopener">Server checks and file identities ↗</a></p>
+    </details>
+    <div class="links">
+      <a href="https://huggingface.co/datasets/paulccg/which-gguf/viewer/mtp_plans/train" target="_blank" rel="noopener">Browse the plans ↗</a>
+      <a href="https://github.com/paul-cch/which-gguf/tree/main/tools/mtp" target="_blank" rel="noopener">Reproduce the study ↗</a>
+      <a href="https://github.com/paul-cch/which-gguf/releases/latest/download/mtp.html" id="offline" target="_blank" rel="noopener">Save for offline use ↓</a>
+    </div>
+  </section>
+</main>
+<footer class="wrap"><a href="../">Which GGUF?</a><span>Snapshot · 23 December 2026</span><a href="../inspect.html">Inspect your own file ↗</a></footer>
+</body>
+</html>

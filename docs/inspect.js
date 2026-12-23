@@ -115,6 +115,7 @@
       if (job.signal.aborted) return;
       result = {...GGUFInput.decodePlan(report.lines),name,remote,count:parts.length,
         bytes:sum(parts.map(p => p.size)),read:report.bytesRead};
+      result.nextn = GGUFInput.decodeNextn(report.draft, result.layers, result.bytes);
       if (weights && result.plans.every(p => p.model === weights.browser)) result.weights = weights;
       selected = result.plans.find(p => p.ctx === Number(params.get('ctx')) && p.kv === params.get('kv')) ??
         result.plans.find(p => p.ctx === 32768 && p.kv === 'f16') ??
@@ -141,6 +142,7 @@
     $('file-name').textContent = result.name;
     $('file-meta').textContent = [unit(result.bytes) + ' on disk',result.count + (result.count===1 ? ' file':' parts'),
       result.architecture,result.layers + ' layers',result.limit.toLocaleString('en-US') + ' tokens declared'].join(' · ');
+    describeDraft();
     $('command-box').hidden = true;
     $('copy-status').replaceChildren();
     for (const id of ['origin','share-file','share-badge','sharing-note']) $(id).hidden = !result.remote;
@@ -165,6 +167,28 @@
     $('file-name').focus({preventScroll:true});
     window.scrollTo(0,0);
   }
+  function describeDraft() {
+    const d = result.nextn;
+    $('nextn').hidden = !d;
+    if (!d) return;
+    $('nextn').dataset.status = d.status;
+    const separate = d.status === 'none' || d.status === 'empty';
+    $('nextn-link').hidden = d.status !== 'embedded' && !separate;
+    $('nextn-link').textContent = separate ? 'Look for a separate MTP file ↗' : 'Compare MTP memory ↗';
+    const copy = {
+      embedded: ['MTP block found · ' + unit(d.bytes),
+        'The prediction layer has ' + d.tensors + ' tensors in block ' + result.layers +
+        '. The RAM map below leaves it off. Enabling MTP adds the block and a draft cache.'],
+      empty: ['MTP declared, weights absent',
+        'The header declares a prediction layer, but this file has no tensors for that block. Use ordinary decoding or a compatible separate draft.'],
+      none: ['No embedded NextN layer declared',
+        'The header does not declare this form of MTP. Other drafting methods may still work.']
+    };
+    const [title,note] = Object.hasOwn(copy,d.status) ? copy[d.status] :
+      ['MTP layout unclear','The directory does not match the single-block pattern. Check the publisher’s instructions before enabling drafting.'];
+    $('nextn-title').textContent = title;
+    $('nextn-note').textContent = note;
+  }
   function render(center=false) {
     $('memory').value = memory;
     $('reserve').value = reserve;
@@ -177,6 +201,18 @@
     $('decision').replaceChildren(total,el('span',label + ' · ' + unit(Math.abs(spare)) +
       (spare < 0 ? ' over':' spare'),'status '+state));
     $('active-plan').textContent = ctxLabel(selected.ctx) + ' · ' + kvLabel(selected.kv) + ' cache';
+    if (!$('nextn-link').hidden && result.nextn) {
+      // Only public Hub paths go in comparison links. A local file never
+      // contributes a name, digest, path or size to the URL.
+      const link = $('nextn-link');
+      const url = window.OFFLINE_KIT ? new URL('mtp.html',location.href) :
+        new URL('https://paul-cch.github.io/which-gguf/mtp/');
+      if (result.remote) {
+        url.hash = new URLSearchParams({repo:result.remote.repo,revision:result.remote.revision,
+          file:result.name,ctx:selected.ctx,kv:selected.kv,ram:memory,reserve});
+      } else url.hash = 'lookup';
+      link.href = url.href;
+    }
     const items = [['Weights',selected.model,'#154c45'],['Context',selected.state,'#2db6a1'],
       ['Compute',selected.compute,'#ef9147'],['Kept free',Math.round(reserve*Fit.GiB),'#a4aeb1'],
       ['Spare',Math.max(0,spare),'#e7eceb']].filter(v => v[1]>0);

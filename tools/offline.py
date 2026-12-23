@@ -1,4 +1,4 @@
-"""Bundle the picker, inspector and vision calculator for offline use."""
+"""Bundle the picker, inspector, MTP and vision calculators for offline use."""
 
 import base64
 import html
@@ -22,13 +22,25 @@ def read(name):
     return (DOCS / name).read_text(encoding="utf-8")
 
 
-def build(source):
+def build(source, *, kit=False):
     page = read(source)
+    if source == "mtp/index.html":
+        page = (page.replace('"../icon.svg"', '"icon.svg"')
+                .replace('href="../"', 'href="which-gguf.html"')
+                .replace('href="../inspect.html"', 'href="check-gguf.html"')
+                .replace('href="../loyal-6gb/index.html#mtp"', 'href="https://paul-cch.github.io/which-gguf/loyal-6gb/#mtp"')
+                .replace('href="../style.css"', 'href="style.css"')
+                .replace('href="mtp.css"', 'href="mtp/mtp.css"')
+                .replace('script-src \'self\'', "script-src 'unsafe-inline'")
+                .replace('style-src \'self\'', "style-src 'unsafe-inline'")
+                .replace('connect-src \'self\'', "connect-src 'none'")
+                .replace('font-src \'self\'', 'font-src data:')
+                .replace('img-src \'self\'', 'img-src data:'))
     page = re.sub(r'  <link rel="preload".*?\n', "", page)
     scripts = re.findall(r'  <script defer src="([\w-]+\.js)"></script>', page)
     page = re.sub(r'  <script defer src="[\w-]+\.js"></script>\n', "", page)
     page = page.replace('"icon.svg"', f'"{uri("icon.svg", "image/svg+xml")}"')
-    for sheet in re.findall(r'<link rel="stylesheet" href="([\w-]+\.css)">', page):
+    for sheet in re.findall(r'<link rel="stylesheet" href="([\w/-]+\.css)">', page):
         css = read(sheet)
         for f in (DOCS / "fonts").glob("*.woff2"):
             name = f"fonts/{f.name}"
@@ -37,7 +49,10 @@ def build(source):
             raise ValueError("Unexpected inline closing tag")
         page = page.replace(f'<link rel="stylesheet" href="{sheet}">', f"<style>{css}</style>")
     licenses = [ROOT / "LICENSE", ROOT / "data/LICENSE.md", *sorted((DOCS / "fonts").glob("*.txt"))]
-    if source == "inspect.html":
+    if source == "mtp/index.html":
+        scripts = ["mtp/" + name for name in scripts]
+        script = "window.OFFLINE_MTP=" + read("mtp/plans.json").replace("<", "\\u003c") + ";\n"
+    elif source == "inspect.html":
         licenses.append(DOCS / "engine-licenses.txt")
         page = page.replace('href="./"', 'href="which-gguf.html"')
         wasm = encoded("planner.wasm")
@@ -57,7 +72,8 @@ def build(source):
         vision = read("vision.json").replace("<", "\\u003c")
         script = f"window.OFFLINE_INDEX={catalog};\nwindow.OFFLINE_VISION={vision};\n"
         if source == "index.html":
-            # Online guides are separate from the three offline calculators.
+            page = page.replace('href="mtp/index.html"', 'href="mtp.html"')
+            # Other guides are separate from the offline calculators.
             page = re.sub(
                 r'href="([a-z0-9-]+)/index.html([#a-z0-9-]*)"',
                 r'href="https://paul-cch.github.io/which-gguf/\1/\2"',
@@ -66,6 +82,8 @@ def build(source):
             types = read("tensor-types.json").replace("<", "\\u003c")
             script += f"window.OFFLINE_TYPES={types};\n"
     notices = "\n\n".join(f.read_text(encoding="utf-8") for f in licenses)
+    if kit:
+        script = "window.OFFLINE_KIT=true;\n" + script
     for name in scripts:
         script += read(name) + "\n"
     if "</script" in script.lower():
@@ -80,6 +98,7 @@ if __name__ == "__main__":
     for name, source in (
         ("which-gguf.html", "index.html"),
         ("check-gguf.html", "inspect.html"),
+        ("mtp.html", "mtp/index.html"),
         ("vision.html", "vision.html"),
     ):
         path = ROOT / "dist" / name

@@ -9,6 +9,8 @@ tags:
   - local-llm
   - quantization
   - kv-cache
+  - multi-token-prediction
+  - speculative-decoding
   - inference
   - vram
   - memory
@@ -25,6 +27,18 @@ configs:
     data_files:
       - split: train
         path: data/tensor_types.parquet
+  - config_name: mtp_builds
+    data_files:
+      - split: train
+        path: data/mtp_builds.parquet
+  - config_name: mtp_drafts
+    data_files:
+      - split: train
+        path: data/mtp_drafts.parquet
+  - config_name: mtp_plans
+    data_files:
+      - split: train
+        path: data/mtp_plans.parquet
   - config_name: vision
     data_files:
       - split: train
@@ -59,6 +73,8 @@ configs:
 
 **Which model file fits in memory at the context length you need?** Look up 46,032 llama.cpp CPU memory plans for 2,185 GGUF builds. Each row links a real file or shard set to a context length and cache type.
 
+**[Does this GGUF have MTP?](https://paul-cch.github.io/which-gguf/mtp/)** Find embedded prediction blocks and companion draft files. Check the memory cost of speculative decoding in [84,720 CPU plans](https://huggingface.co/datasets/paulccg/which-gguf/viewer/mtp_plans/train).
+
 **[How much memory does Glimmer need at 256K?](https://paul-cch.github.io/which-gguf/muse-glimmer/)** Explore 7,080 plans for Muse Glimmer 1.5 30B up to 1M context, including mixed Q8/Q4 KV and DFlash-2. Add a vision file from 42 measured settings.
 
 **How much RAM will images add?** [Open the vision calculator](https://paulccg-which-gguf.static.hf.space/vision.html) or query [234,984 combined CPU plans](https://huggingface.co/datasets/paulccg/which-gguf/viewer/vision_plans/train) for 941 text builds and 171 matching vision files. The plans include the image encoder and any change to the text buffers.
@@ -92,6 +108,33 @@ All sizes are in GiB. Token counts use multiples of 1,024. The three context col
 Starting with Q4_K_M weights and an F16 cache, changing the cache to Q8_0 saved more RAM than using a Q3_K_M file in 7 of 56 model pairs at 8K tokens. At 128K it saved more in 42 of the same 56 pairs. Each pair uses one publisher and one revision. These figures compare planned CPU memory. They do not measure quality or speed.
 
 [Explore the matched models](https://paul-cch.github.io/which-gguf/cache-vs-weights/) · [Get the 392 comparisons as CSV](https://paul-cch.github.io/which-gguf/cache-vs-weights/pairs.csv) · [Reproduce the analysis](https://github.com/paul-cch/which-gguf/blob/main/tools/compare_cache.py)
+
+## Multi-token prediction
+
+Three tables describe text-only llama-server plans at the same pinned revisions as the main snapshot. A split set counts as one build.
+
+| Table | Rows | How to join it |
+| --- | ---: | --- |
+| [mtp_builds](https://huggingface.co/datasets/paulccg/which-gguf/viewer/mtp_builds/train) | 2,185 | Use `repo_id`, `revision` and `quant` to identify a main build. |
+| [mtp_drafts](https://huggingface.co/datasets/paulccg/which-gguf/viewer/mtp_drafts/train) | 77 | Match `path` to `draft_file` within the same repository and revision. |
+| [mtp_plans](https://huggingface.co/datasets/paulccg/which-gguf/viewer/mtp_plans/train) | 84,720 | Add `draft_file`, `context_tokens`, `kv_type` and `draft_max` to the build key. |
+
+The scanner found 169 builds with embedded prediction weights. A further 199 builds paired with at least one separate draft, for 557 pairs. Three Qwen3.8 Flash Next drafts labelled `shared` failed the original-header and template checks on b13638 because a token embedding was missing. The draft table records these as `missing_token_embedding`. A build marked `unconfirmed` could still have a draft in a different repository.
+
+```python
+from datasets import load_dataset
+
+plans = load_dataset("paulccg/which-gguf", "mtp_plans", revision="v1.5.0", split="train")
+for row in plans:
+    if (row["repo_id"] == "ggml-org/gemma-4-E2B-it-GGUF" and row["quant"] == "Q4_0"
+            and row["kv_type"] == "f16" and row["context_tokens"] == 32768
+            and row["draft_max"] == 2):
+        print(row["draft_file"], round(row["overhead_bytes"] / 2**20, 1), "MiB")
+```
+
+A zero draft limit gives the baseline, repeated for each draft file. `overhead_bytes` subtracts this baseline from `total_bytes`. These plans use one slot, four CPU threads, no repacking, Flash Attention, 512 batch tokens and 128 microbatch tokens. This differs from the default CLI table. Count embedded weights once. Add the separate draft weights if present, both context allocations and the larger of the two compute reservations. The target and draft share compute space. Check the model’s terms and allow additional memory for the runtime.
+
+The [verification record](https://huggingface.co/datasets/paulccg/which-gguf/blob/main/verification/mtp-checks.json) identifies the full-file comparisons. [Reproduce the plans](https://github.com/paul-cch/which-gguf/tree/main/tools/mtp) with the two sizing archives under `geometry/`, or [test generation on your CPU](https://github.com/paul-cch/which-gguf/blob/main/tools/mtp/benchmark.md). A memory estimate cannot predict throughput or confirm output quality.
 
 ## Image input
 

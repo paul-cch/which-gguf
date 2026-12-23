@@ -59,9 +59,13 @@ const GGUFInput = (() => {
         !/^[0-9a-f]{40}$/.test(info.sha) || info.private || info.gated ||
         !Array.isArray(info.siblings)) error('Choose a public, ungated model repository.');
     const sizes = new Map();
+    // Keep full models named e.g. Family-Q4_K_M-MTP.gguf. A draft sidecar
+    // usually starts with mtp- or lives in an MTP/ directory. The worker
+    // inspects the actual directory before reporting an embedded block.
+    const sidecar = /mmproj|projector|vocoder|imatrix|(?:^|[/_.-])draft(?:[/_.-]|$)|(?:^|\/)(?:mtp|dflash2?|dspark|eagle3)(?:[/_.-]|$)/i;
     for (const f of info.siblings) {
       if (safePath(f.rfilename) && /\.gguf$/i.test(f.rfilename) && sizeOK(f.size) &&
-          !/(?:mmproj|projector|vocoder|imatrix|(?:^|[/_.-])(?:mtp|draft)(?:[/_.-]|$))/i.test(f.rfilename)) sizes.set(f.rfilename, f.size);
+          !sidecar.test(f.rfilename)) sizes.set(f.rfilename, f.size);
     }
     const groups = new Map();
     for (const path of sizes.keys()) {
@@ -160,7 +164,22 @@ const GGUFInput = (() => {
     }
     return {architecture,limit:Number(limit),parameters:Number(parameters),layers:Number(layers),plans};
   }
+  function decodeNextn(line, layers, fileBytes) {
+    if (typeof line !== 'string' || line.length > 200) return null;
+    const [tag,status,...values] = line.split(' ');
+    if (tag !== 'nextn' || !['none','empty','embedded','partial','unexpected','unresolved'].includes(status) ||
+        values.length !== 12 || !values.every(v => /^\d+$/.test(v) && Number.isSafeInteger(+v)) ||
+        !values.slice(4).every(v => v === '0' || v === '1')) return null;
+    const [blocks,count,tensors,bytes,trunk,projection,enorm,hnorm,ownEmbedding,ownNorm,ownOutput,other] = values.map(Number);
+    if (blocks < 1 || blocks > 65536 || count > blocks || bytes > fileBytes ||
+        tensors > bytes || (!tensors !== !bytes)) return null;
+    if (status === 'none' && (count || other || tensors || projection)) return null;
+    if (status === 'empty' && (count !== 1 || tensors || projection || other || blocks !== layers + 1)) return null;
+    if (status === 'embedded' && (count !== 1 || blocks !== layers + 1 || tensors < 3 ||
+        !trunk || !projection || !enorm || !hnorm || other)) return null;
+    return {status, count, tensors, bytes, ownEmbedding:!!ownEmbedding, ownNorm:!!ownNorm, ownOutput:!!ownOutput};
+  }
   return {parseLink, publicURL, localFiles, manifest, fetchManifest, remoteBudget, prefix,
-    matchingWeights, decodePlan, safePath};
+    matchingWeights, decodePlan, decodeNextn, safePath};
 })();
 if (typeof module !== 'undefined') module.exports = GGUFInput;

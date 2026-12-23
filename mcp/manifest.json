@@ -2,9 +2,9 @@
   "manifest_version": "0.3",
   "name": "which-gguf",
   "display_name": "Which GGUF?",
-  "version": "1.4.0",
-  "description": "Find GGUF files that fit. Compare context, KV cache, vision encoders and actual tensor types.",
-  "long_description": "Query 46,032 CPU memory plans for 2,185 GGUF builds. Compare up to four text builds or search 234,984 plans for 171 vision files. Get pinned checksums for every shard. The server runs offline on the bundled snapshot and never downloads weights or runs a model.",
+  "version": "1.5.0",
+  "description": "Find GGUF files that fit. Compare KV cache, MTP draft files, vision encoders and tensor types.",
+  "long_description": "Query 46,032 CPU memory plans for 2,185 GGUF builds. Compare up to four text builds or search 234,984 plans for 171 vision files. Check built-in multi-token prediction and separate drafts with 84,720 CPU plans. Get pinned checksums for every shard. The server runs offline on the bundled snapshot and never downloads weights or runs a model.",
   "author": {
     "name": "paulccg",
     "url": "https://huggingface.co/paulccg"
@@ -29,9 +29,10 @@
     {"name": "search_gguf", "description": "Find GGUF files that fit a memory budget."},
     {"name": "compare_gguf", "description": "Check up to four exact builds and compare cache options."},
     {"name": "gguf_tensor_types", "description": "Look up storage encodings and their share of tensor bytes."},
-    {"name": "compare_gguf_vision", "description": "Compare text plus vision on CPU across matching mmproj files."}
+    {"name": "compare_gguf_vision", "description": "Compare text plus vision on CPU across matching mmproj files."},
+    {"name": "compare_gguf_mtp", "description": "Check MTP support and compare CPU memory with drafting on and off."}
   ],
-  "keywords": ["gguf", "llama.cpp", "local-llm", "inference", "memory", "quantization", "vision"],
+  "keywords": ["gguf", "llama.cpp", "local-llm", "inference", "memory", "quantization", "vision", "mtp"],
   "license": "MIT",
   "compatibility": {
     "platforms": ["darwin", "win32", "linux"],

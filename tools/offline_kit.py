@@ -1,0 +1,60 @@
+"""Bundle the five browser tools together, including links between local pages."""
+
+from __future__ import annotations
+
+import zipfile
+
+from device_site import render
+from offline import ROOT, build
+
+README = """Which GGUF? Offline browser tools
+
+Extract the whole folder, then open which-gguf.html in a current desktop
+browser. Keep the five HTML files together. No installation or server is
+required.
+
+1. which-gguf.html finds a model for your memory budget.
+2. check-gguf.html reads local GGUF headers. Select all parts together.
+   This tool requires WebAssembly memory64.
+3. mtp.html checks for prediction weights and separate drafts.
+4. vision.html compares image projectors.
+5. llama-memory.html reads llama.cpp memory reports.
+
+The calculators use a saved snapshot. Local files and logs stay on your
+device. Choose the inspector's public URL option only when online. Model
+downloads, external guides and shared links also require internet access.
+The estimates describe buffer allocations. Leave room for other programs,
+the runtime and your operating system.
+
+Source and updates at https://github.com/paul-cch/which-gguf
+License notices are embedded in each page.
+"""
+
+
+def pages():
+    _, device = render()
+    yield "which-gguf.html", build("index.html", kit=True)
+    yield "check-gguf.html", build("inspect.html", kit=True)
+    yield "mtp.html", build("mtp/index.html", kit=True)
+    yield "vision.html", build("vision.html", kit=True)
+    yield "llama-memory.html", device.replace(
+        'href="https://huggingface.co/spaces/paulccg/which-gguf"',
+        'href="which-gguf.html"',
+    )
+    yield "README.txt", README
+
+
+def main():
+    out = ROOT / "dist/which-gguf-offline.zip"
+    out.parent.mkdir(exist_ok=True)
+    with zipfile.ZipFile(out, "w") as archive:
+        for name, contents in pages():
+            entry = zipfile.ZipInfo("which-gguf/" + name)
+            entry.compress_type = zipfile.ZIP_DEFLATED
+            entry.external_attr = 0o100644 << 16
+            archive.writestr(entry, contents.encode())
+    print(out.name, out.stat().st_size, "bytes")
+
+
+if __name__ == "__main__":
+    main()

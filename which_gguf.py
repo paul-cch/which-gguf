@@ -18,6 +18,8 @@ from urllib.request import urlopen
 
 DATA_VERSION = "v1.0.0"
 VISION_VERSION = "v1.4.0"
+MTP_VERSION = "v1.5.0"
+MTP_SHA = "60b02c802f8df4a8a61c307632ca83883f7f4680e40a4c491b502475b4475607"
 VISION_SHA = "0c184077823de68804747dcfe4597320761cc496a4d856c5f538f8590b6adda5"
 INDEX_SHA = "305815088bd9d4238961e9e04bcb4b797db9a8fbd60a016f5d90638f853e7be8"
 HUB = "https://huggingface.co/datasets/paulccg/which-gguf/resolve"
@@ -63,12 +65,14 @@ def verified(blob, expected=INDEX_SHA):
     return data
 
 
-def load_index(offline=False, *, vision=False):
+def load_index(offline=False, *, vision=False, mtp=False):
     name, version, expected = (
         ("vision.json", VISION_VERSION, VISION_SHA)
         if vision
         else ("catalog.json", DATA_VERSION, INDEX_SHA)
     )
+    if mtp:
+        name, version, expected = "mtp/plans.json", MTP_VERSION, MTP_SHA
     local = Path(__file__).resolve().parent / "docs" / name
     cache = (
         Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "which-gguf"
@@ -103,7 +107,7 @@ def normalized(value):
     return re.sub(r"[-_ /.:]", "", value.lower())
 
 
-def candidates(index, args):
+def candidates(index, args, *, defer_budget=False):
     terms = [normalized(t) for t in args.model.split()]
     for source in index["sources"]:
         text = normalized(
@@ -127,7 +131,7 @@ def candidates(index, args):
             total = b["model_bytes"] + sum(pair)
             budget = round((args.memory - args.reserve) * GIB)
             spare = budget - total
-            if spare < 0 and not args.check:
+            if spare < 0 and not args.check and not defer_budget:
                 continue
             file = b["files"][0]["path"]
             repo, rev = source["repo"], source["revision"]
@@ -329,14 +333,243 @@ def vision_command(row):
     return " &&\n".join(commands)
 
 
+def mtp_options(parser):
+    parser.add_argument(
+        "--mtp",
+        action="store_true",
+        help="plan multi-token prediction in llama-server on CPU",
+    )
+    parser.add_argument(
+        "--draft-max",
+        type=int,
+        choices=[1, 2, 4, 8],
+        help="maximum MTP proposals per step (default 2, implies --mtp)",
+    )
+    parser.add_argument(
+        "--draft-file", help="exact MTP draft path or SHA-256 (implies --mtp)"
+    )
+
+
+def mtp_settings(parser, args):
+    args.mtp = bool(args.mtp or args.draft_file or args.draft_max)
+    if args.mtp and (args.vision or args.device != "cpu"):
+        parser.error(
+            "MTP plans cover text-only CPU inference. Choose --mtp without --vision or GPU estimates."
+        )
+    args.draft_max = args.draft_max or 2
+
+
+def mtp_args(row, model, draft=None):
+    """The same server flags for files from the Hub or from the local cache."""
+    if bool(row["draft"]) != bool(draft):
+        raise ValueError("A separate draft needs both files.")
+    flags = ["llama-server", "-m", model]
+    if draft:
+        flags.extend(["-md", draft])
+    return flags + [
+        "-ngl",
+        "0",
+        "--fit",
+        "off",
+        "--no-repack",
+        "--no-mmproj",
+        "-fa",
+        "on",
+        "--parallel",
+        "1",
+        "-t",
+        "4",
+        "-tb",
+        "4",
+        "-b",
+        "512",
+        "-ub",
+        "128",
+        "-c",
+        str(row["ctx"]),
+        "-ctk",
+        row["kv"],
+        "-ctv",
+        row["kv"],
+        "--no-cache-prompt",
+        "--cache-ram",
+        "0",
+        "--spec-type",
+        "draft-mtp",
+        "--spec-draft-n-max",
+        str(row["draft_max"]),
+        "-ngld",
+        "0",
+        "-td",
+        "4",
+        "-tbd",
+        "4",
+        "-ctkd",
+        "f16",
+        "-ctvd",
+        "f16",
+    ]
+
+
+def mtp_command(row):
+    from shlex import join
+
+    repo, rev = row["repo"], row["revision"]
+    directory = "./gguf-" + rev[:10]
+    paths = [part["path"] for part in row["files"]]
+    if row["draft"]:
+        paths.append(row["draft"]["path"])
+    if (
+        not re.fullmatch("[0-9a-f]{40}", rev)
+        or repo.count("/") != 1
+        or not all(
+            re.fullmatch(r"[a-zA-Z0-9_][a-zA-Z0-9_.-]*", piece)
+            for path in [repo, *paths]
+            for piece in path.split("/")
+        )
+    ):
+        raise ValueError("Invalid source path")
+    download = [
+        "hf",
+        "download",
+        repo,
+        *paths,
+        "--revision",
+        rev,
+        "--local-dir",
+        directory,
+    ]
+    draft = directory + "/" + paths[-1] if row["draft"] else None
+    run = mtp_args(row, directory + "/" + paths[0], draft)
+    return join(download) + " &&\n" + join(run)
+
+
+def mtp_candidates(index, args):
+    data = load_index(args.offline, mtp=True)
+    if (
+        data["catalog_sha256"] != INDEX_SHA
+        or data["snapshot"] != index["snapshot"]
+        or data["llama_cpp"] != index["llama_cpp"]
+    ):
+        raise ValueError("MTP and text snapshots differ.")
+    builds = {
+        (s["repo"], s["revision"], b["quant"]): (s, b)
+        for s in data["sources"]
+        for b in s["builds"]
+        if b["plans"]
+    }
+    # A single server slot allocates fewer output rows than the ordinary CLI.
+    # Filtering on the CLI peak before planning these flags can hide valid fits.
+    for text, rank in candidates(index, args, defer_budget=True):
+        match = builds.get((text["repo"], text["revision"], text["quant"]))
+        if not match:
+            continue
+        src, b = match
+        if (
+            b["files"] != text["files"]
+            or b["model"] + b["cli_repack"] != text["model_bytes"]
+        ):
+            raise ValueError("Changed MTP target.")
+        windows = [n for n in data["contexts"] if n <= b["limit"]]
+        if args.context not in windows:
+            continue
+        files = {f["path"]: f for f in src["drafts"] if f["status"] == "planned"}
+        for opt in b["plans"]:
+            file = files[opt["path"]] if opt["path"] else None
+            if args.draft_file and (
+                not file
+                or args.draft_file
+                not in (file["sha256"], file["path"], *file["aliases"].split("|"))
+            ):
+                continue
+            draft = (
+                None
+                if not file
+                else {
+                    "repo": src["repo"],
+                    "revision": src["revision"],
+                    **{k: file[k] for k in ("path", "bytes", "sha256")},
+                }
+            )
+            profile = data["profiles"][opt["profile"]]
+
+            def size(kv, ctx, limit):
+                i = data["caches"].index(kv) * len(windows) + windows.index(ctx)
+                t, c, d, e, _ = profile[
+                    i * len(data["limits"]) + data["limits"].index(limit)
+                ]
+                model = b["model"] + (opt["weights"] if limit else 0)
+                return model + t + d + max(c, e), model, t + d, max(c, e)
+
+            total, weights, state, compute = size(args.kv, args.context, args.draft_max)
+            baseline = size(args.kv, args.context, 0)[0]
+            budget = text["available_bytes"]
+            spare = budget - total
+            if spare < 0 and not args.check:
+                continue
+            url = {
+                k: text[k]
+                for k in ("repo", "revision", "quant", "ctx", "kv", "reserve")
+            }
+            url.update(ram=args.memory, max=args.draft_max)
+            if draft:
+                url["draft"] = draft["path"]
+            row = {
+                **text,
+                "status": "over"
+                if spare < 0
+                else "tight"
+                if spare < GIB // 2
+                else "fits",
+                "model_bytes": weights,
+                "context_bytes": state,
+                "compute_bytes": compute,
+                "total_bytes": total,
+                "spare_bytes": spare,
+                "file_bytes": text["file_bytes"] + (draft["bytes"] if draft else 0),
+                "mtp": b["route"],
+                "draft": draft,
+                "draft_max": args.draft_max,
+                "mtp_weights_bytes": opt["weights"],
+                "mtp_off_bytes": baseline,
+                "mtp_delta_bytes": total - baseline,
+                "longest_fit_tokens": max(
+                    (
+                        n
+                        for n in windows
+                        if size(args.kv, n, args.draft_max)[0] <= budget
+                    ),
+                    default=None,
+                ),
+                "total_bytes_by_cache": {
+                    k: size(k, args.context, args.draft_max)[0] for k in data["caches"]
+                },
+                "url": APP + "mtp/index.html#" + urlencode(url, safe="/"),
+            }
+            row["command"] = mtp_command(row) if spare >= 0 else None
+            yield row, (*rank, total)
+
+
+def variant_key(row):
+    extra = row.get("projector") or row.get("draft") or {}
+    return row["repo"], row["quant"], extra.get("sha256")
+
+
+def describe_mtp(row):
+    part = row["draft"]["path"] if row["draft"] else "built in"
+    return f"MTP {part} · {row['mtp_delta_bytes'] / 2**20:+.1f} MiB vs off · draft max {row['draft_max']}"
+
+
 def choose(index, args):
     # Source order is snapshot popularity, not a judgment of model quality.
     choices = {}
-    search = vision_candidates if args.vision else candidates
+    search = (
+        mtp_candidates if args.mtp else vision_candidates if args.vision else candidates
+    )
     for row, rank in search(index, args):
         key = row["model"]
         if args.all:
-            key = row["repo"], row["quant"], row.get("projector", {}).get("sha256")
+            key = variant_key(row)
         if key not in choices or rank < choices[key][0]:
             choices[key] = (rank, row)
     rows = [r for _, r in choices.values()]
@@ -422,8 +655,10 @@ def main(argv=None):
     cli.add_argument(
         "--offline", action="store_true", help="only use bundled or cached data"
     )
+    mtp_options(cli)
     args = cli.parse_args(argv)
     args.vision = bool(args.vision or args.projector or args.image_max_tokens)
+    mtp_settings(cli, args)
     if args.vision and args.device != "cpu":
         cli.error("Vision plans are available for CPU memory only.")
     args.image_max_tokens = args.image_max_tokens or 0
@@ -461,7 +696,12 @@ def main(argv=None):
         f"{note} · {args.memory - args.reserve:g} GiB available · {args.context} tokens · {args.kv} · {index['snapshot']}"
     )
     if not rows:
-        if args.vision:
+        if args.mtp:
+            print(
+                "No matching CPU MTP plan. Check the build, draft file, context and budget."
+            )
+            print(APP + "mtp/index.html")
+        elif args.vision:
             print(
                 "No matching CPU vision plan. Check the projector, image cap, memory budget and context."
             )
@@ -483,6 +723,8 @@ def main(argv=None):
         print(
             f"{r['total_bytes'] / GIB:7.2f} {r['spare_bytes'] / GIB:7.2f}  {r['quant']:<14}  {r['repo']}"
         )
+        if args.mtp:
+            print("                 " + describe_mtp(r))
         if args.vision:
             p = r["projector"]
             print(
