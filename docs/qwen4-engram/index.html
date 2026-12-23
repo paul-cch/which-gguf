@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Qwen4-35B-A3B Engram GGUF · How much can we shrink the second file?</title>
-  <meta name="description" content="Cut a Qwen4 GGUF download from 28.76 to 22.20 GiB. See how two smaller n-gram tables change 4,096 predictions and copy the llama.cpp command for your files.">
+  <title>Qwen4-35B-A3B in 15.23 GiB · IQ2_XXS and Q3_K_XL GGUF</title>
+  <meta name="description" content="Cut a Qwen4 GGUF download from 21.79 to 15.23 GiB by changing the second file. Compare 4,096 predictions, measured CPU memory and llama.cpp commands.">
   <meta name="theme-color" content="#103934">
   <link rel="canonical" href="https://paul-cch.github.io/which-gguf/qwen4-engram/">
   <meta property="og:type" content="article">
-  <meta property="og:title" content="We cut 6.56 GiB from Qwen4 by changing one table">
+  <meta property="og:title" content="Qwen4-35B-A3B in 15.23 GiB on disk">
   <meta property="og:description" content="The first file stays identical. Compare the second file on disk and on 4,096 next-token predictions.">
   <meta property="og:image" content="https://paul-cch.github.io/which-gguf/qwen4-engram/engram.png">
   <meta name="twitter:card" content="summary_large_image">
@@ -30,38 +30,42 @@
   <article>
     <div class="intro">
       <div class="eyebrow">Qwen4-35B-A3B &nbsp; / &nbsp; 23 Dec 2026</div>
-      <h1>How small can Qwen4’s second file get?</h1>
-      <p class="lead">One lookup table takes up 10.73 GiB of a 28.76 GiB download. We got it down to 4.17 GiB. The first file stayed identical.</p>
-      <p>We then checked 4,096 next-token predictions. The smallest table changed the model’s first choice 445 times. Sometimes the new choice was right. On balance, the model gave the real next word or word fragment a little less probability.</p>
+      <h1>Qwen4 in 15.23 GiB</h1>
+      <p class="lead">Almost half of the 21.79 GiB IQ2 download is one lookup table. We shrank that table from 10.73 to 4.17 GiB and left the first file untouched.</p>
+      <p>What did we lose? Across 4,096 predictions, the smaller file changed 378 first choices and got 27 fewer right. We also tried the same table with a larger Q3 model. Pick the first file you have, then compare the results.</p>
     </div>
 
     <section class="compare" aria-labelledby="pick">
-      <div class="line"><h2 id="pick">Choose the second file</h2><span>UD-Q3_K_XL · GiB on disk</span></div>
-      <div class="legend"><span>First file · 18.03 GiB</span><span>Lookup table</span></div>
+      <div class="line"><h2 id="pick">Choose your files</h2><span>GiB on disk</span></div>
+      <div class="first-choice" role="group" aria-label="First file">
+        <button data-first="iq2" aria-pressed="true">UD-IQ2_XXS <small>11.06 GiB</small></button>
+        <button data-first="q3" aria-pressed="false">UD-Q3_K_XL <small>18.03 GiB</small></button>
+      </div>
+      <div class="legend"><span>First file</span><span>Lookup table</span></div>
       <div class="choices" role="group" aria-label="Table format">
         <button data-kind="IQ4_NL" aria-pressed="false">
-          <span>IQ4_NL<small>Original</small></span><i style="--table:37.29%"><b>10.73</b></i><strong>28.76</strong>
+          <span>IQ4_NL<small>Original</small></span><i style="--table:49.24%"><b>10.73</b></i><strong>21.79</strong>
         </button>
-        <button data-kind="Q2_0" aria-pressed="true">
+        <button data-kind="Q2_0" aria-pressed="false" hidden>
           <span>Q2_0<small>Half-size table</small></span><i style="--table:18.65%"><b>5.36</b></i><strong>23.40</strong>
         </button>
-        <button data-kind="PTQ1_0" aria-pressed="false">
-          <span>PTQ1_0<small>Smallest table</small></span><i style="--table:14.51%"><b>4.17</b></i><strong>22.20</strong>
+        <button data-kind="PTQ1_0" aria-pressed="true">
+          <span>PTQ1_0<small>Smallest table</small></span><i style="--table:19.15%"><b>4.17</b></i><strong>15.23</strong>
         </button>
       </div>
       <div class="numbers" aria-live="polite">
-        <span>Saved on disk<b id="saved">5.36 GiB</b></span>
-        <span>Perplexity<b id="ppl">7.402</b></span>
-        <span>Changed choices<b id="changed">398</b></span>
-        <span>Correct choices<b id="correct">2,314</b></span>
+        <span>Saved on disk<b id="saved">6.56 GiB</b></span>
+        <span>Perplexity<b id="ppl">7.200</b></span>
+        <span>Changed choices<b id="changed">378</b></span>
+        <span>Correct choices<b id="correct">2,293</b></span>
       </div>
-      <p id="interpret">Q2_0 changed the top choice on 9.7% of the predictions. Perplexity rose 1.84% relative to the original.</p>
+      <p id="interpret">PTQ1_0 changed the top choice on 9.2% of the predictions. Perplexity rose 2.31% relative to the original.</p>
       <a class="jump" href="#run">Get the command ↓</a>
     </section>
 
     <div class="prose">
       <h2>Did the smaller table do worse?</h2>
-      <p>The original got 2,303 top choices right. Q2_0 got 11 more right, even though its perplexity was higher. The two measures ask different questions.</p>
+      <p><span id="conclusion">On IQ2, the original got 2,320 first choices right. The smaller table got 2,293 right and gave the true next tokens less probability overall.</span></p>
       <p>Suppose the real next token is “cat”. Two models can both rank “cat” first. If one gives it a probability of 90% and the other gives it 40%, the first model gets a better perplexity score. Smaller is better.</p>
       <section class="windows" aria-labelledby="loss-title" hidden>
         <div class="line"><h3 id="loss-title">Change in prediction loss by passage</h3><span id="arm"></span></div>
@@ -69,8 +73,9 @@
         <div id="plot" role="group" aria-label="Change in mean loss for each of 16 passages"></div>
         <output id="detail" aria-live="polite"></output>
       </section>
-      <p>Each smaller table raised prediction loss on 12 of 16 passages. We used the same 512 tokens for all three models in each passage and scored the last 256. The passages come from the English WikiText-2 test split. This tells us little about coding, conversation or very long prompts.</p>
-      <p><a href="https://huggingface.co/paulccg/Qwen4-35B-A3B-Engram-GGUF/blob/main/predictions.csv" target="_blank" rel="noopener">Check the 48 measurements</a> · <a href="https://github.com/paul-cch/which-gguf/tree/main/tools/engram#paired-prediction-experiment" target="_blank" rel="noopener">Reproduce the experiment</a></p>
+      <p>We used the same 16 English passages from the WikiText-2 test split for both first files. In each, we scored the last 256 of 512 tokens. The bars compare the selected table with the original on the same first file. These short passages say little about coding, conversation or very long prompts.</p>
+      <p>Why show two first files? The cost of the same swap changes. With IQ2, the smaller table lost 27 correct choices. With Q3, it lost 10. We measured the effect of replacing the table within each pair. A sample this small is a poor way to rank the two models.</p>
+      <p><a href="https://huggingface.co/paulccg/Qwen4-35B-A3B-Engram-GGUF/blob/main/iq2-predictions.csv" target="_blank" rel="noopener">32 IQ2 measurements</a> · <a href="https://huggingface.co/paulccg/Qwen4-35B-A3B-Engram-GGUF/blob/main/predictions.csv" target="_blank" rel="noopener">48 Q3 measurements</a> · <a href="https://github.com/paul-cch/which-gguf/tree/main/tools/engram#paired-prediction-experiment" target="_blank" rel="noopener">Reproduce the experiment</a></p>
     </div>
 
     <section class="runner" id="run" aria-labelledby="run-title">
@@ -78,11 +83,12 @@
       <p>Use Linux with the <a href="https://huggingface.co/docs/huggingface_hub/guides/cli" target="_blank" rel="noopener">hf CLI</a> and <a href="https://github.com/ggml-org/llama.cpp/releases/tag/b13638" target="_blank" rel="noopener">llama.cpp b13638</a> on your PATH. Start in an empty folder.</p>
       <div id="controls" hidden>
         <div class="settings">
+          <label>First file<select id="first"><option value="iq2">UD-IQ2_XXS</option><option value="q3">UD-Q3_K_XL</option></select></label>
           <label>Table<select id="table"><option>IQ4_NL</option><option selected>Q2_0</option><option>PTQ1_0</option></select></label>
           <label id="ctx-label">Context<select id="ctx"><option value="2048">2K</option><option value="8192">8K</option><option value="32768">32K</option><option value="65536">64K</option><option value="131072">128K</option><option value="262144">256K</option></select></label>
           <label id="kv-label">KV cache<select id="kv"><option value="f16">F16</option><option value="q8_0">Q8_0</option><option value="q4_0">Q4_0</option></select></label>
         </div>
-        <label id="reuse-label"><input type="checkbox" id="reuse"> I already have Unsloth’s UD-Q3_K_XL first file</label>
+        <label id="reuse-label"><input type="checkbox" id="reuse"> <span id="existing">I already have Unsloth’s UD-IQ2_XXS first file</span></label>
         <p class="note" id="estimate" aria-live="polite"></p>
         <p id="how"></p>
         <pre id="command" tabindex="0" aria-label="Linux command"></pre>
@@ -95,12 +101,13 @@
       <p id="fallback">The <a href="https://huggingface.co/paulccg/Qwen4-35B-A3B-Engram-GGUF" target="_blank" rel="noopener">model card</a> has download commands for both sizes.</p>
     </section>
     <div class="prose">
-      <h2>How much RAM do you save?</h2>
-      <p>We saw essentially the same peak memory in the two short chat tests. Q2_0 reached 18.42 GiB and PTQ1_0 reached 18.45 GiB. The process can map the full table and read rows as it needs them. Longer or more varied inputs can bring more of the table into memory.</p>
+      <h2>Will it run on a 16 GiB machine?</h2>
+      <p>Our short IQ2 chat peaked at <strong>11.45 GiB</strong> on a 24 GiB machine. At 2K context, llama.cpp planned 15.01 GiB. If you have 16 GiB total, your OS and other apps may leave too little room. We haven’t tested a 16 GiB machine.</p>
+      <p>With the larger Q3 first file, Q2_0 reached 18.42 GiB and PTQ1_0 reached 18.45 GiB. The process can map the full table and read rows as it needs them. Longer or more varied inputs can bring more of the table into memory.</p>
       <p>The planner uses llama.cpp’s allocation estimate. Peak process memory can be higher or lower. Leave room for your OS and other apps. Only the 2K F16 setting was used for the chat tests.</p>
       <h2>What changed in the file?</h2>
       <p>Qwen4 uses recent tokens to look up numbers in a table with 160,003,584 rows. Unsloth put it in a separate file. We started from their BF16 version, fitted a scale for each block and encoded it in two existing llama.cpp formats. The smaller of the two uses three possible values per weight.</p>
-      <p>The first file is an unchanged copy from <a href="https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF" rel="noopener" target="_blank">Unsloth</a>. The <a href="https://huggingface.co/Qwen/Qwen4-35B-A3B" target="_blank" rel="noopener">Qwen team</a> released the original model under Apache 2.0.</p>
+      <p>Both first files are unchanged copies from <a href="https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF" rel="noopener" target="_blank">Unsloth</a>. The <a href="https://huggingface.co/Qwen/Qwen4-35B-A3B" target="_blank" rel="noopener">Qwen team</a> released the original model under Apache 2.0.</p>
       <div class="resources">
         <a class="primary" href="../">Check another model</a>
         <a class="quiet" href="../qwen4-vision/index.html">Try the vision comparison</a>

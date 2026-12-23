@@ -14,7 +14,7 @@
 .choices [aria-pressed=true] span{color:#d0f675}
 .choices small{display:block;font:455 12px/1.5 Inter,sans-serif}
 .choices i{display:flex;background:#103631;border-radius:4px;overflow:hidden;height:34px}
-.choices i::before{content:'';width:62.71%;background:#80c9bb}
+.choices i::before{content:'';width:var(--first,50.76%);background:#80c9bb}
 .choices b{font:500 14px/34px Plex,monospace;text-align:center;background:#d0f675;width:var(--table);color:#163d34}
 .choices strong{font:500 21px Plex,monospace;text-align:right}
 .numbers{margin:24px 0 0;padding:20px 4px 16px;border-block:1px solid #406a63;gap:15px}
@@ -77,4 +77,23 @@
  .choices button{font-size:14px}
  .legend{font-size:12px}
  .actions{gap:11px;font-size:13px}
+}
+
+.first-choice{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.first-choice button{flex:1;min-width:125px;background:#1a4b43;border-radius:10px;border:1px solid #47736a;color:white;font:550 16px Plex,monospace;text-align:left;padding:13px 15px}
+.first-choice small{font:500 14px Inter,sans-serif;opacity:.82;margin-left:10px}
+.first-choice button:hover{border-color:#d0f675}
+.first-choice [aria-pressed=true]{background:#80c9bb;border-color:#80c9bb;color:#0b352f}
+.compare [hidden],.runner [hidden]{display:none!important}
+#reuse-label input{flex-shrink:0}
+@media(max-width:770px){
+  .first-choice button{font-size:14px;padding:12px;min-width:105px}
+  .first-choice small{display:block;font-size:12px;margin:6px 0 0}
+  .settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .settings select{padding-inline:6px;font-size:14px}
+}
+@media(max-width:380px){
+  .first-choice button{padding:10px 7px;font-size:13px}
+  .settings{grid-template-columns:1fr}
+  .settings select{font-size:16px}
 }

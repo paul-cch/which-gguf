@@ -69,7 +69,7 @@ hf gguf
 
 **[Run Loyal 6GB without patching llama.cpp](https://paulccg-which-gguf.static.hf.space/loyal-6gb/index.html)**. Download the [6.16 GB TQ1_0 GGUF](https://huggingface.co/paulccg/Loyal-6GB-TQ1_0-GGUF) or convert the original locally in your browser. A short chat used 6.30 GiB of RAM on a Linux CPU.
 
-**[Cut 6.56 GiB from a Qwen4 download](https://paulccg-which-gguf.static.hf.space/qwen4-engram/index.html)** by changing one lookup table. Compare 4,096 predictions per version, check CPU memory and get the command for [the smaller files](https://huggingface.co/paulccg/Qwen4-35B-A3B-Engram-GGUF). If you already have the UD-Q3_K_XL first shard, you can reuse it.
+**[Qwen4-35B-A3B in 15.23 GiB on disk](https://paulccg-which-gguf.static.hf.space/qwen4-engram/index.html)** with a smaller lookup table. Compare 4,096 predictions per version, check CPU memory and get the command for [the smaller files](https://huggingface.co/paulccg/Qwen4-35B-A3B-Engram-GGUF). You can reuse Unsloth’s UD-IQ2_XXS or UD-Q3_K_XL first file.
 
 **[Can a 16 GiB laptop run Loyal Puli 30B?](https://paulccg-which-gguf.static.hf.space/loyal-puli-30b/index.html)** We measured 7.73 GiB peak process memory with the mapped Linux CPU files and 18.16 GiB with the llama.cpp GGUF on eight short prompts. Pick a layout and check the command for your machine.
 

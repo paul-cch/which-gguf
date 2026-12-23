@@ -111,3 +111,15 @@ python3 tools/engram/iq2.py --files "$inputs" --predict "$n/predict" \
 ```
 
 The runner uses [the same prediction code](predict.cpp) and [loss calculations](quality.py). Allow 10 GiB of free space for temporary logits in addition to the model files.
+
+## Results for the IQ2 pair
+
+With the original IQ4_NL second file, the model chose the next token correctly 2,320 times out of 4,096. With PTQ1_0 it got 2,293 right. The swap changed 378 top choices. Mean loss rose on 10 of 16 passages, perplexity rose from 7.037 to 7.200 and mean KL divergence was 0.0594 nats. The original 21.79 GiB pair shrank to 15.23 GiB.
+
+The runner used both complete pairs on a Linux x86-64 CPU. The 16 input hashes also match the Q3 comparison. Replacing the same table with Q3 cost 10 correct choices. The IQ2 reference happened to score better than the Q3 reference on these passages. This small, fixed sample measures the effect of replacing one file and gives little basis for ranking different first files.
+
+The [chat and allocation record](../../data/engram-iq2-runtime.json) includes the command flags, file hashes, predictor protocol and peak resident memory. The 2K F16 chat peaked at 11.45 GiB on a 24 GiB machine. The allocation estimate was 15.01 GiB. Additional rows can enter memory as the prompt changes. A machine with 16 GiB total needs to fit the operating system and other software too.
+
+Run `python3 tools/engram/report.py` from the repository root to verify the two comparisons and regenerate the [IQ2 summary](../../docs/qwen4-engram/iq2.json), [Q3 summary](../../docs/qwen4-engram/results.json) and memory tables. The report checks token identity across first files, program hashes, chat settings, both table checksums and the complete 18-setting grid for each tested pair.
+
+[32 IQ2 measurements](../../data/engram-iq2.csv) · [18 IQ2 plans](../../data/engram-iq2-plans.csv) · [Model and commands](https://huggingface.co/paulccg/Qwen4-35B-A3B-Engram-GGUF) · [Compare the pairs](https://paul-cch.github.io/which-gguf/qwen4-engram/)

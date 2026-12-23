@@ -1,0 +1,224 @@
+{
+  "cli": "7e955bf824571eaffc91f4b419f12a88f6a8648a36b199b054043517faa5d670",
+  "fit": "1d5db73cc64324b95fe58cbf09a8d4d7c33996ebe0b121179dd3004bbef6ffa0",
+  "lib": "416ae1dd1c3fe31d4f9860a3c5507fefd4d8127c57793b331ac6ee3b1add552b",
+  "plans": [
+    {
+      "compute": 133,
+      "context": 113,
+      "context_tokens": 2048,
+      "kv_type": "f16",
+      "model": 15124,
+      "self": 15370,
+      "table": "PTQ1_0"
+    },
+    {
+      "compute": 133,
+      "context": 263,
+      "context_tokens": 8192,
+      "kv_type": "f16",
+      "model": 15124,
+      "self": 15520,
+      "table": "PTQ1_0"
+    },
+    {
+      "compute": 134,
+      "context": 863,
+      "context_tokens": 32768,
+      "kv_type": "f16",
+      "model": 15124,
+      "self": 16121,
+      "table": "PTQ1_0"
+    },
+    {
+      "compute": 132,
+      "context": 1663,
+      "context_tokens": 65536,
+      "kv_type": "f16",
+      "model": 15124,
+      "self": 16920,
+      "table": "PTQ1_0"
+    },
+    {
+      "compute": 137,
+      "context": 3263,
+      "context_tokens": 131072,
+      "kv_type": "f16",
+      "model": 15124,
+      "self": 18525,
+      "table": "PTQ1_0"
+    },
+    {
+      "compute": 194,
+      "context": 6463,
+      "context_tokens": 262144,
+      "kv_type": "f16",
+      "model": 15124,
+      "self": 21781,
+      "table": "PTQ1_0"
+    },
+    {
+      "compute": 133,
+      "context": 94,
+      "context_tokens": 2048,
+      "kv_type": "q8_0",
+      "model": 15124,
+      "self": 15352,
+      "table": "PTQ1_0"
+    },
+    {
+      "compute": 133,
+      "context": 174,
+      "context_tokens": 8192,
+      "kv_type": "q8_0",
+      "model": 15124,
+      "self": 15432,
+      "table": "PTQ1_0"
+    },
+    {
+      "compute": 134,
+      "context": 493,
+      "context_tokens": 32768,
+      "kv_type": "q8_0",
+      "model": 15124,
+      "self": 15751,
+      "table": "PTQ1_0"
+    },
+    {
+      "compute": 132,
+      "context": 918,
+      "context_tokens": 65536,
+      "kv_type": "q8_0",
+      "model": 15124,
+      "self": 16175,
+      "table": "PTQ1_0"
+    },
+    {
+      "compute": 137,
+      "context": 1768,
+      "context_tokens": 131072,
+      "kv_type": "q8_0",
+      "model": 15124,
+      "self": 17030,
+      "table": "PTQ1_0"
+    },
+    {
+      "compute": 194,
+      "context": 3468,
+      "context_tokens": 262144,
+      "kv_type": "q8_0",
+      "model": 15124,
+      "self": 18786,
+      "table": "PTQ1_0"
+    },
+    {
+      "compute": 133,
+      "context": 82,
+      "context_tokens": 2048,
+      "kv_type": "q4_0",
+      "model": 15124,
+      "self": 15339,
+      "table": "PTQ1_0"
+    },
+    {
+      "compute": 133,
+      "context": 124,
+      "context_tokens": 8192,
+      "kv_type": "q4_0",
+      "model": 15124,
+      "self": 15382,
+      "table": "PTQ1_0"
+    },
+    {
+      "compute": 134,
+      "context": 293,
+      "context_tokens": 32768,
+      "kv_type": "q4_0",
+      "model": 15124,
+      "self": 15551,
+      "table": "PTQ1_0"
+    },
+    {
+      "compute": 132,
+      "context": 518,
+      "context_tokens": 65536,
+      "kv_type": "q4_0",
+      "model": 15124,
+      "self": 15775,
+      "table": "PTQ1_0"
+    },
+    {
+      "compute": 137,
+      "context": 968,
+      "context_tokens": 131072,
+      "kv_type": "q4_0",
+      "model": 15124,
+      "self": 16230,
+      "table": "PTQ1_0"
+    },
+    {
+      "compute": 194,
+      "context": 1868,
+      "context_tokens": 262144,
+      "kv_type": "q4_0",
+      "model": 15124,
+      "self": 17186,
+      "table": "PTQ1_0"
+    }
+  ],
+  "protocol": "c4aa20b5a0daec7962f299bf6e5a5e5b92794efb",
+  "quality_sha256": "511008f760a514489cfb5b5a90ae383c01e1fa739b67bb0405a97328a2587f1d",
+  "release": "b13638",
+  "run": {
+    "answer_matches": true,
+    "code": 0,
+    "command": "llama-cli",
+    "elapsed": 4.0,
+    "flags": [
+      "--offline",
+      "--no-repack",
+      "-ngl",
+      "0",
+      "-fa",
+      "on",
+      "-b",
+      "512",
+      "-ub",
+      "128",
+      "-t",
+      "4",
+      "-tb",
+      "4",
+      "--lazy-mode",
+      "auto",
+      "--fit",
+      "off",
+      "-c",
+      "2048",
+      "--temp",
+      "0",
+      "--seed",
+      "44",
+      "--no-warmup",
+      "--single-turn",
+      "-n",
+      "24",
+      "--simple-io",
+      "--no-display-prompt",
+      "--color",
+      "off",
+      "--reasoning",
+      "off",
+      "--chat-template-kwargs",
+      "{\"enable_thinking\":false}"
+    ],
+    "peak_rss_kib": 12007224,
+    "question": "What is 17 + 25? Reply with just the number.",
+    "stage": "passed"
+  },
+  "sha256": {
+    "Qwen4-35B-A3B-Engram-UD-IQ2_XXS-00001-of-00002.gguf": "a3279790ac5ed52479275f9d7877f473f98261620541184d51a46d4414e2cc3b",
+    "Qwen4-35B-A3B-Engram-UD-IQ2_XXS-00002-of-00002.gguf": "fc257e067629de876bbaa2c16ffc64de77b9eb09be0f6f7409970218ddbd46d8"
+  },
+  "stage": "complete"
+}

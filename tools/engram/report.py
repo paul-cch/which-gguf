@@ -31,14 +31,31 @@ CONTEXTS = (2048, 8192, 32768, 65536, 131072, 262144)
 CACHES = ("f16", "q8_0", "q4_0")
 
 
-def scores(path):
+IQ2_SHA = "a3279790ac5ed52479275f9d7877f473f98261620541184d51a46d4414e2cc3b"
+IQ2_BYTES = 11_876_524_128
+IQ2_TABLES = {
+    "IQ4_NL": TABLES["IQ4_NL"],
+    "PTQ1_0": (
+        4_480_100_544,
+        "fc257e067629de876bbaa2c16ffc64de77b9eb09be0f6f7409970218ddbd46d8",
+    ),
+}
+
+
+def scores(
+    path,
+    quant="UD-Q3_K_XL",
+    first_sha=FIRST_SHA,
+    first_bytes=FIRST_BYTES,
+    tables=TABLES,
+):
     with path.open() as stream:
         rows = list(csv.DictReader(stream))
-    if len(rows) != len(TABLES) * 16:
+    if len(rows) != len(tables) * 16:
         raise ValueError("Missing or repeated table results")
     windows = []
     result = {}
-    for table, (size, sha) in TABLES.items():
+    for table, (size, sha) in tables.items():
         subset = sorted(
             (r for r in rows if r["table"] == table), key=lambda r: int(r["window"])
         )
@@ -56,8 +73,8 @@ def scores(path):
                 or int(row["predictions"]) != 256
                 or int(row["input_tokens"]) != 512
                 or row["adds_bos"] != "False"
-                or row["text_quant"] != "UD-Q3_K_XL"
-                or row["text_sha256"] != FIRST_SHA
+                or row["text_quant"] != quant
+                or row["text_sha256"] != first_sha
                 or (int(row["table_bytes"]), row["table_sha256"]) != (size, sha)
             ):
                 raise ValueError("Unpaired conditions or changed weights")
@@ -77,7 +94,7 @@ def scores(path):
         result[table] = {
             "bytes": size,
             "sha256": sha,
-            "total_bytes": size + FIRST_BYTES,
+            "total_bytes": size + first_bytes,
             "predictions": count,
             "top1_changes": changed,
             "top1_correct": sum(int(r["top1_correct"]) for r in subset),
@@ -89,8 +106,8 @@ def scores(path):
     return result
 
 
-def plans(runtime):
-    if runtime["stage"] != "complete" or set(runtime["runs"]) != {"Q2_0", "PTQ1_0"}:
+def plans(runtime, names=("Q2_0", "PTQ1_0")):
+    if runtime["stage"] != "complete" or set(runtime["runs"]) != set(names):
         raise ValueError("Unexpected runtime results")
     result = {}
     for table, smoke in runtime["runs"].items():
@@ -98,6 +115,7 @@ def plans(runtime):
             smoke["stage"] != "passed"
             or not smoke["answer_matches"]
             or smoke["code"] != 0
+            or smoke["peak_rss_kib"] <= 0
         ):
             raise ValueError("Failed chat test")
         result[table] = {kv: {} for kv in CACHES}
@@ -120,25 +138,21 @@ def plans(runtime):
     return result
 
 
-def main():
-    source = DATA / "engram-q3.csv"
-    runtime = json.loads((DATA / "engram-runtime.json").read_bytes())
+def build(quant, first_sha, first_bytes, tables, source, runtime, result, plans_path):
     if hashlib.sha256(source.read_bytes()).hexdigest() != runtime["quality_sha256"]:
         raise ValueError("Wrong scores for this run")
     report = {
-        "text_quant": "UD-Q3_K_XL",
-        "text_sha256": FIRST_SHA,
-        "text_bytes": FIRST_BYTES,
+        "text_quant": quant,
+        "text_sha256": first_sha,
+        "text_bytes": first_bytes,
         "release": "b13638",
-        "tables": scores(source),
-        "plan_mib": plans(runtime),
+        "tables": scores(source, quant, first_sha, first_bytes, tables),
+        "plan_mib": plans(runtime, set(tables) - {"IQ4_NL"}),
         "peak_rss_kib": {k: v["peak_rss_kib"] for k, v in runtime["runs"].items()},
         "source_sha256": runtime["quality_sha256"],
     }
-    (OUT / "results.json").write_text(
-        json.dumps(report, indent=2, allow_nan=False) + "\n"
-    )
-    with (DATA / "engram-plans.csv").open("w", newline="") as stream:
+    result.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
+    with plans_path.open("w", newline="") as stream:
         writer = csv.writer(stream, lineterminator="\n")
         keys = [
             "table",
@@ -164,6 +178,53 @@ def main():
             r["top1_correct"],
             "correct",
         )
+
+
+def main():
+    q3 = DATA / "engram-q3.csv"
+    iq2 = DATA / "engram-iq2.csv"
+    runtime = json.loads((DATA / "engram-runtime.json").read_bytes())
+    compact = json.loads((DATA / "engram-iq2-runtime.json").read_bytes())
+    if (
+        compact["release"] != "b13638"
+        or any(compact[k] != runtime[k] for k in ("cli", "lib", "fit"))
+        or compact["run"]["flags"] != runtime["runs"]["PTQ1_0"]["flags"]
+        or compact["run"]["question"] != runtime["runs"]["PTQ1_0"]["question"]
+        or set(compact["sha256"].values()) != {IQ2_SHA, IQ2_TABLES["PTQ1_0"][1]}
+    ):
+        raise ValueError("Build, chat settings or IQ2 pair changed")
+
+    def identities(path):
+        with path.open() as stream:
+            return sorted(
+                (row["window"], row["start"], row["input_sha256"])
+                for row in csv.DictReader(stream)
+                if row["table"] == "IQ4_NL"
+            )
+
+    if identities(iq2) != identities(q3):
+        raise ValueError("Different token inputs across first shards")
+    compact["runs"] = {"PTQ1_0": compact["run"]}
+    build(
+        "UD-Q3_K_XL",
+        FIRST_SHA,
+        FIRST_BYTES,
+        TABLES,
+        q3,
+        runtime,
+        OUT / "results.json",
+        DATA / "engram-plans.csv",
+    )
+    build(
+        "UD-IQ2_XXS",
+        IQ2_SHA,
+        IQ2_BYTES,
+        IQ2_TABLES,
+        iq2,
+        compact,
+        OUT / "iq2.json",
+        DATA / "engram-iq2-plans.csv",
+    )
 
 
 if __name__ == "__main__":
