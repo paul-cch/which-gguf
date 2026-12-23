@@ -92,6 +92,8 @@ hf gguf
 
 [Download 1,320 CPU plans for 11 builds and five tables](https://huggingface.co/spaces/paulccg/deepseek-v4-1-flash-gguf/resolve/v1.0/deepseek-1214.csv) · [Reproduce the measurements](https://github.com/paul-cch/which-gguf/blob/main/tools/deepseek/replay.md)
 
+**[Can I run four Nemotron Dory 2.0 loops in 8 GiB?](https://huggingface.co/spaces/paulccg/nemotron-dory2-gguf)** The 128K CPU plan for maternion’s Q4_K_M drops from 10.40 to 5.90 GiB with last-loop F16 caching. This can change the answers. Leave room for your OS and runtime. [Compare the two modes](https://paul-cch.github.io/which-gguf/nemotron-dory-2/) or [get the Linux CPU kit](https://github.com/paul-cch/which-gguf/releases/tag/dory-v1.0).
+
 **[Both say Q8_0. Why is one Qwen4 download 10 GiB smaller?](https://paul-cch.github.io/which-gguf/qwen4-gguf-sizes/)** Compare eight builds from Unsloth, ggml-org, LM Studio and Bartowski. One embedding table accounts for 93% of the size difference between the Unsloth and ggml-org Q8_0 sets. [Browse all four publishers on the Hub](https://huggingface.co/collections/paulccg/qwen4-35b-a3b-gguf-sizes-across-four-publishers-6b2b257e38ca2fa26b12442f).
 
 For another example, open [gpt-oss-120b Q8_0](https://paulccg-which-gguf.static.hf.space/#repo=unsloth/gpt-oss-120b-GGUF&quant=Q8_0&memory=96&reserve=4&ctx=32768&kv=f16&device=cpu) or [Inkling-2-Mini UD-Q4_K_M](https://paulccg-which-gguf.static.hf.space/#repo=unsloth/Inkling-2-Mini-GGUF&quant=UD-Q4_K_M&memory=24&reserve=3&ctx=32768&kv=f16&device=cpu). Choose **Files & details** and expand the tensor types. Most of the bytes use MXFP4 in the first model and NVFP4 in the second.

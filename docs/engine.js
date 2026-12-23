@@ -155,6 +155,42 @@ const Fit = (() => {
     }
     return null;
   }
+  // These models need a different runtime or memory layout from the main grid.
+  // Only recognize family names. Never redirect a pasted file, URL or revision.
+  function familyGuides(text, s) {
+    if (/\.gguf$/i.test(text.trim())) return [];
+    const name = text.trim().toLowerCase().replace(/[ ._-]+/g, '');
+    const root = 'https://paul-cch.github.io/which-gguf/';
+    const {ctx, kv} = s;
+    const budget = s.device === 'cpu' ? {ram:s.memory, reserve:s.reserve} : {};
+    if (/^(?:nvidia)?(?:nemotron)?(?:labs)?dory(?:2(?:0)?)?(?:4b)?(?:gguf)?$/.test(name)) {
+      return [{
+        text:'Dory 2.0 · Compare loops and cache on CPU',
+        href:root + 'nemotron-dory-2/?' + new URLSearchParams({ctx,kv,...budget})
+      }];
+    }
+    if (['ollama','ollamaid','ggufid','ollamalist'].includes(name)) {
+      return [{text:'Identify an Ollama ID or GGUF file', href:root + 'identify/'}];
+    }
+    const loyal = ['loyal','loyalai'].includes(name);
+    const links = [];
+    if (loyal || /^(?:loyalai)?loyal6gb(?:mtp|tq10)?(?:gguf)?$/.test(name)) {
+      const mtp = name.includes('mtp');
+      const params = new URLSearchParams({ctx,kv,mtp_ctx:ctx,mtp_kv:kv});
+      links.push({
+        text:mtp ? 'Loyal 6GB · Compare MTP memory' : 'Loyal 6GB · Run or convert locally',
+        href:root + 'loyal-6gb/?' + params + (mtp ? '#mtp' : '')
+      });
+    }
+    if (loyal || /^(?:loyal)?puli(?:30b)?(?:gguf)?$/.test(name)) {
+      const start = Math.min(ctx,131072);
+      links.push({
+        text:'Loyal Puli 30B · Compare CPU layouts' + (ctx > start ? ' at 128K' : ''),
+        href:root + 'loyal-puli-30b/#' + new URLSearchParams({layout:'gguf',ctx:start,kv,...budget})
+      });
+    }
+    return links;
+  }
   function compactRows(source, selected) {
     const variants = source.variants;
     if (variants.length <= 9) return variants;
@@ -184,6 +220,6 @@ const Fit = (() => {
     return {rows,bytes,elements,count,overhead:size(build)-bytes};
   }
   return {GiB, contexts, caches, devices, defaults, size, pathOK, bitDepth, available, reserveFor, choiceKey,
-    memoryState, parseNum, catalog, encode, command, hfCheck, guide, compactRows, badge, tensorSummary};
+    memoryState, parseNum, catalog, encode, command, hfCheck, guide, familyGuides, compactRows, badge, tensorSummary};
 })();
 if (typeof module !== 'undefined') module.exports = Fit;

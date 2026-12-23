@@ -1,0 +1,101 @@
+{
+  "archive_sha256": "9a78fd606291a6f2231f6665da06f7490baa2f3b6a87a7da5916798688a7d636",
+  "launcher": {
+    "exit_code": 0,
+    "prompt": "What is six times seven? Answer in digits only.",
+    "reply": "42",
+    "script_sha256": "51515167c6ecc95c41107ddb401c03d55adfa78627530eaece117f796e453420"
+  },
+  "model_sha256": "a782d2bdb37387081cf9e2b94df92892eb7fcb6bcf78dc44162465c58e90b490",
+  "plan_checks": 192,
+  "program_sha256": {
+    "llama-cli": "669ba7da575c8a00a4b312122c637b5082158b755bf1d2d0f38fc4e44ca0c4e5",
+    "llama-fit-params": "0ca7255bb7b1dbc57bbe403351faba1edc426349cd1640ba1b9aa8466aaed062",
+    "llama-server": "a3608afe09fc4b23c335e05f06b3c400c06e6e4feadfeddd12ab8bf95a765477"
+  },
+  "server": {
+    "flags": [
+      "--verbosity",
+      "4",
+      "--offline",
+      "--alias",
+      "dory",
+      "--load-mode",
+      "mmap",
+      "--no-repack",
+      "--fit",
+      "off",
+      "-ngl",
+      "0",
+      "--ctx-size",
+      "4096",
+      "--parallel",
+      "1",
+      "-t",
+      "2",
+      "-tb",
+      "2",
+      "-b",
+      "512",
+      "-ub",
+      "512",
+      "-ctk",
+      "f16",
+      "-ctv",
+      "f16",
+      "-fa",
+      "on",
+      "--cache-ram",
+      "0",
+      "--no-context-shift",
+      "--no-webui",
+      "--jinja",
+      "--reasoning",
+      "off",
+      "--temp",
+      "1.0",
+      "--top-p",
+      "0.95",
+      "--top-k",
+      "0",
+      "--min-p",
+      "0",
+      "--repeat-penalty",
+      "1",
+      "--override-kv",
+      "dory2.num_loops=int:2,dory2.recurrent_kv_cache_mode=str:per_loop"
+    ],
+    "matched_plan": true,
+    "measured_bytes": {
+      "compute": 170020928,
+      "context": 182329344,
+      "model": 2755214592
+    },
+    "request": {
+      "max_tokens": 12,
+      "messages": [
+        {
+          "content": "What is 17 + 25? Reply with just the number.",
+          "role": "user"
+        }
+      ],
+      "model": "dory",
+      "seed": 42,
+      "stream": false,
+      "temperature": 0
+    },
+    "response": {
+      "reason": "stop",
+      "reply": "42",
+      "usage": {
+        "completion_tokens": 3,
+        "prompt_tokens": 32,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "total_tokens": 35
+      }
+    }
+  },
+  "source_revision": "c7a2009584dce855eb7dece379010e89f1ceb521"
+}

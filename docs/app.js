@@ -144,7 +144,18 @@
         source.variants.some(v => v.files.some(f => f.path === query.path))));
     }
     const active = selection();
-    $('model-count').textContent = list.length;
+    const guides = list.length || query ? [] : Fit.familyGuides(text, s);
+    $('model-count').textContent = guides.length ? '' : list.length;
+    if (guides.length) {
+      const note = guides[0].href.endsWith('/identify/') ?
+        'Paste an ID or check a file locally. Your file stays on this device.' :
+        'Open a CPU calculator in a new tab. It has its own memory settings.';
+      $('models').innerHTML = `<div class="empty specialized"><b>Related tools</b>
+        <p>${note}</p>
+        ${guides.map(g => link(g.href, g.text)).join('')}
+        <button class="outline" data-action="reset-search">Back to all models</button></div>`;
+      return;
+    }
     $('models').innerHTML = list.map(({item, sources, stats, pick}) => {
       const current = sources.includes(active.source);
       const selected = current && index.plan(active.build, s);

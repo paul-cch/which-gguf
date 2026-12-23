@@ -1,0 +1,258 @@
+{
+  "schema": 1,
+  "date": "2026-12-23",
+  "platform": "Linux x86-64 CPU",
+  "model": {
+    "bytes": 2763146464,
+    "default_loops": 4,
+    "header_bytes": 7931872,
+    "header_sha256": "1e63a02f5141288b0a24e8ba8dcdb7ae74915d459309542a6dd578e319f07dda",
+    "name": "Q4_K_M",
+    "path": "NVIDIA-Nemotron-Labs-Dory2.0-4B-Q4_K_M.gguf",
+    "repo": "maternion/Nemotron-Labs-Dory2.0-4B-GGUF",
+    "revision": "0a514db9d094235f673cca9886a91377b44d1288",
+    "sha256": "a782d2bdb37387081cf9e2b94df92892eb7fcb6bcf78dc44162465c58e90b490"
+  },
+  "llama_cpp": "https://github.com/shan18/llama.cpp",
+  "revision": "c7a2009584dce855eb7dece379010e89f1ceb521",
+  "build": "Release, GGML_NATIVE=ON, shared libraries, CPU only",
+  "binary_sha256": {
+    "libllama.so": "6f44bcc04c65a5f3a063449393c249f0e02cf6aea0d7c2fe1b5afeeb24a42232",
+    "libggml-base.so": "4cbf45d0638ff8ec69cc877ce82e573146befbf02e7a219ff089d7d08ea84bfb",
+    "libggml-cpu.so": "afd1ce139b4a0d7e24f745c66dc3cdb1d6b178659ae9ed08c048c06c0366de57",
+    "libggml.so": "bbe713e8828a78eb65277659f5e9e9bd7eb99d932040ca74d581fc708f9d0162",
+    "llama-fit-params": "e5bd2184d67d3587ba5f35abc9dd93547a3cb4d6de6cb4f322b9040c38147a35",
+    "llama-server": "f2a154e65736feb99fc4af4081c0188901206d13d3f41824f823d4dce1cd4f55",
+    "plan": "ca5f4c025d0ab40530fbf52368113b078feb2c68e745d69aa911cfa9c6b37da2"
+  },
+  "source_sha256": {
+    "plan.cpp": "40265b7e003b18aa8195917eb6ee2cf6b4df7f4a8dcd90ea762b854e796c8e9d",
+    "manifest.json": "46bc933b08be3d4eb9f7ee89a9cbd288c2c446b79bbf1d4b3603ea46dba0e61d",
+    "export.py": "aecbbf8f80e909a797cd735168b732ecd116321370b6448634d0cdc6ac2279fd",
+    "replay.py": "2ed9c57328b64bb80b2a2e122d0bf6538544c403ee05bf161829b8babae2c53a"
+  },
+  "plans_sha256": "52b739c1aad2e2d47b08b0a48d54ed0519d3ae265e629eb0e0c72fb6466d020b",
+  "measurement": "Read the host device in the initial /models/sse status event after /health was ready. The shutdown log reports whole MiB. These are allocated buffers, not peak memory or throughput.",
+  "scope": "One arithmetic prompt at 4096 tokens of capacity. The 2-loop per_loop answer came from a separate process with the same settings. The allocation run added --verbosity 4. All other runs checked memory and generated in one process.",
+  "server_arguments": [
+    "--offline",
+    "--alias",
+    "dory",
+    "--load-mode",
+    "mmap",
+    "--no-repack",
+    "--fit",
+    "off",
+    "-ngl",
+    "0",
+    "--ctx-size",
+    "4096",
+    "--parallel",
+    "1",
+    "-t",
+    "2",
+    "-tb",
+    "2",
+    "-b",
+    "512",
+    "-ub",
+    "512",
+    "-ctk",
+    "{cache}",
+    "-ctv",
+    "{cache}",
+    "-fa",
+    "on",
+    "--cache-ram",
+    "0",
+    "--no-context-shift",
+    "--no-webui",
+    "--jinja",
+    "--reasoning",
+    "off",
+    "--temp",
+    "1.0",
+    "--top-p",
+    "0.95",
+    "--top-k",
+    "0",
+    "--min-p",
+    "0",
+    "--repeat-penalty",
+    "1",
+    "--override-kv",
+    "dory2.num_loops=int:{loops},dory2.recurrent_kv_cache_mode=str:{mode}"
+  ],
+  "transport": "Private Unix socket. Supply the model and bind address separately.",
+  "chat_request": {
+    "model": "dory",
+    "messages": [
+      {
+        "role": "user",
+        "content": "What is 17 + 25? Reply with just the number."
+      }
+    ],
+    "max_tokens": 12,
+    "temperature": 0,
+    "seed": 42,
+    "stream": false
+  },
+  "cases": [
+    {
+      "loops": 2,
+      "mode": "per_loop",
+      "cache": "f16",
+      "separate_allocation_run": true,
+      "sse_bytes": {
+        "model": 2755214592,
+        "context": 182329344,
+        "compute": 170020928
+      },
+      "plan_bytes": {
+        "model": 2755214592,
+        "context": 182329344,
+        "compute": 170020928
+      },
+      "shutdown_mib": {
+        "total": 2963,
+        "model": 2627,
+        "context": 173,
+        "compute": 162
+      },
+      "reply": "42",
+      "finish_reason": "stop",
+      "prompt_tokens": 32,
+      "completion_tokens": 3
+    },
+    {
+      "loops": 2,
+      "mode": "last_loop",
+      "cache": "f16",
+      "separate_allocation_run": false,
+      "sse_bytes": {
+        "model": 2755214592,
+        "context": 131997696,
+        "compute": 170020928
+      },
+      "plan_bytes": {
+        "model": 2755214592,
+        "context": 131997696,
+        "compute": 170020928
+      },
+      "shutdown_mib": {
+        "total": 2915,
+        "model": 2627,
+        "context": 125,
+        "compute": 162
+      },
+      "reply": "42",
+      "finish_reason": "stop",
+      "prompt_tokens": 32,
+      "completion_tokens": 3
+    },
+    {
+      "loops": 4,
+      "mode": "per_loop",
+      "cache": "f16",
+      "separate_allocation_run": false,
+      "sse_bytes": {
+        "model": 2755214592,
+        "context": 303267840,
+        "compute": 176312384
+      },
+      "plan_bytes": {
+        "model": 2755214592,
+        "context": 303267840,
+        "compute": 176312384
+      },
+      "shutdown_mib": {
+        "total": 3084,
+        "model": 2627,
+        "context": 289,
+        "compute": 168
+      },
+      "reply": "42",
+      "finish_reason": "stop",
+      "prompt_tokens": 32,
+      "completion_tokens": 3
+    },
+    {
+      "loops": 4,
+      "mode": "last_loop",
+      "cache": "f16",
+      "separate_allocation_run": false,
+      "sse_bytes": {
+        "model": 2755214592,
+        "context": 152272896,
+        "compute": 176312384
+      },
+      "plan_bytes": {
+        "model": 2755214592,
+        "context": 152272896,
+        "compute": 176312384
+      },
+      "shutdown_mib": {
+        "total": 2940,
+        "model": 2627,
+        "context": 145,
+        "compute": 168
+      },
+      "reply": "42",
+      "finish_reason": "stop",
+      "prompt_tokens": 32,
+      "completion_tokens": 3
+    },
+    {
+      "loops": 4,
+      "mode": "last_loop",
+      "cache": "q8_0",
+      "separate_allocation_run": false,
+      "sse_bytes": {
+        "model": 2755214592,
+        "context": 105578496,
+        "compute": 176312384
+      },
+      "plan_bytes": {
+        "model": 2755214592,
+        "context": 105578496,
+        "compute": 176312384
+      },
+      "shutdown_mib": {
+        "total": 2896,
+        "model": 2627,
+        "context": 100,
+        "compute": 168
+      },
+      "reply": "42",
+      "finish_reason": "stop",
+      "prompt_tokens": 32,
+      "completion_tokens": 3
+    },
+    {
+      "loops": 4,
+      "mode": "last_loop",
+      "cache": "q4_0",
+      "separate_allocation_run": false,
+      "sse_bytes": {
+        "model": 2755214592,
+        "context": 80412672,
+        "compute": 176312384
+      },
+      "plan_bytes": {
+        "model": 2755214592,
+        "context": 80412672,
+        "compute": 176312384
+      },
+      "shutdown_mib": {
+        "total": 2872,
+        "model": 2627,
+        "context": 76,
+        "compute": 168
+      },
+      "reply": "42",
+      "finish_reason": "stop",
+      "prompt_tokens": 32,
+      "completion_tokens": 3
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-"""Bundle the DeepSeek calculator as a single offline file with a restrictive CSP."""
+"""Bundle a calculator as a single offline file with a restrictive CSP."""
 
 import argparse
 import base64
@@ -34,11 +34,11 @@ def csp(code):
     )
 
 
-def bundle():
-    page = (WEB / "index.html").read_text()
+def bundle(web=WEB):
+    page = (web / "index.html").read_text()
     page = page.replace("../icon.svg", uri(DOC / "icon.svg", "image/svg+xml"))
     page = page.replace('href="../"', 'href="https://paul-cch.github.io/which-gguf/"')
-    css = (WEB / "style.css").read_text()
+    css = (web / "style.css").read_text()
     for name in ("inter.woff2", "plex.woff2"):
         css = single(css, "../fonts/" + name, uri(DOC / "fonts" / name, "font/woff2"))
     page = single(
@@ -46,7 +46,7 @@ def bundle():
     )
     code = []
     for name in ("plans.js", "planner.js", "app.js"):
-        script = (WEB / name).read_text()
+        script = (web / name).read_text()
         if "</script" in script.lower():
             raise ValueError("Unexpected script end")
         code.append(script)
@@ -84,8 +84,14 @@ def bundle():
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("out", type=Path)
+    cli.add_argument(
+        "--page",
+        choices=(WEB.name, "nemotron-dory-2"),
+        default=WEB.name,
+        help="Calculator directory in docs (default: DeepSeek)",
+    )
     args = cli.parse_args()
-    buf = bundle()
+    buf = bundle(DOC / args.page)
     with args.out.open("xb") as f:
         f.write(buf)
     print(hashlib.sha256(buf).hexdigest(), len(buf), "bytes")

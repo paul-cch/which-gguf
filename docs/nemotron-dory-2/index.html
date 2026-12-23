@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#f6f7f2">
+  <title>NVIDIA Nemotron Dory 2.0 4B GGUF · Loop count, last-loop cache and CPU RAM</title>
+  <meta name="description" content="Compare Dory2.0 GGUF files and CPU memory at one to four loops. See what last_loop saves and get the llama.cpp flags for your context window.">
+  <meta property="og:title" content="How much RAM do four Dory loops need?">
+  <meta property="og:description" content="At 256K, one llama.cpp flag can save 9 GiB of F16 attention cache. Compare 56 downloads or check your file locally.">
+  <meta property="og:image" content="https://paul-cch.github.io/which-gguf/nemotron-dory-2/cover.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://paul-cch.github.io/which-gguf/nemotron-dory-2/">
+  <link rel="icon" type="image/svg+xml" href="../icon.svg">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="plans.js"></script>
+  <script defer src="planner.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="frame">
+    <a class="brand" href="../"><img src="../icon.svg" width="32" height="32" alt="">Which GGUF?</a>
+    <nav aria-label="Page links"><a href="#files">Files</a><a href="#run">Commands</a><a href="#method">Method</a></nav>
+  </header>
+  <main class="frame">
+    <div class="intro">
+      <div>
+        <p class="eyebrow">NVIDIA Nemotron Labs · Dory 2.0 4B</p>
+        <h1>What do more loops cost?</h1>
+        <p class="lede">Dory can run the middle 24 layers up to four times. Compare the RAM needed to keep every loop’s attention cache or just the last one.</p>
+      </div>
+      <div class="actions">
+        <button id="share" type="button" class="outline" hidden>Copy plan link</button>
+        <a id="short-result" href="#results" hidden></a>
+      </div>
+    </div>
+    <p id="notice" role="status">Loading the saved plans… If they don’t load, enable JavaScript or read <a href="https://huggingface.co/nvidia/NVIDIA-Nemotron-Labs-Dory2.0-4B-GGUF">NVIDIA’s guide</a>.</p>
+    <input id="share-url" aria-label="Copy this plan URL" readonly hidden>
+    <div id="tool" hidden>
+      <div class="layout">
+        <section class="card setup" aria-labelledby="setup-title">
+          <div class="row"><h2 id="setup-title">Your setup</h2><button id="reset" type="button" class="text">Reset</button></div>
+          <label>GGUF file<select id="file"></select></label>
+          <div class="local">
+            <input id="local-file" type="file" accept=".gguf" hidden>
+            <button type="button" class="text" id="identify" aria-describedby="privacy">Identify my file</button>
+            <span id="privacy">Reads up to 8 MiB locally. No upload.</span>
+            <p id="match" role="status"></p>
+          </div>
+          <div class="two">
+            <label>Context<select id="ctx"></select></label>
+            <label>KV cache<select id="kv"><option value="f16">F16</option><option value="q8_0">Q8_0</option><option value="q4_0">Q4_0</option></select></label>
+            <label>RAM <small>GiB</small><input type="number" id="ram" min="1" max="2048" step="0.01" value="8" inputmode="decimal" required></label>
+            <label>Keep free <small>GiB</small><input type="number" id="reserve" min="0" max="2048" step="0.01" value="2" inputmode="decimal" required></label>
+          </div>
+          <fieldset><legend>Loops</legend><div class="toggle" id="loops">
+            <button type="button" data-loops="1">1</button><button type="button" data-loops="2">2</button><button type="button" data-loops="3">3</button><button type="button" data-loops="4">4</button>
+          </div></fieldset>
+          <fieldset><legend>Attention cache</legend><div class="toggle" id="mode">
+            <button type="button" data-mode="per_loop">Every loop</button><button type="button" data-mode="last_loop">Last loop</button>
+          </div></fieldset>
+          <p class="muted" id="defaults"></p>
+          <button type="button" class="text" id="use-file">Use this file’s loop settings</button>
+          <button type="button" class="outline" id="starter">Try two loops at 4K</button>
+        </section>
+        <section class="card results" id="results" aria-labelledby="allocation">
+          <p class="eyebrow" id="allocation">Planned CPU buffers</p>
+          <div aria-live="polite" aria-atomic="true">
+            <div class="row numberline"><h2><span id="amount"></span> <small>GiB</small></h2><a href="#run" class="primary">Get command ↓</a></div>
+            <p id="room"></p>
+          </div>
+          <div class="chart-head"><h3 id="chart-title">Total memory by loop count</h3>
+            <div class="legend"><span><i class="all"></i>Every loop</span><span><i class="last"></i>Last loop</span></div>
+          </div>
+          <div id="chart" role="group" aria-labelledby="chart-title"></div>
+          <p id="saving"></p>
+          <div class="window"><span>Largest planned context inside your budget</span><button type="button" id="limit" class="text"></button></div>
+        </section>
+      </div>
+      <div class="notes">
+        <p><strong>One CPU chat slot.</strong> The plan includes weights, cache, recurrent state and compute buffers. Leave room for your OS and runtime. Peak RAM can be higher.</p>
+        <p id="caution"></p>
+      </div>
+      <section class="card inside" aria-labelledby="inside-title">
+        <h2 id="inside-title">Where does the memory go?</h2>
+        <dl id="parts"></dl>
+        <details id="fit-details">
+          <summary>Why does llama-fit-params give a different number?</summary>
+          <p id="fit-delta"></p>
+          <p>For one chat slot without speculation, the server reserves room for one output. The sizing tool uses the batch limit of 512. Its three columns each round down to whole MiB.</p>
+          <div class="row"><h3>Check the batch estimate</h3><button type="button" data-copy="fit" class="text">Copy check</button></div>
+          <pre tabindex="0"><code id="fit"></code></pre>
+          <p>Expected output</p><pre class="compact" tabindex="0"><code id="expected"></code></pre>
+        </details>
+      </section>
+      <section class="block" id="files">
+        <div class="row"><h2>Which file fits?</h2><span class="counter">56 downloads · 48 unique files</span></div>
+        <p id="table-info"></p>
+        <p id="twins"></p>
+        <details id="all-files">
+          <summary id="file-count">All downloads</summary>
+          <div class="scroll" tabindex="0" role="region" aria-label="Compare file sizes and RAM">
+            <table aria-describedby="table-info">
+              <thead><tr><th scope="col">Publisher and build</th><th scope="col">File default</th><th scope="col">Download</th><th scope="col">Your plan</th><th scope="col">Budget</th></tr></thead>
+              <tbody id="file-list"></tbody>
+            </table>
+          </div>
+          <p class="muted">Seven groups of files have matching SHA-256 checksums. The BF16 download is the same at NVIDIA, HollowRose and maternion. A matching filename alone cannot identify a file. Smaller files use different weight formats and can change answers.</p>
+        </details>
+      </section>
+      <section id="run" class="block">
+        <h2>Run this setup on a Linux CPU</h2>
+        <p>Dory needs a compatible build. These commands use the <a href="https://github.com/shan18/llama.cpp/tree/c7a2009584dce855eb7dece379010e89f1ceb521">source revision NVIDIA recommends</a>. Run them in the same folder. The server listens only on this computer.</p>
+        <p class="warning" id="run-warning" hidden></p>
+        <div class="row"><h3>Already running Dory? Change these flags</h3><button type="button" class="text" data-copy="overrides">Copy flags</button></div>
+        <pre class="compact" tabindex="0"><code id="overrides"></code></pre>
+        <p class="muted" id="flags-tip"></p>
+        <details>
+          <summary>1. Get the Linux CPU kit or build llama.cpp</summary>
+          <p>On a Linux x86-64 CPU with SSE4.2, AVX, AVX2, F16C, FMA and BMI2, you can skip compilation. <a href="https://github.com/paul-cch/which-gguf/releases/tag/dory-v1.0">Get the archive and SHA256SUMS</a>. Check the library requirements in the release notes first. Open a terminal in a fresh directory with both files.</p>
+          <div class="row"><h3>Verify and extract</h3><button type="button" data-copy="unpack" class="text">Copy steps</button></div>
+          <pre tabindex="0"><code id="unpack">grep '  dory-cpu-x86_64.tar.gz$' SHA256SUMS | sha256sum --check - &amp;&amp;
+tar -xzf dory-cpu-x86_64.tar.gz &amp;&amp;
+(cd llama.cpp-dory &amp;&amp; sha256sum --check SHA256SUMS)</code></pre>
+          <p>The kit includes three programs and their licenses. Get the weights in step 2. For a terminal chat with two loops, a separate cache for each and 4K context, use the shortcut below. To use the settings in your plan, start the server in step 3.</p>
+          <div class="row"><h3>Terminal chat · fixed settings</h3><button type="button" data-copy="chat" class="text">Copy chat</button></div>
+          <pre tabindex="0"><code id="chat"></code></pre>
+          <h3>Build from source instead</h3>
+          <p>Use a C++17 compiler, Git and CMake. This builds the server API and memory checker without a web interface.</p>
+          <div class="row"><h3>Build once</h3><button type="button" class="text" data-copy="build">Copy build</button></div>
+          <pre tabindex="0"><code id="build"></code></pre>
+        </details>
+        <details open>
+          <summary>2. Download and verify the GGUF</summary>
+          <p>Review the <a id="terms" href="https://huggingface.co/nvidia/NVIDIA-Nemotron-Labs-Dory2.0-4B-GGUF">publisher’s model card</a> and <a href="https://openmdw.ai/license/1-1/">OpenMDW license</a>. Use the <a href="https://huggingface.co/docs/huggingface_hub/guides/cli">Hugging Face CLI</a> and <code>sha256sum</code>. If you already have this exact file, put it in <code>./weights</code>.</p>
+          <div class="row"><h3><a id="source"></a></h3><button type="button" class="text" data-copy="download">Copy download</button></div>
+          <pre tabindex="0"><code id="download"></code></pre>
+        </details>
+        <details open>
+          <summary>3. Start the server</summary>
+          <div class="row"><h3>One chat slot · reasoning off</h3><button type="button" class="text" data-copy="server">Copy server</button></div>
+          <pre tabindex="0"><code id="server"></code></pre>
+          <details id="server-check">
+            <summary>Check the running server’s memory in bytes</summary>
+            <p>Run this in another terminal once the server is ready. Python 3 reads the local server’s allocation report. The output lists weights, context and compute, in that order.</p>
+            <div class="row"><h3>Read the live allocation</h3><button type="button" class="text" data-copy="live">Copy check</button></div>
+            <pre tabindex="0"><code id="live">python3 - &lt;&lt;'PY'
+import json
+from urllib.request import urlopen
+
+with urlopen("http://127.0.0.1:8080/models/sse", timeout=15) as stream:
+    event = json.loads(stream.readline().decode().removeprefix("data: "))
+memory = event["data"]["memory"]
+for device in memory["devices"]:
+    if device["kind"] == "host":
+        print(device["model"], device["context"], device["compute"])
+PY</code></pre>
+            <p>Expected with the pinned CPU build</p>
+            <pre class="compact" tabindex="0"><code id="live-expected"></code></pre>
+          </details>
+          <div class="row"><h3>Send a short test in another terminal</h3><button type="button" class="text" data-copy="ask">Copy test</button></div>
+          <pre tabindex="0"><code id="ask">curl --fail-with-body http://127.0.0.1:8080/v1/chat/completions \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"dory","messages":[{"role":"user","content":"What is 17 + 25? Reply with just the number."}],"temperature":0,"seed":42,"max_tokens":12}'</code></pre>
+          <p class="muted">The test uses greedy decoding. Stop the server with Ctrl+C. For normal use, NVIDIA recommends temperature 1 and top-p 0.95.</p>
+        </details>
+      </section>
+    </div>
+    <section class="block methods" id="method">
+      <h2>What changed between loops?</h2>
+      <p>Three attention layers sit outside the loop and three sit inside it. With four passes, saving every pass keeps 15 sets of keys and values. The last-loop setting reuses the same three inside the loop, leaving six sets in total. At 256K with F16, each set needs 1 GiB.</p>
+      <p>Eleven recurrent layers inside the loop still need their own state on each pass. At four loops, last-loop attention saves 9 GiB at 256K with F16. The recurrent state still takes 29 MiB more than it does at one loop.</p>
+      <p><strong>What happened on a real CPU?</strong> At 4K with four loops and F16, the server allocated 144 MiB less context memory using the last loop. With maternion’s Q4_K_M file, all <a href="https://huggingface.co/spaces/paulccg/nemotron-dory2-gguf/blob/v1.0/cpu-checks.json">six short tests</a> matched the planned buffers byte for byte. All six answered 17 + 25 correctly. We haven’t tested a 256K conversation.</p>
+      <details>
+        <summary>How we checked the numbers</summary>
+        <p>We used the GGUF headers for 48 distinct files from ten publishers. We asked NVIDIA’s pinned llama.cpp fork to plan each file at eight context lengths, four loop counts, two attention modes and three cache formats. The 9,216 distinct plans use Linux x86-64, CPU only, one slot, two threads, Flash Attention, 512-token batches and microbatches, and no weight repacking.</p>
+        <p>The local check matches the exact file length and SHA-256 of the header, including the tensor directory. A modified weight can still have a matching header. Use the full checksum in step 2 before running a file.</p>
+        <p>We checked cache bytes independently from the layer pattern, tensor dimensions and cache formats. The calculation includes rotation buffers for Q8 and Q4. The model headers differ in their default loop counts, so the commands set both options explicitly.</p>
+        <p>Plans describe buffer sizes. They cannot establish accuracy, speed, GPU memory or whether a long conversation will work. We excluded calibration files and a separate draft. The context includes your prompt, chat history and output.</p>
+      </details>
+      <p class="links"><a href="https://huggingface.co/nvidia/NVIDIA-Nemotron-Labs-Dory2.0-4B-BF16#quick-start-guide">NVIDIA’s guide</a><a href="https://github.com/paul-cch/which-gguf/tree/main/tools/dory">Method and source</a><a href="https://huggingface.co/spaces/paulccg/nemotron-dory2-gguf/resolve/v1.0/dory-plans.csv">Download CSV</a><a href="https://github.com/paul-cch/which-gguf/releases/tag/dory-v1.0">Offline calculator</a></p>
+    </section>
+  </main>
+  <footer class="frame"><span>Which GGUF? · Independent CPU measurements</span><a href="https://github.com/paul-cch/which-gguf">Star on GitHub ↗</a></footer>
+  <div id="copied" role="status"></div>
+</body>
+</html>
