@@ -79,6 +79,14 @@ def normalized(s):
     return re.sub(r"\s*,\s*", ",", s.strip().casefold().removesuffix(".")).strip()
 
 
+def completion_text(stdout):
+    # b13638 tools/completion/completion.cpp prints this after an EOG token.
+    # Remove one terminal CLI marker. Leave any literal occurrences intact.
+    marker = " [end of text]\n"
+    text = stdout.rstrip("\n") + "\n"
+    return text.removesuffix(marker), text.endswith(marker)
+
+
 def prompts(formatter):
     for case, question, target in CASES:
         ids = formatter.encode(question, LIMIT)
@@ -164,7 +172,7 @@ def gguf(args, template, stats):
             raise RuntimeError(
                 f"llama-completion failed on {case} with exit code {p.returncode}"
             )
-        text = p.stdout.decode("utf-8", errors="replace")
+        text, ended = completion_text(p.stdout.decode("utf-8", errors="replace"))
         timings = p.stderr.decode("utf-8", errors="replace")
         pp = re.search(
             r"prompt eval time\s*=\s*([0-9.]+) ms\s*/\s*(\d+) tokens", timings
@@ -173,7 +181,7 @@ def gguf(args, template, stats):
         if not pp or int(pp.group(2)) != len(ids):
             raise ValueError(f"Unexpected prefill length for {case}")
         record = summarize(case, ids, text, target, elapsed)
-        record.update(prefill_seconds=float(pp.group(1)) / 1000)
+        record.update(prefill_seconds=float(pp.group(1)) / 1000, ended=ended)
         if dec:
             record.update(
                 decode_seconds=float(dec.group(1)) / 1000,

@@ -14,6 +14,10 @@ This is a functional check of three file layouts. Eight easy prompts cannot meas
 4. Strip surrounding whitespace, case-fold, drop a single terminal period and ignore spaces around commas. Require an exact match after that. No judge model or manual corrections.
 5. [compare.py](compare.py) verifies prompt digests in all runs and exact output-token equality between the two one-pass AVX2 formats. It exports match flags without generated text. Only compare timings with the same startup and caching procedure. Peak RSS includes resident file-backed pages. The b13638 reading is the largest child process.
 
+## Reading the completion output
+
+The first GGUF run counted llama-completion’s terminal status line as part of the answer and reported zero matches. [b13638 prints a trailing ` [end of text]` when generation ends](https://github.com/ggml-org/llama.cpp/blob/b13638/tools/completion/completion.cpp#L927-L930). The corrected probe drops that one terminal marker before comparing the text and records whether the marker appeared. The first run saved flags without the answer strings, so the correction requires running **all eight** GGUF cases again. No question, template, expected answer, sampling parameter or scoring rule changed. The native runner already excluded control tokens.
+
 ## CPU results
 
 The [three tests](../../data/puli-cpu.csv) each matched seven of the eight target answers and missed the copying instruction. They produced identical token IDs, including end markers. All 24 cases reached a stop token, and each response contained visible text. The [measurements](../../data/puli-cpu.json) include timing, peak RSS in KiB and hashes of the output token sequences. For the timing arrays, use the order of the eight cases within each engine in the CSV.

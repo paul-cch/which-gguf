@@ -9,10 +9,17 @@ from pathlib import Path
 
 from probe import CASES, sha
 
+# The first version had the same native path. Its GGUF run included a
+# terminal message from llama-completion in the answer, so reject that run.
+ORIGINAL_PROBE = "f1b0bfe3cf38656560fe3110ab7527f0b6360b10db62211c37587348b25c65b5"
+
 
 def read(path):
     report = json.loads(path.read_bytes())
-    if report["program"] != sha(Path(__file__).with_name("probe.py")):
+    allowed = {sha(Path(__file__).with_name("probe.py"))}
+    if report["engine"] in ("original", "mapped", "precise"):
+        allowed.add(ORIGINAL_PROBE)
+    if report["program"] not in allowed:
         raise ValueError(f"{path.name} was generated with a different probe.")
     rows = report["cases"]
     if [r["case"] for r in rows] != [case for case, _, _ in CASES]:
