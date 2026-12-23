@@ -12,6 +12,20 @@ Can we keep the first file unchanged and fit the second in half the space? This 
 
 All sizes include the headers. The 18.03 GiB first file is common to all three. These are storage sizes. With memory mapping, llama.cpp can read the table on demand. A smaller file saves disk space and transfer time. The change in peak RAM depends on the pages accessed, the backend and the rest of the system.
 
+## Results on 4,096 paired predictions
+
+[Choose a table and get a command](https://paul-cch.github.io/which-gguf/qwen4-engram/) · [Get the GGUFs](https://huggingface.co/paulccg/Qwen4-35B-A3B-Engram-GGUF)
+
+| Table | Perplexity | Changed top choices | Correct top choices | Mean forward KL, nats |
+| --- | ---: | ---: | ---: | ---: |
+| IQ4_NL | 7.268 | 0 | 2,303 | 0 |
+| Q2_0 | 7.402 | 398 | 2,314 | 0.0677 |
+| PTQ1_0 | 7.426 | 445 | 2,293 | 0.0799 |
+
+Each smaller table raised loss in 12 of 16 windows. Perplexity increased by 1.84% for Q2_0 and 2.17% for PTQ1_0. Correct top choices count only the highest-ranked token. Perplexity also reflects the probability assigned to the true next token.
+
+Run `python3 tools/engram/report.py` from the repository root to regenerate the [summary](../../docs/qwen4-engram/results.json) and [CPU estimates](../../data/engram-plans.csv) from [the per-window scores](../../data/engram-q3.csv) and [runtime checks](../../data/engram-runtime.json). The short chat checks used 2K context. We also verified PTQ1_0 with no numbered second file beside the first.
+
 ## Why change the scale?
 
 For these two types, the [upstream reference encoders](https://github.com/ggml-org/llama.cpp/blob/5c9cd370bbf6c9fa4aaf4a73fd28c89df47d6098/ggml/src/ggml-quants.c) choose the largest absolute input as the scale. In a block with one outlier that can round many ordinary values to zero. It also leaves a level unused in the Q2_0 codebook, which stores the integers −1, 0, 1 and 2 multiplied by a scale.

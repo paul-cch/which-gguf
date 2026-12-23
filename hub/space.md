@@ -32,6 +32,7 @@ models:
   - unsloth/Qwen3.5-4B-GGUF
   - unsloth/Qwen4-35B-A3B-GGUF
   - ggml-org/Qwen4-35B-A3B-GGUF
+  - paulccg/Qwen4-35B-A3B-Engram-GGUF
   - paulccg/Qwen4-35B-A3B-mmproj-GGUF
   - lmstudio-community/Qwen4-35B-A3B-GGUF
   - bartowski/Qwen4-35B-A3B-GGUF
@@ -57,6 +58,8 @@ Set your memory and context window. Search for a local model, choose a file and 
 hf extensions install paul-cch/hf-gguf
 hf gguf
 ```
+
+**[Cut 6.56 GiB from a Qwen4 download](https://paulccg-which-gguf.static.hf.space/qwen4-engram/index.html)** by changing one lookup table. Compare 4,096 predictions per version, check CPU memory and get the command for [the smaller files](https://huggingface.co/paulccg/Qwen4-35B-A3B-Engram-GGUF). If you already have the UD-Q3_K_XL first shard, you can reuse it.
 
 **[Can a 16 GiB laptop run Loyal Puli 30B?](https://paulccg-which-gguf.static.hf.space/loyal-puli-30b/index.html)** We measured 7.73 GiB peak process memory with the mapped Linux CPU files and 18.16 GiB with the llama.cpp GGUF on eight short prompts. Pick a layout and check the command for your machine.
 

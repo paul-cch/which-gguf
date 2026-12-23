@@ -1,0 +1,429 @@
+{
+  "cli": "7e955bf824571eaffc91f4b419f12a88f6a8648a36b199b054043517faa5d670",
+  "fit": "1d5db73cc64324b95fe58cbf09a8d4d7c33996ebe0b121179dd3004bbef6ffa0",
+  "lib": "416ae1dd1c3fe31d4f9860a3c5507fefd4d8127c57793b331ac6ee3b1add552b",
+  "plans": [
+    {
+      "compute": 133,
+      "context": 113,
+      "context_tokens": 2048,
+      "kv_type": "f16",
+      "model": 23482,
+      "self": 23728,
+      "table": "Q2_0"
+    },
+    {
+      "compute": 133,
+      "context": 263,
+      "context_tokens": 8192,
+      "kv_type": "f16",
+      "model": 23482,
+      "self": 23879,
+      "table": "Q2_0"
+    },
+    {
+      "compute": 134,
+      "context": 863,
+      "context_tokens": 32768,
+      "kv_type": "f16",
+      "model": 23482,
+      "self": 24479,
+      "table": "Q2_0"
+    },
+    {
+      "compute": 132,
+      "context": 1663,
+      "context_tokens": 65536,
+      "kv_type": "f16",
+      "model": 23482,
+      "self": 25278,
+      "table": "Q2_0"
+    },
+    {
+      "compute": 137,
+      "context": 3263,
+      "context_tokens": 131072,
+      "kv_type": "f16",
+      "model": 23482,
+      "self": 26883,
+      "table": "Q2_0"
+    },
+    {
+      "compute": 194,
+      "context": 6463,
+      "context_tokens": 262144,
+      "kv_type": "f16",
+      "model": 23482,
+      "self": 30139,
+      "table": "Q2_0"
+    },
+    {
+      "compute": 133,
+      "context": 94,
+      "context_tokens": 2048,
+      "kv_type": "q8_0",
+      "model": 23482,
+      "self": 23710,
+      "table": "Q2_0"
+    },
+    {
+      "compute": 133,
+      "context": 174,
+      "context_tokens": 8192,
+      "kv_type": "q8_0",
+      "model": 23482,
+      "self": 23790,
+      "table": "Q2_0"
+    },
+    {
+      "compute": 134,
+      "context": 493,
+      "context_tokens": 32768,
+      "kv_type": "q8_0",
+      "model": 23482,
+      "self": 24110,
+      "table": "Q2_0"
+    },
+    {
+      "compute": 132,
+      "context": 918,
+      "context_tokens": 65536,
+      "kv_type": "q8_0",
+      "model": 23482,
+      "self": 24533,
+      "table": "Q2_0"
+    },
+    {
+      "compute": 137,
+      "context": 1768,
+      "context_tokens": 131072,
+      "kv_type": "q8_0",
+      "model": 23482,
+      "self": 25388,
+      "table": "Q2_0"
+    },
+    {
+      "compute": 194,
+      "context": 3468,
+      "context_tokens": 262144,
+      "kv_type": "q8_0",
+      "model": 23482,
+      "self": 27145,
+      "table": "Q2_0"
+    },
+    {
+      "compute": 133,
+      "context": 82,
+      "context_tokens": 2048,
+      "kv_type": "q4_0",
+      "model": 23482,
+      "self": 23697,
+      "table": "Q2_0"
+    },
+    {
+      "compute": 133,
+      "context": 124,
+      "context_tokens": 8192,
+      "kv_type": "q4_0",
+      "model": 23482,
+      "self": 23740,
+      "table": "Q2_0"
+    },
+    {
+      "compute": 134,
+      "context": 293,
+      "context_tokens": 32768,
+      "kv_type": "q4_0",
+      "model": 23482,
+      "self": 23910,
+      "table": "Q2_0"
+    },
+    {
+      "compute": 132,
+      "context": 518,
+      "context_tokens": 65536,
+      "kv_type": "q4_0",
+      "model": 23482,
+      "self": 24133,
+      "table": "Q2_0"
+    },
+    {
+      "compute": 137,
+      "context": 968,
+      "context_tokens": 131072,
+      "kv_type": "q4_0",
+      "model": 23482,
+      "self": 24588,
+      "table": "Q2_0"
+    },
+    {
+      "compute": 194,
+      "context": 1868,
+      "context_tokens": 262144,
+      "kv_type": "q4_0",
+      "model": 23482,
+      "self": 25545,
+      "table": "Q2_0"
+    },
+    {
+      "compute": 133,
+      "context": 113,
+      "context_tokens": 2048,
+      "kv_type": "f16",
+      "model": 22261,
+      "self": 22507,
+      "table": "PTQ1_0"
+    },
+    {
+      "compute": 133,
+      "context": 263,
+      "context_tokens": 8192,
+      "kv_type": "f16",
+      "model": 22261,
+      "self": 22658,
+      "table": "PTQ1_0"
+    },
+    {
+      "compute": 134,
+      "context": 863,
+      "context_tokens": 32768,
+      "kv_type": "f16",
+      "model": 22261,
+      "self": 23259,
+      "table": "PTQ1_0"
+    },
+    {
+      "compute": 132,
+      "context": 1663,
+      "context_tokens": 65536,
+      "kv_type": "f16",
+      "model": 22261,
+      "self": 24057,
+      "table": "PTQ1_0"
+    },
+    {
+      "compute": 137,
+      "context": 3263,
+      "context_tokens": 131072,
+      "kv_type": "f16",
+      "model": 22261,
+      "self": 25662,
+      "table": "PTQ1_0"
+    },
+    {
+      "compute": 194,
+      "context": 6463,
+      "context_tokens": 262144,
+      "kv_type": "f16",
+      "model": 22261,
+      "self": 28919,
+      "table": "PTQ1_0"
+    },
+    {
+      "compute": 133,
+      "context": 94,
+      "context_tokens": 2048,
+      "kv_type": "q8_0",
+      "model": 22261,
+      "self": 22489,
+      "table": "PTQ1_0"
+    },
+    {
+      "compute": 133,
+      "context": 174,
+      "context_tokens": 8192,
+      "kv_type": "q8_0",
+      "model": 22261,
+      "self": 22569,
+      "table": "PTQ1_0"
+    },
+    {
+      "compute": 134,
+      "context": 493,
+      "context_tokens": 32768,
+      "kv_type": "q8_0",
+      "model": 22261,
+      "self": 22889,
+      "table": "PTQ1_0"
+    },
+    {
+      "compute": 132,
+      "context": 918,
+      "context_tokens": 65536,
+      "kv_type": "q8_0",
+      "model": 22261,
+      "self": 23312,
+      "table": "PTQ1_0"
+    },
+    {
+      "compute": 137,
+      "context": 1768,
+      "context_tokens": 131072,
+      "kv_type": "q8_0",
+      "model": 22261,
+      "self": 24167,
+      "table": "PTQ1_0"
+    },
+    {
+      "compute": 194,
+      "context": 3468,
+      "context_tokens": 262144,
+      "kv_type": "q8_0",
+      "model": 22261,
+      "self": 25924,
+      "table": "PTQ1_0"
+    },
+    {
+      "compute": 133,
+      "context": 82,
+      "context_tokens": 2048,
+      "kv_type": "q4_0",
+      "model": 22261,
+      "self": 22477,
+      "table": "PTQ1_0"
+    },
+    {
+      "compute": 133,
+      "context": 124,
+      "context_tokens": 8192,
+      "kv_type": "q4_0",
+      "model": 22261,
+      "self": 22519,
+      "table": "PTQ1_0"
+    },
+    {
+      "compute": 134,
+      "context": 293,
+      "context_tokens": 32768,
+      "kv_type": "q4_0",
+      "model": 22261,
+      "self": 22689,
+      "table": "PTQ1_0"
+    },
+    {
+      "compute": 132,
+      "context": 518,
+      "context_tokens": 65536,
+      "kv_type": "q4_0",
+      "model": 22261,
+      "self": 22912,
+      "table": "PTQ1_0"
+    },
+    {
+      "compute": 137,
+      "context": 968,
+      "context_tokens": 131072,
+      "kv_type": "q4_0",
+      "model": 22261,
+      "self": 23367,
+      "table": "PTQ1_0"
+    },
+    {
+      "compute": 194,
+      "context": 1868,
+      "context_tokens": 262144,
+      "kv_type": "q4_0",
+      "model": 22261,
+      "self": 24324,
+      "table": "PTQ1_0"
+    }
+  ],
+  "quality_sha256": "72ccc0a80ba52031fc19ff2a3e8cb741528569bab074b17ebbc867b4a51a1e06",
+  "runs": {
+    "PTQ1_0": {
+      "answer_matches": true,
+      "code": 0,
+      "command": "llama-cli",
+      "elapsed": 4.0,
+      "flags": [
+        "--offline",
+        "--no-repack",
+        "-ngl",
+        "0",
+        "-fa",
+        "on",
+        "-b",
+        "512",
+        "-ub",
+        "128",
+        "-t",
+        "4",
+        "-tb",
+        "4",
+        "--lazy-mode",
+        "auto",
+        "--fit",
+        "off",
+        "-c",
+        "2048",
+        "--temp",
+        "0",
+        "--seed",
+        "44",
+        "--no-warmup",
+        "--single-turn",
+        "-n",
+        "24",
+        "--simple-io",
+        "--no-display-prompt",
+        "--color",
+        "off",
+        "--reasoning",
+        "off",
+        "--chat-template-kwargs",
+        "{\"enable_thinking\":false}"
+      ],
+      "peak_rss_kib": 19344536,
+      "question": "What is 17 + 25? Reply with just the number.",
+      "stage": "passed"
+    },
+    "Q2_0": {
+      "answer_matches": true,
+      "code": 0,
+      "command": "llama-cli",
+      "elapsed": 22.0,
+      "flags": [
+        "--offline",
+        "--no-repack",
+        "-ngl",
+        "0",
+        "-fa",
+        "on",
+        "-b",
+        "512",
+        "-ub",
+        "128",
+        "-t",
+        "4",
+        "-tb",
+        "4",
+        "--lazy-mode",
+        "auto",
+        "--fit",
+        "off",
+        "-c",
+        "2048",
+        "--temp",
+        "0",
+        "--seed",
+        "44",
+        "--no-warmup",
+        "--single-turn",
+        "-n",
+        "24",
+        "--simple-io",
+        "--no-display-prompt",
+        "--color",
+        "off",
+        "--reasoning",
+        "off",
+        "--chat-template-kwargs",
+        "{\"enable_thinking\":false}"
+      ],
+      "peak_rss_kib": 19312028,
+      "question": "What is 17 + 25? Reply with just the number.",
+      "stage": "passed"
+    }
+  },
+  "stage": "complete"
+}
