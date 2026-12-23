@@ -198,6 +198,7 @@
   }
   function renderResult() {
     const {source, build} = selection();
+    const guide = Fit.guide(source, build, s);
     const p = index.plan(build, s);
     const status = p?.status || 'unavailable';
     const siblings = index.models.find(m => m.name === source.name).sources;
@@ -237,6 +238,7 @@
         ${rec}
       </div>
       <div class="related">
+        ${guide ? link(guide.href,guide.text) : ''}
         <a id="add-vision" hidden></a>
         <a id="add-mtp" href="${esc(mtpLink(source,build))}">Check MTP and draft files →</a>
         <a class="result-coding" href="${esc(codingLink())}">Compare coding scores on CPU →</a>

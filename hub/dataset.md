@@ -107,24 +107,6 @@ configs:
 
 **Which model file fits in memory at the context length you need?** Look up 46,032 llama.cpp CPU memory plans for 2,185 GGUF builds. Each row links a real file or shard set to a context length and cache type.
 
-**[Which GGUF is this file or Ollama ID?](https://huggingface.co/spaces/paulccg/ollama-gguf-finder)** Drop a file into GGUF ID or paste an ID from `ollama list`. The check runs locally. If you’re switching quantization, [compare the two downloads](https://paul-cch.github.io/which-gguf/identify/#reuse?repo=unsloth%2FDeepSeek-V4.1-Flash-1214-GGUF%40d84dcdef7b153330554f89c54070152486b12b8f&have=Q8_0%2FDeepSeek-V4.1-Flash-1214-Q8_0-00001-of-00009.gguf&want=UD-Q8_K_XL%2FDeepSeek-V4.1-Flash-1214-UD-Q8_K_XL-00001-of-00009.gguf) first. Two DeepSeek V4.1 Flash builds share eight of nine files, totalling 305.62 GB. The [MXFP8 table in UD-Q8_K_XL](https://huggingface.co/unsloth/DeepSeek-V4.1-Flash-1214-GGUF/blob/d84dcdef7b153330554f89c54070152486b12b8f/engram/README.md#mxfp8-note) needs a replacement for stock llama.cpp.
-
-**[What changes when you compress the KV cache?](https://paul-cch.github.io/which-gguf/cache-vs-weights/#quality)** In 172,032 next-token predictions, Q8 stayed closest to the F16 cache on all six small models. With Q4 cache the top choice changed 63.9% of the time on Qwen2.5 0.5B and 6.5% on Qwen3.5 0.8B. [Compare the trade-off at your RAM budget](https://paul-cch.github.io/which-gguf/cache-vs-weights/?test=Qwen2.5-0.5B-Instruct&free=50&prefix=all#quality-panel).
-
-**[Can Mistral 5 Nano see your tools?](https://huggingface.co/spaces/paulccg/mistral-5-nano-gguf-check)** Seven of 31 GGUF builds left out the weather function. Check your file locally, get the 4,959-byte template and [plan RAM up to 1M tokens](https://paul-cch.github.io/which-gguf/mistral-5-nano/#memory).
-
-**Gemma 4 memory correction.** If you saved the v1.5.0 MTP table or offline tools, [get v1.5.1](https://github.com/paul-cch/which-gguf/releases/tag/v1.5.1). The old table reserved a full cache for sliding-window layers. The corrected plans use llama-server’s default window. The text picker already used that setting.
-
-**[Does this GGUF have MTP?](https://paul-cch.github.io/which-gguf/mtp/)** Find embedded prediction blocks and companion draft files. Check the memory cost of speculative decoding in [84,720 CPU plans](https://huggingface.co/datasets/paulccg/which-gguf/viewer/mtp_plans/train).
-
-**[How much memory does Glimmer need at 256K?](https://paul-cch.github.io/which-gguf/muse-glimmer/)** Explore 7,080 plans for Muse Glimmer 1.5 30B up to 1M context, including mixed Q8/Q4 KV and DFlash-2. Add a vision file from 42 measured settings.
-
-**How much RAM will images add?** [Open the vision calculator](https://paulccg-which-gguf.static.hf.space/vision.html) or query [234,984 combined CPU plans](https://huggingface.co/datasets/paulccg/which-gguf/viewer/vision_plans/train) for 941 text builds and 171 matching vision files. The plans include the image encoder and any change to the text buffers.
-
-**Do smaller vision files change the answers?** [Explore the 300 ChartQA scores](https://paul-cch.github.io/which-gguf/qwen4-vision/#answers). The 469 and 586 MiB Q8 projectors agreed on 94 of 100 questions. Six answers changed.
-
-**What’s actually in a four-bit file?** The [tensor_types subset](https://huggingface.co/datasets/paulccg/which-gguf/viewer/tensor_types/train) groups 1,209,147 tensor entries by their on-disk encoding. Across 117 builds labelled Q4_K_M, the median share of tensor bytes stored as Q4_K was 70.85%.
-
 [Try the interactive picker](https://huggingface.co/spaces/paulccg/which-gguf) · [Check a GGUF outside this dataset](https://paulccg-which-gguf.static.hf.space/inspect.html) · [Download Parquet](https://huggingface.co/datasets/paulccg/which-gguf/resolve/main/data/gguf.parquet) · [Source and reproduction](https://github.com/paul-cch/which-gguf)
 
 Query the index from your terminal with the [hf gguf community extension](https://github.com/paul-cch/hf-gguf). It downloads the small, checksum-verified indexes and keeps the query local. Add `--cached` to filter for complete model downloads on your own machine.
@@ -133,6 +115,30 @@ Query the index from your terminal with the [hf gguf community extension](https:
 hf extensions install paul-cch/hf-gguf
 hf gguf unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M -m 16 -c 128K --kv q8_0 --json
 ```
+
+## Choose a table
+
+**[Which GGUF is this file or Ollama ID?](https://huggingface.co/spaces/paulccg/ollama-gguf-finder)** Drop a file into GGUF ID or paste an ID from `ollama list`. The check runs locally. If you’re switching quantization, [compare the two downloads](https://paul-cch.github.io/which-gguf/identify/#reuse?repo=unsloth%2FDeepSeek-V4.1-Flash-1214-GGUF%40d84dcdef7b153330554f89c54070152486b12b8f&have=Q8_0%2FDeepSeek-V4.1-Flash-1214-Q8_0-00001-of-00009.gguf&want=UD-Q8_K_XL%2FDeepSeek-V4.1-Flash-1214-UD-Q8_K_XL-00001-of-00009.gguf) first. Two DeepSeek V4.1 Flash builds share eight of nine files, totalling 305.62 GB. The [MXFP8 table in UD-Q8_K_XL](https://huggingface.co/unsloth/DeepSeek-V4.1-Flash-1214-GGUF/blob/d84dcdef7b153330554f89c54070152486b12b8f/engram/README.md#mxfp8-note) needs a replacement for stock llama.cpp.
+
+**[Which DeepSeek V4.1 Flash file can I skip?](https://huggingface.co/spaces/paulccg/deepseek-v4-1-flash-gguf)** Keep eight parts of [Unsloth’s 1214 Q4 build](https://huggingface.co/unsloth/DeepSeek-V4.1-Flash-1214-GGUF/tree/d84dcdef7b153330554f89c54070152486b12b8f/UD-Q4_K_XL). Replace the Q8_0 lookup table with IQ4_NL and the download drops from 506.85 to 408.54 GB. The table loses precision. The other weights stay the same.
+
+The DeepSeek sweep is a separate CSV in the calculator Space. [Download 1,320 CPU plans for 11 builds and five tables](https://huggingface.co/spaces/paulccg/deepseek-v4-1-flash-gguf/resolve/v1.0/deepseek-1214.csv) · [Reproduce the measurements](https://github.com/paul-cch/which-gguf/blob/main/tools/deepseek/replay.md).
+
+**What’s actually in a four-bit file?** The [tensor_types subset](https://huggingface.co/datasets/paulccg/which-gguf/viewer/tensor_types/train) groups 1,209,147 tensor entries by their on-disk encoding. Across 117 builds labelled Q4_K_M, the median share of tensor bytes stored as Q4_K was 70.85%.
+
+**[Does this GGUF have MTP?](https://paul-cch.github.io/which-gguf/mtp/)** Find embedded prediction blocks and companion draft files. Check the memory cost of speculative decoding in [84,720 CPU plans](https://huggingface.co/datasets/paulccg/which-gguf/viewer/mtp_plans/train).
+
+**Gemma 4 memory correction.** If you saved the v1.5.0 MTP table or offline tools, [get v1.5.1](https://github.com/paul-cch/which-gguf/releases/tag/v1.5.1). The old table reserved a full cache for sliding-window layers. The corrected plans use llama-server’s default window. The text picker already used that setting.
+
+**[What changes when you compress the KV cache?](https://paul-cch.github.io/which-gguf/cache-vs-weights/#quality)** In 172,032 next-token predictions, Q8 stayed closest to the F16 cache on all six small models. With Q4 cache the top choice changed 63.9% of the time on Qwen2.5 0.5B and 6.5% on Qwen3.5 0.8B. [Compare the trade-off at your RAM budget](https://paul-cch.github.io/which-gguf/cache-vs-weights/?test=Qwen2.5-0.5B-Instruct&free=50&prefix=all#quality-panel).
+
+**[Can Mistral 5 Nano see your tools?](https://huggingface.co/spaces/paulccg/mistral-5-nano-gguf-check)** Seven of 31 GGUF builds left out the weather function. Check your file locally, get the 4,959-byte template and [plan RAM up to 1M tokens](https://paul-cch.github.io/which-gguf/mistral-5-nano/#memory).
+
+**[How much memory does Glimmer need at 256K?](https://paul-cch.github.io/which-gguf/muse-glimmer/)** Explore 7,080 plans for Muse Glimmer 1.5 30B up to 1M context, including mixed Q8/Q4 KV and DFlash-2. Add a vision file from 42 measured settings.
+
+**How much RAM will images add?** [Open the vision calculator](https://paulccg-which-gguf.static.hf.space/vision.html) or query [234,984 combined CPU plans](https://huggingface.co/datasets/paulccg/which-gguf/viewer/vision_plans/train) for 941 text builds and 171 matching vision files. The plans include the image encoder and any change to the text buffers.
+
+**Do smaller vision files change the answers?** [Explore the 300 ChartQA scores](https://paul-cch.github.io/which-gguf/qwen4-vision/#answers). The 469 and 586 MiB Q8 projectors agreed on 94 of 100 questions. Six answers changed.
 
 ## Find the original file or compare split downloads
 

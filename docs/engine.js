@@ -131,6 +131,30 @@ const Fit = (() => {
     return start + ' -c ' + s.ctx + ' -fa on -ctk ' + s.kv + ' -ctv ' + s.kv +
       ' -b 512 -ub 128 -ngl ' + (s.device === 'cpu' ? '0' : 'auto');
   }
+  function guide(source, build, s) {
+    const base = 'https://paul-cch.github.io/which-gguf/';
+    const owner = source.repo.split('/')[0];
+    const model = owner + '/' + build.quant;
+    const {ctx, kv} = s;
+    if (source.repo === 'unsloth/DeepSeek-V4.1-Flash-1214-GGUF') {
+      // The per-table sweep starts at 8K. Omit the table to select the bundled one.
+      const start = Math.max(8192,ctx);
+      return {
+        href:base + 'deepseek-v4-1-flash/#' + new URLSearchParams({build:build.quant,ctx:start,kv}),
+        text:'Compare Engram tables on CPU' + (ctx < start ? ' at 8K' : '')
+      };
+    }
+    const budget = s.device === 'cpu' ? {ram:s.memory,reserve:s.reserve} : {};
+    if (source.repo.endsWith('/Muse-Glimmer-1.5-30B-GGUF')) {
+      const p = new URLSearchParams({model,ctx,kv,vision:'off',...budget});
+      return {href:base + 'muse-glimmer/?' + p, text:'Check DFlash-2 and mixed caches on CPU'};
+    }
+    if (source.repo.endsWith('/NemoChonk-Nano-95B-A7B-Preview-GGUF')) {
+      const p = new URLSearchParams({build:model,ctx,kv,...budget});
+      return {href:base + 'mistral-5-nano/?' + p, text:'Check tool support and the chat template'};
+    }
+    return null;
+  }
   function compactRows(source, selected) {
     const variants = source.variants;
     if (variants.length <= 9) return variants;
@@ -160,6 +184,6 @@ const Fit = (() => {
     return {rows,bytes,elements,count,overhead:size(build)-bytes};
   }
   return {GiB, contexts, caches, devices, defaults, size, pathOK, bitDepth, available, reserveFor, choiceKey,
-    memoryState, parseNum, catalog, encode, command, hfCheck, compactRows, badge, tensorSummary};
+    memoryState, parseNum, catalog, encode, command, hfCheck, guide, compactRows, badge, tensorSummary};
 })();
 if (typeof module !== 'undefined') module.exports = Fit;
