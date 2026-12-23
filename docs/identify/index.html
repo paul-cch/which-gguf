@@ -28,7 +28,7 @@
       <a href="../inspect.html">Check RAM</a>
       <a href="#reuse">Compare downloads</a>
       <a href="#help">How it works</a>
-      <a href="https://github.com/paul-cch/which-gguf/releases/download/gguf-id-v1.0/gguf-id.html" class="offline">Save offline
+      <a href="https://github.com/paul-cch/which-gguf/releases/download/gguf-id-v1.0.1/gguf-id.html" class="offline">Save offline
         <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></a>
     </nav>
   </header>
@@ -45,7 +45,7 @@
         <p id="tag-count"></p>
       </div>
     </div>
-    <noscript>Enable JavaScript or download the <a href="https://github.com/paul-cch/which-gguf/releases/download/gguf-id-v1.0/gguf-id.pyz">offline Python tool</a>.</noscript>
+    <noscript>Enable JavaScript or download the <a href="https://github.com/paul-cch/which-gguf/releases/download/gguf-id-v1.0.1/gguf-id.pyz">offline Python tool</a>.</noscript>
     <p id="load-warning" role="alert" hidden></p>
     <div class="workspace" id="workspace">
       <section class="input-panel" id="drop" aria-labelledby="input-title">
@@ -151,6 +151,7 @@
         </div>
         <div class="meter" aria-hidden="true"><div id="fill"></div></div>
         <p id="switch-explain"></p>
+        <p id="table-warning" class="warning" role="status" hidden></p>
         <div class="actions">
           <button class="outline" type="button" id="swap">Reverse comparison</button>
           <button class="outline" type="button" id="copy-link">Copy comparison link</button>
@@ -162,7 +163,7 @@
         </details>
         <details id="local-reuse">
           <summary>Verify and reuse files on Linux or macOS</summary>
-          <p>Save <a href="https://github.com/paul-cch/which-gguf/releases/download/gguf-id-v1.0/gguf-id.pyz">gguf-id.pyz</a> in your working folder. Replace <code>./current/*.gguf</code> with the files you have. Leave the URL unchanged. Use Python 3.9 or later.</p>
+          <p>Save <a href="https://github.com/paul-cch/which-gguf/releases/download/gguf-id-v1.0.1/gguf-id.pyz">gguf-id.pyz</a> in your working folder. Replace <code>./current/*.gguf</code> with the files you have. Leave the URL unchanged. Use Python 3.9 or later.</p>
           <pre tabindex="0" aria-label="Command to check existing files"><code id="dry-run"></code></pre>
           <p>That command only reads your files. To create symbolic links to the verified copies, add <code>--link-into ./switched</code> before the list of files. Choose a new folder. The tool will print a Hugging Face CLI command for any missing parts.</p>
           <p>Keep the original files in place. Changes made through a link also change the original. The tool never downloads weights or overwrites a folder.</p>
@@ -195,7 +196,7 @@
         </details>
         <details>
           <summary>Can I use it offline?</summary>
-          <p>Save the <a href="https://github.com/paul-cch/which-gguf/releases/download/gguf-id-v1.0/gguf-id.html">single HTML file</a> and open it directly on your computer. The index and hashing library are included. You can also use the <a href="https://github.com/paul-cch/which-gguf/releases/download/gguf-id-v1.0/gguf-id.pyz">Python 3 tool</a> in a terminal.</p>
+          <p>Save the <a href="https://github.com/paul-cch/which-gguf/releases/download/gguf-id-v1.0.1/gguf-id.html">single HTML file</a> and open it directly on your computer. The index and hashing library are included. You can also use the <a href="https://github.com/paul-cch/which-gguf/releases/download/gguf-id-v1.0.1/gguf-id.pyz">Python 3 tool</a> in a terminal.</p>
           <p>The app doesn’t store your input. You choose whether to save a checksum list. Links to other sites need a connection and take you to public pages.</p>
         </details>
       </div>

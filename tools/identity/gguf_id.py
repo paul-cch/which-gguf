@@ -15,6 +15,14 @@ import zipfile
 from pathlib import Path
 from urllib.parse import quote, unquote, urlsplit
 
+MXFP8_SHARD = "bf9480107e99f7ed867aa116468d6339433b62d9f39d222b05f18d73d6321d97"
+MXFP8_WARNING = (
+    "Stock llama.cpp cannot read the MXFP8 table in part 8 of DeepSeek V4.1 Flash "
+    "1214 UD-Q8_K_XL correctly. Keep Q8_0 if you have it, or use --ple with a "
+    "Q8_0 or BF16 table. See https://huggingface.co/unsloth/DeepSeek-V4.1-Flash-1214-GGUF/"
+    "blob/d84dcdef7b153330554f89c54070152486b12b8f/engram/README.md#mxfp8-note"
+)
+
 SPLIT = re.compile(r"(.*)-([0-9]{5})-of-([0-9]{5})(\.gguf)", re.IGNORECASE | re.DOTALL)
 SHA = re.compile(r"(?:sha256[:-])?([0-9a-f]{12,64})", re.IGNORECASE)
 
@@ -107,6 +115,7 @@ class Catalog:
             "file_bytes": expected,
             "hugging_face": [origin(self.refs[ref], name) for ref, name in paths],
             "ollama": self.layers.get(sha, []),
+            **({"warning": MXFP8_WARNING} if sha == MXFP8_SHARD else {}),
         }
 
     def manifest(self, identifier):
@@ -277,6 +286,8 @@ def prepare(index, target, paths, dest=None):
         "missing_bytes": sum(p["file_bytes"] for p in missing),
         "linked": False,
     }
+    if any(p["sha256"] == MXFP8_SHARD for p in parts):
+        report["warning"] = MXFP8_WARNING
     if dest is not None and matched:
         # Only a new directory is allowed. No existing model or download is edited.
         dest.mkdir(mode=0o700)
@@ -304,6 +315,8 @@ def prepare(index, target, paths, dest=None):
 
 def show_reuse(result):
     print(result["repo_id"] + "@" + result["revision"])
+    if "warning" in result:
+        print(result["warning"])
     print(
         f"{result['reuse_bytes']:,} bytes matched · {result['missing_bytes']:,} bytes still needed"
     )
@@ -325,6 +338,8 @@ def show_reuse(result):
 
 def describe(row, indent=""):
     print(indent + row["sha256"] + "  " + f"{row['file_bytes']:,} bytes")
+    if "warning" in row:
+        print(indent + row["warning"])
     for item in row["hugging_face"]:
         print(indent + "  " + item["url"])
     for layer in row["ollama"]:

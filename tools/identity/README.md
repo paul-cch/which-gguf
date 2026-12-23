@@ -2,7 +2,7 @@
 
 [Open GGUF ID](https://huggingface.co/spaces/paulccg/ollama-gguf-finder) and drop in a file, even if you renamed it. For a split download, select all the parts you have. The browser reads each file in 1 MiB chunks, checks its length and SHA-256, then shows the publisher, revision and any missing parts. You can also check an unlisted file against a full SHA-256 you trust.
 
-**Offline** · Save [gguf-id.html](https://github.com/paul-cch/which-gguf/releases/download/gguf-id-v1.0/gguf-id.html) and open it directly, or download [gguf-id.pyz](https://github.com/paul-cch/which-gguf/releases/download/gguf-id-v1.0/gguf-id.pyz) for Python 3.9 or later. Both include the index. Neither calls a server, loads the weights for inference or needs a Hugging Face token.
+**Offline** · Save [gguf-id.html](https://github.com/paul-cch/which-gguf/releases/download/gguf-id-v1.0.1/gguf-id.html) and open it directly, or download [gguf-id.pyz](https://github.com/paul-cch/which-gguf/releases/download/gguf-id-v1.0.1/gguf-id.pyz) for Python 3.9 or later. Both include the index. Neither calls a server, loads the weights for inference or needs a Hugging Face token.
 
 ```sh
 python3 -I gguf-id.pyz --lookup ac6da0dfba84
@@ -18,6 +18,8 @@ A lookup checks the snapshot only. A 12-character prefix can suggest several mat
 The CLI exits with 0 for a lookup hit, a match for every file checked, or a match against `--expect`. With `--target`, 0 means at least one reusable part. Exit 1 means the requested check did not match. Exit 2 indicates a usage or read error. JSON output can include local filenames and, in reuse mode, absolute paths.
 
 ## Keep the parts that match
+
+**DeepSeek V4.1 Flash 1214 on stock llama.cpp.** If you have Q8_0, keep it. UD-Q8_K_XL changes just part 8 to an MXFP8 table that stock llama.cpp can’t read correctly. If you have UD-Q8_K_XL, [Unsloth explains how to load a Q8_0 or BF16 table with `--ple`](https://huggingface.co/unsloth/DeepSeek-V4.1-Flash-1214-GGUF/blob/d84dcdef7b153330554f89c54070152486b12b8f/engram/README.md#mxfp8-note).
 
 In [this Qwen4 comparison](https://paul-cch.github.io/which-gguf/identify/#reuse), changing from `UD-IQ2_XXS` to `UD-Q4_K_M` leaves the second part unchanged. Its published length and digest match at 130 paths across 18 repositories. Check your own copies against the pinned target first.
 
@@ -56,7 +58,7 @@ python3 tools/identity/test_identity.py
 python3 tools/identity/verify.py
 ```
 
-The last command checks the two clients against every indexed path, layer and pair in both directions. The [release](https://github.com/paul-cch/which-gguf/releases/tag/gguf-id-v1.0) includes the three Parquet files and `SHA256SUMS`.
+The last command checks the two clients against every indexed path, layer and pair in both directions. The [release](https://github.com/paul-cch/which-gguf/releases/tag/gguf-id-v1.0.1) includes the three Parquet files and `SHA256SUMS`.
 
 To collect a **new** selection on Linux or macOS, use a fresh working directory. The ranked lists and registry manifests change. An interrupted `fetch` reuses saved records.
 

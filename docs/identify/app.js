@@ -6,6 +6,8 @@
   const short = n => n < 1048576 ? bytes(n) : n < 1e9 ? (n / 1e6).toFixed(1) + ' MB' : (n / 1e9).toFixed(2) + ' GB';
   const noun = (n, one, many) => number(n) + ' ' + (n === 1 ? one : many);
   const roleName = {model: 'Model', projector: 'Vision projector', draft: 'Draft'};
+  // Match the exact shard, even if a publisher or user has renamed it.
+  const mxfp8 = 'bf9480107e99f7ed867aa116468d6339433b62d9f39d222b05f18d73d6321d97';
   let index, active, finished = [], sequence = 0;
 
   function add(parent, kind, value, css) {
@@ -89,7 +91,16 @@
       items.slice(cap).forEach(item => append(details, item));
     }, {once: true});
   }
+  function tableWarning(node) {
+    node.replaceChildren();
+    add(node, 'strong', 'Using stock llama.cpp? ');
+    node.append('Part 8 of DeepSeek V4.1 Flash 1214 UD-Q8_K_XL is an MXFP8 table that stock llama.cpp can’t read correctly. Keep Q8_0 if you already have it, or use ');
+    add(node, 'code', '--ple');
+    node.append(' with a Q8_0 or BF16 table. ');
+    link(node, 'Read Unsloth’s instructions', 'https://huggingface.co/unsloth/DeepSeek-V4.1-Flash-1214-GGUF/blob/d84dcdef7b153330554f89c54070152486b12b8f/engram/README.md#mxfp8-note');
+  }
   function sources(parent, file, includeTags = true) {
+    if (file.sha === mxfp8) tableWarning(add(parent, 'p', undefined, 'warning'));
     if (file.paths.length) {
       add(parent, 'h4', 'Hugging Face · ' + noun(file.paths.length, 'path', 'paths'));
       more(parent, file.paths, 3, 'paths', (target, path) => {
@@ -375,6 +386,9 @@
       $('link-error').hidden = true;
       const have = selected(from), want = selected(to);
       const plan = GGUFIndex.compare(have, want);
+      const warning = $('table-warning');
+      warning.hidden = ![have, want].some(group => group.parts.get(8)?.sha === mxfp8);
+      if (!warning.hidden) tableWarning(warning);
       const kept = plan.parts.filter(p => p.old).length;
       const cost = [plan.reuse, plan.need, plan.total];
       ['shared', 'needed', 'whole'].forEach((id, i) => {

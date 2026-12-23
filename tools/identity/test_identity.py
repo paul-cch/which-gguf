@@ -10,7 +10,15 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from gguf_id import Catalog, digest, origin, prepare, target_files
+from gguf_id import (
+    MXFP8_SHARD,
+    Catalog,
+    digest,
+    load_index,
+    origin,
+    prepare,
+    target_files,
+)
 from reuse import compare
 
 
@@ -49,6 +57,19 @@ class IntegrityTests(unittest.TestCase):
             ],
         }
         self.index = Catalog(self.data)
+
+    def test_incompatible_engram_shard(self):
+        index = Catalog(load_index())
+        shard = index.file(MXFP8_SHARD)
+        path = next(
+            p for p in shard["hugging_face"] if p["path"].startswith("UD-Q8_K_XL/")
+        )
+        first = path["url"].replace("-00008-of-", "-00001-of-")
+        self.assertIn("--ple", shard["warning"])
+        self.assertEqual(prepare(index, first, [])["warning"], shard["warning"])
+        self.assertNotIn(
+            "warning", prepare(index, first.replace("UD-Q8_K_XL", "Q8_0"), [])
+        )
 
     def test_digest_and_same_size_change(self):
         self.assertEqual(digest(self.a), (self.one, (4 << 20) + 4, True))

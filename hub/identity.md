@@ -50,6 +50,8 @@ Changing quantization can leave several files untouched. Two examples from Unslo
 | [Qwen4 35B A3B](https://paul-cch.github.io/which-gguf/identify/#reuse) · UD-IQ2_XXS → UD-Q4_K_M | 1 of 2 | 11.52 GB | 23.66 GB |
 | [DeepSeek V4.1 Flash 1214](https://paul-cch.github.io/which-gguf/identify/#reuse?repo=unsloth%2FDeepSeek-V4.1-Flash-1214-GGUF%40d84dcdef7b153330554f89c54070152486b12b8f&have=Q8_0%2FDeepSeek-V4.1-Flash-1214-Q8_0-00001-of-00009.gguf&want=UD-Q8_K_XL%2FDeepSeek-V4.1-Flash-1214-UD-Q8_K_XL-00001-of-00009.gguf) · Q8_0 → UD-Q8_K_XL | 8 of 9 | 305.62 GB | 202.76 GB |
 
+**DeepSeek V4.1 Flash 1214 on stock llama.cpp.** If you have Q8_0, keep it. UD-Q8_K_XL changes just part 8 to an MXFP8 table that stock llama.cpp can’t read correctly. If you have UD-Q8_K_XL, [Unsloth explains how to load a Q8_0 or BF16 table with `--ple`](https://huggingface.co/unsloth/DeepSeek-V4.1-Flash-1214-GGUF/blob/d84dcdef7b153330554f89c54070152486b12b8f/engram/README.md#mxfp8-note).
+
 Open **Compare downloads** and choose a repository and two builds. Expand **Check individual files** to check your copies. On Linux and macOS, the [Python tool](https://github.com/paul-cch/which-gguf/tree/main/tools/identity#keep-the-parts-that-match) can create symbolic links to verified parts in a new directory. You choose whether to run the separate command for the rest.
 
 The comparison counts whole files with equal lengths and full SHA-256 values. A download client may also reuse smaller chunks. Matching weights can come with different settings, licenses or templates. Check the original publisher before opening any file.
