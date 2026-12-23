@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
 import math
 import re
@@ -144,6 +145,42 @@ def answers(rows):
     return result
 
 
+def question_view(rows, chartqa, followup):
+    """Keep only the scores and change flags needed for the interactive comparison."""
+    data = json.loads(followup.read_text())
+    if data["chartqa_sha256"] != hashlib.sha256(chartqa.read_bytes()).hexdigest():
+        raise ValueError("The follow-up used a different CSV")
+    different = set(data["different_q8_rows"])
+    ids = {int(r["row"]) for r in rows}
+    if data["questions"] != len(ids) or not different <= ids:
+        raise ValueError("Unmatched follow-up rows")
+    groups = paired(
+        rows,
+        "row",
+        "variant",
+        VARIANTS,
+        ["group", "image_sha256", "prompt_tokens"],
+        100,
+    )
+    questions = []
+    for group in groups:
+        question = {"row": int(group["bf16"]["row"]), "group": group["bf16"]["group"]}
+        for variant in VARIANTS:
+            row = group[variant]
+            question[variant] = {
+                "score": int(flag(row["exact"])) + int(flag(row["relaxed"])),
+                "changed": not flag(row["matches_bf16"]),
+            }
+        a, b = question["standard"], question["padded"]
+        question["agree"] = question["row"] not in different
+        if (question["agree"] and a != b) or (
+            not question["agree"] and not (a["changed"] or b["changed"])
+        ):
+            raise ValueError("Inconsistent Q8 comparisons")
+        questions.append(question)
+    return questions
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -152,10 +189,18 @@ def main():
     parser.add_argument(
         "--chartqa", type=Path, help="Include the paired chart answer CSV"
     )
+    parser.add_argument("--view", type=Path, help="Write the interactive chart data")
+    parser.add_argument("--followup", type=Path, default=DATA / "qwen4-chartqa-q8.json")
     args = parser.parse_args()
+    if args.view and not args.chartqa:
+        parser.error("--view requires --chartqa")
     result = {"features": features(read(args.features))}
     if args.chartqa:
-        result["chartqa"] = answers(read(args.chartqa))
+        rows = read(args.chartqa)
+        result["chartqa"] = answers(rows)
+        if args.view:
+            view = question_view(rows, args.chartqa, args.followup)
+            args.view.write_text(json.dumps(view, separators=(",", ":")) + "\n")
     print(json.dumps(result, indent=2, allow_nan=False))
 
 

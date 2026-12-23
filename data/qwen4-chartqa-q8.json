@@ -1,0 +1,12 @@
+{
+  "chartqa_sha256": "8be0a5657e187162cf8efb4a753b6a0ae51eb9afc135dce6ca00b6c028c71d3e",
+  "questions": 100,
+  "different_q8_rows": [
+    23,
+    259,
+    457,
+    822,
+    901,
+    997
+  ]
+}

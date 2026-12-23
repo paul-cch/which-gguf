@@ -33,6 +33,14 @@ configs:
     data_files:
       - split: train
         path: data/vision_plans.parquet
+  - config_name: qwen4_chartqa
+    data_files:
+      - split: test
+        path: data/qwen4_chartqa.parquet
+  - config_name: qwen4_features
+    data_files:
+      - split: test
+        path: data/qwen4_features.parquet
 ---
 
 # Which GGUF?
@@ -40,6 +48,8 @@ configs:
 **Which model file fits in memory at the context length you need?** Look up 46,032 llama.cpp CPU memory plans for 2,185 GGUF builds. Each row links a real file or shard set to a context length and cache type.
 
 **How much RAM will images add?** [Open the vision calculator](https://paulccg-which-gguf.static.hf.space/vision.html) or query [234,984 combined CPU plans](https://huggingface.co/datasets/paulccg/which-gguf/viewer/vision_plans/train) for 941 text builds and 171 matching vision files. The plans include the image encoder and any change to the text buffers.
+
+**Do smaller vision files change the answers?** [Explore the 300 ChartQA scores](https://paul-cch.github.io/which-gguf/qwen4-vision/#answers). The 469 and 586 MiB Q8 projectors agreed on 94 of 100 questions. Six answers changed.
 
 **What’s actually in a four-bit file?** The [tensor_types subset](https://huggingface.co/datasets/paulccg/which-gguf/viewer/tensor_types/train) groups 1,209,147 tensor entries by their on-disk encoding. Across 117 builds labelled Q4_K_M, the median share of tensor bytes stored as Q4_K was 70.85%.
 
@@ -97,6 +107,23 @@ for row in plans:
 | `download_bytes` | Sum of all text shard sizes and the projector’s file size. |
 
 The [reproduction guide](https://github.com/paul-cch/which-gguf/tree/main/tools/vision#reproduce-the-vision-memory-plans) explains the CPU calculations and checks on embedding width. The plans leave room for one text sequence. Images use tokens in that same context. Matching widths alone cannot establish output quality or compatibility with another runtime.
+
+## Qwen4 vision checks
+
+The [qwen4_chartqa table](https://huggingface.co/datasets/paulccg/which-gguf/viewer/qwen4_chartqa/test) pairs 100 questions across three vision files. The text GGUF stays fixed. The original BF16 projector and the [padded Q8 file](https://huggingface.co/paulccg/Qwen4-35B-A3B-mmproj-GGUF) both scored 87/100 under relaxed scoring. The Q8 file gained one correct answer and lost another. The ggml-org Q8 scored 85/100. These 99 charts cover a small part of a single benchmark. Two answers cannot establish a ranking.
+
+```python
+from datasets import load_dataset
+
+checks = load_dataset("paulccg/which-gguf", "qwen4_chartqa", split="test")
+for key in ("bf16", "standard", "padded"):
+    rows = [r for r in checks if r["variant"] == key]
+    print(key, sum(r["relaxed"] for r in rows), sum(not r["matches_bf16"] for r in rows))
+```
+
+The pair key is `row`, the zero-based row in the [pinned ChartQA test file](https://huggingface.co/datasets/HuggingFaceM4/ChartQA/tree/b605b6e08b57faf4359aeb2fe6a3ca595f99b6c5). `group` records human or machine authorship. Several rows can share an `image_sha256`. The booleans `exact` and `matches_bf16` compare the output to the label and to BF16 respectively, ignoring case and surrounding whitespace. `relaxed` also accepts answers within 5% of a nonzero numeric label, parsing percentages as fractions. The table includes token counts and a flag for reaching the generation limit. It excludes questions, images and answers. [Protocol and reproduction](https://github.com/paul-cch/which-gguf/blob/main/tools/vision/chartqa.md) · [ChartQA by Masry and colleagues](https://aclanthology.org/2022.findings-acl.177/).
+
+The [qwen4_features table](https://huggingface.co/datasets/paulccg/which-gguf/viewer/qwen4_features/test) compares five projector variants to the original BF16 encoder on 12 images. Each of the 60 rows describes one image and projector with digests, dimensions, file bytes and the number of image tokens. `mean_cosine`, `p05_cosine` and `min_cosine` summarize similarity at matching token positions. `relative_l2` divides the norm of the change by the original norm. `byte_identical` flags an exact match of the projected features. [Explore three image maps](https://paul-cch.github.io/which-gguf/qwen4-vision/).
 
 ## Inside a GGUF
 

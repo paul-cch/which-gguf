@@ -15,7 +15,7 @@ It reads your RAM locally and downloads a small index. Use `hf gguf --cached` to
 
 **[How much RAM does image input add?](https://paulccg-which-gguf.static.hf.space/vision.html)** A 469 MiB Qwen4 vision file adds 717 MiB to the CPU plan at the default image size. Compare files, change the image budget and copy the command for both downloads.
 
-**[What changes when the vision file shrinks by 117 MiB?](https://paul-cch.github.io/which-gguf/qwen4-vision/)** Move across an image to compare 2,048 numbers at each position. Try two Q8 projectors, Q5, Q4 and the uncompressed control.
+**[What changes when the vision file shrinks by 117 MiB?](https://paul-cch.github.io/which-gguf/qwen4-vision/)** Qwen4 gave the same answer with both Q8 projectors on 94 of 100 chart questions. [Inspect all 300 scores](https://paul-cch.github.io/which-gguf/qwen4-vision/#answers), then explore 3,992 image tokens on the map.
 
 ## Why check the context window?
 

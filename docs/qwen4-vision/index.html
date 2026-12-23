@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Qwen4 vision GGUF comparison · Does the 469 MiB projector change what the model sees?</title>
-  <meta name="description" content="Explore 3,992 image tokens from Qwen4-35B-A3B in llama.cpp. Compare two Q8 projectors with BF16, Q5 and Q4 and inspect the differences on three photos.">
+  <meta name="description" content="The 469 and 586 MiB Qwen4 Q8 projectors gave the same answer on 94 of 100 chart questions. Compare the answers and inspect 3,992 image tokens in llama.cpp.">
   <link rel="canonical" href="https://paul-cch.github.io/which-gguf/qwen4-vision/">
   <meta name="theme-color" content="#0d302d">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Two Qwen4 vision files, 117 MiB apart. What changes?">
-  <meta property="og:description" content="Compare the image tokens, one position at a time. Try the 469 MiB Q8 projector in llama.cpp.">
+  <meta property="og:description" content="The two Q8 files agreed on 94 of 100 chart questions. See all 300 scores and inspect the image tokens.">
   <meta property="og:image" content="https://paul-cch.github.io/which-gguf/qwen4-vision/chart.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="../icon.svg" type="image/svg+xml">
@@ -28,6 +28,7 @@
     }
   </script>
   <script defer src="map.js"></script>
+  <script defer src="answers.js"></script>
 </head>
 <body>
 <header class="wrap masthead">
@@ -40,11 +41,11 @@
     <div class="intro">
       <div class="eyebrow">Qwen4-35B-A3B &nbsp; / &nbsp; <time datetime="2026-12-23">23 Dec 2026</time></div>
       <h1>Two Q8 vision files, 117 MiB apart. What changes?</h1>
-      <p class="lead">Both files turn a photo into a grid of numbers for Qwen4. On the astronaut photo, the smaller file scored at least 0.99 for similarity to the original at 995 of 1,024 positions. At one position the score fell to 0.54.</p>
+      <p class="lead">Qwen4 gave the same answer with both Q8 files on 94 of 100 chart questions. Look at the numbers inside the model, though, and even a single photo shows differences.</p>
       <p>Try the smaller Q8, switch to the standard Q8 and look at the right edge of the photo. The largest difference lands in exactly the same place.</p>
       <div class="actions">
         <a class="primary" href="https://huggingface.co/paulccg/Qwen4-35B-A3B-mmproj-GGUF">Get the 469 MiB Q8</a>
-        <a class="outline" href="#results">Compare the measurements</a>
+        <a class="outline" href="#answers">Explore the 100 scores</a>
       </div>
     </div>
 
@@ -105,6 +106,73 @@
       </div>
     </figure>
 
+    <section class="answers" id="answers" aria-labelledby="questions-title">
+      <h2 id="questions-title">Did the model give the same answer?</h2>
+      <p>On 94 of 100 chart questions, the two Q8 files gave the same answer. All six differences were on human-written questions. For the other 50 questions, which were machine-generated, the two files agreed every time.</p>
+      <p>We used the same Qwen4 text weights and tried each chart with three vision files. The original BF16 file and our smaller Q8 both scored 87 out of 100 with a 5% tolerance for numerical answers. The equal totals hide a swap. The smaller file got one more human-written question right and one more machine-generated question wrong.</p>
+      <div class="data" tabindex="0" role="region" aria-label="Scores out of 100 and results by group">
+        <table>
+          <caption>ChartQA · 100 questions on 99 charts</caption>
+          <thead><tr><th scope="col">Vision file</th><th scope="col">Exact</th><th scope="col">Relaxed</th><th scope="col">Human</th><th scope="col">Machine</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">BF16 · 861 MiB</th><td data-label="Exact">81</td><td data-label="Relaxed">87</td><td data-label="Human">40 / 50</td><td data-label="Machine">47 / 50</td></tr>
+            <tr><th scope="row">ggml-org Q8 · 586 MiB</th><td data-label="Exact">80</td><td data-label="Relaxed">85</td><td data-label="Human">39 / 50</td><td data-label="Machine">46 / 50</td></tr>
+            <tr class="highlight"><th scope="row">Padded Q8 · 469 MiB</th><td data-label="Exact">82</td><td data-label="Relaxed">87</td><td data-label="Human">41 / 50</td><td data-label="Machine">46 / 50</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">The last two columns split the relaxed score by question source. For each square below, compare the Q8 answer with BF16. Try exact scoring to see which numbers only counted with a tolerance.</p>
+      <div id="answer-explorer" hidden>
+        <div class="controls">
+          <label>Questions
+            <select id="questions">
+              <option value="all">All 100 questions</option>
+              <option value="human">50 human-written</option>
+              <option value="machine">50 machine-generated</option>
+            </select>
+          </label>
+          <label>Scoring
+            <select id="scoring">
+              <option value="relaxed">5% numeric tolerance</option>
+              <option value="exact">Exact match</option>
+            </select>
+          </label>
+        </div>
+        <p id="bf16-score" role="status"></p>
+        <div class="answer-grids">
+          <section aria-labelledby="standard-title">
+            <h3 id="standard-title">ggml-org Q8 <b id="standard-score"></b></h3>
+            <div class="answer-grid" id="standard-grid" role="slider" aria-label="ggml-org Q8 question" aria-describedby="answer-help" aria-valuemin="1" aria-valuemax="100" aria-valuenow="1" tabindex="0"></div>
+            <p id="standard-summary"></p>
+          </section>
+          <section aria-labelledby="padded-title">
+            <h3 id="padded-title">Padded Q8 <b id="padded-score"></b></h3>
+            <div class="answer-grid" id="padded-grid" role="slider" aria-label="Padded Q8 question" aria-describedby="answer-help" aria-valuemin="1" aria-valuemax="100" aria-valuenow="1" tabindex="0"></div>
+            <p id="padded-summary"></p>
+          </section>
+        </div>
+        <div class="answer-legend">
+          <span><i class="same"></i>Both correct</span>
+          <span><i class="miss"></i>Both wrong</span>
+          <span><i class="gain">+</i>Gained</span>
+          <span><i class="loss">−</i>Lost</span>
+        </div>
+        <div class="audit">
+          <b id="answer-row"></b>
+          <p id="answer-detail"></p>
+          <button type="button" class="outline" id="next-change">Next changed answer</button>
+        </div>
+        <p class="note" id="answer-help">Each square is one question. The two grids use the same order. Green pluses mark correct answers that BF16 missed. Orange minuses mark the reverse. A dot means the answer changed and the score stayed the same. Tap, point or use the arrow keys to inspect a question.</p>
+      </div>
+      <p>This sample covers 4% of the ChartQA test split. A difference of two answers is too small to rank the projectors. All three used the same quantized text model. The BF16 label describes only the vision file.</p>
+      <details>
+        <summary>Test conditions and data</summary>
+        <p>We used <a href="https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/tree/3260a77d6f04ad2a5b227b1915b6a1d148140fad/UD-Q3_K_XL">Unsloth UD-Q3_K_XL</a> in llama.cpp b13638 on a Linux CPU with four threads, a 4,096-token context and up to 1,024 image tokens. We selected questions by hashing their row numbers, kept the image and prompt fixed and used greedy generation with reasoning off. No response hit the limit of 64 new tokens.</p>
+        <p>We ignore case and spaces around the answer. Relaxed scoring additionally accepts numbers within 5% of a nonzero target and reads percentages as fractions. Both scores use exact text for other labels. The comparison between the two Q8 files was a follow-up to the planned BF16 checks.</p>
+        <p><a href="https://aclanthology.org/2022.findings-acl.177/">ChartQA by Masry and colleagues</a> · <a href="https://github.com/paul-cch/which-gguf/blob/fd85ed7/tools/vision/chartqa.md">Original protocol</a> · <a href="https://github.com/paul-cch/which-gguf/blob/main/data/qwen4-chartqa.csv">All 300 scores</a> · <a href="https://github.com/paul-cch/which-gguf/blob/main/data/qwen4-chartqa-q8.json">Six Q8 differences</a></p>
+      </details>
+    </section>
+
     <div class="prose" id="results">
       <h2>Why padding saves space</h2>
       <p>The standard ggml-org file leaves 27 matrices in 16-bit precision. Each row has 4,304 values, so it ends halfway through a 32-value Q8 block. Those matrices alone take 255 MiB.</p>
@@ -127,6 +195,7 @@
       <p class="note">Each image has equal weight in the mean cosine and relative error columns. Relative error is the norm of the change divided by the norm of the original features. The lowest token is the minimum over all 3,992 positions. The 0.99 cutoff in the map is a visual aid. It has no established connection to accuracy.</p>
       <p>Q5 and Q4 saved more space at the cost of larger changes in the image features. They are experimental recipes. We chose the padded Q8 for the download.</p>
       <h2>Try it with your own images</h2>
+      <p>To check a text model and its vision file together, open the calculator below. You can also <a href="https://github.com/paul-cch/hf-gguf#install">install the hf gguf extension</a> and run <code>hf gguf Qwen4 -m 32 --vision --min-bits 3</code>.</p>
       <p>If you already run Qwen4-35B-A3B in llama.cpp, keep your text model. Switch the file passed to <code>--mmproj</code>. Use the same image, decoding settings and prompt for both runs. For charts or screenshots, check the exact labels and numbers you care about.</p>
       <div class="actions">
         <a class="primary" href="../vision.html">Plan the memory for both files</a>

@@ -35,3 +35,26 @@ python3 tools/vision/chartqa.py --files inputs --server "$LLAMA_LIB_DIR/llama-se
 ```
 
 The runner writes answer checkpoints and server logs to the private folder. Rerun the same command after an interruption. Only `chartqa.csv` is intended for sharing. It has row numbers, image digests, token counts, match flags and length-limit flags. The images, questions, reference answers and generated text stay out of the results. Respect the [dataset terms](https://huggingface.co/datasets/HuggingFaceM4/ChartQA) and the [model license](https://huggingface.co/Qwen/Qwen4-35B-A3B).
+
+## Inspect the results
+
+[Explore the comparison](https://paul-cch.github.io/which-gguf/qwen4-vision/#answers) or use the [300 paired scores](../../data/qwen4-chartqa.csv). The 100 questions cover 99 unique charts. No generation reached the length limit.
+
+| Projector | Exact | Relaxed | Changed from BF16 | Gained, relaxed | Lost, relaxed |
+|---|---:|---:|---:|---:|---:|
+| Unsloth BF16 | 81 | 87 | 0 | 0 | 0 |
+| ggml-org Q8 | 80 | 85 | 6 | 0 | 2 |
+| Padded Q8 | 82 | 87 | 6 | 1 | 1 |
+
+Run from the repository root to reproduce the counts by question source, build the interactive question data and export the two typed tables for the [Hugging Face dataset](https://huggingface.co/datasets/paulccg/which-gguf).
+
+```sh
+python3 tools/vision/results.py --chartqa data/qwen4-chartqa.csv --view docs/qwen4-vision/questions.json
+python3 tools/vision/tables.py
+```
+
+The [original protocol](https://github.com/paul-cch/which-gguf/blob/fd85ed7/tools/vision/chartqa.md) compared each Q8 projector to BF16. As a follow-up, we also checked the Q8 answers directly against each other. They differed on [six questions](../../data/qwen4-chartqa-q8.json), all human-written. This comparison needs the private checkpoints because the public CSV only records matches to BF16. It reports row numbers and the CSV checksum.
+
+```sh
+python3 tools/vision/compare_q8.py .work/chartqa
+```
