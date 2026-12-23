@@ -72,6 +72,17 @@
       $('backend-note').append(' ',a);
     }
     for (const a of document.querySelectorAll('.nav-inspect')) a.href = inspectorLink();
+    for (const a of document.querySelectorAll('.nav-coding')) a.href = codingLink();
+  }
+
+  function codingLink() {
+    const page = window.OFFLINE_INDEX ? 'https://paul-cch.github.io/which-gguf/coding-models/' : 'coding-models/index.html';
+    const params = new URLSearchParams({ctx:s.ctx,kv:s.kv});
+    if (s.device === 'cpu') {
+      params.set('memory',s.memory);
+      params.set('reserve',s.reserve);
+    }
+    return page + '#' + params;
   }
 
   function inspectorLink(query) {
@@ -214,7 +225,10 @@
         <button class="outline" data-action="files">${icon('file')}Files &amp; details</button>
         ${rec}
       </div>
-      <a id="add-vision" hidden></a>
+      <div class="related">
+        <a id="add-vision" hidden></a>
+        <a class="result-coding" href="${esc(codingLink())}">Compare coding scores on CPU →</a>
+      </div>
       ${Fit.bitDepth(build.quant) < 4 ? '<p class="warning">Below four bits, quality can drop substantially. Try a smaller model at four bits or above.</p>' : ''}
       ${build.lazy_bytes ? `<p class="warning">Includes ${unit(build.lazy_bytes)} of weights that llama.cpp can read on demand. ${link(github + '#method', 'Why this matters')}</p>` : ''}`;
     visionLink();

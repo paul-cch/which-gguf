@@ -24,10 +24,10 @@ def display_name(repo):
     return name.replace("-QAT", "-qat")
 
 
-def export(*, partial=False):
+def build_catalog(items, *, partial=False):
     catalog = dict(schema=1, snapshot=DATE, llama_cpp=ENGINE, sources=[], profiles=[])
     rows, missing, profile_ids, buckets = [], [], {}, {}
-    for source, variant in jobs():
+    for source, variant in items:
         repo = source["repo"]
         quant, files = variant["quant"], variant["files"]
         key = "|".join(f["sha256"] for f in files)
@@ -45,9 +45,9 @@ def export(*, partial=False):
         if not (0 <= data["lazy_bytes"] <= model and model > 0):
             raise ValueError(f"{repo} {quant} invalid lazy memory")
         name = display_name(repo)
-        record = buckets.setdefault(
-            repo, {**source, "downloads": int(source["downloads"]), "name": name, "variants": []}
-        )
+        record = buckets.setdefault(repo, {**source, "name": name, "variants": []})
+        if "downloads" in source:
+            record["downloads"] = int(source["downloads"])
         profile = {}
         for cache, ctx, _, state, work, _ in plans:
             profile.setdefault(cache, {})[ctx] = [state, work]
@@ -68,8 +68,8 @@ def export(*, partial=False):
                     repo_id=repo,
                     filename=files[0]["path"],
                     revision=source["revision"],
-                    base_model=source["base_model"] or None,
-                    license_tag=source["license"] or None,
+                    base_model=source.get("base_model") or None,
+                    license_tag=source.get("license") or None,
                     architecture=data["architecture"],
                     parameter_count=data["parameters"],
                     layer_count=data["layers"],
@@ -125,6 +125,11 @@ def export(*, partial=False):
     if missing and not partial:
         (WORK / "missing.tsv").write_text("\n".join(missing) + "\n")
         raise SystemExit("Unplanned builds. Inspect WORKDIR/missing.tsv before publishing.")
+    return catalog, rows
+
+
+def export(*, partial=False):
+    catalog, rows = build_catalog(jobs(), partial=partial)
     root = WORK / "preview" if partial else ROOT
     for folder in ("docs", "data"):
         (root / folder).mkdir(parents=True, exist_ok=True)

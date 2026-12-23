@@ -11,6 +11,8 @@ short_description: Drop a GGUF or paste a model link to check RAM and KV cache
 thumbnail: https://huggingface.co/spaces/paulccg/which-gguf/resolve/main/cover.png
 tags:
   - gguf
+  - coding-agents
+  - benchmarks
   - llama-cpp
   - local-llm
   - quantization
@@ -32,6 +34,8 @@ models:
   - unsloth/Qwen3.5-9B-GGUF
   - unsloth/Qwen3-4B-Instruct-2507-GGUF
   - unsloth/Qwen3.5-4B-GGUF
+  - magnitudedev/Muse-Glimmer-1.5-30B-GGUF
+  - unsloth/Muse-Glimmer-1.5-30B-GGUF
   - unsloth/Qwen4-35B-A3B-GGUF
   - ggml-org/Qwen4-35B-A3B-GGUF
   - paulccg/Qwen4-35B-A3B-Engram-GGUF
@@ -53,6 +57,8 @@ models:
 # Which GGUF?
 
 Set your memory and context window. Search for a local model, choose a file and copy the llama.cpp command. You can compare four builds, change their cache settings together and share the result.
+
+**[Which coding model fits my RAM?](https://paulccg-which-gguf.static.hf.space/coding-models/index.html)** Compare 55 GGUF builds by [OpenEvals](https://huggingface.co/spaces/OpenEvals/local-llm-leaderboard) scores and CPU memory. With 3 GiB kept free at 32K and F16, [five builds with complete scores fit in 16 GiB](https://paulccg-which-gguf.static.hf.space/coding-models/index.html#memory=16) and [18 fit on a 32 GiB machine](https://paulccg-which-gguf.static.hf.space/coding-models/index.html#memory=32). The scores come from GPU tests at 256K.
 
 **Prefer the terminal?** The [hf gguf extension](https://github.com/paul-cch/hf-gguf) reads your RAM locally and checks the same CPU plans without downloading weights. Use `hf gguf --cached` to look for models already on your machine.
 

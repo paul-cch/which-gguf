@@ -158,7 +158,9 @@ def fetch_header(source, part):
 def prepare(source, variant, dest):
     for part in variant["files"]:
         prefix = fetch_header(source, part)
-        local = dest / Path(part["path"]).name
+        # Some publishers provide a shared table under its own name. Only
+        # the temporary sparse copy needs the standard second-shard name.
+        local = dest / Path(part.get("local_name", part["path"])).name
         shutil.copyfile(prefix, local)
         with local.open("r+b") as output:
             output.truncate(part["bytes"])  # sparse file, no weight data

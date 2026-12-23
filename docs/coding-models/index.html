@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self' https://huggingface.co; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Which coding model fits my RAM? · GGUF memory and OpenEvals scores</title>
+  <meta name="description" content="Compare 55 local coding models and quantizations on DeepSWE and Terminal-Bench 2.1. Enter your RAM and context length to find files that fit, then copy a llama.cpp command.">
+  <meta name="theme-color" content="#113c36">
+  <link rel="canonical" href="https://paul-cch.github.io/which-gguf/coding-models/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Which coding model fits my RAM?">
+  <meta property="og:description" content="Compare 55 GGUF builds by planned memory, DeepSWE score and terminal tasks. Pick one and get the command.">
+  <meta property="og:image" content="https://paul-cch.github.io/which-gguf/coding-models/cover.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="coding.css">
+  <script defer src="../engine.js"></script>
+  <script defer src="ranking.js"></script>
+  <script defer src="coding.js"></script>
+</head>
+<body>
+<header class="wrap masthead">
+  <a class="brand" href="../"><img src="../icon.svg" width="40" height="40" alt="">Which GGUF?</a>
+  <nav aria-label="Project">
+    <a class="quiet method" href="#method">Method</a>
+    <a class="quiet more" target="_blank" rel="noopener" href="https://huggingface.co/spaces/OpenEvals/local-llm-leaderboard">OpenEvals ↗</a>
+    <button id="copyLink" class="outline" type="button" disabled>Copy link</button>
+  </nav>
+</header>
+<main class="wrap">
+  <div id="manual" class="card" hidden>
+    <label for="linkText">Select and copy your settings link</label>
+    <input id="linkText" readonly>
+    <button id="dismiss" class="quiet">Close</button>
+  </div>
+  <div class="intro">
+    <h1>Which coding model fits my RAM?</h1>
+    <p>Compare 55 GGUF builds on coding and terminal tasks. Set your CPU memory budget to narrow the list.</p>
+  </div>
+  <p id="load" role="status">Reading memory plans and checking the OpenEvals scores…</p>
+  <noscript>Enable JavaScript to compare plans or open the <a href="https://huggingface.co/spaces/OpenEvals/local-llm-leaderboard">source leaderboard</a>.</noscript>
+  <div id="app" hidden>
+    <section class="card controls" aria-label="Memory and scoring">
+      <label>RAM <span>(GiB)</span><input id="memory" type="number" step=".25" min="1" max="2048" inputmode="decimal"></label>
+      <label>Keep free <span>(GiB)</span><input id="reserve" type="number" step=".25" min="0" inputmode="decimal"></label>
+      <label>Context<select id="ctx">
+        <option value="2048">2K</option><option value="4096">4K</option><option value="8192">8K</option>
+        <option value="16384">16K</option><option value="32768">32K</option><option value="65536">64K</option>
+        <option value="131072">128K</option><option value="262144">256K</option>
+      </select></label>
+      <label>KV cache<select id="kv"><option value="f16">F16</option><option value="q8_0">Q8_0</option><option value="q4_0">Q4_0</option></select></label>
+      <label class="scoreField">Rank by<select id="metric">
+        <option value="index">Combined score</option><option value="deepswe">DeepSWE</option><option value="tb21">Terminal-Bench 2.1</option>
+      </select></label>
+      <label class="scoreField">Runs<select id="coverage">
+        <option value="complete">Complete Pi runs</option><option value="official">All final runs</option><option value="all">Include provisional</option>
+      </select></label>
+    </section>
+    <div class="budgets">
+      <div id="presets" role="group" aria-label="Set RAM in GiB">
+        <button data-gib="16">16 GiB</button><button data-gib="24">24 GiB</button><button data-gib="32">32 GiB</button><button data-gib="48">48 GiB</button><button data-gib="64">64 GiB</button><button data-gib="128">128 GiB</button>
+      </div>
+      <span id="summary" role="status"></span>
+    </div>
+    <p id="fallback" class="notice" hidden>Couldn’t verify the OpenEvals snapshot. Showing memory plans only, smallest first. <button id="retry">Try loading scores again</button></p>
+    <p id="constraint" class="notice" hidden></p>
+    <div class="columns">
+      <aside id="selection" tabindex="-1" aria-label="Selected file">
+        <div class="result">
+          <div class="topline"><span id="category"></span><a id="open" target="_blank" rel="noopener">View files ↗</a></div>
+          <div id="choice" aria-live="polite">
+            <h2 id="name"></h2>
+            <div class="file"><b id="quant"></b><span id="publisher"></span></div>
+          </div>
+          <div class="metrics">
+            <div id="scoreBlock"><span id="scoreLabel"></span><strong id="points"></strong><small id="range"></small></div>
+            <div><span>Planned RAM</span><strong id="planned"></strong><small id="spare"></small></div>
+          </div>
+          <div id="breakdown">
+            <div class="distribution" aria-hidden="true"><i id="weights"></i><i id="context"></i><i id="compute"></i></div>
+            <dl class="components">
+              <div><dt>Weights</dt><dd id="weightSize"></dd></div>
+              <div><dt>Context</dt><dd id="contextSize"></dd></div>
+              <div><dt>Compute</dt><dd id="computeSize"></dd></div>
+            </dl>
+          </div>
+          <p id="lazy" hidden></p>
+          <p id="coverageNote" hidden></p>
+          <dl id="subscores">
+            <div><dt>DeepSWE</dt><dd id="deep"></dd></div>
+            <div><dt>Terminal-Bench 2.1</dt><dd id="terminal"></dd></div>
+          </dl>
+          <p id="disk"></p>
+          <div class="actions">
+            <button type="button" id="copyCommand">Copy command</button>
+            <button type="button" id="expand" aria-controls="instructions" aria-expanded="false">See command</button>
+          </div>
+          <div id="instructions" hidden>
+            <p>Use a fresh folder with <a target="_blank" rel="noopener" href="https://huggingface.co/docs/huggingface_hub/guides/cli">hf</a> and <a target="_blank" rel="noopener" href="https://github.com/ggml-org/llama.cpp/releases/tag/b13638">llama-cli</a> on your PATH. This downloads the listed files and starts a CPU chat. Check available disk space and the model license first.</p>
+            <pre id="command" tabindex="0"></pre>
+            <details><summary>Files and SHA-256</summary><ul id="files"></ul></details>
+          </div>
+        </div>
+        <button type="button" id="swap" hidden></button>
+        <p class="limits" id="limits">OpenEvals measured scores on GPUs at 256K. Your settings change the memory plan only. <a href="#method">See the limits</a>.</p>
+        <a class="back" href="#results">Compare the other files ↓</a>
+      </aside>
+
+      <section class="card table" id="results" aria-labelledby="heading">
+        <div class="filterrow">
+          <h2 id="heading">Compare files</h2>
+          <input type="search" placeholder="Search model or quant" aria-label="Search model or quant" id="query" maxlength="70" autocomplete="off">
+        </div>
+        <div class="filters">
+          <label><input id="showAll" type="checkbox">Include over budget</label>
+          <label id="efficient"><input id="frontier" type="checkbox">Only score gains</label>
+          <button type="button" id="reset">Reset</button>
+        </div>
+        <p id="gainHelp" hidden>Each file scores higher than every matched file that needs less RAM. At equal RAM, the highest score wins.</p>
+        <div class="benchRow cols" aria-hidden="true"><span>Model and quant</span><span id="columnScore">Score / 100</span><span>RAM in GiB</span></div>
+        <div id="rows"></div>
+        <div id="none" hidden>
+          <p id="emptyText"></p>
+          <button id="clear" class="outline">Clear search</button>
+        </div>
+        <p class="legendText" id="legend">Each line shows the reported 95% interval on a 0–100 scale. Select a row for the command.</p>
+      </section>
+    </div>
+  </div>
+  <section id="method" class="notes">
+    <h2>How to read these results</h2>
+    <p><b>The benchmark scores come from <a target="_blank" rel="noopener" href="https://huggingface.co/spaces/OpenEvals/local-llm-leaderboard">OpenEvals</a>.</b> Their combined score gives equal weight to DeepSWE, which tests code changes in repositories, and Terminal-Bench 2.1, which tests work in a terminal. The default shows the 44 final Pi runs with all 113 coding and 88 terminal tasks scored. Eight other final runs have 87 terminal results. OpenEvals counts the missing task as zero. Three provisional rows use a different harness or await review.</p>
+    <p><b>Use small differences cautiously.</b> One attempt per task leaves substantial uncertainty. Intervals describe individual estimates. They do not test differences between files. OpenEvals ran these tests on NVIDIA GPUs with 262,144 tokens of context. We have no scores for your machine, cache or context length.</p>
+    <p><b>The memory estimates come from Which GGUF?</b> We matched the leaderboard’s repository and quantization labels to 55 file sets pinned on 23 December 2026. The public board does not identify every file hash used during testing. The BF16 n-gram table is included for GSQ-RCO, following the <a target="_blank" rel="noopener" href="https://github.com/NielsRogge/harbor-hf-jobs/blob/d6dac6759e9f3acd0f46a48ee8db04caea0e8269/scripts/gpu_queue.py#L59">benchmark launcher</a>.</p>
+    <p><b>Plan for overhead.</b> We measured the allocation plans in llama.cpp b13638 for one CPU sequence, Flash Attention, 512 batch and 128 microbatch. The estimates include weights, repacking, the context and compute buffers. Your actual process memory depends on paging, hardware and runtime. Keep space for other apps. Performance and answer quality can change with compressed caches.</p>
+    <p>The browser verifies the two public score files against the hashes of the <a target="_blank" rel="noopener" href="https://huggingface.co/spaces/OpenEvals/local-llm-leaderboard/tree/8e9371e312382681a3401d87a8d16c730db8fb92">23 December snapshot</a>. Settings and search terms stay in your browser unless you share the link. This independent comparison uses no model weights in the browser.</p>
+    <div class="resources">
+      <a target="_blank" rel="noopener" href="https://openevals-local-llm-leaderboard.static.hf.space/methodology.html">OpenEvals method ↗</a>
+      <a target="_blank" rel="noopener" href="https://github.com/paul-cch/which-gguf/blob/main/tools/coding.py">Planning code ↗</a>
+      <a href="plans.json" download>Memory plans ↓</a>
+      <a href="../">All GGUF builds →</a>
+    </div>
+  </section>
+</main>
+<p role="status" id="feedback" hidden></p>
+</body>
+</html>

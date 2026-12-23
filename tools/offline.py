@@ -57,6 +57,12 @@ def build(source):
         vision = read("vision.json").replace("<", "\\u003c")
         script = f"window.OFFLINE_INDEX={catalog};\nwindow.OFFLINE_VISION={vision};\n"
         if source == "index.html":
+            # Online guides are separate from the three offline calculators.
+            page = re.sub(
+                r'href="([a-z0-9-]+)/index.html([#a-z0-9-]*)"',
+                r'href="https://paul-cch.github.io/which-gguf/\1/\2"',
+                page,
+            )
             types = read("tensor-types.json").replace("<", "\\u003c")
             script += f"window.OFFLINE_TYPES={types};\n"
     notices = "\n\n".join(f.read_text(encoding="utf-8") for f in licenses)

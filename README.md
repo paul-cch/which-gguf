@@ -4,6 +4,8 @@
 
 [Open on Hugging Face](https://huggingface.co/spaces/paulccg/which-gguf) · [Check a GGUF file or URL](https://paulccg-which-gguf.static.hf.space/inspect.html) · [Add vision](#add-image-input) · [Check RAM and VRAM](#device-check) · [CLI](#command-line) · [MCP](#offline-mcp-server) · [Agent skill](#agent-skill) · [Dataset](https://huggingface.co/datasets/paulccg/which-gguf)
 
+**[Which coding model fits my RAM?](https://paul-cch.github.io/which-gguf/coding-models/)** Compare 55 GGUF builds by [OpenEvals](https://huggingface.co/spaces/OpenEvals/local-llm-leaderboard) scores and CPU memory. With 3 GiB kept free at 32K and F16, [five builds with complete scores fit in 16 GiB](https://paul-cch.github.io/which-gguf/coding-models/#memory=16) and [18 fit on a 32 GiB machine](https://paul-cch.github.io/which-gguf/coding-models/#memory=32). The scores come from GPU tests at 256K.
+
 With the [Hugging Face CLI](https://huggingface.co/docs/huggingface_hub/guides/cli), install the [community extension](https://github.com/paul-cch/hf-gguf) and check your machine in two commands.
 
 ```sh
@@ -313,6 +315,21 @@ python3 tools/check_browser.py --full --output data/browser-checks.csv
 python3 tools/repack.py
 python3 tools/offline.py
 ```
+
+## Coding models and OpenEvals
+
+The [coding comparison](https://paul-cch.github.io/which-gguf/coding-models/) uses its own [17 pinned repositories](data/coding-sources.tsv). After building the planner as above, run these from the project root.
+
+```sh
+python3 tools/coding.py
+node --test tests/coding.test.js
+```
+
+This rebuilds [1,320 memory plans](docs/coding-models/plans.json) for the 55 llama.cpp combinations listed in the [23 December OpenEvals snapshot](https://huggingface.co/spaces/OpenEvals/local-llm-leaderboard/tree/8e9371e312382681a3401d87a8d16c730db8fb92). The memory test checks each build at 32K F16 against [llama-fit-params b13638](data/coding-fit-print.csv). That tool reports whole MiB and omits the CPU repacking buffer from its model column. The plan includes that buffer.
+
+[OpenEvals' launcher](https://github.com/NielsRogge/harbor-hf-jobs/blob/d6dac6759e9f3acd0f46a48ee8db04caea0e8269/scripts/gpu_queue.py#L59-L60) selects a separate BF16 n-gram table for GSQ-RCO. The planner uses its expected second-shard filename. The command passes the original path explicitly with `--ple`. Inkling's four root GGUFs have the same SHA-256 values as the mainline copies used in the launcher.
+
+The browser fetches `tb21.json` and `index.json` directly from the pinned Space and [checks both digests](docs/coding-models/ranking.js). It joins the score files by model label and matches our plans by repository and quantization. This matches the labels only. The public board does not establish that each benchmark ran on the exact file revision pinned here. There are no benchmark scores in the memory index. [OpenEvals explains its hardware, scoring and intervals](https://openevals-local-llm-leaderboard.static.hf.space/methodology.html).
 
 ## Contributing and reuse
 
