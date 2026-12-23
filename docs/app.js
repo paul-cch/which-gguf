@@ -16,6 +16,7 @@
   const space = base + '/spaces/paulccg/which-gguf';
   const github = 'https://github.com/paul-cch/which-gguf';
   const shareBase = 'https://paulccg-which-gguf.static.hf.space/';
+  const inspector = window.OFFLINE_INDEX ? 'check-gguf.html' : 'inspect.html';
   const snapshot = 'v1.0.0';
   let index, s, showAll = false, filter = 'all', toastTimer, pinned = false;
   const selection = () => index.keys.get(s.repo + ':' + s.quant);
@@ -58,6 +59,17 @@
     if (s.reserve < 0.5) note.push('Leave room for the runtime and other apps.');
     $('backend-note').hidden = !note.length;
     $('backend-note').textContent = note.join(' ');
+    for (const a of document.querySelectorAll('.nav-inspect')) a.href = inspectorLink();
+  }
+
+  function inspectorLink(query) {
+    const params = new URLSearchParams({ctx:s.ctx,kv:s.kv});
+    if (s.device === 'cpu') {
+      params.set('memory',s.memory);
+      params.set('reserve',s.reserve);
+    }
+    if (query) params.set('url',GGUFInput.publicURL(query));
+    return inspector + '#' + params;
   }
 
   function matching(query) {
@@ -86,7 +98,17 @@
     return list;
   }
   function renderModels() {
-    const list = matching($('query').value);
+    const text = $('query').value;
+    let query;
+    try { query = GGUFInput.parseLink(text); } catch { /* Normal free-text search. */ }
+    let list = matching(text);
+    if (query?.path) {
+      // Never silently substitute a different build for an unindexed file.
+      list = list.filter(entry => entry.sources.some(source =>
+        source.repo.toLowerCase() === query.repo.toLowerCase() &&
+        (query.revision === 'main' || query.revision === source.revision) &&
+        source.variants.some(v => v.files.some(f => f.path === query.path))));
+    }
     const active = selection();
     $('model-count').textContent = list.length;
     $('models').innerHTML = list.map(({item, sources, stats, pick}) => {
@@ -100,7 +122,8 @@
       return `<button class="model" data-repo="${esc(source.repo)}" aria-current="${current}" title="${esc(item.name)} · ${stats.count} of ${count} builds fit · select for a suggested build">
         <span class="model-name">${esc(item.name)}</span><span class="model-desc"><span class="dot ${status}"></span><span class="sr">${statuses[status]} </span>${hint}</span>
         <span class="model-count">${count} build${count === 1 ? '' : 's'}</span></button>`;
-    }).join('') || `<div class="empty"><b>No matching models</b><p>Try a shorter name or clear the fit filter. This index covers ${index.data.counts.models} model names.</p><button class="outline" data-action="reset-search">Clear filters</button></div>`;
+    }).join('') || `<div class="empty"><b>No matching models</b><p>Try a shorter name or clear the fit filter. This index covers ${index.data.counts.models} model names.</p><button class="outline" data-action="reset-search">Clear filters</button>
+      <a href="${esc(inspectorLink(query))}">${query ? 'Check this Hub link' : 'Check a file outside the index'} ${icon('up')}</a></div>`;
   }
   function budgetSegments(build, plan) {
     const free = Math.max(plan.spare, 0);
@@ -308,7 +331,8 @@
       <p>The link includes your memory settings, model, file and comparison list. It leaves out your search.</p>
       <input id="share-link" aria-label="Share link" readonly value="${esc(shareUrl())}">
       <div class="share-actions"><button class="primary" data-action="link">${icon('link')}Copy link</button>
-      ${p || compare ? `<button class="outline" data-action="image">${icon('save')}Save PNG</button>` : ''}</div>
+      ${p || compare ? `<button class="outline" data-action="image">${icon('save')}Save PNG</button>` : ''}
+      <button class="outline" data-action="badge">${icon('copy')}Copy Markdown badge</button></div>
       ${p || compare ? '<canvas width="1200" height="630" id="card-image" aria-label="Preview of the exported memory estimate"></canvas>' : ''}
       <p>${link(space, 'Open the project on Hugging Face')}</p>`);
     if (compare) drawComparison();
@@ -416,6 +440,7 @@
       case 'copy-detail': copy(Fit.command(source,build,s,pinned), 'Command copied'); break;
       case 'share': shareDialog(); break;
       case 'link': copy(shareUrl(), 'Setup link copied'); break;
+      case 'badge': copy(Fit.badge(shareUrl()), 'Markdown badge copied'); break;
       case 'image': {
         const a = document.createElement('a');
         a.download = s.pins.length >= 2 ? 'which-gguf-comparison.png' : 'which-gguf-' + source.name + '-' + build.quant + '.png';
@@ -484,6 +509,7 @@
     if (e.key === 'Escape' && $('browser').classList.contains('open')) showBrowser(false);
     if (e.key === 'Enter' && e.target === $('query') && !e.isComposing) {
       e.preventDefault();
+      $('models').querySelector('[data-repo],.empty a')?.focus();
       $('models').querySelector('[data-repo]')?.click();
     }
     if ((e.key === '/' && !['INPUT','SELECT'].includes(e.target.tagName)) || ((e.ctrlKey || e.metaKey) && e.key === 'k')) {

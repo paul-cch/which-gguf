@@ -1,5 +1,5 @@
 ---
-title: Which GGUF?
+title: Which GGUF? Local LLM RAM calculator
 emoji: 💾
 colorFrom: green
 colorTo: blue
@@ -7,7 +7,7 @@ sdk: static
 app_file: index.html
 license: mit
 pinned: true
-short_description: Find local LLM files that fit your RAM, VRAM and context
+short_description: Drop a GGUF or paste a model link to check RAM and KV cache
 thumbnail: https://huggingface.co/spaces/paulccg/which-gguf/resolve/main/cover.png
 tags:
   - gguf
@@ -20,6 +20,7 @@ tags:
 datasets:
   - paulccg/which-gguf
 models:
+  - bartowski/SmolLM2-360M-Instruct-GGUF
   - unsloth/Qwen3.5-9B-GGUF
   - unsloth/Qwen3-4B-Instruct-2507-GGUF
   - unsloth/Qwen3.5-4B-GGUF
@@ -38,6 +39,10 @@ models:
 
 Set your memory and context window. Search for a local model, choose a file and copy the llama.cpp command. You can compare four builds, change their cache settings together and share the result.
 
+**Already have a file?** [Open the GGUF inspector](https://paulccg-which-gguf.static.hf.space/inspect.html). It runs llama.cpp in your browser. Local files stay on your device. For a public Hugging Face link, it asks before reading up to 20 MiB from the first file and 256 KiB from each additional part.
+
+[Try SmolLM2-360M outside the index](https://paulccg-which-gguf.static.hf.space/inspect.html#url=https://huggingface.co/bartowski/SmolLM2-360M-Instruct-GGUF/blob/7be6f65f1db715fe5dc5a4634c0d459b4eed42ec/SmolLM2-360M-Instruct-Q4_K_M.gguf&ctx=8192&kv=f16). Select **Find files**, then **Check memory**. The download is 258 MiB. The 8K F16 plan needs 605 MiB. Select another cache to see how much that changes, or save the complete table as a CSV.
+
 **Try the [two-model comparison](https://paulccg-which-gguf.static.hf.space/#repo=unsloth/Qwen3-4B-Instruct-2507-GGUF&quant=Q4_K_M&ctx=131072&memory=16&reserve=3&kv=f16&device=cpu&pin=unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M&pin=unsloth/Qwen3.5-4B-GGUF:Q4_K_M)**. Two four-bit files are close in size. At 128K tokens with an F16 cache, one needs 20.43 GiB and the other needs 6.75 GiB in planned CPU buffers.
 
 **[Q8 cache or Q3 weights?](https://paul-cch.github.io/which-gguf/cache-vs-weights/)** Changing the cache saved more memory in 7 of 56 matched model pairs at 8K tokens and 42 at 128K. Check your model in the interactive guide.
@@ -53,8 +58,8 @@ The [dataset](https://huggingface.co/datasets/paulccg/which-gguf) contains 46,03
 
 Mac and GPU estimates use the CPU plans as an approximation. Actual device allocations and peak process memory vary. This is a text-only planning tool. No inference runs when you visit the Space.
 
-The browser reads a public, versioned data file. Searching and changing settings stay in your tab. There are no tracking scripts.
+The picker reads a public, versioned data file. Searches and settings stay in your tab unless you share them. The inspector’s WebAssembly build can allocate different weight buffers from the Linux build. [See the verification results](https://github.com/paul-cch/which-gguf#browser-inspector).
 
-[Four examples for 16 GiB](https://huggingface.co/collections/paulccg/which-gguf-local-llms-on-16-gib-of-ram-6b2b12e2f4cc786c141c8023) · [Offline download](https://github.com/paul-cch/which-gguf/releases/latest/download/which-gguf.html) · [Source, CLI and six runtime checks](https://github.com/paul-cch/which-gguf) · [Report a mismatch](https://github.com/paul-cch/which-gguf/issues/new)
+[Four examples for 16 GiB](https://huggingface.co/collections/paulccg/which-gguf-local-llms-on-16-gib-of-ram-6b2b12e2f4cc786c141c8023) · [Offline picker](https://github.com/paul-cch/which-gguf/releases/latest/download/which-gguf.html) · [Offline inspector](https://github.com/paul-cch/which-gguf/releases/latest/download/check-gguf.html) · [Source, CLI and six runtime checks](https://github.com/paul-cch/which-gguf) · [Report a mismatch](https://github.com/paul-cch/which-gguf/issues/new)
 
 Code is MIT licensed. The original memory index is CC0. Inter and IBM Plex Mono use the SIL Open Font License. Model terms remain with the original publishers.

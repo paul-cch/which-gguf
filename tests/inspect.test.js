@@ -1,0 +1,105 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const Input = require('../docs/inspect-core.js');
+const Fit = require('../docs/engine.js');
+
+const repo = 'publisher/example-GGUF', revision = 'a'.repeat(40);
+const first = 'Q4/file-00001-of-00002.gguf', second = first.replace('00001','00002');
+const manifest = {
+  id:repo, sha:revision, private:false, gated:false, siblings:[
+    {rfilename:first, size:3000000000}, {rfilename:second, size:1200000000},
+    {rfilename:'weights.gguf',size:123456789}, {rfilename:'mmproj.gguf',size:123456},
+    {rfilename:'x;other.gguf',size:1000}, {rfilename:'--option.gguf',size:2000},
+    {rfilename:'../unsafe.gguf',size:1000}, {rfilename:'README.md',size:50},
+    {rfilename:'miss-00001-of-00002.gguf',size:2222},
+  ]
+};
+
+test('accept only public Hub routes and drop query strings and fragments', () => {
+  const clean = 'https://huggingface.co/' + repo + '/blob/' + revision + '/' + second;
+  const u = Input.parseLink(clean.replace('/blob/','/resolve/') + '?download=1&token=discard#foo');
+  assert.deepEqual(u,{repo,revision,path:second});
+  assert.equal(Input.publicURL(u),clean);
+  assert.deepEqual(Input.parseLink(repo),{repo,revision:'main',path:''});
+  assert.deepEqual(Input.parseLink('https://hf.co/'+repo+'/tree/branch/Q4'),{repo,revision:'branch',path:''});
+  for (const bad of ['file:///tmp/x.gguf','http://huggingface.co/'+repo,'https://hf.co.bad.example/'+repo,
+    'https://user@hf.co/'+repo,'https://hf.co:8443/'+repo, 'spaces/x','datasets/y',
+    'https://hf.co/foo/bar/resolve/main/%2D%2Doption.gguf', 'https://hf.co/foo/bar/blob/main/a%20b.gguf',
+    'https://hf.co/foo/bar/resolve/main/file.zip','https://hf.co/datasets/foo/bar']) {
+    assert.throws(() => Input.parseLink(bad));
+  }
+});
+
+test('accept a single local file or a complete numbered set and sort by shard', () => {
+  const files = [second,first].map(s => ({name:s.split('/')[1],size:99}));
+  assert.deepEqual(Input.localFiles(files),[files[1],files[0]]);
+  assert.equal(Input.localFiles([{name:'family model v4.gguf',size:50}]).length,1);
+  assert.equal(Input.safePath('family model v4.gguf'),false);
+  for (const bad of [[],[files[0]], [files[0],files[0]], [{name:'a.txt',size:25}], [{name:'a.gguf',size:8}],
+    [{name:'a-00001-of-00033.gguf',size:25}], [{name:'a-00000-of-00001.gguf',size:25}]]) {
+    assert.throws(() => Input.localFiles(bad));
+  }
+});
+
+test('select a complete split build from a link to part two and pin every file', () => {
+  const query = {repo,revision:'main',path:second};
+  const [build] = Input.manifest(manifest,query);
+  assert.equal(build.revision,revision);
+  assert.deepEqual(build.files.map(f => f.path),[first,second]);
+  assert.deepEqual(Input.remoteBudget(build.files),[20*2**20,256*1024]);
+  const cmd = Fit.command(build,build,Fit.defaults,true);
+  assert.ok(cmd.includes(first+' '+second+' --revision '+revision));
+  assert.ok(cmd.includes('llama-cli -m gguf-aaaaaaaa/'+first));
+  assert.equal(Input.manifest(manifest,{repo,path:''}).length,2);
+  for (const bad of [{private:true},{gated:'manual'},{sha:'main'},{id:'other/repo'},{siblings:[]}]) {
+    assert.throws(() => Input.manifest({...manifest,...bad},query));
+  }
+});
+
+test('URL inspection omits credentials and refuses full, incorrect or unbounded file responses', async t => {
+  const build = {repo,revision,files:[{path:'model.gguf',bytes:32}]};
+  const range = {'content-range':'bytes 0-31/32'};
+  let response;
+  const request = t.mock.method(globalThis,'fetch',async () => response);
+  response = new Response(new Uint8Array(32),{status:206,headers:range});
+  assert.equal((await Input.prefix(build,0)).byteLength,32);
+  const [url,opts] = request.mock.calls[0].arguments;
+  assert.equal(url,'https://huggingface.co/'+repo+'/resolve/'+revision+'/model.gguf');
+  assert.equal(opts.headers.Range,'bytes=0-31');
+  assert.equal(opts.credentials,'omit');
+  assert.equal(opts.referrerPolicy,'no-referrer');
+  for (const r of [
+    new Response(new Uint8Array(32),{status:200}),
+    new Response(new Uint8Array(32),{status:206,headers:{'content-range':'bytes 0-31/44'}}),
+    new Response(new Uint8Array(31),{status:206,headers:range}),
+    new Response(new Uint8Array(33),{status:206,headers:range}),
+    new Response(new Uint8Array(32),{status:206,headers:{...range,'content-length':'33'}}),
+  ]) { response = r; await assert.rejects(Input.prefix(build,0)); }
+  const bad = {...build,files:[{path:'../private.gguf',bytes:32}]};
+  await assert.rejects(Input.prefix(bad,0));
+  assert.equal(request.mock.callCount(),6);
+});
+
+test('parse only consistent planner rows and never display an invented context', () => {
+  const meta = 'llama 4096 3612000 24 0';
+  const valid = 'q8_0 2048 100 200 300 50';
+  const report = Input.decodePlan([meta,valid]);
+  assert.deepEqual(report.plans,[{kv:'q8_0',ctx:2048,model:100,state:200,compute:300,total:600}]);
+  for (const bad of [[meta], [meta,valid,valid], [meta,valid.replace('2048','8192')],
+    [meta,valid.replace('2048','3072')], [meta,valid.replace('q8_0','x')],
+    [meta,valid.replace(' 50',' 150')], [meta,valid.replace('200','-1')],
+    [meta,valid.replace('100','9007199254740991')], ['<script> 4096 100 1 0',valid]]) {
+    assert.throws(() => Input.decodePlan(bad));
+  }
+});
+
+test('model-card badges point to the public setup and reject other URLs', () => {
+  const host = 'https://paulccg-which-gguf.static.hf.space/';
+  const app = host + '#' + Fit.encode({...Fit.defaults,quant:'Q4_K_M'});
+  const inspector = host + 'inspect.html#' + new URLSearchParams({
+    url: Input.publicURL({repo,revision,path:first}), ctx:8192, kv:'q8_0', memory:16, reserve:3,
+  });
+  for (const link of [app,inspector]) assert.ok(Fit.badge(link).endsWith(']('+link+')'));
+  assert.throws(() => Fit.badge('https://example.com/'));
+  assert.throws(() => Fit.badge(app+') [other](https://example.com/'));
+});

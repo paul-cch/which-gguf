@@ -124,7 +124,13 @@ const Fit = (() => {
     }
     return variants.filter(v => keep.has(v));
   }
+  function badge(link) {
+    if (!/^https:\/\/paulccg-which-gguf\.static\.hf\.space\/(?:inspect\.html)?#[\w%=&.\-/:+]+$/.test(link)) {
+      throw Error('Use a public Which GGUF link');
+    }
+    return '[![Check GGUF memory](https://paul-cch.github.io/which-gguf/check-ram.svg)](' + link + ')';
+  }
   return {GiB, contexts, caches, devices, defaults, size, bitDepth, available, reserveFor, choiceKey,
-    memoryState, parseNum, catalog, encode, command, compactRows};
+    memoryState, parseNum, catalog, encode, command, compactRows, badge};
 })();
 if (typeof module !== 'undefined') module.exports = Fit;

@@ -1,7 +1,8 @@
-"""Bundle the interactive picker, index and font licenses in one offline HTML file."""
+"""Bundle the picker and inspector as two independent offline HTML files."""
 
 import base64
 import html
+import json
 import re
 from pathlib import Path
 
@@ -9,29 +10,55 @@ ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
 
 
+def encoded(name):
+    return base64.b64encode((DOCS / name).read_bytes()).decode("ascii")
+
+
 def uri(name, mime):
-    blob = base64.b64encode((DOCS / name).read_bytes()).decode("ascii")
-    return f"data:{mime};base64,{blob}"
+    return f"data:{mime};base64,{encoded(name)}"
 
 
-def build():
-    page = (DOCS / "index.html").read_text(encoding="utf-8")
+def read(name):
+    return (DOCS / name).read_text(encoding="utf-8")
+
+
+def build(inspector=False):
+    page = read("inspect.html" if inspector else "index.html")
     page = re.sub(r'  <link rel="preload".*?\n', "", page)
-    page = re.sub(r'  <script defer src="(?:engine|app)\.js"></script>\n', "", page)
+    scripts = re.findall(r'  <script defer src="([\w-]+\.js)"></script>', page)
+    page = re.sub(r'  <script defer src="[\w-]+\.js"></script>\n', "", page)
     page = page.replace('"icon.svg"', f'"{uri("icon.svg", "image/svg+xml")}"')
-    page = page.replace('class="brand" href="./"', 'class="brand" href="#"')
-    css = (DOCS / "style.css").read_text(encoding="utf-8")
-    for f in (DOCS / "fonts").glob("*.woff2"):
-        name = f"fonts/{f.name}"
-        css = css.replace(name, uri(name, "font/woff2"))
-    page = page.replace('<link rel="stylesheet" href="style.css">', f"<style>{css}</style>")
+    for sheet in re.findall(r'<link rel="stylesheet" href="([\w-]+\.css)">', page):
+        css = read(sheet)
+        for f in (DOCS / "fonts").glob("*.woff2"):
+            name = f"fonts/{f.name}"
+            css = css.replace(name, uri(name, "font/woff2"))
+        if "</style" in css.lower():
+            raise ValueError("Unexpected inline closing tag")
+        page = page.replace(f'<link rel="stylesheet" href="{sheet}">', f"<style>{css}</style>")
     licenses = [ROOT / "LICENSE", ROOT / "data/LICENSE.md", *sorted((DOCS / "fonts").glob("*.txt"))]
+    if inspector:
+        licenses.append(DOCS / "engine-licenses.txt")
+        page = page.replace('href="./"', 'href="which-gguf.html"')
+        wasm = encoded("planner.wasm")
+        worker = (
+            "self.bundledWasm=Uint8Array.from(atob('"
+            + wasm
+            + "'),c=>c.charCodeAt(0));\n"
+            + read("planner.js")
+            + "\n"
+            + read("inspect-worker.js")
+        )
+        script = "window.inspectorWorker=" + json.dumps(worker).replace("<", "\\u003c") + ";\n"
+    else:
+        page = page.replace('class="brand" href="./"', 'class="brand" href="#"')
+        page = page.replace('href="inspect.html"', 'href="check-gguf.html"')
+        catalog = read("catalog.json").replace("<", "\\u003c")
+        script = f"window.OFFLINE_INDEX={catalog};\n"
     notices = "\n\n".join(f.read_text(encoding="utf-8") for f in licenses)
-    catalog = (DOCS / "catalog.json").read_text(encoding="utf-8").replace("<", "\\u003c")
-    script = f"window.OFFLINE_INDEX={catalog};\n"
-    for name in ("engine.js", "app.js"):
-        script += (DOCS / name).read_text(encoding="utf-8") + "\n"
-    if "</script" in script.lower() or "</style" in css.lower():
+    for name in scripts:
+        script += read(name) + "\n"
+    if "</script" in script.lower():
         raise ValueError("Unexpected inline closing tag")
     return page.replace(
         "</body>",
@@ -40,7 +67,8 @@ def build():
 
 
 if __name__ == "__main__":
-    path = ROOT / "dist/which-gguf.html"
-    path.parent.mkdir(exist_ok=True)
-    path.write_text(build(), encoding="utf-8")
-    print(path, path.stat().st_size, "bytes")
+    for name, inspector in (("which-gguf.html", False), ("check-gguf.html", True)):
+        path = ROOT / "dist" / name
+        path.parent.mkdir(exist_ok=True)
+        path.write_text(build(inspector), encoding="utf-8")
+        print(path, path.stat().st_size, "bytes")

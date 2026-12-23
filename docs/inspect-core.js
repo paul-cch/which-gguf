@@ -1,0 +1,147 @@
+/* Parse user input without sending search terms, credentials or arbitrary URLs. */
+const GGUFInput = (() => {
+  const block = 1024 * 1024;
+  const maxParts = 32;
+  const partPattern = /^(.*)-(\d{5})-of-(\d{5})\.gguf$/i;
+  const safePath = name => typeof name === 'string' && name.length <= 512 &&
+    name.split('/').every(part => /^[a-zA-Z0-9_][a-zA-Z0-9_.-]*$/.test(part));
+  const sizeOK = n => Number.isSafeInteger(n) && n >= 24 && n < 2**40;
+  const validRepo = name => safePath(name) && name.split('/').length === 2 &&
+    !/^(?:spaces|datasets)\//i.test(name);
+  const error = message => { throw new Error(message); };
+  function parseLink(input) {
+    const raw = input.trim();
+    const bad = 'Paste a public Hugging Face model link, a GGUF file link or owner/repository.';
+    if (validRepo(raw)) return {repo:raw, revision:'main', path:''};
+    let u;
+    try { u = new URL(raw); } catch { error(bad); }
+    if (!['huggingface.co','hf.co','www.huggingface.co'].includes(u.hostname) ||
+        u.protocol !== 'https:' || u.port || u.username || u.password) error(bad);
+    let path;
+    try { path = decodeURIComponent(u.pathname.slice(1).replace(/\/$/, '')); } catch { error(bad); }
+    if (!safePath(path)) error(bad);
+    const [owner, model, route, revision, ...rest] = path.split('/');
+    const repo = owner + '/' + model;
+    if (!model || !validRepo(repo)) error(bad);
+    if (!route) return {repo, revision:'main', path:''};
+    if (route === 'tree' && revision) return {repo,revision,path:''};
+    if (!['resolve','blob'].includes(route) || !revision || !/\.gguf$/i.test(rest.at(-1) || '')) error(bad);
+    return {repo, revision, path:rest.join('/')};
+  }
+  function publicURL(query) {
+    const {repo,revision,path} = query;
+    return 'https://huggingface.co/' + repo + (path ? '/blob/' + revision + '/' + path : '/tree/' + revision);
+  }
+  function parts(name) {
+    const match = name.match(partPattern);
+    if (!match) return [name];
+    const count = Number(match[3]);
+    if (count < 1 || count > maxParts || Number(match[2]) < 1 || Number(match[2]) > count) {
+      error('Use a complete GGUF with no more than 32 parts.');
+    }
+    return Array.from({length:count}, (_,i) =>
+      match[1] + '-' + String(i+1).padStart(5,'0') + '-of-' + match[3] + name.slice(-5));
+  }
+  function localFiles(files) {
+    if (!files.length || files.length > maxParts ||
+        files.some(f => !/\.gguf$/i.test(f.name) || !sizeOK(f.size))) {
+      error('Choose one GGUF file or up to 32 numbered parts of one model.');
+    }
+    const group = parts(files[0].name);
+    const byName = new Map(files.map(f => [f.name, f]));
+    if (group.length !== files.length || group.some(name => !byName.has(name))) {
+      error('Select all numbered parts together. Check for missing parts or unrelated files.');
+    }
+    return group.map(name => byName.get(name));
+  }
+  function manifest(info, query) {
+    if (!validRepo(info.id) || info.id.toLowerCase() !== query.repo.toLowerCase() ||
+        !/^[0-9a-f]{40}$/.test(info.sha) || info.private || info.gated ||
+        !Array.isArray(info.siblings)) error('Choose a public, ungated model repository.');
+    const sizes = new Map();
+    for (const f of info.siblings) {
+      if (safePath(f.rfilename) && /\.gguf$/i.test(f.rfilename) && sizeOK(f.size) &&
+          !/(?:mmproj|projector|vocoder|imatrix)/i.test(f.rfilename)) sizes.set(f.rfilename, f.size);
+    }
+    const groups = new Map();
+    for (const path of sizes.keys()) {
+      if (query.path && query.path !== path) continue;
+      const shard = path.match(partPattern);
+      if (!query.path && shard && Number(shard[2]) !== 1) continue;
+      let group;
+      try { group = parts(path); } catch { continue; }
+      if (!group.every(file => sizes.has(file))) continue;
+      const files = group.map(path => ({path, bytes:sizes.get(path)}));
+      groups.set(group[0],{repo:info.id,revision:info.sha,files});
+    }
+    if (!groups.size) error('No complete text GGUF found at this revision. Try the repository link or select the files locally.');
+    return [...groups.values()];
+  }
+  function remoteBudget(parts) {
+    return parts.map((p,i) => Math.min(p.bytes, i === 0 ? 20 * block : block / 4));
+  }
+  async function limitedBody(response, limit) {
+    if (Number(response.headers.get('content-length')) > limit || !response.body) {
+      await response.body?.cancel();
+      error('The reply exceeds the size limit. Try local files.');
+    }
+    const reader = response.body.getReader();
+    const bytes = new Uint8Array(limit);
+    let length = 0;
+    try {
+      for (;;) {
+        const {value,done} = await reader.read();
+        if (done) return bytes.subarray(0,length);
+        if (length + value.length > limit) error('The reply exceeds the size limit. Try local files.');
+        bytes.set(value,length);
+        length += value.length;
+      }
+    } finally { await reader.cancel().catch(() => {}); }
+  }
+  async function fetchManifest(query, signal) {
+    if (!validRepo(query.repo) || !safePath(query.revision) || query.revision.includes('/')) error('Invalid repository or revision.');
+    const url = 'https://huggingface.co/api/models/' + query.repo + '/revision/' + query.revision + '?blobs=true';
+    const r = await fetch(url,{signal,credentials:'omit',referrerPolicy:'no-referrer'});
+    if (!r.ok) error('The Hub could not open this public repository or revision (HTTP ' + r.status + ').');
+    const data = await limitedBody(r,4*block);
+    return manifest(JSON.parse(new TextDecoder().decode(data)),query);
+  }
+  async function prefix(build, i, signal) {
+    const {path,bytes} = build.files[i];
+    const end = remoteBudget(build.files)[i] - 1;
+    if (!validRepo(build.repo) || !/^[a-f0-9]{40}$/.test(build.revision) ||
+        !safePath(path) || !sizeOK(bytes) || !/\.gguf$/i.test(path)) error('Invalid file details.');
+    const url = 'https://huggingface.co/' + build.repo + '/resolve/' + build.revision + '/' + path;
+    const r = await fetch(url,{headers:{Range:'bytes=0-' + end},signal,credentials:'omit',referrerPolicy:'no-referrer'});
+    if (r.status !== 206 || r.headers.get('content-range') !== 'bytes 0-' + end + '/' + bytes) {
+      await r.body?.cancel();
+      error('The host did not return the requested byte range. Try the local file option.');
+    }
+    const data = await limitedBody(r,end+1);
+    if (data.length !== end+1) error('The file header was cut short. Try again or use a local file.');
+    return data.buffer;
+  }
+  function decodePlan(lines) {
+    const [meta,...rows] = lines;
+    if (!meta || !rows.length || rows.length > 24) error('No supported text plan for this GGUF.');
+    const [architecture,limit,parameters,layers,lazy] = meta.split(' ');
+    const plans = [];
+    const key = new Set();
+    if (meta.split(' ').length !== 5 || !/^[\w-]{1,100}$/.test(architecture) ||
+        ![limit,parameters,layers,lazy].every(v => /^\d+$/.test(v) && Number.isSafeInteger(+v))) error('Unsupported model metadata.');
+    for (const line of rows) {
+      const [kv,...values] = line.split(' ');
+      const [ctx,model,state,compute,repacked] = values.map(Number);
+      const total = model + state + compute;
+      if (values.length !== 5 || !values.every(v => /^\d+$/.test(v)) || !['f16','q8_0','q4_0'].includes(kv) ||
+          ctx<2048 || ctx>262144 || ctx>Number(limit) || (ctx & (ctx-1)) ||
+          ![ctx,model,state,compute,repacked,total].every(n => Number.isSafeInteger(n) && n>=0) ||
+          model === 0 || compute === 0 || repacked > model || key.has(kv+ctx)) error('Inconsistent plan output.');
+      key.add(kv+ctx);
+      plans.push({kv,ctx,model,state,compute,total});
+    }
+    return {architecture,limit:Number(limit),parameters:Number(parameters),layers:Number(layers),plans};
+  }
+  return {parseLink, publicURL, localFiles, manifest, fetchManifest, remoteBudget, prefix, decodePlan, safePath};
+})();
+if (typeof module !== 'undefined') module.exports = GGUFInput;

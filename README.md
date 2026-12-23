@@ -2,7 +2,7 @@
 
 **Find a local LLM that fits your memory before you download it.** Pick your RAM, context length and KV cache. The picker shows which files fit, how much memory is left and the exact llama.cpp command to run.
 
-[Open on Hugging Face](https://huggingface.co/spaces/paulccg/which-gguf) · [Download the offline app](https://github.com/paul-cch/which-gguf/releases/latest/download/which-gguf.html) · [Use the CLI](#command-line) · [Get the dataset](https://huggingface.co/datasets/paulccg/which-gguf)
+[Open on Hugging Face](https://huggingface.co/spaces/paulccg/which-gguf) · [Check a GGUF file or URL](https://paulccg-which-gguf.static.hf.space/inspect.html) · [Use the CLI](#command-line) · [Get the dataset](https://huggingface.co/datasets/paulccg/which-gguf)
 
 ## Why check the context window?
 
@@ -28,7 +28,29 @@ Sizes are in GiB. Context columns show planned CPU buffers. [Compare these files
 
 [Four examples for 16 GiB machines](https://huggingface.co/collections/paulccg/which-gguf-local-llms-on-16-gib-of-ram-6b2b12e2f4cc786c141c8023) · [Qwen3.5-9B at 256K](https://paulccg-which-gguf.static.hf.space/#repo=unsloth/Qwen3.5-9B-GGUF&quant=Q4_K_M&ctx=262144&memory=16&reserve=3&kv=q8_0&device=cpu) · [A two-part Qwen4 build](https://paulccg-which-gguf.static.hf.space/#repo=unsloth/Qwen4-35B-A3B-GGUF&quant=UD-Q4_K_M&ctx=32768&memory=48&reserve=4&kv=f16&device=cpu)
 
-The app runs locally in the browser. The hosted version fetches a public index from Hugging Face. The [single HTML file](https://github.com/paul-cch/which-gguf/releases/latest/download/which-gguf.html) includes the data, code and fonts. Save it and open it directly without a server. Neither version runs a model or downloads weights.
+The picker runs locally in the browser. The hosted version fetches a public index from Hugging Face. The [offline picker](https://github.com/paul-cch/which-gguf/releases/latest/download/which-gguf.html) includes the data, code and fonts. Save it and open it directly without a server. Neither version of the picker runs a model or downloads weights.
+
+## Browser inspector
+
+[Drop a local GGUF](https://paulccg-which-gguf.static.hf.space/inspect.html) or [try a public file outside the index](https://paulccg-which-gguf.static.hf.space/inspect.html#url=https://huggingface.co/bartowski/SmolLM2-360M-Instruct-GGUF/blob/7be6f65f1db715fe5dc5a4634c0d459b4eed42ec/SmolLM2-360M-Instruct-Q4_K_M.gguf&ctx=8192&kv=f16). The inspector runs a WebAssembly build of llama.cpp in a worker. Choose a cell for the command, or save the full memory map as a CSV.
+
+1. **Local files** stay on your device. For split models, select all parts at once. The browser reads up to 32 MiB from the first file and 1 MiB from each additional part. The [offline inspector](https://github.com/paul-cch/which-gguf/releases/latest/download/check-gguf.html) includes the engine. Save it next to the offline picker to switch between the two pages.
+2. **Public links** can point to an ungated Hugging Face model, its file list or a GGUF. Select **Find files** to look up the revision, then **Check memory** to request up to 20 MiB from the first part and 256 KiB from each additional part. A prefix can include weight bytes. Shared links prefill the form and leave both requests up to you.
+3. **Results** estimate CPU buffers. For example, the 258 MiB SmolLM2-360M file above needs 605 MiB of planned buffers at 8K with an F16 cache. All nine browser plans for that file matched the native planner. The inspector reads the header and tensor directory. It cannot verify the weights or predict the model’s accuracy.
+
+The inspector needs a current browser with WebAssembly memory64. It accepts up to 32 standard GGUF parts and limits Wasm memory to 512 MiB. It can reject unusual splits, oversized headers and unsupported architectures. Browser support was checked in Chromium, Firefox and WebKit with a real local file and networking disabled.
+
+In a [sample of 75 indexed builds](data/browser-checks.csv) across all 33 architectures, the browser matched the Linux context and compute allocations for all 1,605 plans. Weight buffers matched in 72 builds. Linux reserved more for some repacked Gemma weights. The differences were 288 MiB for Gemma 3n E2B, 540 MiB for Gemma 4 12B and 756 MiB for Gemma 4 31B, all with Q4_K_M weights. Keep a reserve for platform differences.
+
+### Link from a model card
+
+[![Check GGUF memory](docs/check-ram.svg)](https://paulccg-which-gguf.static.hf.space/inspect.html#url=https://huggingface.co/bartowski/SmolLM2-360M-Instruct-GGUF)
+
+Use **Share → Copy Markdown badge** for an indexed setup or **Copy Markdown badge** after checking a public file. Paste it into a README or model card. To let readers choose among all files in a repository, replace the example repository in this link.
+
+```md
+[![Check GGUF memory](https://paul-cch.github.io/which-gguf/check-ram.svg)](https://paulccg-which-gguf.static.hf.space/inspect.html#url=https://huggingface.co/bartowski/SmolLM2-360M-Instruct-GGUF)
+```
 
 ## Command line
 
@@ -43,7 +65,7 @@ python3 which_gguf.py gemma --device mac --memory 24 --all --pinned --json
 To install the `which-gguf` command in a Python environment, run `python3 -m pip install .` in this repository. For a one-off run with [uv](https://docs.astral.sh/uv/), use the tagged source.
 
 ```sh
-uvx --from git+https://github.com/paul-cch/which-gguf.git@v1.0.0 which-gguf --memory 16 --context 32k
+uvx --from git+https://github.com/paul-cch/which-gguf.git@v1.1.0 which-gguf --memory 16 --context 32k
 ```
 
 The CLI prints a suggestion per model and defaults to files labelled four bits or above. Use `--all` for individual builds, `--quant Q4_K_M` for an exact label or `--offline` to require bundled or cached data. A common quantization gets priority over another file of the same model. Ordering makes no claim about model quality.
@@ -109,16 +131,19 @@ Run `python3 tools/collect.py` without filters for the full snapshot, then `pyth
 
 ```sh
 python3 -m unittest discover -s tests
-node --test tests/engine.test.js
+node --test tests/*.test.js
 python3 tools/offline.py
 # Optional end-to-end checks with the network disabled
 python3 -m pip install playwright
 python3 -m playwright install chromium
 python3 tests/browser.py
+python3 tests/inspector.py /path/to/SmolLM2-135M-Instruct-Q4_K_M.gguf
 ```
+
+The prebuilt browser engine is included. To rebuild it from the pinned llama.cpp checkout, activate [emsdk](https://emscripten.org/docs/getting_started/downloads.html) 7.0.5 and install Ninja. Run `tools/build-browser.sh`, then `python3 tools/offline.py`. The Wasm build uses a smaller scheduler input pool on a single CPU backend. After collecting all headers, run `python3 tools/check_browser.py --output browser-checks.csv` for the sample or add `--full` for every build. The test replays the cached tensor directories with zero padding for read-ahead. It passes the original file sizes to the offline browser worker.
 
 ## Contributing and reuse
 
 [Report a mismatch or suggest a model](https://github.com/paul-cch/which-gguf/issues/new). Include a public file link, context, cache type, backend, llama.cpp build and the memory figure you compared. Omit private prompts, credentials and local paths.
 
-Code is [MIT](LICENSE). The original numerical index is [CC0](data/LICENSE.md). Inter and IBM Plex Mono use the [SIL Open Font License](docs/fonts). The original publishers retain their model terms. This repository distributes no weights.
+Code is [MIT](LICENSE). The original numerical index is [CC0](data/LICENSE.md). Inter and IBM Plex Mono use the [SIL Open Font License](docs/fonts). See the [browser engine notices](docs/engine-licenses.txt) for llama.cpp, Emscripten and linked libraries. The original publishers retain their model terms. This repository distributes no weights.

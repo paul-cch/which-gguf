@@ -15,6 +15,7 @@
   <link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
   <script defer src="engine.js"></script>
+  <script defer src="inspect-core.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -41,7 +42,7 @@
   <a class="brand" href="./" aria-label="Which GGUF? Start over"><img src="icon.svg" width="40" height="40" alt=""><h1>Which GGUF?</h1></a>
   <span class="tagline">Find a local LLM that fits.</span>
   <nav aria-label="Project">
-    <a class="quiet nav-data" target="_blank" rel="noopener" href="https://paul-cch.github.io/which-gguf/cache-vs-weights/">Cache vs weights</a>
+    <a class="quiet nav-inspect" href="inspect.html"><svg aria-hidden="true"><use href="#i-file"/></svg>Check a file</a>
     <button class="quiet" aria-label="Method and limits" data-action="method"><svg><use href="#i-info"/></svg><span>Method</span></button>
     <a class="quiet nav-data" target="_blank" rel="noopener" href="https://huggingface.co/datasets/paulccg/which-gguf"><svg><use href="#i-db"/></svg>Dataset</a>
     <a class="quiet nav-git" target="_blank" rel="noopener" href="https://github.com/paul-cch/which-gguf"><svg><use href="#i-star"/></svg>GitHub</a>
@@ -78,7 +79,7 @@
       </div>
     </section>
     <div id="backend-note" hidden></div>
-    <div class="mobile-search"><button class="outline" data-action="browse"><svg><use href="#i-search"/></svg><span>Find a model or paste a Hub link</span><svg><use href="#i-down"/></svg></button></div>
+    <div class="mobile-search"><button class="outline" data-action="browse"><svg><use href="#i-search"/></svg><span>Find a model</span><svg><use href="#i-down"/></svg></button><a class="outline nav-inspect" href="inspect.html"><svg aria-hidden="true"><use href="#i-file"/></svg>Check a file</a></div>
     <div class="workspace">
       <aside class="card" id="browser" aria-label="Browse models">
         <div class="browse-top">

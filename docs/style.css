@@ -96,6 +96,8 @@ label,.label{display:flex;align-items:center;gap:5px;font-weight:570;color:var(-
 .dot.fits{background:#199978}.dot.tight{background:#db912d}.dot.over{background:#b4bfbb}
 .empty p{margin:10px 0 20px;font-size:13px}
 .empty button{margin:auto}
+.empty a{margin-top:16px;display:inline-block}
+.nav-inspect{color:var(--green)}
 #result,#matrix,#comparison{padding:24px 27px}
 .title{gap:13px;min-width:0;flex-wrap:wrap}
 .title h2{font-size:clamp(22px,2.2vw,31px);letter-spacing:-1.2px;font-weight:690;overflow-wrap:anywhere;line-height:1.15}
@@ -191,7 +193,7 @@ body:has(dialog[open]){overflow:hidden}
 #share-link{height:42px;padding:9px 10px;background:#f1f5f2;color:#38534d;border:1px solid var(--line)}
 .command-type{width:fit-content}.command-type button,.matrix-top .toggle button{flex:auto}
 .swipe{display:none}
-.share-actions{gap:10px;margin:17px 0}
+.share-actions{gap:10px;margin:17px 0;flex-wrap:wrap}
 #modal-body .share-actions .primary{margin:0}
 #card-image{display:block;width:100%;border-radius:11px;margin:15px 0}
 .download{display:grid;grid-template-columns:1fr auto;align-items:start;gap:5px;padding:10px 0;border-top:1px solid var(--line);font-size:13px}
@@ -235,7 +237,7 @@ body:has(dialog[open]){overflow:hidden}
 @media(max-width:860px){
   .wrap{width:min(calc(100% - 32px),760px)}
   .masthead{min-height:74px}.tagline{display:none}
-  .nav-git{display:none}
+  .nav-git,.masthead .nav-inspect{display:none}
   .setup{grid-template-columns:1fr 1fr 1fr;gap:12px 18px;padding:17px}
   .device .select svg:first-child{display:block}.device .select select{padding-left:37px}
   .select select{font-size:14px}
@@ -243,8 +245,9 @@ body:has(dialog[open]){overflow:hidden}
   .stepper span{font-size:12px}
   .cache{grid-column:2/-1}
   .workspace{display:block;margin-top:12px}
-  .mobile-search{display:block!important;margin-top:12px}
-  .mobile-search button{width:100%;justify-content:flex-start;gap:11px;height:45px;color:var(--muted)}
+  .mobile-search{display:flex!important;margin-top:12px;gap:9px}
+  .mobile-search .outline{height:45px}
+  .mobile-search button{flex:1;justify-content:flex-start;gap:11px;color:var(--muted)}
   .mobile-search span{flex:1;text-align:left;font-weight:510}
   #browser:not(.open){display:none}
   #browser.open{position:fixed;z-index:4;inset:10px;max-height:none;box-shadow:0 0 0 20px #0005}
@@ -309,7 +312,7 @@ body:has(dialog[open]){overflow:hidden}
   #grid-wrap{margin:9px -15px 0 -3px;padding-right:10px}
   .grid{border-spacing:3px}.grid th:first-child{min-width:91px}
   .grid tbody th button{font-size:11px}
-  .grid .disk,.grid thead th:nth-child(2){display:none}
+  .grid .disk,#matrix .grid thead th:nth-child(2){display:none}
   .map-key{gap:10px;margin-top:12px;font-size:11px}
   .map-key span{gap:4px}.swatch{width:10px;height:10px}
   .compare-name{display:grid;gap:1px;font-size:13px}
@@ -322,6 +325,7 @@ body:has(dialog[open]){overflow:hidden}
 }
 @media(max-width:380px){
   .wrap{width:calc(100% - 16px)}.setup{padding:11px;gap:9px}
+  .mobile-search .outline{padding-inline:10px;gap:6px}
   .stepper button{width:24px}.stepper span{font-size:11px}
   .select select{font-size:13px}
   .result-actions button svg,.matrix-top h2 span{display:none}

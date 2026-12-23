@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Check a GGUF file in your browser · Which GGUF?</title>
+  <meta name="description" content="Drop a local GGUF or paste a public Hugging Face URL. Run the llama.cpp memory planner in your browser for 2K to 256K context. No file uploads.">
+  <meta name="theme-color" content="#f5f6f3">
+  <meta name="referrer" content="no-referrer">
+  <meta property="og:title" content="How much memory does this GGUF need?">
+  <meta property="og:description" content="Check a local model or a Hugging Face file in your browser. The file stays on your device.">
+  <meta property="og:image" content="https://huggingface.co/spaces/paulccg/which-gguf/resolve/main/cover.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://paul-cch.github.io/which-gguf/inspect.html">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="inspect.css">
+  <script defer src="engine.js"></script>
+  <script defer src="inspect-core.js"></script>
+  <script defer src="inspect.js"></script>
+</head>
+<body>
+<header class="wrap masthead">
+  <a class="brand" href="./"><img src="icon.svg" alt="" width="40" height="40">Which GGUF?</a>
+  <nav aria-label="Project">
+    <a class="quiet" href="https://github.com/paul-cch/which-gguf" target="_blank" rel="noopener">GitHub</a>
+    <a class="outline" href="./">Browse models</a>
+  </nav>
+</header>
+<main class="wrap">
+  <section id="start" class="card">
+    <div class="eyebrow">GGUF inspector</div>
+    <h1>How much RAM does this file need?</h1>
+    <p>Run the llama.cpp memory planner in your browser, even for models outside the index.</p>
+    <noscript>Enable JavaScript to run the planner.</noscript>
+    <div class="toggle modes" role="group" aria-label="Where is the model?">
+      <button id="mode-local" aria-pressed="true" aria-controls="local">Local file</button>
+      <button id="mode-hub" aria-pressed="false" aria-controls="hub">Hugging Face link</button>
+    </div>
+    <div id="local">
+      <div id="drop">
+        <svg aria-hidden="true" viewBox="0 0 42 42"><path d="M5 13 21 4l16 9-16 9zM5 21l16 9 16-9M5 29l16 9 16-9"/></svg>
+        <h2>Drop a GGUF here</h2>
+        <p>For a split model, select all parts together.</p>
+        <button id="choose" class="primary">Choose files</button>
+        <input type="file" id="files" multiple accept=".gguf" hidden aria-label="Local GGUF files">
+      </div>
+      <p class="note"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>Files stay on your device. The planner reads up to 32 MiB from the first file and 1 MiB per additional part. Nothing is uploaded.</p>
+    </div>
+    <div id="hub" hidden>
+      <form id="lookup">
+        <label for="url">Public model or GGUF file URL</label>
+        <div class="lookup-row"><input id="url" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" maxlength="800" placeholder="https://huggingface.co/owner/repo" required>
+          <button class="primary" type="submit">Find files</button></div>
+        <p><button id="example-link" type="button" class="text-btn">Try a small model</button></p>
+      </form>
+      <div id="matches" hidden>
+        <label for="variant">Choose a GGUF</label>
+        <select id="variant"></select>
+        <p id="transfer"></p>
+        <button class="primary" id="inspect">Check memory</button>
+      </div>
+      <p class="note">This connects directly to Hugging Face without login. The planner requests up to 20 MiB from the first file and 256 KiB from each additional part. A prefix can include some weight data.</p>
+    </div>
+  </section>
+  <div id="busy" class="card" hidden>
+    <div role="status"><span class="pulse"></span><span id="progress"></span></div>
+    <button class="outline" id="cancel">Cancel</button>
+  </div>
+  <p id="failure" class="warning" hidden role="alert"></p>
+  <section id="report" hidden>
+    <div class="card summary">
+      <div class="row"><div class="eyebrow">Browser CPU plan</div><button id="reset" class="outline">Check another</button></div>
+      <h1 id="file-name" tabindex="-1"></h1>
+      <p id="file-meta"></p>
+      <div class="budget">
+        <label for="memory">Total RAM (GiB)<input type="number" step="0.25" min="1" max="2048" id="memory" value="16" inputmode="decimal"></label>
+        <label for="reserve">Keep free (GiB)<input type="number" step="0.25" min="0" id="reserve" value="3" inputmode="decimal"></label>
+        <div class="setting"><span>Context &amp; cache</span><strong id="active-plan"></strong></div>
+      </div>
+      <div id="decision" role="status"></div>
+      <div class="bar" id="breakdown" aria-hidden="true"></div>
+      <div class="legend" id="legend"></div>
+      <p class="note" id="budget-note"></p>
+      <p class="warning" id="exception" hidden></p>
+    </div>
+    <section class="card grid-card" aria-labelledby="map-title">
+      <h2 id="map-title">Memory map <span>GiB</span></h2>
+      <p>Pick a cell to compare context lengths and cache types. All cells use this file.</p>
+      <div class="scrollable" tabindex="0" aria-label="Scroll for longer contexts"><table class="grid" id="map"></table></div>
+      <div class="map-key">
+        <span><i class="swatch ok"></i>Fits</span><span><i class="swatch tight"></i>Under 0.5 GiB spare</span>
+        <span><i class="swatch over"></i>Over budget</span>
+      </div>
+      <div class="result-actions">
+        <button class="primary" id="command">Run command</button>
+        <button class="outline" id="csv">Save CSV</button>
+        <button class="outline" id="share-file" hidden>Copy public link</button>
+        <button class="outline" id="share-badge" hidden>Copy Markdown badge</button>
+        <a id="origin" hidden target="_blank" rel="noopener">View revision ↗</a>
+      </div>
+      <p class="note" id="sharing-note" hidden>Links and badges include the public file revision, memory budget, context and cache.</p>
+      <div id="command-box" hidden>
+        <p id="command-note"></p>
+        <textarea id="command-text" readonly aria-label="Command for this file"></textarea>
+        <button class="outline" id="copy-command">Copy command</button>
+      </div>
+      <p id="copy-status" role="status"></p>
+    </section>
+  </section>
+  <section class="explain">
+    <h2>What this checks</h2>
+    <p>A WebAssembly build of llama.cpp reads the GGUF metadata and tensor directory. It estimates CPU buffers for one text sequence with Flash Attention, 512 batch tokens and 128 microbatch tokens. It does not run inference or check the contents of the weights.</p>
+    <p>Keep room for the runtime, operating system and other apps. CPU repacking, GPU offload and other backends can change memory use. Some Gemma builds needed up to 756 MiB more in the Linux index. <a href="https://github.com/paul-cch/which-gguf#browser-inspector" target="_blank" rel="noopener">See the comparison</a>.</p>
+    <details><summary>Privacy and limits</summary>
+      <p>Use a current browser with WebAssembly memory64 support. The planner runs in a disposable worker with a 512 MiB Wasm memory limit. Up to 32 shards are supported. Very large headers, some architectures, nonstandard splits and auxiliary files may fail.</p>
+      <p>The local option opens files read-only. File names stay in this tab. The public link option sends the requested model path to Hugging Face, and ignores query strings and credentials. Use only public, ungated repositories. No model code runs. Check each publisher’s terms.</p>
+    </details>
+  </section>
+  <footer>
+    <span>Which GGUF? · llama.cpp 5c9cd37</span>
+    <nav aria-label="More">
+      <a href="https://huggingface.co/spaces/paulccg/which-gguf">Space</a>
+      <a href="https://github.com/paul-cch/which-gguf/releases/latest/download/check-gguf.html" id="offline-link">Offline inspector</a>
+      <a href="engine-licenses.txt" id="licenses-link">Licenses</a>
+    </nav>
+  </footer>
+</main>
+</body>
+</html>

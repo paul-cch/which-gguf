@@ -72,6 +72,18 @@ def exercise(browser, width):
     page.locator(".brand").click()
     expect(page.locator("#device")).to_have_value("cpu")
     expect(page.locator("#comparison")).to_be_hidden()
+    expect(page.locator(".nav-inspect:visible")).to_have_count(1)
+    if width < 860:
+        page.locator("[data-action=browse]").click()
+    search.fill("https://huggingface.co/unsloth/Qwen3.5-9B-GGUF/blob/main/unlisted.gguf")
+    expect(page.locator("#models .empty a")).to_have_text("Check this Hub link")
+    search.fill("https://huggingface.co/example/model/resolve/main/new.gguf?download=true&token=omit")
+    page.locator("#models .empty a").click()
+    assert "token" not in page.url and "omit" not in page.url
+    expect(page.locator("#url")).to_have_value("https://huggingface.co/example/model/blob/main/new.gguf")
+    expect(page.locator("#matches")).to_be_hidden()
+    page.locator("header .outline").click()
+    expect(page.locator("#tool")).to_be_visible()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert not [r for r in requests if r.startswith(("http:", "https:"))]
     assert not errors, errors
