@@ -74,3 +74,26 @@ code,#feedback{font:500 13px/1.6 var(--mono);overflow-wrap:anywhere}
  .numbers b{font-size:18px}
  #drop{margin-top:16px}
 }
+.scorecard{border-radius:14px;background:white;border:1px solid #d5e0dc;padding:18px 22px;margin:21px 0}
+.scorecard table{width:100%;border-collapse:collapse;font-size:15px;text-align:right}
+.scorecard caption{text-align:left;font-weight:625;font-size:16px;margin-bottom:12px}
+.scorecard th,.scorecard td{padding:10px 8px;vertical-align:middle;border-bottom:1px solid #d9e7df}
+.scorecard thead th{font-weight:550;font-size:14px;color:#425853}
+.scorecard th:first-child{text-align:left}
+.scorecard tbody th{font-weight:615}
+.scorecard th span{display:block;color:#546862;font-size:13px;font-weight:490}
+.scorecard td{font:500 15px var(--mono)}
+.scorecard tbody tr:last-child{background:#e8f5e9;color:#113e32}
+.scorecard p{font-size:14px;line-height:1.55;margin:13px 0 0}
+@media(max-width:540px){
+ .scorecard{padding:12px 10px}
+ .scorecard th,.scorecard td{padding:10px 3px}
+ .scorecard table,.scorecard td{font-size:13px}
+ .scorecard th span,.scorecard thead th{font-size:12px}
+ .scorecard p{font-size:13px}
+}
+@media(max-width:370px){
+ .scorecard{margin-inline:-6px;padding:12px 7px}
+ .scorecard thead th,.scorecard th span{font-size:11px}
+ .scorecard table,.scorecard td{font-size:12px}
+}

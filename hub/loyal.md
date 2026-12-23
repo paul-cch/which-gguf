@@ -59,6 +59,20 @@ Loyal’s patch flips signs on selected activations after a Hadamard transform. 
 
 We independently decoded the weights with GGML. All **24,326,963,200** transformed values matched the original times the intended sign. The 95,027,200 block scales and all 451 untouched tensors were byte-identical. This verifies the weights. Runtime rounding can still affect predictions.
 
+## Does it make the same predictions?
+
+**2,021 of 2,048 top choices agreed** with the original on eight WikiText-2 passages. The same converted file produced byte-identical captures of token IDs and next-token logits on the two CPU builds. Both files used F16 cache and the same preceding tokens for every prediction.
+
+| Weights | llama.cpp | Top choices changed vs original | Correct | Perplexity |
+| --- | --- | ---: | ---: | ---: |
+| Original | Loyal patch | 0 | 1,028 | 10.59639 |
+| Converted | Same patch | 27 | 1,030 | 10.59678 |
+| Converted | Stock b13638 | 27 | 1,030 | 10.59678 |
+
+The converted file’s mean forward KL divergence from the original was 0.0005363 nats per position. A different first choice can be right or wrong. Two more correct predictions here are too little evidence to infer an improvement. The test covers short English passages. It cannot tell us whether a generated conversation, tool call or GPU run will match.
+
+[Per-window scores](./comparison.csv) · [Summary](./scores.json) · [Capture hashes](./captures.json) · [Study and attribution](https://github.com/paul-cch/which-gguf/tree/main/tools/loyal#measured-results)
+
 [Verification counts](./verification.json) · [Source and comparison protocol](https://github.com/paul-cch/which-gguf/tree/f2c4f194f40ac966d1958daf3164d571e97fbb93/tools/loyal) · [Which GGUF?](https://huggingface.co/spaces/paulccg/which-gguf)
 
 This independent conversion of Loyal 6GB is based on [Qwen3.8-27B](https://huggingface.co/Qwen/Qwen3.8-27B). Both the source and converted weights retain the [Apache 2.0 license](./LICENSE). See [NOTICE](./NOTICE) for attribution and changes. The conversion scripts are [MIT licensed](./SOURCE-LICENSE).

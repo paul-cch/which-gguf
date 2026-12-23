@@ -78,3 +78,11 @@ python3 tools/loyal/compare.py --files "$inputs" --private "$f/results" \
 ```
 
 WikiText-2 comes from Wikipedia contributors via Merity, Xiong, Bradbury and Socher, [Pointer Sentinel Mixture Models](https://arxiv.org/abs/1609.07843). See [WikiText](https://huggingface.co/datasets/Salesforce/wikitext) and [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). The original text and model outputs stay local. The model and derivative retain the [Apache License 2.0](https://huggingface.co/LoyalAI/loyal-6gb/blob/main/LICENSE).
+
+## Measured results
+
+The [24 per-window rows](../../data/loyal-6gb-comparison.csv) cover 2,048 next-token positions per condition. The original with Loyal’s patch had perplexity 10.59639 and 1,028 correct top choices. The conversion on each build had perplexity 10.59678, 1,030 correct, 27 changed top choices and mean forward KL divergence of 0.0005363 nats per token relative to the original.
+
+Each of the eight 512-token inputs was identical across all three runs. All 27 top-choice changes were present when switching the file on the same patched build. Changing the build with the converted file made no further difference to the capture. The [capture records](../../data/loyal-6gb-captures.json) contain the SHA-256 of each binary stream of token IDs and float32 logits, plus build, model, input and scorer digests. Both converted runs have the same digest. The original has a different one. This finding applies to these CPU builds and inputs.
+
+Run `python3 tools/loyal/report.py` from the repository root to regenerate the [summary](../../data/loyal-6gb-scores.json) from the published records. It verifies the CSV digest, per-window pairing, starts, sample counts and condition identities. Perplexity is the exponential of the sum of all 2,048 token losses divided by 2,048. Use the fixed [prediction protocol](https://github.com/paul-cch/which-gguf/tree/f2c4f194f40ac966d1958daf3164d571e97fbb93/tools/loyal#prediction-comparison-protocol) for an independent run. Locally built binaries can have different hashes or numerical results.

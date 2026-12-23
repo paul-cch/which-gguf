@@ -102,7 +102,23 @@
       <p>That works particularly well here. The weights have just three possible values per scale. The converter changes the ternary digits directly and keeps every scale. <a href="https://huggingface.co/mogra-ai/loyal-6gb-iphone" target="_blank" rel="noopener">Mogra AI</a> described this sign change for a TQ2_0 iPhone conversion. This version keeps Loyal’s smaller TQ1_0 packing.</p>
       <h2>Did the conversion change any values unexpectedly?</h2>
       <p>We used llama.cpp’s own decoder to check all 24,326,963,200 transformed values against the original times the correct sign. Every one matched. All 95,027,200 scales stayed bit-for-bit identical. We also compared all the bytes of the other 451 tensors.</p>
-      <p>That checks the weights. Rounding during inference can still vary by runtime. <a href="https://github.com/paul-cch/which-gguf/tree/f2c4f194f40ac966d1958daf3164d571e97fbb93/tools/loyal#prediction-comparison-protocol" target="_blank" rel="noopener">Read the prediction comparison protocol</a>.</p>
+      <h2 id="predictions">Does it predict the same next token?</h2>
+      <p><strong>2,021 times out of 2,048.</strong> We compared eight short passages from WikiText-2 on the same Linux CPU. For each prediction, every run saw the same preceding tokens. The converted model changed its first choice on 27 tokens and got two more right overall.</p>
+      <div class="scorecard">
+        <table>
+          <caption>Next-token predictions on the same 2,048 positions</caption>
+          <thead><tr><th scope="col">File and build</th><th scope="col">Correct</th><th scope="col">Changed</th><th scope="col">Perplexity</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Original <span>Loyal patch</span></th><td>1,028</td><td>0</td><td>10.59639</td></tr>
+            <tr><th scope="row">Converted <span>Loyal patch</span></th><td>1,030</td><td>27</td><td>10.59678</td></tr>
+            <tr><th scope="row">Converted <span>Stock b13638</span></th><td>1,030</td><td>27</td><td>10.59678</td></tr>
+          </tbody>
+        </table>
+        <p>“Changed” shows how often the top choice differed from the original’s. Lower perplexity means a higher average log probability for the actual next tokens.</p>
+      </div>
+      <p>The converted file gave byte-identical prediction data on the patched and stock builds. The original’s data differed even on the same build. The weight checks establish the sign conversion, while runtime arithmetic can still affect outputs.</p>
+      <p>This sample covers short English passages. A changed token can alter the rest of a generated answer. These results tell us little about long chats, other languages, tools or GPU runs.</p>
+      <p><a href="https://huggingface.co/paulccg/Loyal-6GB-TQ1_0-GGUF/blob/main/comparison.csv" target="_blank" rel="noopener">All 24 measurements</a> · <a href="https://github.com/paul-cch/which-gguf/tree/f2c4f194f40ac966d1958daf3164d571e97fbb93/tools/loyal#prediction-comparison-protocol" target="_blank" rel="noopener">Test protocol</a></p>
       <details id="hashes">
         <summary>SHA-256 for both releases</summary>
         <p>Original, 6,163,839,520 bytes</p>
