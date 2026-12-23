@@ -12,6 +12,7 @@
   const title = b => publisher(b) + ' · ' + b.quant;
   const context = n => n === 1048576 ? '1M' : (n / 1024) + 'K';
   const precision = f => {
+    if (f.path.endsWith('-Mixed-Q4_K_M.gguf')) return 'Mixed';
     const m = f.path.match(/-(Q8_0|BF16|F16|MXFP4|Q4_K_M)\.gguf$/);
     if (!m) throw Error('Unknown file');
     return m[1];
@@ -89,6 +90,15 @@
       draft: total-base.weights-baseState-baseCompute, vision, room, imageOK, fits:imageOK && room>=0
     };
   }
+  function evidence(plans, selection) {
+    const images = plans.comparison.images.filter((v,i) =>
+      selection === 'all' || (selection === 'photos' && v.group === 'scikit-image') ||
+      (selection === 'charts' && v.group === 'ChartQA') || selection === 'one-' + i);
+    if (!images.length) throw Error('Unknown image');
+    const mean = col => images.reduce((sum,v) => sum + v.cosines[col],0) / images.length;
+    return {bf16:1, q8:mean(0), fit:mean(1), count:images.length,
+      patches:images.reduce((sum,v) => sum + v.patches,0)};
+  }
   function commands(checks,plans,s) {
     if (!measure(checks,plans,s)) return null;
     const b = checks.builds[s.i];
@@ -121,5 +131,5 @@
     return {files,cmd,download:files.map(f=>f.download).join('\n')};
   }
 
-  return {gi,publisher,title,id,size,context,precision,draftLabel,identify,parse,encode,measure,commands};
+  return {gi,publisher,title,id,size,context,precision,draftLabel,identify,parse,encode,measure,evidence,commands};
 });

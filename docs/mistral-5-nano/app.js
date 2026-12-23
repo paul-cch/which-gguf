@@ -65,6 +65,39 @@
     options('max',plans.limits.map(n=>option(n,n)));
     options('vision',[option('Off',-1),...plans.vision.map((f,i)=>option(visionLabel(f),i))]);
     options('cap',plans.caps.map(n=>option(n || 'Default (2,116)',n)));
+    plans.comparison.images.forEach((v,i)=>$('photo').append(
+      option(v.group==='ChartQA'?'ChartQA · row '+v.image:v.image,'one-'+i)));
+    $('photo').addEventListener('change',imageChoices);
+    $('images').addEventListener('toggle',()=>{ $('cap').disabled=s.vision===-1 && !$('images').open; });
+    if (location.hash==='#images' || s.vision===plans.comparison.indices.fit) $('images').open=true;
+
+    function imageChoices() {
+      const sample=N.evidence(plans,$('photo').value);
+      $('image-instructions').textContent='Select a file to add it to the command. Totals include your text plan and use '+
+        (s.cap?'an image limit of '+s.cap:'the default image limit of 2,116')+' tokens. Select it again to turn vision off.';
+      $('evidence-caption').textContent=sample.patches.toLocaleString('en-US')+' patches across '+sample.count+
+        (sample.count===1?' image.':' images. Each image counts equally.')+' Changing the limit affects RAM estimates only.';
+      const choices=Object.entries(plans.comparison.indices).map(([key,i])=>{
+        const f=plans.vision[i];
+        const r=N.measure(checks,plans,{...s,vision:i});
+        const button=el('button','');
+        button.type='button';
+        button.dataset.image=key;
+        button.setAttribute('aria-pressed',String(i===s.vision));
+        button.append(el('strong',visionLabel(f)),el('span',tableGB(f.bytes)+' GB download'),
+          el('span','+'+gib(r.vision)+' GiB for vision'),
+          el('b',r.imageOK?gib(r.total)+' GiB total':'Needs more context'),
+          el('span',key==='bf16'?'Reference':sample[key].toFixed(5)+' mean cosine'));
+        button.addEventListener('click',()=>{
+          s.vision=i===s.vision?-1:i;
+          $('vision').value=s.vision;
+          render();
+          $('image-choices').querySelector('[data-image="'+key+'"]').focus({preventScroll:true});
+        });
+        return button;
+      });
+      $('image-choices').replaceChildren(...choices);
+    }
     function candidates(pub) {
       return builds.filter(b=>N.publisher(b)===pub).sort((a,b)=>N.size(a)-N.size(b));
     }
@@ -121,7 +154,7 @@
       if (!plans.models[s.i].length) return;
       const r=N.measure(checks,plans,s);
       const launch=N.commands(checks,plans,s);
-      $('cap').disabled=s.vision===-1;
+      $('cap').disabled=s.vision===-1 && !$('images').open;
       $('max').disabled=s.option===0;
       $('amount').textContent=gib(r.total);
       $('room').classList.toggle('over', !r.fits || !valid);
@@ -144,6 +177,7 @@
       if (s.vision!==-1) {
         const cross=plans.vision[s.vision].repo!==builds[s.i].repo;
         notes.push((cross?'Different publishers. ':'')+'This adds a separate encoder estimate. Image tokens and row separators share the context with your text.');
+        if (s.vision===plans.comparison.indices.fit) notes.push('The mixed projector is experimental. We measured image features only.');
       }
       if (s.kv!=='f16') notes.push('Compressed caches may change answers.');
       if (!notes.length) notes.push('Try another KV cache to see how much memory it saves at this context length.');
@@ -161,6 +195,7 @@
         });
         return action;
       }));
+      imageChoices();
       $('download-title').textContent='Show pinned downloads · '+tableGB(r.disk)+' GB';
       $('download').textContent=launch.download;
       $('launch').textContent=launch.cmd;
@@ -224,7 +259,7 @@
     render();
     $('check').hidden=$('memory').hidden=false;
     $('loading').hidden=true;
-    if(['#check','#evidence','#memory','#server','#commands'].includes(location.hash)) {
+    if(['#check','#evidence','#memory','#server','#commands','#images'].includes(location.hash)) {
       requestAnimationFrame(()=>$(location.hash.slice(1)).scrollIntoView());
     }
   }

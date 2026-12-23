@@ -7,6 +7,8 @@ import csv
 import gzip
 import itertools
 import json
+import math
+import re
 from collections import defaultdict
 from pathlib import Path
 
@@ -216,6 +218,74 @@ def pack_vision(rows, sources):
     return {"caps": CAPS, "vision": images}
 
 
+def add_projector_comparison(plans):
+    """Keep the seven original share-link indices stable and append the new file."""
+    with (DATA / "nemo-fit-plans.csv").open() as stream:
+        rows = list(csv.DictReader(stream))
+    with (DATA / "nemo-features.csv").open() as stream:
+        features = list(csv.DictReader(stream))
+    new = json.loads((HERE / "projector.json").read_bytes())
+    require(re.fullmatch("[0-9a-f]{40}", new["revision"]), "Missing Hub revision")
+    require(
+        len(rows) == 3 * len(CAPS) and len(features) == 56, "Incomplete image study"
+    )
+    indices = {}
+    for role in ("bf16", "q8", "fit"):
+        sample = [r for r in rows if r["variant"] == role]
+        require([int(r["limit"]) for r in sample] == CAPS, "Missing image limit")
+        (sha,) = {r["sha256"] for r in sample}
+        (size,) = {int(r["file_bytes"]) for r in sample}
+        totals = [int(r["total_bytes"]) for r in sample]
+        require(
+            all(
+                int(r["model_bytes"]) + int(r["compute_bytes"]) == int(r["total_bytes"])
+                and int(r["image_tokens"]) == (int(r["limit"]) or 2116)
+                for r in sample
+            ),
+            "Inconsistent projector memory",
+        )
+        if role == "fit":
+            require(
+                new["bytes"] == size <= 2**30 and new["sha256"] == sha,
+                "Changed mixed file",
+            )
+            plans["vision"].append({**new, "bytesAtLimit": totals})
+        (index,) = [
+            i
+            for i, f in enumerate(plans["vision"])
+            if f["sha256"] == sha and f["bytes"] == size and f["bytesAtLimit"] == totals
+        ]
+        indices[role] = index
+
+    images = []
+    for k in range(0, len(features), 2):
+        a, b = features[k : k + 2]
+        require(
+            (a["variant"], b["variant"]) == ("q8", "fit")
+            and all(
+                a[key] == b[key]
+                for key in ("image", "group", "rgb_sha256", "tokens", "bf16_sha256")
+            )
+            and 0 < int(a["tokens"]) <= 256,
+            "Unpaired images",
+        )
+        cosines = [float(row["mean_cosine"]) for row in (a, b)]
+        require(
+            all(math.isfinite(x) and -1 <= x <= 1 for x in cosines), "Invalid cosine"
+        )
+        images.append(
+            {
+                "group": a["group"],
+                "image": a["image"],
+                "patches": int(a["tokens"]),
+                "cosines": cosines,
+            }
+        )
+    require(len({i["image"] for i in images}) == 28, "Repeated image")
+    require(sum(i["group"] == "ChartQA" for i in images) == 24, "Changed image groups")
+    plans["comparison"] = {"indices": indices, "images": images}
+
+
 def export(rows, name, source):
     import pyarrow as pa
     import pyarrow.parquet as pq
@@ -250,6 +320,7 @@ def main():
             r["file_bytes"] == sum(f["bytes"] for f in v["files"]), "Changed disk size"
         )
     plans = {"schema": 1, **pack_text(text, sources), **pack_vision(vision, sources)}
+    add_projector_comparison(plans)
     dest = WEB / "plans.json"
     if args.write:
         export(text, "plans", args.grid)

@@ -107,6 +107,19 @@ What's the temperature in Lisbon in Celsius?&lt;|im_end|&gt;
         </div>
         <p class="small" id="warning"></p>
         <div id="compare"></div>
+        <details id="images">
+          <summary>Compare three vision files and 28 image tests</summary>
+          <p class="small" id="image-instructions"></p>
+          <div id="image-choices" role="group" aria-label="Select a vision file for this build"></div>
+          <div class="image-evidence">
+            <label>Compare features on<select id="photo"><option value="all">All 28 images</option>
+              <option value="charts">24 ChartQA images</option><option value="photos">4 scikit-image examples</option>
+            </select></label>
+            <p class="small" id="evidence-caption" aria-live="polite"></p>
+          </div>
+          <p class="tiny">Cosine measures how closely image vectors match Unsloth’s BF16 reference. Higher is closer. We tested the encoders at a 256-token image limit. We didn’t generate answers. The three files come from different publishers.</p>
+          <p class="tiny"><a href="https://huggingface.co/paulccg/NemoChonk-Nano-95B-A7B-Preview-mmproj-GGUF">Mixed file and license</a> · <a href="https://huggingface.co/paulccg/NemoChonk-Nano-95B-A7B-Preview-mmproj-GGUF/resolve/v1.0/features.csv">Image results (CSV)</a> · <a href="https://github.com/paul-cch/which-gguf/blob/main/tools/nemo/fit.md">Method</a></p>
+        </details>
       </div>
       <div id="commands">
         <h3>Download and run locally</h3>

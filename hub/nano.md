@@ -12,6 +12,7 @@ tags:
   - gguf
   - llama-cpp
   - nemochonk
+  - mmproj
   - mistral-5
   - chat-template
   - tool-calling
@@ -21,6 +22,7 @@ tags:
 datasets:
   - paulccg/which-gguf
 models:
+  - paulccg/NemoChonk-Nano-95B-A7B-Preview-mmproj-GGUF
   - mistralai/NemoChonk-Nano-95B-A7B-Preview
   - unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF
   - ggml-org/NemoChonk-Nano-95B-A7B-Preview-GGUF
@@ -37,6 +39,10 @@ models:
 If your local model ignores a function, check whether the function description reached the prompt. Seven of the 31 [NemoChonk Nano 95B A7B Preview](https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview) builds we tested left it out. A 4,959-byte template from llama.cpp restored it. You can keep your weights.
 
 [Open the checker](https://paul-cch.github.io/which-gguf/mistral-5-nano/) · [Save the whole page for offline use](https://huggingface.co/spaces/paulccg/mistral-5-nano-gguf-check/resolve/main/index.html?download=true) · [See the checksums](https://huggingface.co/spaces/paulccg/mistral-5-nano-gguf-check/blob/main/SHA256SUMS)
+
+## Compare three vision files
+
+[Open the image comparison](https://paul-cch.github.io/which-gguf/mistral-5-nano/?build=unsloth%2FUD-IQ2_XXS&ctx=4096&kv=f16&vision=7&cap=256#images) to see what the encoder adds to your plan. At a 256-token image limit, [Mixed](https://huggingface.co/paulccg/NemoChonk-Nano-95B-A7B-Preview-mmproj-GGUF) adds **1,122 MiB**, ggml-org Q8_0 adds 1,841 MiB and Unsloth BF16 adds 3,317 MiB. Select a chart or photo to compare the image vectors. All 28 tests used the same limit. Changing it updates the planned memory. We haven’t tested generated answers.
 
 ## Check a file or a server
 
@@ -61,7 +67,7 @@ For the question “What’s the temperature in Lisbon in Celsius?”, the fallb
 
 We compared 40 synthetic histories at four effort settings against mistral-common 1.13.1. The default matched high, giving 120 distinct expected token sequences. The test stops at model input. It cannot tell you whether generation will produce a valid call.
 
-The [RAM calculator](https://paul-cch.github.io/which-gguf/mistral-5-nano/#memory) covers 28 builds up to 1,048,576 tokens, three KV formats, optional drafting and seven vision projectors. Three Magnitude text builds and one projector failed to load for CPU planning on b13638. The app distinguishes those failures from the prompt results. Leave space for the OS and runtime.
+The [RAM calculator](https://paul-cch.github.io/which-gguf/mistral-5-nano/#memory) covers 28 builds up to 1,048,576 tokens, three KV formats, optional drafting and eight vision projectors. Three Magnitude text builds and one projector failed to load for CPU planning on b13638. The app distinguishes those failures from the prompt results. Leave space for the OS and runtime.
 
 [Original test protocol](https://github.com/paul-cch/which-gguf/blob/0500ed1b1ce60913f18cb46864bab73941bd5e0b/tools/nemo/prompts.md) · [9,920 comparisons](https://huggingface.co/datasets/paulccg/which-gguf/viewer/nemo_prompts/test) · [Source and reproduction](https://github.com/paul-cch/which-gguf/tree/main/tools/nemo) · [Find another GGUF](https://huggingface.co/spaces/paulccg/which-gguf)
 

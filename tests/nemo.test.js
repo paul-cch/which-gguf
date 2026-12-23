@@ -48,11 +48,12 @@ test('replay all 4,200 text plans and their commands',()=>{
   assert.equal(seen.size,4200);
 });
 
-test('each of the 42 vision plans adds exactly one encoder',()=>{
+test('all original links still select the same encoder alongside the new mixed file',()=>{
   const rows=csv('nemo-vision.csv');
   assert.equal(rows.length,42);
   for (const row of rows) {
     const vision=plans.vision.findIndex(x=>x.sha256===row.sha256);
+    assert.ok(vision>=0 && vision<7);
     const s={...initial,vision,cap:Number(row.limit)};
     assert.equal(measure(s).total-measure(initial).total,Number(row.total_bytes));
     assert.ok(cmd(s).cmd.includes(' --mmproj '));
@@ -63,10 +64,43 @@ test('each of the 42 vision plans adds exactly one encoder',()=>{
   assert.equal(measure({...initial,ctx:2048,cap:0,vision:2}).imageOK,false);
 });
 
+test('Nano image comparisons agree with all measured allocations and patch cosines',()=>{
+  const {indices,images}=plans.comparison;
+  assert.equal(indices.fit,7);
+  assert.equal(plans.vision.length,8);
+  for (const row of csv('nemo-fit-plans.csv')) {
+    const vision=indices[row.variant];
+    const s={...initial,vision,cap:Number(row.limit)};
+    assert.equal(measure(s).total-measure(initial).total,Number(row.total_bytes));
+    assert.equal(cmd(s).files.at(-1).sha256,row.sha256);
+    assert.equal(cmd(s).files.at(-1).bytes,Number(row.file_bytes));
+    assert.deepEqual(N.parse(checks,plans,N.encode(checks,s)),s);
+  }
+  assert.equal(N.precision(plans.vision[indices.fit]),'Mixed');
+  const rows=csv('nemo-features.csv');
+  assert.equal(rows.length,56);
+  for (const [i,v] of images.entries()) {
+    const pair=rows.filter(r=>r.image===v.image);
+    assert.equal(pair.length,2);
+    const result=N.evidence(plans,'one-'+i);
+    assert.equal(result.patches,Number(pair[0].tokens));
+    for (const row of pair) assert.equal(result[row.variant],Number(row.mean_cosine));
+  }
+  for(const [which,n] of [['charts',24],['photos',4],['all',28]]) {
+    const e=N.evidence(plans,which);
+    assert.equal(e.count,n);
+    for(const key of ['fit','q8']) {
+      const selected=rows.filter(r=>r.variant===key && (which==='all' || (r.group==='ChartQA')===(which==='charts')));
+      assert.equal(e[key],selected.reduce((sum,r)=>sum+Number(r.mean_cosine),0)/n);
+    }
+  }
+  assert.throws(()=>N.evidence(plans,'one-28'),/Unknown image/);
+});
+
 test('invalid plans and incompatible builds do not generate commands',()=>{
   assert.equal(plans.models.filter(m=>!m.length).length,3);
   assert.equal(N.parse(checks,plans,'?build=unknown'),null);
-  for(const query of ['?draft=99','?ctx=12','?kv=q4_0%3B','?ram=NaN','?reserve=-1','?vision=7']) {
+  for(const query of ['?draft=99','?ctx=12','?kv=q4_0%3B','?ram=NaN','?reserve=-1','?vision=8']) {
     assert.equal(N.parse(checks,plans,query),null);
   }
   for(const [i,b] of checks.builds.entries()) {
