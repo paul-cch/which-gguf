@@ -2,6 +2,27 @@
 
 [The memory comparison](https://paul-cch.github.io/which-gguf/cache-vs-weights/) shows how much memory a change saves. This experiment asks a second question. How close do the resulting next-token predictions stay to a Q4_K_M model with an F16 cache?
 
+## Results
+
+**Q8_0 cache stayed closest to the reference in all 48 model-window comparisons.** This uses the lowest mean forward KL divergence, our [original primary measure](https://github.com/paul-cch/which-gguf/blob/db7fb6da79539b8f22899c71781c6bae5a409a23/tools/cache_study/README.md). Q4_0 cache freed more memory. On two of the six models, it changed the most likely token more than half the time.
+
+![Top choices changed at 3.0% to 6.0% of positions with Q8 cache and 6.5% to 63.9% with Q4 cache](../../docs/cache-vs-weights/predictions.png)
+
+Perplexity here is relative to the same GGUF with an F16 cache. The ranges use the eight individual passages. The overall ratio uses all 7,168 predictions per setting. The last column changes the weights and keeps the cache at F16.
+
+| Model | Q8 cache | Q4 cache | Q4 range | Q3 weights |
+| --- | ---: | ---: | ---: | ---: |
+| Qwen2.5 0.5B Instruct | 1.016 | 11.302 | 6.082–23.231 | 1.010 |
+| Qwen3 0.6B | 1.000 | 5.224 | 2.386–6.772 | 1.120 |
+| Gemma 3 270M IT | 0.995 | 1.079 | 1.031–1.164 | 0.980 |
+| SmolLM2 135M Instruct | 1.000 | 1.037 | 1.005–1.060 | 1.108 |
+| Gemma 3 1B IT | 1.003 | 1.030 | 1.010–1.050 | 1.028 |
+| Qwen3.5 0.8B | 1.001 | 1.012 | 0.995–1.028 | 1.033 |
+
+The reference already uses quantized weights. Staying close to it and predicting the text well can give different rankings. For Qwen2.5 0.5B, Q8 cache saved 44.25 MiB. If you need to save 50 MiB, the Q3 file saved 56.61 MiB and gave a perplexity ratio of 1.010. The Q4 cache saved 68.25 MiB but gave a ratio of 11.302. [Try this comparison](https://paul-cch.github.io/which-gguf/cache-vs-weights/?test=Qwen2.5-0.5B-Instruct&free=50&prefix=all#quality-panel).
+
+For the [follow-up](mixed.md) we chose the stock b13638 perplexity tool, shorter contexts and separate K and V formats. The original 8K test used the native CPU build in [tools/build-planner.sh](../build-planner.sh). The tests can share text from WikiText-2.
+
 ## Design
 
 Use every repository in the [23 December snapshot](https://huggingface.co/datasets/paulccg/which-gguf/tree/v1.3.0) with Q3_K_M and Q4_K_M files that both have at most one billion tensor entries and at least 8,192 declared context tokens. These six pairs fit the available CPU and memory budget. Treat each publisher’s files as a pair within the same revision. Quantization procedures can differ between files.
@@ -52,6 +73,16 @@ OPENBLAS_NUM_THREADS=1 python3 tools/cache_study/study.py
 Read and follow each model’s terms before downloading. The inputs total about 4.6 GiB and the script checks their SHA-256 digests. The process also needs several GiB for temporary files. This is a multi-hour CPU job. Use a private local scratch directory. The default is `.work/cache-study`. Set `WORKDIR` before building to use a different parent directory.
 
 The script first writes local token IDs and selected float32 logits. It converts the logits to log probabilities in float64, writes aggregate rows and removes the raw files after each comparison group. It saves results by a digest of the program, catalog and corpus. Run the same command after an interruption to resume. The default combined output is `.work/cache-study/cache-study.csv`.
+
+## Verify an aggregate without running inference
+
+```sh
+python3 tools/cache_study/analyze.py
+python3 -m unittest discover -s tests -p test_cache_quality.py
+node --test tests/cache-quality.test.js
+```
+
+The [CSV](../../data/cache-study.csv) and [Parquet](../../data/cache_quality.parquet) tables cover six models × eight windows × four conditions × three prefix ranges. The [analysis](analyze.py) checks the expected file and input hashes, positions, pairings and memory plans. To export your own run in a clean checkout, use `python3 tools/cache_study/analyze.py --csv "$WORKDIR/cache-study/cache-study.csv" --write`. This replaces the checked-in tables and browser summary.
 
 ## Data credit
 

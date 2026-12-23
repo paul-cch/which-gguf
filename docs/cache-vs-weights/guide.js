@@ -22,13 +22,14 @@
     for (const ctx of contexts) $('window').add(new Option((ctx / 1024) + 'K tokens', ctx));
     function fromLink() {
       const params = new URLSearchParams(location.hash.slice(1));
+      if (!params.has('model') && !params.has('ctx') && $('scenarios').childElementCount) return;
       const name = params.get('model');
       $('model').value = rows.some(r => r.name === name) ? name : 'Qwen3.5-9B';
       const ctx = Number(params.get('ctx'));
       $('window').value = contexts.includes(ctx) ? ctx : 131072;
-      render();
+      render(false);
     }
-    function render() {
+    function render(share) {
       const row = rows.find(r => r.name === $('model').value);
       const ctx = Number($('window').value);
       const totals = row.totals[contexts.indexOf(ctx)];
@@ -57,13 +58,25 @@
       const source = elem('a',row.repo + ' ↗');
       source.href = 'https://huggingface.co/' + row.repo + '/tree/' + row.revision;
       $('source').replaceChildren(document.createTextNode('CPU plans · '),source);
-      try { history.replaceState(null, '', '#' + new URLSearchParams({model:row.name,ctx})); } catch {}
+      if (share) try { history.replaceState(null, '', '#' + new URLSearchParams({model:row.name,ctx})); } catch {}
     }
     fromLink();
     window.addEventListener('hashchange', fromLink);
-    for (const id of ['model','window']) $(id).addEventListener('change', render);
+    for (const id of ['model','window']) $(id).addEventListener('change', () => render(true));
     $('interactive').hidden = false;
     $('fallback').hidden = true;
   }
-  load().catch(() => { $('fallback').firstChild.textContent = 'The interactive table is unavailable. '; });
+  const anchor = ['#quality','#quality-panel'].includes(location.hash) ? location.hash : null;
+  if (anchor && 'scrollRestoration' in history) history.scrollRestoration = 'manual';
+  const pageReady = new Promise(resolve => {
+    if (document.readyState === 'complete') resolve();
+    else window.addEventListener('load',resolve,{once:true});
+  });
+  const tableReady = load().catch(() => { $('fallback').firstChild.textContent = 'The interactive table is unavailable. '; });
+  // The RAM chart changes the height above both targets. Align after it settles.
+  if (anchor) Promise.all([pageReady,tableReady,document.fonts.ready]).then(() => {
+    requestAnimationFrame(() => {
+      if (location.hash === anchor) document.querySelector(anchor).scrollIntoView();
+    });
+  });
 })();

@@ -9,6 +9,7 @@ tags:
   - local-llm
   - quantization
   - kv-cache
+  - perplexity
   - multi-token-prediction
   - speculative-decoding
   - inference
@@ -50,6 +51,10 @@ configs:
     data_files:
       - split: train
         path: data/vision_plans.parquet
+  - config_name: cache_quality
+    data_files:
+      - split: test
+        path: data/cache_quality.parquet
   - config_name: nemo_prompts
     data_files:
       - split: test
@@ -87,6 +92,8 @@ configs:
 # Which GGUF?
 
 **Which model file fits in memory at the context length you need?** Look up 46,032 llama.cpp CPU memory plans for 2,185 GGUF builds. Each row links a real file or shard set to a context length and cache type.
+
+**[What changes when you compress the KV cache?](https://paul-cch.github.io/which-gguf/cache-vs-weights/#quality)** In 172,032 next-token predictions, Q8 stayed closest to the F16 cache on all six small models. With Q4 cache the top choice changed 63.9% of the time on Qwen2.5 0.5B and 6.5% on Qwen3.5 0.8B. [Compare the trade-off at your RAM budget](https://paul-cch.github.io/which-gguf/cache-vs-weights/?test=Qwen2.5-0.5B-Instruct&free=50&prefix=all#quality-panel).
 
 **[Can Mistral 5 Nano see your tools?](https://huggingface.co/spaces/paulccg/mistral-5-nano-gguf-check)** Seven of 31 GGUF builds left out the weather function. Check your file locally, get the 4,959-byte template and [plan RAM up to 1M tokens](https://paul-cch.github.io/which-gguf/mistral-5-nano/#memory).
 
@@ -127,6 +134,34 @@ All sizes are in GiB. Token counts use multiples of 1,024. The three context col
 Starting with Q4_K_M weights and an F16 cache, changing the cache to Q8_0 saved more RAM than using a Q3_K_M file in 7 of 56 model pairs at 8K tokens. At 128K it saved more in 42 of the same 56 pairs. Each pair uses one publisher and one revision. These figures compare planned CPU memory. They do not measure quality or speed.
 
 [Explore the matched models](https://paul-cch.github.io/which-gguf/cache-vs-weights/) · [Get the 392 comparisons as CSV](https://paul-cch.github.io/which-gguf/cache-vs-weights/pairs.csv) · [Reproduce the analysis](https://github.com/paul-cch/which-gguf/blob/main/tools/compare_cache.py)
+
+### Next-token predictions at 8K
+
+In a separate experiment, six small model pairs supported both Q4_K_M and Q3_K_M weights and an 8K context. Each model saw eight passages from [WikiText-2](https://huggingface.co/datasets/Salesforce/wikitext) under four settings. That gave 7,168 predictions per setting and 172,032 in total. The [576 aggregate rows](https://huggingface.co/datasets/paulccg/which-gguf/viewer/cache_quality/test) each describe one range of prefix lengths in one window.
+
+Q8_0 cache gave the smallest mean forward KL divergence from Q4_K_M with F16 cache in all 48 model-window comparisons. Q4_0 cache raised perplexity to 11.30 times the reference on Qwen2.5 0.5B and 5.22 times on Qwen3 0.6B. The other four ratios ranged from 1.012 to 1.079. Each ratio compares the same model on the same tokens. These results cover small models on one Linux CPU build. They cannot establish chat quality or speed.
+
+```python
+from collections import defaultdict
+from math import exp
+from datasets import load_dataset
+
+rows = load_dataset("paulccg/which-gguf", "cache_quality", split="test")
+totals = defaultdict(lambda: [0.0, 0])
+for row in rows:
+    if row["quant"] == "Q4_K_M":
+        pair = totals[row["repo_id"], row["kv_type"]]
+        pair[0] += row["sum_nll_nats"]
+        pair[1] += row["predictions"]
+for (repo, kv), (nll, n) in totals.items():
+    baseline, count = totals[repo, "f16"]
+    assert n == count == 7168
+    print(repo, kv, round(exp(nll / n - baseline / count), 4))
+```
+
+Sum the loss or KL before dividing by the total prediction count. The three prefix ranges contain different numbers of positions. Join matched settings on `repo_id`, `revision`, `window`, `input_sha256` and `prefix_from`. The table contains hashes and aggregate measurements. The original text belongs to Wikipedia contributors. See [WikiText-2 and its licenses](https://github.com/paul-cch/which-gguf/tree/main/tools/cache_study#data-credit).
+
+[Download the CSV](https://huggingface.co/datasets/paulccg/which-gguf/resolve/main/verification/cache-study.csv) · [See the interactive results](https://paul-cch.github.io/which-gguf/cache-vs-weights/#quality) · [Read the original design](https://github.com/paul-cch/which-gguf/blob/db7fb6da79539b8f22899c71781c6bae5a409a23/tools/cache_study/README.md)
 
 ## Multi-token prediction
 
