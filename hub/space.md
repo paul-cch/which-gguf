@@ -48,6 +48,13 @@ models:
 
 Set your memory and context window. Search for a local model, choose a file and copy the llama.cpp command. You can compare four builds, change their cache settings together and share the result.
 
+**Prefer the terminal?** The [hf gguf extension](https://github.com/paul-cch/hf-gguf) reads your RAM locally and checks the same CPU plans without downloading weights. Use `hf gguf --cached` to look for models already on your machine.
+
+```sh
+hf extensions install paul-cch/hf-gguf
+hf gguf
+```
+
 **Using images?** [Check text and vision together](https://paulccg-which-gguf.static.hf.space/vision.html). Explore 234,984 memory plans for 171 vision files matched to 941 text builds. The [469 MiB Qwen4 Q8 projector](https://huggingface.co/paulccg/Qwen4-35B-A3B-mmproj-GGUF) adds 717 MiB to the default CPU plan. Set the image limit to 256 tokens and the extra allocation falls to 499 MiB. A smaller image budget can lose detail.
 
 **Checking a GPU or a Mac?** [Plan on your own hardware](https://huggingface.co/spaces/paulccg/llama-cpp-gguf-vram-calculator) with the local llama.cpp helper. You can compare offload settings before downloading weights, or paste a memory table to see how much each buffer uses. The viewer processes logs in your tab.

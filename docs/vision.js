@@ -134,6 +134,8 @@
       (warnings.length ? '<p class="v-comment">' + warnings.join(' ') + '</p>' : '');
     $('announce').textContent = desc + ' · ' + total + ' GiB · ' + gap + '.';
     $('command').textContent = vision.command(state);
+    $('hf-plan').textContent = Fit.hfCheck(state);
+    $('copy-hf').onclick = () => copy(Fit.hfCheck(state), 'Check command copied');
     $('summary').textContent = 'View command and files · ' + unit(plan.disk) + ' on disk';
     $('hashes').innerHTML = build.files.map(f => link(source,f.path,f.path) + '<code>SHA-256 ' + f.sha256 + '</code>').join('') +
       link(file,file.path,file.path) + '<code>SHA-256 ' + file.sha256 + '</code>';

@@ -49,6 +49,17 @@ test('budget boundaries do not use rounded GiB', () => {
   assert.equal(Fit.memoryState(null,Fit.defaults),'unavailable');
 });
 
+test('hf gguf checks preserve the budget, cache, exact build and vision digest', () => {
+  const s = index.decode('#repo=unsloth/Qwen4-35B-A3B-GGUF&quant=UD-Q3_K_XL&memory=32.25&reserve=2&ctx=32768&kv=q8_0');
+  const text = 'hf gguf unsloth/Qwen4-35B-A3B-GGUF:UD-Q3_K_XL -m 32.25 --reserve 2 -c 32K --kv q8_0';
+  assert.equal(Fit.hfCheck(s),text);
+  const vision = {...s,vision:'b'.repeat(64),cap:512};
+  assert.equal(Fit.hfCheck(vision),text + ' --vision --projector ' + vision.vision + ' --image-max-tokens 512');
+  for (const bad of [{vision:'bad'}, {repo:'demo/bad$'}, {cap:300}, {device:'gpu'}, {memory:'2'}, {quant:'x y'}]) {
+    assert.throws(() => Fit.hfCheck({...vision,...bad}));
+  }
+});
+
 test('unsampled contexts stay empty and a changing cache changes the fit', () => {
   const {build} = index.keys.get('unsloth/Qwen3.5-9B-GGUF:Q4_K_M');
   assert.equal(index.plan(build,Fit.defaults,32000),null);

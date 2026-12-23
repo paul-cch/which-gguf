@@ -64,6 +64,10 @@ def exercise(browser, width):
     assert cmd.startswith("hf download unsloth/Qwen4-35B-A3B-GGUF ")
     assert "00002-of-00002.gguf --revision " in cmd
     assert " && llama-cli -m gguf-" in cmd
+    page.locator(".hf-check summary").click()
+    expect(page.locator("#hf-plan")).to_have_text(
+        "hf gguf unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M -m 16 --reserve 3 -c 128K --kv q8_0"
+    )
     page.locator("#mix summary").click()
     expect(page.locator("#mix")).to_contain_text("IQ4_NL")
     expect(page.locator("#mix")).to_contain_text("912 tensors")
@@ -73,6 +77,9 @@ def exercise(browser, width):
     expect(page.locator("#manual-copy")).to_have_value(cmd)
     page.keyboard.press("Escape")
     page.locator("#device").select_option("gpu")
+    page.locator("[data-action=files]").click()
+    expect(page.locator("#hf-plan")).to_have_count(0)
+    page.keyboard.press("Escape")
     expect(page.locator("#backend-note")).to_contain_text("Rough GPU")
     expect(page.locator("#backend-note a")).to_have_attribute("href", link)
     page.locator("#device").select_option("mac")

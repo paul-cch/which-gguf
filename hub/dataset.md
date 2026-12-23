@@ -45,6 +45,13 @@ configs:
 
 [Try the interactive picker](https://huggingface.co/spaces/paulccg/which-gguf) · [Check a GGUF outside this dataset](https://paulccg-which-gguf.static.hf.space/inspect.html) · [Download Parquet](https://huggingface.co/datasets/paulccg/which-gguf/resolve/main/data/gguf.parquet) · [Source and reproduction](https://github.com/paul-cch/which-gguf)
 
+Query the index from your terminal with the [hf gguf community extension](https://github.com/paul-cch/hf-gguf). It downloads the small, checksum-verified indexes and keeps the query local. Add `--cached` to filter for complete model downloads on your own machine.
+
+```sh
+hf extensions install paul-cch/hf-gguf
+hf gguf unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M -m 16 -c 128K --kv q8_0 --json
+```
+
 ## The smaller download can need more RAM
 
 Both files below have about four billion parameters and use `Q4_K_M` weights. At 128K, the first model reserves 18 GiB for context alone. The second reserves 4.05 GiB.

@@ -99,6 +99,24 @@ const Fit = (() => {
     for (const k of s.pins ?? []) p.append('pin', k);
     return p.toString().replaceAll('%2F','/').replaceAll('%3A',':');
   }
+  function hfCheck(s) {
+    if (s.device !== 'cpu' || !pathOK(s.repo) || s.repo.split('/').length !== 2 ||
+        typeof s.quant !== 'string' || !/^[\w-]+$/.test(s.quant) ||
+        !contexts.includes(s.ctx) || !caches.includes(s.kv) ||
+        ![s.memory, s.reserve].every(n => Number.isFinite(n) && Number.isInteger(n * 4)) ||
+        s.memory < 1 || s.memory > 2048 || s.reserve < 0 || s.reserve >= s.memory) {
+      throw Error('Invalid CPU plan');
+    }
+    let check = 'hf gguf ' + s.repo + ':' + s.quant + ' -m ' + s.memory + ' --reserve ' + s.reserve +
+      ' -c ' + (s.ctx / 1024) + 'K --kv ' + s.kv;
+    if (s.vision !== undefined) {
+      if (typeof s.vision !== 'string' || !/^[0-9a-f]{64}$/.test(s.vision) ||
+          ![0,256,512,1024,2048].includes(s.cap)) throw Error('Invalid projector');
+      check += ' --vision --projector ' + s.vision;
+      if (s.cap) check += ' --image-max-tokens ' + s.cap;
+    }
+    return check;
+  }
   function command(source, build, s, pinned = false) {
     if (![source.repo, ...build.files.map(f => f.path)].every(pathOK) ||
         !/^[0-9a-f]{40}$/.test(source.revision) || !contexts.includes(s.ctx) ||
@@ -142,6 +160,6 @@ const Fit = (() => {
     return {rows,bytes,elements,count,overhead:size(build)-bytes};
   }
   return {GiB, contexts, caches, devices, defaults, size, pathOK, bitDepth, available, reserveFor, choiceKey,
-    memoryState, parseNum, catalog, encode, command, compactRows, badge, tensorSummary};
+    memoryState, parseNum, catalog, encode, command, hfCheck, compactRows, badge, tensorSummary};
 })();
 if (typeof module !== 'undefined') module.exports = Fit;

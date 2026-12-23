@@ -64,6 +64,11 @@
           <div class="row"><h2>Run this combination</h2><button class="primary" id="copy">Copy command</button></div>
           <p>Use the <a href="https://huggingface.co/docs/huggingface_hub/guides/cli" target="_blank" rel="noopener">HF CLI</a> and <a href="https://github.com/ggml-org/llama.cpp/releases/tag/b13638" target="_blank" rel="noopener">llama.cpp</a>. Replace <code>./photo.jpg</code> with your image.</p>
           <details id="details"><summary id="summary"></summary><pre id="command" tabindex="0" aria-label="Pinned download and run command"></pre><div id="hashes"></div></details>
+          <details class="hf-check"><summary>Check this plan in your terminal</summary>
+            <p>With the <a href="https://github.com/paul-cch/hf-gguf#install" target="_blank" rel="noopener">hf gguf extension</a>, check both files together without downloading weights. Add <code>--cached</code> to look for a complete local copy.</p>
+            <code id="hf-plan" tabindex="0"></code>
+            <button type="button" class="outline" id="copy-hf">Copy check command</button>
+          </details>
         </div>
       </section>
     </div>
@@ -72,7 +77,7 @@
       <div>
         <p><strong>One CPU process.</strong> The plan adds the vision encoder’s weights, workspace and output buffers to the text model, its cache and compute buffers. Leave room for the OS, other apps and runtime overhead. Peak usage and GPU allocations can differ.</p>
         <p><strong>One image at a time.</strong> Image tokens use the same context as your prompt and reply. A smaller cap can hide small print. The pixel dimensions, aspect ratio and model determine the actual token count. The cap sets a budget.</p>
-        <p><strong>Matching files.</strong> We check the text and vision embedding widths and pin both revisions. Most pairs come from the same model repository. A matching width alone cannot verify answer quality or every backend. <a href="https://github.com/paul-cch/which-gguf/tree/main/tools/vision" target="_blank" rel="noopener">Read the method</a>.</p>
+        <p><strong>Matching files.</strong> We check embedding widths and pin both revisions. Matching widths alone cannot establish answer quality. <a href="https://paul-cch.github.io/which-gguf/qwen4-vision/" target="_blank" rel="noopener">Compare Qwen4 vision files</a> or <a href="https://github.com/paul-cch/which-gguf/tree/main/tools/vision" target="_blank" rel="noopener">read the method</a>.</p>
       </div>
     </div>
     <p id="announce" class="sr" role="status"></p>

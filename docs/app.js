@@ -362,6 +362,10 @@
       <p>${pinned ? 'Requires the Hugging Face CLI and a recent llama.cpp. This downloads the indexed revision.' :
         'Requires a recent llama.cpp. The publisher can replace a file on the main branch. Choose Pinned revision for the exact snapshot.'} ${link('https://github.com/ggml-org/llama.cpp/blob/master/docs/install.md', 'Installation')}</p>` : ''}
       <p>${link(deviceUrl(), 'Plan on your own hardware before downloading')}</p>
+      ${p && s.device === 'cpu' ? `<details class="hf-check"><summary>Check this plan in your terminal</summary>
+      <p>Install the ${link('https://github.com/paul-cch/hf-gguf#install', 'hf gguf extension')} once. This command checks RAM without downloading weights. Add <code>--cached</code> to check for a complete local copy.</p>
+      <code id="hf-plan">${esc(Fit.hfCheck(s))}</code>
+      <button class="outline" data-action="copy-hf">Copy check command</button></details>` : ''}
       <h3>${build.files.length} file${build.files.length > 1 ? 's' : ''} · ${unit(Fit.size(build))} total</h3>${files}
       <details id="mix"><summary>Which tensor types are in this build?</summary><div role="status"></div></details>
       <h3>Source</h3>
@@ -499,6 +503,7 @@
       case 'files': pinned = false; fileDialog(); break;
       case 'copy': if (index.plan(build, s)?.spare < 0) { pinned = false; fileDialog(); } else copy(Fit.command(source, build, s), 'Run command copied'); break;
       case 'copy-detail': copy(Fit.command(source,build,s,pinned), 'Command copied'); break;
+      case 'copy-hf': copy(Fit.hfCheck(s), 'Check command copied'); break;
       case 'share': shareDialog(); break;
       case 'link': copy(shareUrl(), 'Setup link copied'); break;
       case 'badge': copy(Fit.badge(shareUrl()), 'Markdown badge copied'); break;

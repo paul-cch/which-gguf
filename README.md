@@ -4,6 +4,15 @@
 
 [Open on Hugging Face](https://huggingface.co/spaces/paulccg/which-gguf) · [Check a GGUF file or URL](https://paulccg-which-gguf.static.hf.space/inspect.html) · [Add vision](#add-image-input) · [Check RAM and VRAM](#device-check) · [CLI](#command-line) · [MCP](#offline-mcp-server) · [Agent skill](#agent-skill) · [Dataset](https://huggingface.co/datasets/paulccg/which-gguf)
 
+With the [Hugging Face CLI](https://huggingface.co/docs/huggingface_hub/guides/cli), install the [community extension](https://github.com/paul-cch/hf-gguf) and check your machine in two commands.
+
+```sh
+hf extensions install paul-cch/hf-gguf
+hf gguf
+```
+
+It reads your RAM locally and downloads a small index. Use `hf gguf --cached` to see which complete models you already have. A memory check never downloads weights.
+
 **[How much RAM does image input add?](https://paulccg-which-gguf.static.hf.space/vision.html)** A 469 MiB Qwen4 vision file adds 717 MiB to the CPU plan at the default image size. Compare files, change the image budget and copy the command for both downloads.
 
 **[What changes when the vision file shrinks by 117 MiB?](https://paul-cch.github.io/which-gguf/qwen4-vision/)** Move across an image to compare 2,048 numbers at each position. Try two Q8 projectors, Q5, Q4 and the uncompressed control.
@@ -118,6 +127,15 @@ The 4.6 MiB [checksum-verified archive](https://huggingface.co/datasets/paulccg/
 - **On your device**, compare each GPU against its own budget. On a Mac or integrated GPU, choose a single shared pool. The viewer adds logical allocations. Driver workspaces, memory mapping and other apps can change the physical peak. A successful plan alone cannot establish that inference will run.
 
 ## Command line
+
+The [hf gguf extension](https://github.com/paul-cch/hf-gguf) accepts the same CPU plans as the web picker. Open **Files & details → Check this plan in your terminal** or try these two versions of the same model.
+
+```sh
+hf gguf unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M -m 16 -c 128K
+hf gguf unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M -m 16 -c 128K --kv q8_0
+```
+
+Changing the KV cache saves 8.43 GiB in this example. Add `--json` for the individual buffer sizes. Add `--vision` to include a matching image encoder when one is available.
 
 The [standalone script](https://github.com/paul-cch/which-gguf/releases/latest/download/which_gguf.py) uses Python 3.10+ and the standard library. The first run downloads a checksum-verified index under 1 MB. A source checkout already includes it.
 

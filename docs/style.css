@@ -204,6 +204,9 @@ body:has(dialog[open]){overflow:hidden}
 #modal-body .download code{font:500 11px/1.5 var(--mono);color:var(--muted);grid-column:1/-1}
 #mix{margin-top:9px;border-radius:10px;background:#f2f7f3;padding:12px 14px}
 #mix summary{font-weight:620;cursor:pointer;color:#115e50}
+.hf-check{margin-block:14px 0}
+.hf-check summary{cursor:pointer;font-weight:620;color:#115e50;margin-bottom:12px}
+#hf-plan,#modal-body #hf-plan{display:block;font:500 12px/1.65 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;background:#f2f7f3;border-radius:8px;margin-bottom:10px}
 #mix>div{font-size:13px;margin:12px 0 0}
 #mix>div p{margin:8px 0}
 #mix table{border-collapse:collapse;width:100%;font-size:12px}

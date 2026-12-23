@@ -35,6 +35,16 @@ def exercise(browser, width):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     saved = parse_qs(urlparse(page.url).fragment)
     assert saved["cap"] == ["256"] and saved["memory"] == ["32"]
+    page.locator(".hf-check summary").click()
+    query = page.locator("#hf-plan").inner_text()
+    assert query == (
+        "hf gguf unsloth/Qwen4-35B-A3B-GGUF:UD-Q3_K_XL -m 32 --reserve 2 "
+        f"-c 32K --kv f16 --vision --projector {saved['vision'][0]} --image-max-tokens 256"
+    )
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.evaluate("window.copied = ''; Object.defineProperty(navigator, 'clipboard', {value: {writeText: s => window.copied = s}})")
+    page.locator("#copy-hf").click()
+    assert page.evaluate("window.copied") == query
     page.reload()
     expect(page.locator('[data-cap="256"]')).to_have_attribute("aria-pressed", "true")
     expect(page.locator("#files button").nth(1)).to_have_attribute("aria-pressed", "true")
