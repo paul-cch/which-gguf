@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Q8 KV cache or Q3 weights? RAM savings across 56 local LLMs</title>
+  <meta name="description" content="Compare GGUF memory savings from a Q8 KV cache and Q3 weights in llama.cpp. Explore 56 matched model pairs from 2K to 128K tokens, with exact files and data.">
+  <link rel="canonical" href="https://paul-cch.github.io/which-gguf/cache-vs-weights/">
+  <meta name="theme-color" content="#f5f6f3">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Q8 KV cache or Q3 weights?">
+  <meta property="og:description" content="The Q8 cache saved more memory in 7 of 56 pairs at 8K tokens and in 42 at 128K. Check your model.">
+  <meta property="og:image" content="https://paul-cch.github.io/which-gguf/cache-vs-weights/chart.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="guide.css">
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "TechArticle",
+      "headline": "Q8 KV cache or Q3 weights? RAM savings across 56 local LLMs",
+      "datePublished": "2026-12-23",
+      "author": {"@type": "Person", "name": "paul-cch", "url": "https://github.com/paul-cch"},
+      "image": "https://paul-cch.github.io/which-gguf/cache-vs-weights/chart.png",
+      "citation": "https://huggingface.co/datasets/paulccg/which-gguf"
+    }
+  </script>
+  <script src="guide.js" defer></script>
+</head>
+<body>
+<header class="wrap masthead">
+  <a class="brand" href="../"><img src="../icon.svg" width="40" height="40" alt="">Which GGUF?</a>
+  <nav aria-label="Project"><a class="quiet" href="https://github.com/paul-cch/which-gguf">GitHub</a>
+    <a class="primary" href="../">Open calculator</a></nav>
+</header>
+<main class="wrap">
+  <article>
+    <div class="intro">
+      <div class="eyebrow">Memory guide &nbsp; / &nbsp; <time datetime="2026-12-23">23 Dec 2026</time></div>
+      <h1>Q8 KV cache or Q3 weights?</h1>
+      <p class="lead">If your local model is just over budget, which change frees more RAM? At 8K tokens the Q8 cache saved more in <b>7 of 56</b> model pairs. At 128K it saved more in <b>42 of the same 56</b>.</p>
+      <p>Start with a four-bit GGUF and an F16 cache. You can keep the file and compress the cache, or download a smaller three-bit file and keep the cache at F16. The length of your conversation can change which option helps more.</p>
+    </div>
+    <figure class="chart">
+      <figcaption>Which change saved more memory?</figcaption>
+      <div class="chart-legend"><span>Q8 cache</span><span>Q3 weights</span></div>
+      <div class="bars" aria-label="Number of model pairs for each change">
+        <div><b>2K</b><span style="--n:0"><i class="zero">0</i><i>56</i></span></div>
+        <div><b>4K</b><span style="--n:0"><i class="zero">0</i><i>56</i></span></div>
+        <div><b>8K</b><span style="--n:7"><i>7</i><i>49</i></span></div>
+        <div><b>16K</b><span style="--n:14"><i>14</i><i>42</i></span></div>
+        <div><b>32K</b><span style="--n:25"><i>25</i><i>31</i></span></div>
+        <div><b>64K</b><span style="--n:34"><i>34</i><i>22</i></span></div>
+        <div><b>128K</b><span style="--n:42"><i>42</i><i>14</i></span></div>
+      </div>
+      <p>Each row counts the same 56 model pairs at a different context length. The two options are Q4_K_M weights with Q8_0 cache, and Q3_K_M weights with F16 cache.</p>
+    </figure>
+    <div class="prose">
+      <h2>One laptop, two ways to fit</h2>
+      <p>Say you have 16 GiB and want to leave 3 GiB free. At 128K, the <a href="../#repo=unsloth/Qwen3-4B-Instruct-2507-GGUF&amp;quant=Q4_K_M&amp;ctx=131072">Qwen3-4B-Instruct-2507 plan</a> is 20.43 GiB. Downloading the Q3 file barely moves that figure, to 20.04 GiB. Keeping Q4 and switching the cache to Q8 brings it down to <strong>12.00 GiB</strong>. That leaves about 1 GiB inside the budget.</p>
+      <p>A different model changes the decision. At the same context length, <a href="../#repo=unsloth/gemma-4-12b-it-GGUF&amp;quant=Q4_K_M&amp;ctx=131072">Gemma 4 12B</a> saves 1.10 GiB with the Q8 cache and <strong>1.86 GiB</strong> with the Q3 file. Its baseline already fits at 9.70 GiB.</p>
+      <p>These are llama.cpp CPU allocation plans. A smaller file can affect answer quality, and a compressed cache can affect accuracy or speed. If both fit, try your own prompts on each. Check the backend supports your cache settings.</p>
+    </div>
+    <section class="explorer card" aria-labelledby="explore">
+      <h2 id="explore">Check a model</h2>
+      <p>Choose a context and compare the two changes against the same starting point. Select any configuration to see its full memory map.</p>
+      <div id="fallback">Loading the comparison… <a href="pairs.csv">Download the table</a></div>
+      <div id="interactive" hidden>
+        <div class="pickers">
+          <label>Model<select id="model"></select></label>
+          <label>Context<select id="window"></select></label>
+        </div>
+        <div id="scenarios"></div>
+        <div id="verdict" role="status"></div>
+        <div id="source"></div>
+      </div>
+    </section>
+    <div class="prose">
+      <h2>Where the extra memory goes</h2>
+      <p>The weight file stays the same size as you extend a conversation. Attention layers keep keys and values for earlier tokens. How much they keep depends on the architecture. A model with sliding-window attention can discard older entries in some layers. A hybrid can use fixed-size recurrent state in others.</p>
+      <p>In these pairs the median saving from Q8 cache rose from 0.23 GiB at 8K to 3.51 GiB at 128K. The corresponding median for Q3 weights was 1.36 GiB at both lengths. The 64K row is the first sampled length where changing the cache saved more for a majority.</p>
+      <h2>What went into the comparison</h2>
+      <p>The <a href="https://huggingface.co/datasets/paulccg/which-gguf/tree/v1.0.0">December snapshot</a> contains 2,185 GGUF builds. The comparison keeps model names with both Q4_K_M and Q3_K_M files in the same repository at the same revision and all three settings at every context from 2K through 128K.</p>
+      <p>Where several publishers qualified, the most downloaded eligible repository in the snapshot supplied the pair. Each pair of file hashes appears once. Of the 56 pairs, 46 come from Unsloth, six from bartowski and four from Qwen. Related models share architectures, and the sample favours long-context releases. The counts describe this set.</p>
+      <p>Each of the 392 comparisons subtracts the two alternatives separately from the baseline in bytes. The chart counts which change saves more. The calculator flags differences under 100 MiB as close. At 64K, Qwen3.5-9B rounds to 6.54 GiB either way. Treat a difference that small as a practical tie.</p>
+      <p>All plans use one text sequence, Flash Attention, 512 batch tokens and 128 microbatch tokens. CPU memory includes model, context state and compute buffers. Real peak usage varies. See <a href="https://github.com/paul-cch/which-gguf#method">the method and six checks with real weights</a>.</p>
+      <div class="resources">
+        <a class="primary" href="pairs.csv" download>Download CSV</a>
+        <a class="outline" href="chart.png" download>Save chart</a>
+        <a class="outline" href="https://github.com/paul-cch/which-gguf/blob/main/tools/compare_cache.py">Reproduce</a>
+      </div>
+    </div>
+  </article>
+  <footer><span>Which GGUF? · CC0 data · MIT code</span><nav aria-label="More"><a href="../">Picker</a>
+    <a href="https://huggingface.co/spaces/paulccg/which-gguf">Space</a><a href="https://huggingface.co/datasets/paulccg/which-gguf">Data</a><a href="https://github.com/paul-cch/which-gguf">Source</a></nav></footer>
+</main>
+</body>
+</html>

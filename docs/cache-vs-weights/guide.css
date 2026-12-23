@@ -1,0 +1,68 @@
+.wrap{max-width:928px}
+.brand{font-size:25px;letter-spacing:-1.3px;font-weight:745}
+article{margin:46px 0 56px}
+.intro,.prose{max-width:766px;margin:auto}
+.eyebrow{font:500 14px var(--mono);letter-spacing:.045em;text-transform:uppercase;color:#086250}
+h1{font-size:clamp(38px,5vw,58px);letter-spacing:-.052em;line-height:1.04;margin:17px 0 25px}
+h2{font-size:29px;letter-spacing:-1.12px;margin:42px 0 15px}
+article p{font-size:17px;line-height:1.67;margin:17px 0;color:#2d4540}
+article p.lead{font-size:23px;line-height:1.48;color:var(--ink);letter-spacing:-.45px}
+p a{font-weight:620;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#8fbaad}
+figure,.explorer{margin:36px 0;padding:38px 55px;border-radius:22px}
+figure{background:#113a36;color:white}
+figcaption{font-size:25px;letter-spacing:-.6px;font-weight:650;line-height:1.23}
+.chart-legend{display:flex;gap:25px;margin:20px 0 24px;font-weight:550}
+.chart-legend span:before{content:'';display:inline-block;width:11px;height:11px;margin-right:8px;background:#d0f675;border-radius:3px}
+.chart-legend span+span:before{background:#80c9bb}
+.bars>div,.bars span,.bars i{display:flex;align-items:center}
+.bars>div{gap:16px;margin:9px 0}
+.bars>div b{width:53px;color:#c6e8df;font:500 16px var(--mono);text-align:right}
+.bars span{flex:1;background:#80c9bb;overflow:hidden;border-radius:6px;position:relative}
+.bars i{height:30px;color:#0c3531;justify-content:center;flex:1;font:500 16px var(--mono)}
+.bars i:first-child{background:#d0f675;flex:0 0 calc(100% * var(--n) / 56)}
+.bars .zero{opacity:0;max-width:0}
+figure p{margin:22px 0 0;font-size:14px;color:#c5e1da;line-height:1.55}
+.explorer h2{margin:0}
+.explorer p{font-size:16px;margin:9px 0 20px}
+.pickers{display:grid;grid-template-columns:1fr 146px;gap:15px;margin-bottom:25px}
+.pickers label{display:block;height:auto;min-width:0;font-size:14px;font-weight:560}
+.pickers select{display:block;width:100%;margin-top:7px;border:1px solid #b3c9bf;border-radius:9px;padding:10px 12px;font-size:16px}
+.choice{display:grid;align-items:center;grid-template-columns:220px 1fr 108px;gap:22px;border-radius:9px;margin:4px -10px;padding:10px;color:var(--ink)}
+.choice:hover{background:#f0f7f3;text-decoration:none}
+.choice span{display:block}
+.choice small{display:block;font:500 13px var(--mono);color:#516662;margin-top:3px}
+.choice strong{font-weight:625;font-size:16px;text-align:right}
+.choice .track{height:22px;background:#eef3f1;border-radius:4px;overflow:hidden}
+.track i{display:block;height:100%;background:#687d78;border-radius:4px}
+.choice:nth-child(2) i{background:#aad947}
+.choice:nth-child(3) i{background:#47b49d}
+#verdict{background:#e5f4ea;padding:15px 18px;font-size:16px;line-height:1.5;color:#164b41;border-radius:11px;margin:19px 0 15px}
+#source{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.resources{display:flex;flex-wrap:wrap;gap:12px;margin:28px 0}
+@media(max-width:760px){
+  .brand{font-size:21px}.brand img{width:33px;height:33px}
+  .wrap{width:calc(100% - 34px)}
+  article{margin:28px 0}.intro,.prose{padding:0 4px}
+  article p.lead{font-size:20px}
+  figure,.explorer{padding:25px 22px;margin:29px 0;border-radius:17px}
+  figcaption{font-size:22px}
+  .choice{grid-template-columns:1fr auto;gap:7px 8px;padding:8px;margin:6px -8px}
+  .choice .track{grid-row:2;grid-column:1 / -1;height:14px}
+  .choice strong{font-size:15px}
+  .choice small{font-size:12px}
+  .bars>div{gap:10px;margin:7px 0}
+  .bars>div b{font-size:14px;width:40px}
+  .bars i{font-size:14px;height:28px}
+  .pickers{grid-template-columns:1fr;gap:12px}
+  .pickers select{padding:10px}
+  .resources{gap:8px}
+}
+@media(max-width:520px){
+  header .quiet{display:none}
+  .masthead .primary{padding:0 11px;font-size:12px;height:35px}
+  figure,.explorer{padding:24px 17px}
+  article p{font-size:16px}h2{font-size:26px}
+  .chart-legend{font-size:13px;gap:14px}
+  .resources a{padding:0 12px}
+}
+@media(max-width:360px){.brand{font-size:18px}.brand img{width:27px;height:27px}.wrap{width:calc(100% - 22px)}.choice strong{font-size:13px}}

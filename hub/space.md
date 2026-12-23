@@ -40,6 +40,8 @@ Set your memory and context window. Search for a local model, choose a file and 
 
 **Try the [two-model comparison](https://paulccg-which-gguf.static.hf.space/#repo=unsloth/Qwen3-4B-Instruct-2507-GGUF&quant=Q4_K_M&ctx=131072&memory=16&reserve=3&kv=f16&device=cpu&pin=unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M&pin=unsloth/Qwen3.5-4B-GGUF:Q4_K_M)**. Two four-bit files are close in size. At 128K tokens with an F16 cache, one needs 20.43 GiB and the other needs 6.75 GiB in planned CPU buffers.
 
+**[Q8 cache or Q3 weights?](https://paul-cch.github.io/which-gguf/cache-vs-weights/)** Changing the cache saved more memory in 7 of 56 matched model pairs at 8K tokens and 42 at 128K. Check your model in the interactive guide.
+
 ## Before downloading
 
 1. Set your memory pool and how much to keep free. Use the memory of one device.

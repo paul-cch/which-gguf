@@ -15,6 +15,8 @@ The smaller of these two downloads needs three times the memory at 128K tokens. 
 
 Sizes are in GiB. Context columns show planned CPU buffers. [Compare these files](https://paulccg-which-gguf.static.hf.space/#repo=unsloth/Qwen3-4B-Instruct-2507-GGUF&quant=Q4_K_M&ctx=131072&memory=16&reserve=3&kv=f16&device=cpu&pin=unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M&pin=unsloth/Qwen3.5-4B-GGUF:Q4_K_M), then change the cache to Q8. The same two plans drop to 12.00 and 4.87 GiB. Compressed caches can affect quality and require backend support.
 
+**[Q8 KV cache or Q3 weights?](https://paul-cch.github.io/which-gguf/cache-vs-weights/)** Across 56 matched model pairs, changing the cache saved more memory in 7 cases at 8K tokens and 42 at 128K. Explore each pair in the interactive guide, [download all 392 comparisons](docs/cache-vs-weights/pairs.csv), or reproduce them with `python3 tools/compare_cache.py`.
+
 [![Which GGUF showing a 6.47 GiB CPU plan for Qwen3.5-9B and a grid of file sizes and context windows](media/preview.png)](https://huggingface.co/spaces/paulccg/which-gguf)
 
 ## Find a file

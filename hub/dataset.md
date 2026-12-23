@@ -36,6 +36,12 @@ Both files below have about four billion parameters and use `Q4_K_M` weights. At
 
 All sizes are in GiB. Token counts use multiples of 1,024. The three context columns include weights, state and compute buffers with an F16 cache. [Change the context and cache yourself](https://paulccg-which-gguf.static.hf.space/#repo=unsloth/Qwen3-4B-Instruct-2507-GGUF&quant=Q4_K_M&ctx=131072&memory=16&reserve=3&kv=f16&device=cpu&pin=unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M&pin=unsloth/Qwen3.5-4B-GGUF:Q4_K_M).
 
+## Q8 KV cache or Q3 weights?
+
+Starting with Q4_K_M weights and an F16 cache, changing the cache to Q8_0 saved more RAM than using a Q3_K_M file in 7 of 56 model pairs at 8K tokens. At 128K it saved more in 42 of the same 56 pairs. Each pair uses one publisher and one revision. These figures compare planned CPU memory. They do not measure quality or speed.
+
+[Explore the matched models](https://paul-cch.github.io/which-gguf/cache-vs-weights/) · [Get the 392 comparisons as CSV](https://paul-cch.github.io/which-gguf/cache-vs-weights/pairs.csv) · [Reproduce the analysis](https://github.com/paul-cch/which-gguf/blob/main/tools/compare_cache.py)
+
 ## Find four-bit files for a 16 GiB laptop
 
 This query keeps 3 GiB free and asks for a 32K context. The single split is named `train` for compatibility with the datasets library. It contains a lookup table.
