@@ -6,6 +6,8 @@
 
 **[How much RAM does image input add?](https://paulccg-which-gguf.static.hf.space/vision.html)** A 469 MiB Qwen4 vision file adds 717 MiB to the CPU plan at the default image size. Compare files, change the image budget and copy the command for both downloads.
 
+**[What changes when the vision file shrinks by 117 MiB?](https://paul-cch.github.io/which-gguf/qwen4-vision/)** Move across an image to compare 2,048 numbers at each position. Try two Q8 projectors, Q5, Q4 and the uncompressed control.
+
 ## Why check the context window?
 
 The smaller of these two downloads needs three times the memory at 128K tokens. Both files use `Q4_K_M` weights. With an F16 cache, Qwen3 reserves 18 GiB for context state alone. Qwen3.5 reserves 4.05 GiB.

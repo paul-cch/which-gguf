@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Qwen4 vision GGUF comparison · Does the 469 MiB projector change what the model sees?</title>
+  <meta name="description" content="Explore 3,992 image tokens from Qwen4-35B-A3B in llama.cpp. Compare two Q8 projectors with BF16, Q5 and Q4 and inspect the differences on three photos.">
+  <link rel="canonical" href="https://paul-cch.github.io/which-gguf/qwen4-vision/">
+  <meta name="theme-color" content="#0d302d">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Two Qwen4 vision files, 117 MiB apart. What changes?">
+  <meta property="og:description" content="Compare the image tokens, one position at a time. Try the 469 MiB Q8 projector in llama.cpp.">
+  <meta property="og:image" content="https://paul-cch.github.io/which-gguf/qwen4-vision/chart.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../cache-vs-weights/guide.css">
+  <link rel="stylesheet" href="vision.css">
+  <script type="application/ld+json">
+    {
+      "@context":"https://schema.org",
+      "@type":"TechArticle",
+      "headline":"Two Qwen4 vision files, 117 MiB apart. What changes?",
+      "datePublished":"2026-12-23",
+      "author":{"@type":"Person","name":"paul-cch","url":"https://github.com/paul-cch"},
+      "image":"https://paul-cch.github.io/which-gguf/qwen4-vision/chart.png",
+      "citation":"https://huggingface.co/paulccg/Qwen4-35B-A3B-mmproj-GGUF"
+    }
+  </script>
+  <script defer src="map.js"></script>
+</head>
+<body>
+<header class="wrap masthead">
+  <a class="brand" href="../"><img src="../icon.svg" width="40" height="40" alt="">Which GGUF?</a>
+  <nav aria-label="Project"><a class="quiet" href="../inspect.html">Check a file</a>
+    <a class="primary" href="../vision.html">Plan vision RAM</a></nav>
+</header>
+<main class="wrap">
+  <article>
+    <div class="intro">
+      <div class="eyebrow">Qwen4-35B-A3B &nbsp; / &nbsp; <time datetime="2026-12-23">23 Dec 2026</time></div>
+      <h1>Two Q8 vision files, 117 MiB apart. What changes?</h1>
+      <p class="lead">Both files turn a photo into a grid of numbers for Qwen4. On the astronaut photo, the smaller file scored at least 0.99 for similarity to the original at 995 of 1,024 positions. At one position the score fell to 0.54.</p>
+      <p>Try the smaller Q8, switch to the standard Q8 and look at the right edge of the photo. The largest difference lands in exactly the same place.</p>
+      <div class="actions">
+        <a class="primary" href="https://huggingface.co/paulccg/Qwen4-35B-A3B-mmproj-GGUF">Get the 469 MiB Q8</a>
+        <a class="outline" href="#results">Compare the measurements</a>
+      </div>
+    </div>
+
+    <figure class="map" aria-labelledby="map-caption">
+      <figcaption id="map-caption">Where do the image vectors change?</figcaption>
+      <p id="loading" role="status">Loading the map. A summary is available in the table below.</p>
+      <div id="interactive" hidden>
+        <div class="selectors">
+          <label>Sample image
+            <select id="photo">
+              <option value="astronaut">Astronaut · 1,024 tokens</option>
+              <option value="camera">Photographer · 256 tokens</option>
+              <option value="hubble">Deep field · 1,080 tokens</option>
+            </select>
+          </label>
+          <label>Vision file compared with BF16
+            <select id="file">
+              <option value="q8">Padded Q8 · 469 MiB</option>
+              <option value="qwen8">ggml-org Q8 · 586 MiB</option>
+              <option value="q5">Padded Q5 mix · 321 MiB</option>
+              <option value="q4">Padded Q4 mix · 272 MiB</option>
+              <option value="pad">Padded BF16 · 867 MiB</option>
+            </select>
+          </label>
+        </div>
+        <div class="planes" id="planes">
+          <div>
+            <div class="sample-label"><b>Input</b><span id="grid-size"></span></div>
+            <div class="plane"><img id="example" alt=""><span class="marker"></span></div>
+          </div>
+          <div>
+            <div class="sample-label"><b>Cosine similarity</b><span>1 = same direction</span></div>
+            <div class="plane">
+              <canvas id="map" tabindex="0" role="slider" aria-label="Image token" aria-describedby="instruction" aria-valuemin="1" aria-valuemax="1024" aria-valuenow="1">Cosine similarity per image token</canvas>
+              <span class="marker"></span>
+            </div>
+          </div>
+        </div>
+        <div class="map-legend" aria-label="Cosine similarity bins">
+          <span><i style="--c:#183c3c"></i>≥ .999</span>
+          <span><i style="--c:#287167"></i>.995–.999</span>
+          <span><i style="--c:#69b6a8"></i>.99–.995</span>
+          <span><i style="--c:#cdf488"></i>.95–.99</span>
+          <span><i style="--c:#ffc64c"></i>.90–.95</span>
+          <span><i style="--c:#ff7960"></i>&lt; .90</span>
+        </div>
+        <p id="instruction" class="map-instructions">Point or tap on either image, or focus the map and use the arrow keys. Warmer colors show larger differences.</p>
+        <div class="readout">
+          <output><span id="coordinate"></span><strong>Cosine <span id="score"></span></strong></output>
+          <button type="button" id="jump">Jump to lowest</button>
+        </div>
+        <div class="stats" aria-live="polite">
+          <div>Mean cosine<b id="average"></b></div>
+          <div>Lowest cosine<b id="lowest"></b></div>
+          <div>Below 0.99<b id="affected"></b></div>
+        </div>
+        <p class="caption"><span id="credit"></span>. Each square corresponds to one output position. Attention mixes information across the image, so a change at a position can originate elsewhere. The colors describe a numerical difference. They cannot tell us whether the model recognized an object.</p>
+      </div>
+    </figure>
+
+    <div class="prose" id="results">
+      <h2>Why padding saves space</h2>
+      <p>The standard ggml-org file leaves 27 matrices in 16-bit precision. Each row has 4,304 values, so it ends halfway through a 32-value Q8 block. Those matrices alone take 255 MiB.</p>
+      <p>Adding 48 zero channels brings each row to 4,352 values. That makes room for whole blocks in several formats. With BF16 weights, the extra channels made no difference to any of the 3,992 image tokens in our sample. After we compressed all 110 linear weight matrices to Q8, the file shrank to 469 MiB.</p>
+      <h2>What the averages hide</h2>
+      <p>One image token is a vector of 2,048 numbers. Cosine similarity measures how closely two vectors point in the same direction. On the astronaut photo, the smaller Q8 averaged 0.99762. Only three of the 1,024 tokens fell below 0.90. Their positions are easy to miss in a single average.</p>
+      <div class="data" tabindex="0" role="region" aria-label="Feature comparison table">
+        <table>
+          <caption>12 sample images compared with Unsloth BF16</caption>
+          <thead><tr><th scope="col">Projector</th><th scope="col">MiB</th><th scope="col">Mean cosine</th><th scope="col">Lowest token</th><th scope="col">Relative error</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Padded BF16</th><td>866.71</td><td>1.00000</td><td>1.00000</td><td>0.00%</td></tr>
+            <tr><th scope="row">ggml-org Q8</th><td>585.74</td><td>0.99889</td><td>0.52179</td><td>3.44%</td></tr>
+            <tr class="highlight"><th scope="row">Padded Q8</th><td>469.09</td><td>0.99839</td><td>0.53691</td><td>4.25%</td></tr>
+            <tr><th scope="row">Padded Q5 mix</th><td>321.01</td><td>0.98766</td><td>0.35665</td><td>13.08%</td></tr>
+            <tr><th scope="row">Padded Q4 mix</th><td>271.65</td><td>0.96320</td><td>0.24907</td><td>22.61%</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">Each image has equal weight in the mean cosine and relative error columns. Relative error is the norm of the change divided by the norm of the original features. The lowest token is the minimum over all 3,992 positions. The 0.99 cutoff in the map is a visual aid. It has no established connection to accuracy.</p>
+      <p>Q5 and Q4 saved more space at the cost of larger changes in the image features. They are experimental recipes. We chose the padded Q8 for the download.</p>
+      <h2>Try it with your own images</h2>
+      <p>If you already run Qwen4-35B-A3B in llama.cpp, keep your text model. Switch the file passed to <code>--mmproj</code>. Use the same image, decoding settings and prompt for both runs. For charts or screenshots, check the exact labels and numbers you care about.</p>
+      <div class="actions">
+        <a class="primary" href="../vision.html">Plan the memory for both files</a>
+        <a class="outline" href="https://huggingface.co/paulccg/Qwen4-35B-A3B-mmproj-GGUF">Download and run</a>
+      </div>
+      <h2>Reproduce the map</h2>
+      <p>The <a href="https://github.com/paul-cch/which-gguf/tree/main/tools/vision">experiment</a> ran the image encoder on a Linux CPU with llama.cpp b13638. The map uses the <a href="https://github.com/ggml-org/llama.cpp/blob/b13638/tools/mtmd/mtmd-subcontext.cpp#L1782-L1810">order of the image positions</a> and the <a href="https://github.com/ggml-org/llama.cpp/blob/b13638/tools/mtmd/models/qwen3vl.cpp#L159-L174">four-patch merger</a>. It compares each vector with its counterpart at the same grid position. The three photos have dimensions divisible by 32, so no partial grid cells are needed.</p>
+      <p>Test photos come from <a href="https://scikit-image.org/docs/stable/api/skimage.data.html">scikit-image 0.26.0</a>. The examples show NASA’s portrait of Eileen Collins, Lav Varshney’s CC0 photograph and the Hubble eXtreme Deep Field from NASA, ESA and the XDF team. The previews are resized for the web.</p>
+      <p><a href="https://github.com/paul-cch/which-gguf/blob/main/data/qwen4-vision-features.csv">Per-image data</a> · <a href="maps.json">Map values</a> · <a href="https://huggingface.co/spaces/paulccg/which-gguf">Hugging Face Space</a> · <a href="https://github.com/paul-cch/which-gguf">Star the project on GitHub</a></p>
+    </div>
+  </article>
+</main>
+</body>
+</html>

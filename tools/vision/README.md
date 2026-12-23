@@ -65,6 +65,16 @@ The full comparison starts with the scanned page, cat and camera images. It then
 
 The experimental Q5 and Q4 recipes pair Q5_0 or Q4_0 attention and up projections with Q5_K or Q4_K down projections. Both retain Q8_0 in the merger. The public download uses only the Q8 recipe. The result file is `$WORKDIR/vision/features.csv`. The runner checksums intermediate outputs to support resuming.
 
+## Inspect each image token
+
+[Open the interactive comparison](https://paul-cch.github.io/which-gguf/qwen4-vision/). The [complete feature table](../../data/qwen4-vision-features.csv) covers 12 images, five alternatives and 3,992 paired positions per alternative. The padded BF16 control matched the original byte for byte on every image. For each of the two Q8 files, the smallest cosine similarity anywhere in the sample occurs on the astronaut image at row 23, column 32, counting from one.
+
+Run `python3 tools/vision/results.py` from the repository root to recompute the summary without downloading any weights. To recreate the map assets after the full encoder run, use `python3 tools/vision/maps.py` with the same `WORKDIR`. This checks the source, projector and output digests and verifies the means and minima against the tracked CSV. Map cells store cosine similarities rounded to eight decimals. The measured vectors themselves are unnecessary for viewing the map.
+
+In [b13638](https://github.com/ggml-org/llama.cpp/blob/b13638/tools/mtmd/mtmd-subcontext.cpp#L1782-L1810), the vision encoder traverses 2 by 2 groups of 16-pixel patches in row-major order. The [merger](https://github.com/ggml-org/llama.cpp/blob/b13638/tools/mtmd/models/qwen3vl.cpp#L159-L174) projects each group to one output vector. The map uses only images whose dimensions align to that grid. The position identifies a vector after self-attention. It cannot identify which input pixels caused the change.
+
+The [scikit-image examples](https://github.com/scikit-image/scikit-image/blob/v0.26.0/src/skimage/data/_fetchers.py) include NASA’s public-domain portrait of Eileen Collins, the Hubble eXtreme Deep Field (NASA, ESA and the XDF team), and Lav Varshney’s CC0 camera photograph. The WebP previews are resized from the evaluated inputs. No endorsement is implied.
+
 ## Reproduce the vision memory plans
 
 ```sh

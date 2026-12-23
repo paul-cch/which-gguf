@@ -1,7 +1,7 @@
 # Data license
 
-The original numerical plans, tensor summaries, validation results and compiled indexes in this directory and in `docs/catalog.json`, `docs/vision.json`, `docs/tensor-types.json` and `docs/qwen4-gguf-sizes/files.json` are dedicated to the public domain under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+The original numerical plans, tensor summaries, validation results and compiled indexes in this directory and in `docs/catalog.json`, `docs/vision.json`, `docs/tensor-types.json`, `docs/qwen4-gguf-sizes/files.json` and `docs/qwen4-vision/maps.json` are dedicated to the public domain under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
 
 The index cites public GGUF repositories, filenames, revisions, sizes, and publisher-supplied checksums on Hugging Face. The sizing archive retains structural facts such as tensor names, shapes, types and offsets. Some templates use synthetic token IDs to preserve array lengths. The CC0 dedication covers the original contributions here. Each model retains its own terms. Check the original model and quantization cards before downloading or using weights. This dataset contains no weights, prompts, original tokenizer tables or model code.
 
-Code and documentation use the MIT license. Inter and IBM Plex Mono use the SIL Open Font License. Their license texts are in `docs/fonts`.
+The three sample photographs in `docs/qwen4-vision` retain their [original credits and terms](../tools/vision/README.md#inspect-each-image-token). Code and documentation use the MIT license. Inter and IBM Plex Mono use the SIL Open Font License. Their license texts are in `docs/fonts`.

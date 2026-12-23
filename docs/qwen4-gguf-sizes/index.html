@@ -93,6 +93,7 @@
       <p>If disk space is tight, count all the parts you intend to use. For RAM, check the exact files and context, then measure on your machine. The tensor directory alone cannot tell you which build is faster or more accurate.</p>
       <h2>Check another model</h2>
       <p>In the <a href="https://huggingface.co/spaces/paulccg/which-gguf">picker</a>, open <b>Files &amp; details</b> to see which storage types make up a file. The <a href="https://huggingface.co/datasets/paulccg/which-gguf/viewer/tensor_types/train">tensor table</a> covers 2,185 builds. To reproduce the totals, run the <a href="https://github.com/paul-cch/which-gguf/blob/main/tools/tensors.py">reader</a> on the cached GGUF headers. No model weights are needed.</p>
+      <p>For image input, see <a href="../qwen4-vision/">where two Q8 vision files differ</a>. The interactive map compares each image token with a BF16 reference.</p>
       <p>See also <a href="../cache-vs-weights/">Q8 KV cache or Q3 weights?</a> for a different way to save memory at long context.</p>
     </div>
   </article>
