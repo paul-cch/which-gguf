@@ -1,0 +1,58 @@
+# Cache compression or smaller weights?
+
+[The memory comparison](https://paul-cch.github.io/which-gguf/cache-vs-weights/) shows how much memory a change saves. This experiment asks a second question. How close do the resulting next-token predictions stay to a Q4_K_M model with an F16 cache?
+
+## Design
+
+Use every repository in the [23 December snapshot](https://huggingface.co/datasets/paulccg/which-gguf/tree/v1.3.0) with Q3_K_M and Q4_K_M files that both have at most one billion tensor entries and at least 8,192 declared context tokens. These six pairs fit the available CPU and memory budget. Treat each publisher’s files as a pair within the same revision. Quantization procedures can differ between files.
+
+| Model | GGUF publisher |
+|---|---|
+| SmolLM2 135M Instruct | [Unsloth](https://huggingface.co/unsloth/SmolLM2-135M-Instruct-GGUF) |
+| Gemma 3 270M IT | [Unsloth](https://huggingface.co/unsloth/gemma-3-270m-it-GGUF) |
+| Qwen3 0.6B | [Unsloth](https://huggingface.co/unsloth/Qwen3-0.6B-GGUF) |
+| Qwen2.5 0.5B Instruct | [Qwen](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF) |
+| Qwen3.5 0.8B | [Unsloth](https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF) |
+| Gemma 3 1B IT | [Unsloth](https://huggingface.co/unsloth/gemma-3-1b-it-GGUF) |
+
+Each model has four conditions. Change K and V together when changing cache type.
+
+| Condition | Weights | KV cache |
+|---|---|---|
+| Reference | Q4_K_M | F16 |
+| Eight-bit cache | Q4_K_M | Q8_0 |
+| Four-bit cache | Q4_K_M | Q4_0 |
+| Smaller weights | Q3_K_M | F16 |
+
+Run the pinned Linux x86-64 CPU build of [llama.cpp](https://github.com/ggml-org/llama.cpp/tree/5c9cd370bbf6c9fa4aaf4a73fd28c89df47d6098). Use 8,192 context tokens, batch size 512, microbatch 128, two threads, Flash Attention on, one sequence, and the default sliding-window allocation. Check loaded model, context and compute allocations against the existing plans before accepting a result. The host also uses memory for logits, file mappings and other allocations. The memory comparison uses only the three planned buffer sizes.
+
+## Sampling and scoring
+
+Take the raw WikiText-2 test split from the [archive used by llama.cpp](https://huggingface.co/datasets/ggml-org/ci/tree/927b3642933080f1b0e811e2f916e14c292992f9). Tokenize the complete split as plain text with no added or parsed special tokens. Divide the token stream into eight equal sections using integer division of `section_index × token_count` by eight. From the start of each section take an independent 8,192-token window. Use the model’s beginning-of-sequence token as the first entry when required, leaving room for 8,191 text tokens. Never carry cache state across windows.
+
+Feed the actual preceding tokens to the model. Score the next token after prefixes of length 1,024, 1,032, …, 8,184. The 896 positions per window give 7,168 scored predictions per condition and model. All four settings use identical token IDs within a pair. The script verifies this directly. Different tokenizers can assign different passages and vocabulary sizes to different models.
+
+1. **Primary measure** is mean forward KL divergence in nats, `Σ p log(p/q)` over the full vocabulary, where `p` is the reference distribution and `q` is the alternative. Smaller means closer to the reference.
+2. **Top-choice change rate** is the fraction of scored positions where the most likely token differs from the reference. A changed prediction can be an improvement or a mistake.
+3. **Next-token loss** is the mean negative natural log probability assigned to the actual next token. Compare with the reference on the same positions. Exponentiating the change in mean loss gives the ratio of perplexities on this sample. Also record the number of cases in which the most likely token matched the text.
+
+Use the sum of each measure divided by the number of scored positions, including when pooling prefix bands. Keep windows as the unit for paired comparisons. Show results per model, including cases where one setting saves less memory. The reference already uses quantized weights. These measures cannot establish full-precision quality, chat quality, long-context retrieval, evaluation on unseen training data or performance on larger models.
+
+## Reproduce
+
+Use the [repository build instructions](../../README.md#reproduce) to install the data dependencies and build the pinned CPU library. The scoring program needs that library and the included catalog. The original GGUF header collection is optional here.
+
+```sh
+python3 -m pip install numpy==2.5.5
+tools/cache_study/build.sh
+python3 tools/cache_study/inputs.py --download
+OPENBLAS_NUM_THREADS=1 python3 tools/cache_study/study.py
+```
+
+Read and follow each model’s terms before downloading. The inputs total about 4.6 GiB and the script checks their SHA-256 digests. The process also needs several GiB for temporary files. This is a multi-hour CPU job. Use a private local scratch directory. The default is `.work/cache-study`. Set `WORKDIR` before building to use a different parent directory.
+
+The script first writes local token IDs and selected float32 logits. It converts the logits to log probabilities in float64, writes aggregate rows and removes the raw files after each comparison group. It saves results by a digest of the program, catalog and corpus. Run the same command after an interruption to resume. The default combined output is `.work/cache-study/cache-study.csv`.
+
+## Data credit
+
+[WikiText-2](https://huggingface.co/datasets/Salesforce/wikitext) was introduced by Stephen Merity, Caiming Xiong, James Bradbury and Richard Socher in [Pointer Sentinel Mixture Models](https://arxiv.org/abs/1609.07843). The text comes from Wikipedia contributors and carries its [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) and GFDL terms. The public results contain measurements and input hashes. Corpus text, token sequences, logits and model weights stay out of the release.
