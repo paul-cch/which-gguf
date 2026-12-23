@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#f6f7f3">
+  <title>GGUF ID · Find a renamed model, check a download or look up an Ollama ID</title>
+  <meta name="description" content="Identify a local GGUF or Ollama blob from its SHA-256. Find the Hugging Face revision, check split files and see which Ollama tags use identical weights. Works offline.">
+  <meta property="og:title" content="Which model is this file?">
+  <meta property="og:description" content="Find renamed GGUF files, verify downloads and trace Ollama IDs back to individual model files. Your data stays on your device.">
+  <meta property="og:image" content="https://paul-cch.github.io/which-gguf/identify/preview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://paul-cch.github.io/which-gguf/identify/">
+  <link rel="icon" type="image/svg+xml" href="../icon.svg">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="sha256.umd.min.js"></script>
+  <script defer src="read.js"></script>
+  <script defer src="lookup.js"></script>
+  <script defer src="catalog.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="frame top">
+    <a class="brand" href="../index.html"><img width="35" height="35" src="../icon.svg" alt="">Which GGUF?</a>
+    <nav aria-label="More tools">
+      <a href="../inspect.html">Check RAM</a>
+      <a href="#reuse">Compare downloads</a>
+      <a href="#help">How it works</a>
+      <a href="https://github.com/paul-cch/which-gguf/releases/download/gguf-id-v1.0/gguf-id.html" class="offline">Save offline
+        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></a>
+    </nav>
+  </header>
+  <main class="frame">
+    <div class="hero">
+      <div>
+        <p class="kicker"><span></span>GGUF ID</p>
+        <h1>Which model is this file?</h1>
+        <p class="dek">Find a renamed GGUF, check a download or see what’s inside an Ollama tag. Everything runs on your device.</p>
+      </div>
+      <div class="coverage" id="coverage">
+        <span class="kicker" id="date">Reading the local index…</span>
+        <p id="count"></p>
+        <p id="tag-count"></p>
+      </div>
+    </div>
+    <noscript>Enable JavaScript or download the <a href="https://github.com/paul-cch/which-gguf/releases/download/gguf-id-v1.0/gguf-id.pyz">offline Python tool</a>.</noscript>
+    <p id="load-warning" role="alert" hidden></p>
+    <div class="workspace" id="workspace">
+      <section class="input-panel" id="drop" aria-labelledby="input-title">
+        <h2 class="sr" id="input-title">Identify a model</h2>
+        <div class="switch" role="group" aria-label="Input type">
+          <button type="button" id="pick-mode" aria-pressed="true" aria-controls="picker">Local files</button>
+          <button type="button" id="lookup-mode" aria-pressed="false" aria-controls="by-id">Checksum or Ollama ID</button>
+        </div>
+        <div id="picker">
+          <div class="target" id="target">
+            <svg class="document" width="62" height="61" viewBox="0 0 62 61" aria-hidden="true">
+              <g transform="rotate(-11 28 31)"><path d="M13 8h26l7 8v34H13Z" fill="#d9e8e0"/></g>
+              <path d="M23 7h20l9 9v35H23Z" fill="#fff"/><path d="M43 7v10h9M29 24h15M29 30h10"/>
+              <circle cx="40" cy="40" r="11" fill="#d6f786"/><path d="m48 48 9 9m-21-17 3 3 6-7"/>
+            </svg>
+            <h3>Drop a GGUF or Ollama blob</h3>
+            <p>For a split download, choose the parts together.</p>
+            <button type="button" class="action" id="choose" disabled>Choose files</button>
+            <input id="files" type="file" multiple hidden aria-label="Local files to check">
+          </div>
+          <details class="manual" id="manual">
+            <summary>Compare with a published SHA-256</summary>
+            <label for="expected">Expected checksum for one file</label>
+            <input id="expected" placeholder="64 hexadecimal characters" maxlength="80" autocomplete="off" spellcheck="false" autocapitalize="off" dir="ltr">
+            <p>You can verify a file even if it’s missing from this index.</p>
+          </details>
+        </div>
+        <div id="by-id" hidden>
+          <form id="lookup">
+            <label for="query">SHA-256, Ollama ID or tag</label>
+            <div class="entry">
+              <input id="query" placeholder="ac6da0dfba84" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="180" required dir="ltr">
+              <button type="submit" class="action" id="find" disabled>Look up</button>
+            </div>
+            <p>Paste a full checksum, a <code>sha256-…</code> blob name, the ID from <code>ollama list</code> or a tag such as <code>gemma4:12b</code>.</p>
+          </form>
+          <p class="examples-label">Try a public example</p>
+          <div class="examples">
+            <button type="button" data-query="ac6da0dfba84">ac6da0dfba84</button>
+            <button type="button" data-query="gemma4:12b">gemma4:12b</button>
+          </div>
+        </div>
+        <div class="progress" id="reading" hidden>
+          <div class="spread"><strong id="stage"></strong><button type="button" class="outline" id="cancel">Stop</button></div>
+          <progress id="progress" value="0" max="1" aria-label="Local file check"></progress>
+          <p id="rate"></p>
+        </div>
+        <p class="warning" role="alert" id="error" hidden></p>
+        <p class="privacy"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 15v2"/></svg><span id="privacy">The check reads all bytes in small chunks. Large files can take a few minutes. Nothing is uploaded.</span></p>
+      </section>
+      <aside class="sample" id="sample" aria-labelledby="sample-title">
+        <p class="kicker">Example · Qwen3 Embedding</p>
+        <h2 id="sample-title">Two names, one file.</h2>
+        <div class="path">
+          <div><small>Ollama tag</small><strong>qwen3-embedding:0.6b</strong></div>
+          <div><small>Model layer · SHA-256</small><strong>06507c7b4268…</strong></div>
+          <div><small>Hugging Face · Qwen</small><strong>Qwen3-Embedding-0.6B-Q8_0.gguf</strong></div>
+        </div>
+        <p>The model layer and the GGUF have the same checksum. Ollama also stores settings separately.</p>
+        <div class="sample-actions">
+          <button type="button" data-query="qwen3-embedding:0.6b" class="try" disabled>See the match <span aria-hidden="true">→</span></button>
+          <a href="#reuse">Compare downloads</a>
+        </div>
+      </aside>
+    </div>
+    <p role="status" id="notice" class="sr"></p>
+    <section id="results" aria-labelledby="outcome" hidden>
+      <div class="result-head">
+        <div><p class="kicker" id="kind"></p><h2 id="outcome" tabindex="-1"></h2></div>
+        <div class="tools">
+          <button type="button" class="outline" id="download" hidden>Save checksums</button>
+          <button type="button" class="outline" id="clear">Clear</button>
+        </div>
+      </div>
+      <p class="note" id="caveat"></p>
+      <div id="groups"></div>
+      <div id="cards"></div>
+    </section>
+    <section id="reuse" hidden aria-labelledby="reuse-title">
+      <div class="compare-intro">
+        <div>
+          <p class="kicker">Compare split downloads</p>
+          <h2 id="reuse-title">Which parts can I keep?</h2>
+        </div>
+        <div class="examples" role="group" aria-label="Comparison examples">
+          <button type="button" id="example-qwen">Qwen4</button>
+          <button type="button" id="example-deep">DeepSeek V4.1</button>
+        </div>
+      </div>
+      <p class="note">Changing quantization can leave some files untouched. Compare two sets from the same revision, then check your copies before reusing them.</p>
+      <p class="warning" id="link-error" role="alert" hidden></p>
+      <div class="box switcher">
+        <div class="options">
+          <label>Hugging Face repository<select id="publisher"></select></label>
+          <label>Already have<select id="have"></select></label>
+          <label>Want to download<select id="want"></select></label>
+        </div>
+        <p id="build-note"></p>
+        <div class="spread cost" aria-live="polite">
+          <div><small>Shared files</small><strong id="shared"></strong></div>
+          <div><small>Still needed</small><strong id="needed"></strong></div>
+          <div><small>Full download</small><strong id="whole"></strong></div>
+        </div>
+        <div class="meter" aria-hidden="true"><div id="fill"></div></div>
+        <p id="switch-explain"></p>
+        <div class="actions">
+          <button class="outline" type="button" id="swap">Reverse comparison</button>
+          <button class="outline" type="button" id="copy-link">Copy comparison link</button>
+          <a id="revision" target="_blank" rel="noopener noreferrer">Pinned revision ↗</a>
+        </div>
+        <details id="parts">
+          <summary>Check individual files</summary>
+          <div id="part-list"></div>
+        </details>
+        <details id="local-reuse">
+          <summary>Verify and reuse files on Linux or macOS</summary>
+          <p>Save <a href="https://github.com/paul-cch/which-gguf/releases/download/gguf-id-v1.0/gguf-id.pyz">gguf-id.pyz</a> in your working folder. Replace <code>./current/*.gguf</code> with the files you have. Leave the URL unchanged. Use Python 3.9 or later.</p>
+          <pre tabindex="0" aria-label="Command to check existing files"><code id="dry-run"></code></pre>
+          <p>That command only reads your files. To create symbolic links to the verified copies, add <code>--link-into ./switched</code> before the list of files. Choose a new folder. The tool will print a Hugging Face CLI command for any missing parts.</p>
+          <p>Keep the original files in place. Changes made through a link also change the original. The tool never downloads weights or overwrites a folder.</p>
+        </details>
+      </div>
+      <p class="switch-foot">These totals count whole files with identical sizes and SHA-256 values. A download client may also reuse smaller chunks. The comparison omits 72 sets with missing numbered paths. Some publishers store a shared part under a separate name. <a href="https://huggingface.co/datasets/paulccg/which-gguf/viewer/gguf_reuse/train">See all 10,657 comparisons</a>.</p>
+    </section>
+    <section id="help" class="help" aria-labelledby="help-title">
+      <h2 id="help-title">About the check</h2>
+      <div>
+        <details>
+          <summary>Where do I find the ID or the file in Ollama?</summary>
+          <p>Run <code>ollama list</code> and paste the 12 characters in the ID column. The ID identifies a manifest. Its model, projector and draft layers have their own checksums. Different tags can refer to the same manifest.</p>
+          <p>To find an installed file, run <code>ollama show --modelfile qwen3-embedding:0.6b</code> with your own tag. Look for a path after <code>FROM</code>. If the file is on this device, choose that blob above to check its contents. You can also paste just the <code>sha256-…</code> filename for a lookup.</p>
+        </details>
+        <details>
+          <summary>What does a match prove?</summary>
+          <p>A file match means that the entire file has the SHA-256 and length listed by a publisher. A partial ID can suggest matches. Pasting an ID or a complete checksum never tests the bytes on your device.</p>
+          <p>Check that you trust the publisher before opening a file. Identical bytes don’t establish authorship, safety, license rights or the quality of the model. Two packages can use the same weights with different settings or chat templates.</p>
+        </details>
+        <details>
+          <summary>What if my file is missing or split?</summary>
+          <p>A missing result can mean a different version, a file outside this snapshot or a damaged download. Compare against a checksum from a source you trust. On a Hugging Face file page, look for the SHA-256 under the large file details.</p>
+          <p>Split files are checked one part at a time against the same revision. A single part can belong to several downloads. Different revisions are kept separate. The check never renames or changes your files.</p>
+        </details>
+        <details>
+          <summary>What’s in the index?</summary>
+          <p id="scope">The snapshot uses public Hugging Face GGUF metadata and selected manifests from the Ollama library. Both catalogs change over time.</p>
+          <p><a href="https://huggingface.co/datasets/paulccg/which-gguf/viewer/gguf_files/train">Hugging Face files</a> · <a href="https://huggingface.co/datasets/paulccg/which-gguf/viewer/ollama_layers/train">Ollama layers</a> · <a href="https://github.com/paul-cch/which-gguf/tree/main/tools/identity">Method and source</a></p>
+        </details>
+        <details>
+          <summary>Can I use it offline?</summary>
+          <p>Save the <a href="https://github.com/paul-cch/which-gguf/releases/download/gguf-id-v1.0/gguf-id.html">single HTML file</a> and open it directly on your computer. The index and hashing library are included. You can also use the <a href="https://github.com/paul-cch/which-gguf/releases/download/gguf-id-v1.0/gguf-id.pyz">Python 3 tool</a> in a terminal.</p>
+          <p>The app doesn’t store your input. You choose whether to save a checksum list. Links to other sites need a connection and take you to public pages.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+  <footer class="frame">
+    <a href="../index.html">Which GGUF?</a>
+    <a href="https://github.com/paul-cch/which-gguf">Source on GitHub</a>
+    <a href="https://huggingface.co/datasets/paulccg/which-gguf">Dataset</a>
+    <a href="hash-wasm-LICENSE.txt">hash-wasm license</a>
+  </footer>
+</body>
+</html>

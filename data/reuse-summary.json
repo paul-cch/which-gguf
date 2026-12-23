@@ -1,0 +1,13 @@
+{
+  "compared_repositories": 150,
+  "compared_sets": 1423,
+  "complete_sets": 1496,
+  "identical_pairs": 3,
+  "incomplete_sets": 72,
+  "largest_overlap_bytes": 305618732102,
+  "pairs": 10657,
+  "sharing_pairs": 1195,
+  "sharing_repositories": 61,
+  "source_sha256": "9d8270cf787f757a647a0edb6b25614162cc006b7ccb5bef8c90f0e3accf1c19",
+  "table_sha256": "e57c405533a74c09220298374e8cc4ccbcb41896f748bc1aa86ffaffa407aa94"
+}

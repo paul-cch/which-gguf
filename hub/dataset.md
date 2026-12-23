@@ -21,6 +21,8 @@ tags:
   - chat-template
   - tool-calling
   - nemochonk
+  - ollama
+  - sha256
 configs:
   - config_name: default
     default: true
@@ -31,6 +33,18 @@ configs:
     data_files:
       - split: train
         path: data/tensor_types.parquet
+  - config_name: gguf_files
+    data_files:
+      - split: train
+        path: data/gguf_files.parquet
+  - config_name: ollama_layers
+    data_files:
+      - split: train
+        path: data/ollama_layers.parquet
+  - config_name: gguf_reuse
+    data_files:
+      - split: train
+        path: data/gguf_reuse.parquet
   - config_name: mtp_builds
     data_files:
       - split: train
@@ -93,6 +107,8 @@ configs:
 
 **Which model file fits in memory at the context length you need?** Look up 46,032 llama.cpp CPU memory plans for 2,185 GGUF builds. Each row links a real file or shard set to a context length and cache type.
 
+**[Which GGUF is this file or Ollama ID?](https://huggingface.co/spaces/paulccg/ollama-gguf-finder)** Drop a file into GGUF ID or paste an ID from §ollama list§. The check runs locally. If you’re switching quantization, [compare the two downloads](https://paul-cch.github.io/which-gguf/identify/#reuse?repo=unsloth%2FDeepSeek-V4.1-Flash-1214-GGUF%40d84dcdef7b153330554f89c54070152486b12b8f&have=Q8_0%2FDeepSeek-V4.1-Flash-1214-Q8_0-00001-of-00009.gguf&want=UD-Q8_K_XL%2FDeepSeek-V4.1-Flash-1214-UD-Q8_K_XL-00001-of-00009.gguf) first. Two DeepSeek V4.1 Flash builds share eight of nine files, totalling 305.62 GB.
+
 **[What changes when you compress the KV cache?](https://paul-cch.github.io/which-gguf/cache-vs-weights/#quality)** In 172,032 next-token predictions, Q8 stayed closest to the F16 cache on all six small models. With Q4 cache the top choice changed 63.9% of the time on Qwen2.5 0.5B and 6.5% on Qwen3.5 0.8B. [Compare the trade-off at your RAM budget](https://paul-cch.github.io/which-gguf/cache-vs-weights/?test=Qwen2.5-0.5B-Instruct&free=50&prefix=all#quality-panel).
 
 **[Can Mistral 5 Nano see your tools?](https://huggingface.co/spaces/paulccg/mistral-5-nano-gguf-check)** Seven of 31 GGUF builds left out the weather function. Check your file locally, get the 4,959-byte template and [plan RAM up to 1M tokens](https://paul-cch.github.io/which-gguf/mistral-5-nano/#memory).
@@ -117,6 +133,35 @@ Query the index from your terminal with the [hf gguf community extension](https:
 hf extensions install paul-cch/hf-gguf
 hf gguf unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M -m 16 -c 128K --kv q8_0 --json
 ```
+
+## Find the original file or compare split downloads
+
+The [offline checker](https://huggingface.co/spaces/paulccg/ollama-gguf-finder) reads local files in small chunks. The three tables behind it use public file metadata and registry manifests from 23 December 2026.
+
+| Subset | Rows | Each row describes |
+| --- | ---: | --- |
+| [gguf_files](https://huggingface.co/datasets/paulccg/which-gguf/viewer/gguf_files/train) | 23,926 | One path, pinned Hub revision, SHA-256, byte length and any split numbering |
+| [ollama_layers](https://huggingface.co/datasets/paulccg/which-gguf/viewer/ollama_layers/train) | 263 | A model, projector or draft layer for one of 216 Ollama tags |
+| [gguf_reuse](https://huggingface.co/datasets/paulccg/which-gguf/viewer/gguf_reuse/train) | 10,657 | Two complete numbered downloads at the same revision and the bytes they share |
+
+For example, find the GGUF behind `qwen3-embedding:0.6b` by joining on both the full layer checksum and the length. The 12-character ID from `ollama list` refers to the manifest. Each file inside has its own checksum.
+
+```python
+from datasets import load_dataset
+
+def rows(name):
+    return load_dataset("paulccg/which-gguf", name, revision="gguf-id-v1.0", split="train")
+
+layers = {(r["sha256"], r["file_bytes"]) for r in rows("ollama_layers")
+          if r["tag"] == "qwen3-embedding:0.6b" and r["role"] == "model"}
+for f in rows("gguf_files"):
+    if (f["sha256"], f["file_bytes"]) in layers:
+        print(f["repo_id"], f["revision"], f["path"])
+```
+
+The result is [Qwen3-Embedding-0.6B-Q8_0.gguf](https://huggingface.co/Qwen/Qwen3-Embedding-0.6B-GGUF/blob/370f27d7550e0def9b39c1f16d3fbaa13aa67728/Qwen3-Embedding-0.6B-Q8_0.gguf). Of 190 distinct layers, 11 appear in this sample of 1,124 Hub repositories. Tags and repository contents can change.
+
+Of the 10,657 pairs, 1,195 share at least one complete file. To switch from A to B, `need_b_from_a` counts the bytes in B with no whole-file match in A. Download clients may reuse smaller chunks too. We excluded 72 sets with gaps in the numbering. Some publishers store a common part separately. [Selection rules, limits and reproduction](https://github.com/paul-cch/which-gguf/tree/gguf-id-v1.0/tools/identity).
 
 ## The smaller download can need more RAM
 
@@ -281,7 +326,7 @@ Join the two tables on `repo_id`, `revision` and `quant`. Select one context and
 
 ## Find four-bit files for a 16 GiB laptop
 
-This query keeps 3 GiB free and asks for a 32K context. All subsets use the split name `train` for compatibility with the datasets library. The default subset contains the text memory plans.
+This query keeps 3 GiB free and asks for a 32K context. The default subset contains the text memory plans in the `train` split.
 
 ```python
 from datasets import load_dataset
@@ -303,7 +348,7 @@ Use `revision="v1.0.0"` for the original plans or `revision="v1.2.0"` for both t
 
 [Open the device checker](https://huggingface.co/spaces/paulccg/llama-cpp-gguf-vram-calculator) to generate a command for your local `llama-fit-params`. It can compare GPU layer counts without fetching the weights. The 4.6 MiB [sizing archive](https://huggingface.co/datasets/paulccg/which-gguf/tree/v1.3.0/geometry) includes the tensor shapes, types and offsets needed by the planner. The 2,563 distinct GGUF files it describes total 39.39 TiB. The archive contains no model weights or original vocabulary.
 
-These companion files sit outside the two training splits.
+Three companion files document the checks on those plans.
 
 - [Template checks](https://huggingface.co/datasets/paulccg/which-gguf/blob/main/verification/template-checks.csv) record the matching plan count and template hashes for each build. The CPU planner reproduced all 46,032 original plans.
 - [Device checks](https://huggingface.co/datasets/paulccg/which-gguf/blob/main/verification/device-checks.json) compare six complete GGUFs with their templates on two Linux CPU builds and a software Vulkan driver. All 36 pairs returned the same MiB rows. These checks cover planning only. No physical GPU was measured.

@@ -1,0 +1,31 @@
+{
+  "catalog_sha256": "1063357c4f75ef79fd52909c3b38930803ee86b1469a29113b3834f5f34ab9c1",
+  "digests": 21732,
+  "indexed_revisions": 1124,
+  "multi_repo_digests": 667,
+  "numbered_paths": 5696,
+  "ollama": {
+    "also_on_hub": 11,
+    "distinct_layers": 190,
+    "layer_records": 263,
+    "omitted_tags": 0,
+    "requested_tags": 216,
+    "tags": 216
+  },
+  "ollama_sha256": "d2a0cc2083f69471a0b8a810ab99102c321fd442aea0f990d8713e7c602c6821",
+  "omissions": {
+    "empty_revisions": 9,
+    "unindexed_files": 3
+  },
+  "parquet_sha256": "9d8270cf787f757a647a0edb6b25614162cc006b7ccb5bef8c90f0e3accf1c19",
+  "paths": 23926,
+  "picker": {
+    "matched": 2640,
+    "missing": 0,
+    "paths": 2640
+  },
+  "repeat_digests": 874,
+  "repositories": 1124,
+  "requested_revisions": 1133,
+  "selection_utc": "2026-12-23T17:55:22+00:00"
+}
