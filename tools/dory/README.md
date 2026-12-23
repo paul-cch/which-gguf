@@ -2,7 +2,7 @@
 
 At 128K context, four loops and F16 cache, [maternion’s Q4_K_M](https://huggingface.co/maternion/Nemotron-Labs-Dory2.0-4B-GGUF/tree/0a514db9d094235f673cca9886a91377b44d1288) needs **10.40 GiB** of planned CPU buffers with a cache for each loop. Keeping only the last loop brings that to **5.90 GiB**. Both settings use the same 2.76 GB download. Reusing the cache can change the answers.
 
-[Compare your settings](https://huggingface.co/spaces/paulccg/nemotron-dory2-gguf) · [Get the Linux CPU kit and offline calculator](https://github.com/paul-cch/which-gguf/releases/tag/dory-v1.0) · [All plans](../../data/dory-plans.csv) · [Six CPU checks](../../data/dory-cpu.json)
+[Compare your settings](https://huggingface.co/spaces/paulccg/nemotron-dory2-gguf) · [Get the Linux CPU kit and offline calculator](https://github.com/paul-cch/which-gguf/releases/tag/dory-v1.1) · [All plans](../../data/dory-plans.csv) · [Six CPU checks](../../data/dory-cpu.json)
 
 ## Start small
 
@@ -14,7 +14,7 @@ To try four loops with the smaller cache in an existing command, replace the loo
 --override-kv 'dory2.num_loops=int:4,dory2.recurrent_kv_cache_mode=str:last_loop'
 ```
 
-To switch back, replace `last_loop` with `per_loop`. The 56 listings use 48 different files. All 56 default to separate caches. Of those listings, 47 default to four loops and the other nine to three. Downloading an identically named file from another publisher can change other settings or even the quantization recipe. Compare SHA-256 before reusing a file. The browser's size and header check narrows the search locally. Verify the entire file before you run it.
+To switch back, replace `last_loop` with `per_loop`. The 57 listings use 49 different files. Of the 56 that default to separate caches, 47 default to four loops and nine to three. The [2.49 GB Last Loop Q4_K mix](last_loop/) defaults to four loops and last-loop caching. The **File default** column and the reset button for the selected file use both settings. Downloading an identically named file from another publisher can change other settings or even the quantization recipe. Compare SHA-256 before reusing a file. The browser's size and header check narrows the search locally. Verify the entire file before you run it.
 
 ## What we measured
 
@@ -49,9 +49,11 @@ We ran the complete maternion Q4_K_M on a Linux x86-64 CPU at 4,096 tokens of ca
 | 4 | Last loop | Q8_0 | 105,578,496 | 42 |
 | 4 | Last loop | Q4_0 | 80,412,672 | 42 |
 
-All six reported the planned bytes in all three categories. One short prompt checks that generation works. It tells us little about response quality. We did not fill a 256K window, benchmark speed, test CUDA or run inference on all 48 weight files.
+All six reported the planned bytes in all three categories. One short prompt checks that generation works. It tells us little about response quality. We did not fill a 256K window, benchmark speed, test CUDA or run inference on all 49 weight files.
 
-We also unpacked the [Linux kit](https://github.com/paul-cch/which-gguf/releases/tag/dory-v1.0) in an empty directory. Its memory checker matched all 192 batch estimates for the complete maternion Q4_K_M. The bundled CLI returned 42 for six times seven. The bundled server returned 42 for 17 + 25 and reported 2,755,214,592 bytes for the model, 182,329,344 for the context and 170,020,928 for compute. These checks used two loops, a separate cache per loop, F16 and 4K.
+We also unpacked the [Linux kit](https://github.com/paul-cch/which-gguf/releases/tag/dory-v1.1) in an empty directory. Its memory checker matched all 192 batch estimates for the complete maternion Q4_K_M. The bundled CLI returned 42 for six times seven. The bundled server returned 42 for 17 + 25 and reported 2,755,214,592 bytes for the model, 182,329,344 for the context and 170,020,928 for compute. These checks used two loops, a separate cache per loop, F16 and 4K.
+
+We also ran the [Last Loop conversion](last_loop/) at 4K. The [F16 and Q8_0 runs](../../data/dory-last-loop/chat.json) used the file’s defaults and matched the planned server buffers. For this file the calculator’s 192 rows correspond to the [full-file plans](../../data/dory-last-loop/plans.csv). The public grid adds the model repository and revision. The `default_mode` column names the cache setting stored in each file. The `mode` column names the setting used in that row.
 
 ## Reproduce the grid
 
@@ -79,9 +81,9 @@ node tools/dory/check.cjs
 python3 tools/deepseek/offline.py "$work/dory.html" --page nemotron-dory-2
 ```
 
-The first sweep fetches approximately 380 MB of headers. It verifies the byte ranges and hashes in [manifest.json](manifest.json). Temporary sparse files preserve tensor offsets, with no weight data. Use them only for planning. The second sweep uses the same headers. Omit `--fit` for a faster replay without the separate CLI comparison. The full comparison launches 9,216 explicit cases and 48 additional checks at each file’s defaults.
+The first sweep fetches approximately 390 MB of headers. It verifies the byte ranges and hashes in [manifest.json](manifest.json). Temporary sparse files preserve tensor offsets, with no weight data. Use them only for planning. The second sweep uses the same headers. Omit `--fit` for a faster replay without the separate CLI comparison. The full comparison launches 9,408 explicit cases and 49 additional checks at each file’s defaults.
 
-There are eight contexts from 2K through 256K, four loop counts, two attention modes and three cache formats. That makes 192 settings per file. After mapping identical files back to every publisher, each sweep contains 10,752 rows. The last three commands verify the combined table and browser data, test the commands and share links, then produce a single HTML file that works offline.
+There are eight contexts from 2K through 256K, four loop counts, two attention modes and three cache formats. That makes 192 settings per file. After mapping identical files back to every publisher, each sweep contains 10,944 rows. The last three commands verify the combined table and browser data, test the commands and share links, then produce a single HTML file that works offline.
 
 ## Package the Linux programs
 

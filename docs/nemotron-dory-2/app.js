@@ -54,7 +54,7 @@
     const disk = make('td', (f.bytes / 1e9).toFixed(2) + ' GB');
     disk.title = bytes(f.bytes);
     const total = make('td'), room = make('td');
-    row.append(cell, make('td', count(f.loops)), disk, total, room);
+    row.append(cell, make('td', count(f.loops) + ' · ' + label(f.mode)), disk, total, room);
     rows.set(key, {row, button, total, room});
     el('file-list').append(row);
   }
@@ -192,8 +192,9 @@
     const m = planner.measure(state);
     const tight = m.fits && (m.left < 256 * mi || state.reserve < 1);
     const limit = valid && planner.limit(state);
-    el('defaults').textContent = 'File default · ' + count(m.f.loops) + ', every loop cached.';
-    el('use-file').disabled = m.f.loops === state.loops && state.mode === 'per_loop';
+    el('defaults').textContent = 'File default · ' + count(m.f.loops) + ', ' +
+      (m.f.mode === 'per_loop' ? 'every loop cached.' : 'only the last loop cached.');
+    el('use-file').disabled = m.f.loops === state.loops && state.mode === m.f.mode;
     el('amount').textContent = (m.total / gi).toFixed(2);
     el('amount').title = bytes(m.total);
     el('short-result').textContent = gib(m.total) + ' planned ↓';
@@ -271,7 +272,16 @@
   for (const k of ['ram', 'reserve']) el(k).addEventListener('input', () => change());
   for (const b of settings) b.addEventListener('click', () => change(b.dataset.mode ?
     {mode:b.dataset.mode} : {loops:+b.dataset.loops}));
-  el('use-file').addEventListener('click', () => change({loops:planner.files.get(state.file).loops, mode:'per_loop'}));
+  el('use-file').addEventListener('click', () => {
+    const {loops, mode} = planner.files.get(state.file);
+    change({loops, mode});
+  });
+  el('use-compact').addEventListener('click', () => {
+    const file = 'paulccg/LastLoop-Q4_K_M';
+    const {loops, mode} = planner.files.get(file);
+    change({file, loops, mode});
+    el('file').focus();
+  });
   el('starter').addEventListener('click', () => change({loops:2, ctx:4096, mode:'per_loop', kv:'f16'}));
   el('reset').addEventListener('click', () => {
     setControls(planner.initial);

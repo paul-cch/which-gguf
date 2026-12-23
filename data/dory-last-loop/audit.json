@@ -1,0 +1,69 @@
+{
+  "by_format": {
+    "Q4_K": {
+      "matrices": 152,
+      "max_abs_error": 0.07454872131347656,
+      "parameters": 3375366144,
+      "relative_l2": 0.07437993739335406,
+      "weighted_matrices": 151,
+      "weighted_parameters": 2972712960,
+      "weighted_relative_l2": 0.06765397440129484
+    },
+    "Q5_K": {
+      "matrices": 35,
+      "max_abs_error": 0.0179443359375,
+      "parameters": 547356672,
+      "relative_l2": 0.03782644210745075,
+      "weighted_matrices": 35,
+      "weighted_parameters": 547356672,
+      "weighted_relative_l2": 0.030215381835316617
+    },
+    "Q8_0": {
+      "matrices": 281,
+      "max_abs_error": 0.0065765380859375,
+      "parameters": 191823872,
+      "relative_l2": 0.0064383730789245195,
+      "weighted_matrices": 122,
+      "weighted_parameters": 86900736,
+      "weighted_relative_l2": 0.005525292654699348
+    }
+  },
+  "bytes": 2493305952,
+  "calibrated_matrices": 185,
+  "checked_tensor_hashes": 774,
+  "decoder_max_abs_diff_on_readback": 0.0,
+  "decoder_samples_on_readback": 12382,
+  "file": "Nemotron-Dory2.0-4B-LastLoop-Q4_K_M.gguf",
+  "input_sha256": "9cbc59e3100d768affe4372fb0cc5cbc2ed28c3e19529171aadd254f344ccd17",
+  "modified_metadata": [
+    "dory2.recurrent_kv_cache_mode",
+    "general.file_type",
+    "general.name"
+  ],
+  "new_metadata": [
+    "general.description",
+    "general.license",
+    "general.license.link",
+    "general.quantized_by"
+  ],
+  "parameters": 4116202816,
+  "preserved_metadata": 46,
+  "preserved_tokenizer_fields": 13,
+  "reconstruction": {
+    "matrices": 468,
+    "max_abs_error": 0.07454872131347656,
+    "parameters": 4114546688,
+    "relative_l2": 0.07054668673423856,
+    "weighted_matrices": 308,
+    "weighted_parameters": 3606970368,
+    "weighted_relative_l2": 0.04365534332616141
+  },
+  "scope": "Weight reconstruction relative to NVIDIA BF16. Weighted results cover only matrices with 3-loop moments. Neither error is a task score.",
+  "sha256": "e9533e79a3727f673c7e452b5b863fcf1f883fcb2d72fec8023ce05534cb8d29",
+  "tensors_by_format": {
+    "F32": 306,
+    "Q4_K": 152,
+    "Q5_K": 35,
+    "Q8_0": 281
+  }
+}

@@ -1,0 +1,104 @@
+{
+  "cases": [
+    [
+      "per_loop",
+      "f16"
+    ],
+    [
+      "last_loop",
+      "f16"
+    ],
+    [
+      "last_loop",
+      "q8_0"
+    ]
+  ],
+  "corpus_sha256": "173c87a53759e0201f33e0ccf978e510c2042d7f2cb78229d9a50d79b9e7dd08",
+  "evaluator_sha256": "8446c8e684fbfa56c4afb6f9af8bf48ad9214d0684035eab05c05e4f00ad1d7b",
+  "flags": [
+    "--offline",
+    "--fit",
+    "off",
+    "--load-mode",
+    "mmap",
+    "--no-repack",
+    "-ngl",
+    "0",
+    "-fa",
+    "on",
+    "-t",
+    "2",
+    "-tb",
+    "2",
+    "-c",
+    "512",
+    "-b",
+    "256",
+    "-ub",
+    "128",
+    "--chunks",
+    "2",
+    "--verbosity",
+    "4",
+    "--log-colors",
+    "off"
+  ],
+  "loops": 4,
+  "model_sha256": {
+    "lastloop": "e9533e79a3727f673c7e452b5b863fcf1f883fcb2d72fec8023ce05534cb8d29",
+    "maternion": "a782d2bdb37387081cf9e2b94df92892eb7fcb6bcf78dc44162465c58e90b490"
+  },
+  "positions_per_case": 510,
+  "results": [
+    {
+      "attention_layers": 15,
+      "cache": "f16",
+      "first_chunk_ppl": 7.1401,
+      "mode": "per_loop",
+      "model": "lastloop",
+      "ppl": 10.3592
+    },
+    {
+      "attention_layers": 6,
+      "cache": "f16",
+      "first_chunk_ppl": 7.0849,
+      "mode": "last_loop",
+      "model": "lastloop",
+      "ppl": 10.3144
+    },
+    {
+      "attention_layers": 6,
+      "cache": "q8_0",
+      "first_chunk_ppl": 7.0987,
+      "mode": "last_loop",
+      "model": "lastloop",
+      "ppl": 10.3327
+    },
+    {
+      "attention_layers": 15,
+      "cache": "f16",
+      "first_chunk_ppl": 7.0913,
+      "mode": "per_loop",
+      "model": "maternion",
+      "ppl": 10.2039
+    },
+    {
+      "attention_layers": 6,
+      "cache": "f16",
+      "first_chunk_ppl": 7.131,
+      "mode": "last_loop",
+      "model": "maternion",
+      "ppl": 10.2389
+    },
+    {
+      "attention_layers": 6,
+      "cache": "q8_0",
+      "first_chunk_ppl": 7.1285,
+      "mode": "last_loop",
+      "model": "maternion",
+      "ppl": 10.2317
+    }
+  ],
+  "revision": "c7a2009584dce855eb7dece379010e89f1ceb521",
+  "tokenizer_sha256": "e95e6a436c986d969ca7d7f6063282f583a544265e1b38587facb10c39ab078b"
+}

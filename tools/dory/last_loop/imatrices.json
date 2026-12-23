@@ -1,0 +1,23 @@
+[
+  {
+    "bytes": 8490880,
+    "path": "imatrix-Dory2.0-4B.gguf",
+    "repo": "roman220220/Dory2.0-4B-GGUF-jang-imatrix",
+    "revision": "99981a8c473b70c7e733f17cd68c3eedaa1c7c25",
+    "sha256": "b316064fb24e702cc8c84837d9ee26e37239361c78a6005e8bc174ee2eff0f37"
+  },
+  {
+    "bytes": 8545376,
+    "path": "model-k3.imatrix.gguf",
+    "repo": "superbolt-labs/NVIDIA-Nemotron-Labs-Dory2.0-4B-BF16-GGUF",
+    "revision": "b8f8a14da6ab9f668ac4a5c6ad83e80a304334d2",
+    "sha256": "097298f6ded4472c49b1d0f25e49f0afa4741e8e36f0456ef44172b4b628829f"
+  },
+  {
+    "bytes": 8490848,
+    "path": "imatrix-Nemotron-Labs-Dory2.0-4B.gguf",
+    "repo": "netprojects/Nemotron-Labs-Dory2.0-4B-GGUF",
+    "revision": "5f4c3ff3cbfacf3e965e1728b6901357b083245f",
+    "sha256": "41166c517419b087291e6408322b38c2b686e02793cac38dbe9fd6c6a36d6425"
+  }
+]

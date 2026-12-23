@@ -7,7 +7,7 @@ class DoryPlanner {
     this.canonical = 'https://paul-cch.github.io/which-gguf/nemotron-dory-2/';
     this.initial = Object.freeze({file:'maternion/Q4_K_M', ctx:131072, loops:4, mode:'last_loop', kv:'f16', ram:8, reserve:2});
     const {schema, pin, contexts, modes, caches, models, profiles} = data;
-    if (schema !== 1 || !/^[a-f0-9]{40}$/.test(pin) ||
+    if (schema !== 2 || !/^[a-f0-9]{40}$/.test(pin) ||
         contexts.join() !== '2048,4096,8192,16384,32768,65536,131072,262144' ||
         modes.join() !== 'per_loop,last_loop' || caches.join() !== 'f16,q8_0,q4_0' ||
         profiles.length !== 192 || profiles.some(v => v.length !== 5 ||
@@ -20,7 +20,7 @@ class DoryPlanner {
       if (!/^[\w][\w.-]*\/[\w][\w.-]*$/.test(f.repo) || !/^[\w][\w.-]*$/.test(f.name) ||
           !/^[\w][\w.-]*\.gguf$/.test(f.path) || !/^[a-f0-9]{40}$/.test(f.revision) ||
           !/^[a-f0-9]{64}$/.test(f.sha256) || !/^[a-f0-9]{64}$/.test(f.header) ||
-          ![3,4].includes(f.loops) || f.bytes - f.weights > 8 * 2 ** 20 ||
+          ![3,4].includes(f.loops) || !modes.includes(f.mode) || f.bytes - f.weights > 8 * 2 ** 20 ||
           ![f.bytes, f.weights].every(n => Number.isSafeInteger(n) && n > 0) ||
           f.bytes <= f.weights || this.files.has(key)) throw Error('Invalid model entry');
       this.files.set(key, f);

@@ -1,0 +1,20 @@
+{
+  "bytes": 2493305952,
+  "decoder_max_abs_diff": 0.0,
+  "decoder_rows": 6191,
+  "file": "Nemotron-Dory2.0-4B-LastLoop-Q4_K_M.gguf",
+  "parameters": 4116202816,
+  "quantized_tensors": 468,
+  "schema": 1,
+  "sha256": "e9533e79a3727f673c7e452b5b863fcf1f883fcb2d72fec8023ce05534cb8d29",
+  "source_sha256": "9cbc59e3100d768affe4372fb0cc5cbc2ed28c3e19529171aadd254f344ccd17",
+  "summary": {
+    "audit_squared_error": 7584.514633881756,
+    "audit_squared_norm": 3979724.2140658796,
+    "max_abs_error": 0.07454872131347656,
+    "squared_error": 9739.315547833978,
+    "squared_norm": 1956929.56062874
+  },
+  "tensor_records_sha256": "5bf9cbfc765e02cbac6399f75823630756057a0f4e08d7a1dd04bef64224afde",
+  "tensors": 774
+}

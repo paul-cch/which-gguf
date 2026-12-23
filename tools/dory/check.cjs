@@ -15,7 +15,7 @@ const csv = fs.readFileSync(path.join(root, 'data/dory-plans.csv'), 'utf8');
 assert.equal(createHash('sha256').update(csv).digest('hex'), data.csv);
 assert.equal(data.pin, manifest.llama_cpp);
 const lines = csv.trimEnd().split('\n'), fields = lines.shift().split(',');
-assert.equal(lines.length, 10752);
+assert.equal(lines.length, 10944);
 const links = new Set(), hashes = new Set(), commands = new Set(), groups = new Map();
 for (const line of lines) {
   const values = line.split(',');
@@ -32,11 +32,12 @@ for (const line of lines) {
   assert(f && f.revision === x.revision && f.sha256 === x.sha256);
   hashes.add(f.sha256);
   assert.deepEqual(m.f, {repo:x.repo_id, revision:x.revision, path:x.path, sha256:x.sha256, name:x.build,
-    header:f.header_sha256, bytes:+x.file_bytes, loops:+x.default_loops, weights:+x.model_bytes});
+    header:f.header_sha256, bytes:+x.file_bytes, loops:+x.default_loops, mode:x.default_mode, weights:+x.model_bytes});
   assert.equal(planner.matches(f.bytes, f.header_sha256).filter(key => key === file).length, 1);
   assert(planner.matches(f.bytes, f.header_sha256).every(key => planner.files.get(key).sha256 === f.sha256));
   assert.equal(m.f.bytes, f.bytes);
   assert.equal(m.f.loops, f.default_loops);
+  assert.equal(m.f.mode, f.default_mode);
   for (const [k,v] of Object.entries({total:'total', context:'context', attention:'attention_kv', rotations:'rotation',
     recurrent:'recurrent', compute:'compute', fitCompute:'fit_compute', fitTotal:'fit_total'})) {
     assert.equal(m[k], Number(x[v + '_bytes']), k);
@@ -62,7 +63,10 @@ for (const line of lines) {
   }
   for (const cmd of [c.build,c.download,c.fit,c.server]) commands.add(cmd);
 }
-assert.equal(hashes.size, 48);
+assert.equal(hashes.size, 49);
+assert.equal(planner.files.size, 57);
+assert.deepEqual([...planner.files].filter(([, f]) => f.mode === 'last_loop').map(([key]) => key), ['paulccg/LastLoop-Q4_K_M']);
+assert.throws(() => new Planner({...data, models:[{...data.models[0], mode:'bad'}, ...data.models.slice(1)]}));
 assert.deepEqual(planner.matches(1,'0'.repeat(64)), []);
 assert.equal(planner.matches(manifest.files[0].bytes, manifest.files[0].header_sha256).length, 3);
 for (const {opts,fit} of groups.values()) assert.equal(planner.limit(opts), Math.max(0,...fit));

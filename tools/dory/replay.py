@@ -17,7 +17,7 @@ from pathlib import Path
 import requests
 
 ROOT = Path(__file__).resolve().parent
-MANIFEST = "46bc933b08be3d4eb9f7ee89a9cbd288c2c446b79bbf1d4b3603ea46dba0e61d"
+MANIFEST = "05f59f261cd2684aebd3e915e814b6aca6d4ad6e3a125f976661805eb1fe74bc"
 MODES = ("per_loop", "last_loop")
 BLOCK = {"f16": 64, "q8_0": 34, "q4_0": 18}  # Bytes for 32 values.
 WINDOWS = tuple(2**n for n in range(11, 19))
@@ -38,7 +38,16 @@ def sha(data):
 def sources():
     data = (ROOT / "manifest.json").read_bytes()
     require(sha(data) == MANIFEST, "Unexpected source list")
-    return json.loads(data)
+    manifest = json.loads(data)
+    defaults = {}
+    for item in manifest["files"]:
+        pair = (item["default_loops"], item["default_mode"])
+        require(pair[0] in range(1, 5) and pair[1] in MODES, "Unexpected defaults")
+        require(
+            defaults.setdefault(item["sha256"], pair) == pair,
+            "Conflicting defaults for a single file",
+        )
+    return manifest
 
 
 def unique(files):
@@ -249,7 +258,7 @@ def replay(program, directory, output, fetch=False, fit=None, batch=False):
                     checks += 1
                     if (
                         row["loops"] == item["default_loops"]
-                        and row["mode"] == "per_loop"
+                        and row["mode"] == item["default_mode"]
                         and row["context_tokens"] == 8192
                         and row["cache"] == "f16"
                     ):

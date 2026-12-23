@@ -1,0 +1,213 @@
+{
+  "loops": 4,
+  "mode": "last_loop",
+  "model_sha256": "e9533e79a3727f673c7e452b5b863fcf1f883fcb2d72fec8023ce05534cb8d29",
+  "override": false,
+  "platform": "Linux x86-64 CPU",
+  "runs": [
+    {
+      "answers": [
+        {
+          "cached_tokens": 0,
+          "completion_tokens": 3,
+          "finish_reason": "stop",
+          "match": true,
+          "prompt_tokens": 32,
+          "reply": "42",
+          "request": {
+            "cache_prompt": false,
+            "max_tokens": 12,
+            "messages": [
+              {
+                "content": "What is 17 + 25? Reply with just the number.",
+                "role": "user"
+              }
+            ],
+            "model": "dory",
+            "seed": 42,
+            "stream": false,
+            "temperature": 0
+          },
+          "target": "42"
+        },
+        {
+          "cached_tokens": 0,
+          "completion_tokens": 2,
+          "finish_reason": "stop",
+          "match": true,
+          "prompt_tokens": 42,
+          "reply": "blue",
+          "request": {
+            "cache_prompt": false,
+            "max_tokens": 12,
+            "messages": [
+              {
+                "content": "Red costs 9, blue costs 5 and green costs 7. Which is cheapest? Reply with just the color.",
+                "role": "user"
+              }
+            ],
+            "model": "dory",
+            "seed": 42,
+            "stream": false,
+            "temperature": 0
+          },
+          "target": "blue"
+        }
+      ],
+      "cache": "f16",
+      "flags": [
+        "--verbosity",
+        "4",
+        "--offline",
+        "--no-repack",
+        "--load-mode",
+        "mmap",
+        "--fit",
+        "off",
+        "--alias",
+        "dory",
+        "--no-webui",
+        "--no-context-shift",
+        "-ngl",
+        "0",
+        "-fa",
+        "on",
+        "-c",
+        "4096",
+        "-b",
+        "512",
+        "-ub",
+        "512",
+        "-t",
+        "2",
+        "-tb",
+        "2",
+        "--parallel",
+        "1",
+        "--cache-ram",
+        "0",
+        "-ctk",
+        "f16",
+        "-ctv",
+        "f16",
+        "--jinja",
+        "--reasoning",
+        "off"
+      ],
+      "log_sha256": "c7f03aedba56a51154127393d0db84c5ac6b375bba025d2cf9ba49f8c02153e4",
+      "plan_bytes": {
+        "compute": 176312384,
+        "context": 152272896,
+        "model": 2485388544
+      },
+      "server_bytes": {
+        "compute": 176312384,
+        "context": 152272896,
+        "model": 2485388544
+      }
+    },
+    {
+      "answers": [
+        {
+          "cached_tokens": 0,
+          "completion_tokens": 3,
+          "finish_reason": "stop",
+          "match": true,
+          "prompt_tokens": 32,
+          "reply": "42",
+          "request": {
+            "cache_prompt": false,
+            "max_tokens": 12,
+            "messages": [
+              {
+                "content": "What is 17 + 25? Reply with just the number.",
+                "role": "user"
+              }
+            ],
+            "model": "dory",
+            "seed": 42,
+            "stream": false,
+            "temperature": 0
+          },
+          "target": "42"
+        },
+        {
+          "cached_tokens": 0,
+          "completion_tokens": 2,
+          "finish_reason": "stop",
+          "match": true,
+          "prompt_tokens": 42,
+          "reply": "blue",
+          "request": {
+            "cache_prompt": false,
+            "max_tokens": 12,
+            "messages": [
+              {
+                "content": "Red costs 9, blue costs 5 and green costs 7. Which is cheapest? Reply with just the color.",
+                "role": "user"
+              }
+            ],
+            "model": "dory",
+            "seed": 42,
+            "stream": false,
+            "temperature": 0
+          },
+          "target": "blue"
+        }
+      ],
+      "cache": "q8_0",
+      "flags": [
+        "--verbosity",
+        "4",
+        "--offline",
+        "--no-repack",
+        "--load-mode",
+        "mmap",
+        "--fit",
+        "off",
+        "--alias",
+        "dory",
+        "--no-webui",
+        "--no-context-shift",
+        "-ngl",
+        "0",
+        "-fa",
+        "on",
+        "-c",
+        "4096",
+        "-b",
+        "512",
+        "-ub",
+        "512",
+        "-t",
+        "2",
+        "-tb",
+        "2",
+        "--parallel",
+        "1",
+        "--cache-ram",
+        "0",
+        "-ctk",
+        "q8_0",
+        "-ctv",
+        "q8_0",
+        "--jinja",
+        "--reasoning",
+        "off"
+      ],
+      "log_sha256": "57571375ae2378144b0af5a90e69f2b9abb695df86b40c3d241dccac6c253064",
+      "plan_bytes": {
+        "compute": 176312384,
+        "context": 105578496,
+        "model": 2485388544
+      },
+      "server_bytes": {
+        "compute": 176312384,
+        "context": 105578496,
+        "model": 2485388544
+      }
+    }
+  ],
+  "runtime": "shan18/llama.cpp c7a2009584dce855eb7dece379010e89f1ceb521",
+  "server_sha256": "f2a154e65736feb99fc4af4081c0188901206d13d3f41824f823d4dce1cd4f55"
+}

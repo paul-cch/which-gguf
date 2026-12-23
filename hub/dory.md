@@ -18,6 +18,7 @@ tags:
   - local-llm
   - offline
 models:
+  - paulccg/Nemotron-Dory2.0-4B-Last-Loop-GGUF
   - nvidia/NVIDIA-Nemotron-Labs-Dory2.0-4B-GGUF
   - HollowRose/Dory2.0-4B-GGUF
   - Jpluethe/NVIDIA-Nemotron-Labs-Dory2.0-4B-Snapdragon-X2-GGUF
@@ -34,7 +35,9 @@ models:
 
 With [maternion’s Q4_K_M](https://huggingface.co/maternion/Nemotron-Labs-Dory2.0-4B-GGUF/tree/0a514db9d094235f673cca9886a91377b44d1288), four loops and an F16 cache, a 128K context takes **10.40 GiB** of planned CPU buffers. Tell llama.cpp to keep only the last loop’s keys and values and the plan drops to **5.90 GiB**. Both use the same 2.76 GB GGUF. The change can affect answers.
 
-[Start with two loops at 4K](https://paul-cch.github.io/which-gguf/nemotron-dory-2/?ctx=4096&loops=2&mode=per_loop) · [Try four loops at 128K](https://paul-cch.github.io/which-gguf/nemotron-dory-2/) · [Get the Linux CPU kit](https://github.com/paul-cch/which-gguf/releases/tag/dory-v1.0) · [Save the offline calculator](https://huggingface.co/spaces/paulccg/nemotron-dory2-gguf/resolve/main/index.html?download=true)
+[Start with two loops at 4K](https://paul-cch.github.io/which-gguf/nemotron-dory-2/?ctx=4096&loops=2&mode=per_loop) · [Try four loops at 128K](https://paul-cch.github.io/which-gguf/nemotron-dory-2/) · [Get the Linux CPU kit](https://github.com/paul-cch/which-gguf/releases/tag/dory-v1.1) · [Save the offline calculator](https://huggingface.co/spaces/paulccg/nemotron-dory2-gguf/resolve/main/index.html?download=true)
+
+**[Try the 2.49 GB Last Loop GGUF](https://huggingface.co/paulccg/Nemotron-Dory2.0-4B-Last-Loop-GGUF)**. This conversion uses four loops and caches the last one by default. At 4K we measured 2.62 GiB of CPU buffers with F16 keys and values. [Open this plan](https://paul-cch.github.io/which-gguf/nemotron-dory-2/?file=paulccg%2FLastLoop-Q4_K_M&ctx=4096&loops=4&mode=last_loop&kv=f16&ram=8&reserve=2) or [check the six short-text results](https://huggingface.co/paulccg/Nemotron-Dory2.0-4B-Last-Loop-GGUF#short-text-test).
 
 ## Already running Dory?
 
@@ -57,14 +60,14 @@ The totals include all planned buffers for one CPU chat slot with the same Q4_K_
 
 ## Which file should I get?
 
-Compare 56 listings from ten publishers. Seven groups have matching SHA-256 checksums. For example, NVIDIA, HollowRose and maternion list the same BF16 file. You only need one copy.
+Compare 57 listings from eleven publishers. Seven groups have matching SHA-256 checksums. For example, NVIDIA, HollowRose and maternion list the same BF16 file. You only need one copy.
 
 If you already have a GGUF, choose **Identify my file**. Your browser matches the file size and reads up to 8 MiB of header data locally. It uploads nothing. Run the full SHA-256 check in step 2 before loading weights.
 
 ## What did you test?
 
-We used [the llama.cpp revision recommended by NVIDIA](https://github.com/shan18/llama.cpp/tree/c7a2009584dce855eb7dece379010e89f1ceb521). We checked 192 combinations for each of the 48 distinct files using the GGUF headers. The calculator also provides the separate `llama-fit-params` estimate. Its batch compute buffer can be larger than the one the chat server reserves.
+We used [the llama.cpp revision recommended by NVIDIA](https://github.com/shan18/llama.cpp/tree/c7a2009584dce855eb7dece379010e89f1ceb521). We checked 192 combinations for each of the 49 distinct files using the GGUF headers. The calculator also provides the separate `llama-fit-params` estimate. Its batch compute buffer can be larger than the one the chat server reserves.
 
 On a Linux CPU, we loaded the complete maternion Q4_K_M at 4K and tested six combinations. The server reported exactly the planned bytes for weights, context and compute. All six answered one arithmetic question correctly. For the first case, we collected memory and the answer in two separate runs. We haven’t tested a full 256K conversation, speed, GPU offload or long-context quality.
 
-[Six CPU checks](./cpu-checks.json) · [Download all 10,752 rows](https://huggingface.co/spaces/paulccg/nemotron-dory2-gguf/resolve/main/dory-plans.csv?download=true) · [Reproduce the measurements](https://github.com/paul-cch/which-gguf/tree/main/tools/dory) · [NVIDIA’s model guide](https://huggingface.co/nvidia/NVIDIA-Nemotron-Labs-Dory2.0-4B-BF16) · [Plan another model](https://huggingface.co/spaces/paulccg/which-gguf)
+[Six CPU checks](./cpu-checks.json) · [Download all 10,944 rows](https://huggingface.co/spaces/paulccg/nemotron-dory2-gguf/resolve/main/dory-plans.csv?download=true) · [Reproduce the measurements](https://github.com/paul-cch/which-gguf/tree/main/tools/dory) · [NVIDIA’s model guide](https://huggingface.co/nvidia/NVIDIA-Nemotron-Labs-Dory2.0-4B-BF16) · [Plan another model](https://huggingface.co/spaces/paulccg/which-gguf)

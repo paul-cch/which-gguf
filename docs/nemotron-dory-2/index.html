@@ -9,7 +9,7 @@
   <title>NVIDIA Nemotron Dory 2.0 4B GGUF · Loop count, last-loop cache and CPU RAM</title>
   <meta name="description" content="Compare Dory2.0 GGUF files and CPU memory at one to four loops. See what last_loop saves and get the llama.cpp flags for your context window.">
   <meta property="og:title" content="How much RAM do four Dory loops need?">
-  <meta property="og:description" content="At 256K, one llama.cpp flag can save 9 GiB of F16 attention cache. Compare 56 downloads or check your file locally.">
+  <meta property="og:description" content="At 256K, one llama.cpp flag can save 9 GiB of F16 attention cache. Compare 57 downloads or check your file locally.">
   <meta property="og:image" content="https://paul-cch.github.io/which-gguf/nemotron-dory-2/cover.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://paul-cch.github.io/which-gguf/nemotron-dory-2/">
@@ -96,9 +96,10 @@
         </details>
       </section>
       <section class="block" id="files">
-        <div class="row"><h2>Which file fits?</h2><span class="counter">56 downloads · 48 unique files</span></div>
+        <div class="row"><h2>Which file fits?</h2><span class="counter">57 downloads · 49 unique files</span></div>
         <p id="table-info"></p>
         <p id="twins"></p>
+        <p><a href="https://huggingface.co/paulccg/Nemotron-Dory2.0-4B-Last-Loop-GGUF">Last Loop Q4_K mix</a> is a 2.49 GB file that starts with four loops and a single cache for the repeated attention layers. <button class="text" type="button" id="use-compact">Try its defaults</button> with your current context and KV format.</p>
         <details id="all-files">
           <summary id="file-count">All downloads</summary>
           <div class="scroll" tabindex="0" role="region" aria-label="Compare file sizes and RAM">
@@ -119,7 +120,7 @@
         <p class="muted" id="flags-tip"></p>
         <details>
           <summary>1. Get the Linux CPU kit or build llama.cpp</summary>
-          <p>On a Linux x86-64 CPU with SSE4.2, AVX, AVX2, F16C, FMA and BMI2, you can skip compilation. <a href="https://github.com/paul-cch/which-gguf/releases/tag/dory-v1.0">Get the archive and SHA256SUMS</a>. Check the library requirements in the release notes first. Open a terminal in a fresh directory with both files.</p>
+          <p>On a Linux x86-64 CPU with SSE4.2, AVX, AVX2, F16C, FMA and BMI2, you can skip compilation. <a href="https://github.com/paul-cch/which-gguf/releases/tag/dory-v1.1">Get the archive and SHA256SUMS</a>. Check the library requirements in the release notes first. Open a terminal in a fresh directory with both files.</p>
           <div class="row"><h3>Verify and extract</h3><button type="button" data-copy="unpack" class="text">Copy steps</button></div>
           <pre tabindex="0"><code id="unpack">grep '  dory-cpu-x86_64.tar.gz$' SHA256SUMS | sha256sum --check - &amp;&amp;
 tar -xzf dory-cpu-x86_64.tar.gz &amp;&amp;
@@ -173,14 +174,15 @@ PY</code></pre>
       <p>Three attention layers sit outside the loop and three sit inside it. With four passes, saving every pass keeps 15 sets of keys and values. The last-loop setting reuses the same three inside the loop, leaving six sets in total. At 256K with F16, each set needs 1 GiB.</p>
       <p>Eleven recurrent layers inside the loop still need their own state on each pass. At four loops, last-loop attention saves 9 GiB at 256K with F16. The recurrent state still takes 29 MiB more than it does at one loop.</p>
       <p><strong>What happened on a real CPU?</strong> At 4K with four loops and F16, the server allocated 144 MiB less context memory using the last loop. With maternion’s Q4_K_M file, all <a href="https://huggingface.co/spaces/paulccg/nemotron-dory2-gguf/blob/v1.0/cpu-checks.json">six short tests</a> matched the planned buffers byte for byte. All six answered 17 + 25 correctly. We haven’t tested a 256K conversation.</p>
+      <p><strong>Does that change predictions?</strong> On the 2.49 GB file, perplexity was 10.36 with separate F16 caches and 10.31 with last-loop F16. Lower means the model gave more probability to the actual next tokens. These were the same 510 positions in two short WikiText-2 excerpts. <a href="https://huggingface.co/paulccg/Nemotron-Dory2.0-4B-Last-Loop-GGUF#short-text-test">See all six comparisons and the limits of the test</a>.</p>
       <details>
         <summary>How we checked the numbers</summary>
-        <p>We used the GGUF headers for 48 distinct files from ten publishers. We asked NVIDIA’s pinned llama.cpp fork to plan each file at eight context lengths, four loop counts, two attention modes and three cache formats. The 9,216 distinct plans use Linux x86-64, CPU only, one slot, two threads, Flash Attention, 512-token batches and microbatches, and no weight repacking.</p>
+        <p>We used the GGUF headers for 49 distinct files from eleven publishers. We asked NVIDIA’s pinned llama.cpp fork to plan each file at eight context lengths, four loop counts, two attention modes and three cache formats. The 9,408 distinct plans use Linux x86-64, CPU only, one slot, two threads, Flash Attention, 512-token batches and microbatches, and no weight repacking.</p>
         <p>The local check matches the exact file length and SHA-256 of the header, including the tensor directory. A modified weight can still have a matching header. Use the full checksum in step 2 before running a file.</p>
-        <p>We checked cache bytes independently from the layer pattern, tensor dimensions and cache formats. The calculation includes rotation buffers for Q8 and Q4. The model headers differ in their default loop counts, so the commands set both options explicitly.</p>
+        <p>We checked cache bytes independently from the layer pattern, tensor dimensions and cache formats. The calculation includes rotation buffers for Q8 and Q4. The model headers differ in default loop counts and cache modes, so the commands set both options explicitly.</p>
         <p>Plans describe buffer sizes. They cannot establish accuracy, speed, GPU memory or whether a long conversation will work. We excluded calibration files and a separate draft. The context includes your prompt, chat history and output.</p>
       </details>
-      <p class="links"><a href="https://huggingface.co/nvidia/NVIDIA-Nemotron-Labs-Dory2.0-4B-BF16#quick-start-guide">NVIDIA’s guide</a><a href="https://github.com/paul-cch/which-gguf/tree/main/tools/dory">Method and source</a><a href="https://huggingface.co/spaces/paulccg/nemotron-dory2-gguf/resolve/v1.0/dory-plans.csv">Download CSV</a><a href="https://github.com/paul-cch/which-gguf/releases/tag/dory-v1.0">Offline calculator</a></p>
+      <p class="links"><a href="https://huggingface.co/nvidia/NVIDIA-Nemotron-Labs-Dory2.0-4B-BF16#quick-start-guide">NVIDIA’s guide</a><a href="https://github.com/paul-cch/which-gguf/tree/main/tools/dory">Method and source</a><a href="https://huggingface.co/spaces/paulccg/nemotron-dory2-gguf/resolve/v1.1/dory-plans.csv">Download CSV</a><a href="https://github.com/paul-cch/which-gguf/releases/tag/dory-v1.1">Offline calculator</a></p>
     </section>
   </main>
   <footer class="frame"><span>Which GGUF? · Independent CPU measurements</span><a href="https://github.com/paul-cch/which-gguf">Star on GitHub ↗</a></footer>

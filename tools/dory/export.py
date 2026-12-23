@@ -82,6 +82,7 @@ def export(chat, batch):
                     **row,
                     "fit_compute_bytes": full["compute_bytes"],
                     "fit_total_bytes": full["total_bytes"],
+                    "default_mode": file["default_mode"],
                 }
             )
         if not i:
@@ -99,6 +100,7 @@ def export(chat, batch):
                 "bytes": file["bytes"],
                 "weights": weight,
                 "loops": file["default_loops"],
+                "mode": file["default_mode"],
             }
         )
     csv_text = io.StringIO()
@@ -107,7 +109,7 @@ def export(chat, batch):
     writer.writerows(merged)
     payload = csv_text.getvalue().encode()
     data = {
-        "schema": 1,
+        "schema": 2,
         "pin": manifest["llama_cpp"],
         "models": builds,
         "contexts": WINDOWS,

@@ -39,7 +39,7 @@ It reads your RAM locally and downloads a small index. Use `hf gguf --cached` to
 
 ## Run a specific model
 
-**[How much RAM do four Nemotron Dory 2.0 loops need?](https://huggingface.co/spaces/paulccg/nemotron-dory2-gguf)** At 128K, the same Q4_K_M goes from 10.40 GiB to 5.90 GiB of planned CPU memory when you keep only the last loop’s F16 cache. This can change the answers. Compare 56 downloads, identify your file locally or [get the Linux CPU kit and offline calculator](https://github.com/paul-cch/which-gguf/releases/tag/dory-v1.0). [See the six server checks](tools/dory/#full-file-checks).
+**[How much RAM do four Nemotron Dory 2.0 loops need?](https://huggingface.co/spaces/paulccg/nemotron-dory2-gguf)** At 128K, the same Q4_K_M goes from 10.40 GiB to 5.90 GiB of planned CPU memory when you keep only the last loop’s F16 cache. This can change the answers. Compare 57 downloads, identify your file locally or [get the Linux CPU kit and offline calculator](https://github.com/paul-cch/which-gguf/releases/tag/dory-v1.1). [See the six server checks](tools/dory/#full-file-checks) or [compare the 2.49 GB Last Loop file on WikiText-2](tools/dory/last_loop/perplexity.md).
 
 **[Can Mistral 5 Nano see your tools?](https://huggingface.co/spaces/paulccg/mistral-5-nano-gguf-check)** Seven of 31 GGUF builds left out the weather function. Check your file locally, get the 4,959-byte template and [plan RAM up to 1M tokens](https://paul-cch.github.io/which-gguf/mistral-5-nano/#memory).
 
