@@ -17,7 +17,7 @@ hf gguf
 
 It reads your RAM locally and downloads a small index. Use `hf gguf --cached` to see which complete models you already have. A memory check never downloads weights.
 
-**[Run Loyal 6GB without patching llama.cpp](https://paul-cch.github.io/which-gguf/loyal-6gb/)**. Download the [6.16 GB TQ1_0 GGUF](https://huggingface.co/paulccg/Loyal-6GB-TQ1_0-GGUF) or convert the original locally in your browser. A short chat used 6.30 GiB of RAM on a Linux CPU.
+**[Run Loyal 6GB without patching llama.cpp](https://paul-cch.github.io/which-gguf/loyal-6gb/)**. Download the [6.16 GB TQ1_0 GGUF](https://huggingface.co/paulccg/Loyal-6GB-TQ1_0-GGUF) or convert the original locally in your browser. A short chat used 6.30 GiB of RAM on a Linux CPU. The [experimental MTP version](https://huggingface.co/paulccg/Loyal-6GB-MTP-GGUF) shares vocabulary weights. [Add it with a 239 MB download](https://paul-cch.github.io/which-gguf/loyal-6gb/#mtp).
 
 **[Qwen4-35B-A3B in 15.23 GiB on disk](https://paul-cch.github.io/which-gguf/qwen4-engram/)** with a smaller lookup table. Compare 4,096 predictions per version, check CPU memory and get the command for [the smaller files](https://huggingface.co/paulccg/Qwen4-35B-A3B-Engram-GGUF). You can reuse Unsloth’s UD-IQ2_XXS or UD-Q3_K_XL first file.
 

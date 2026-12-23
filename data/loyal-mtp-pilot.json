@@ -1,0 +1,300 @@
+{
+  "verified": true,
+  "engine": "llama.cpp b13638 Linux x86-64 CPU, AVX2",
+  "threads": 2,
+  "context": 2048,
+  "kv": "f16",
+  "parallel": 1,
+  "cache_prompt": false,
+  "repack": false,
+  "thinking": false,
+  "temperature": 0,
+  "seed": 44,
+  "draft_max": 2,
+  "token_hash": "SHA-256 of UTF-8 json.dumps(tokens) with Python defaults",
+  "prompts": [
+    {
+      "text": "What is 17 + 25? Reply with just the number.",
+      "limit": 12
+    },
+    {
+      "text": "List the numbers 1 to 25 separated by commas. Return only the list.",
+      "limit": 32
+    }
+  ],
+  "records": {
+    "shared": [
+      {
+        "prompt_count": 28,
+        "generated": 3,
+        "cache": 0,
+        "tokens": 3,
+        "sha256": "fdd90b42de7866b79e587657ae807884bc6c840995c01c922d3219f7b46ed375",
+        "draft": 2,
+        "accepted": 2,
+        "expected": true,
+        "completed": "eos",
+        "peak_kib": 6933552
+      },
+      {
+        "prompt_count": 30,
+        "generated": 32,
+        "cache": 0,
+        "tokens": 32,
+        "sha256": "ba9a70df9f0b40a3dd4783b7d1e360eb11e9092e8e4b7d8c714e0ece069f0a5c",
+        "draft": 21,
+        "accepted": 20,
+        "expected": true,
+        "completed": "limit",
+        "peak_kib": 6935644
+      }
+    ],
+    "plain": [
+      {
+        "prompt_count": 28,
+        "generated": 3,
+        "cache": 0,
+        "tokens": 3,
+        "sha256": "fdd90b42de7866b79e587657ae807884bc6c840995c01c922d3219f7b46ed375",
+        "draft": 0,
+        "accepted": 0,
+        "expected": true,
+        "completed": "eos",
+        "peak_kib": 6540672
+      },
+      {
+        "prompt_count": 30,
+        "generated": 32,
+        "cache": 0,
+        "tokens": 32,
+        "sha256": "ba9a70df9f0b40a3dd4783b7d1e360eb11e9092e8e4b7d8c714e0ece069f0a5c",
+        "draft": 0,
+        "accepted": 0,
+        "expected": true,
+        "completed": "limit",
+        "peak_kib": 6541188
+      }
+    ],
+    "separate": [
+      {
+        "prompt_count": 28,
+        "generated": 3,
+        "cache": 0,
+        "tokens": 3,
+        "sha256": "fdd90b42de7866b79e587657ae807884bc6c840995c01c922d3219f7b46ed375",
+        "draft": 2,
+        "accepted": 2,
+        "expected": true,
+        "completed": "eos",
+        "peak_kib": 8385092
+      },
+      {
+        "prompt_count": 30,
+        "generated": 32,
+        "cache": 0,
+        "tokens": 32,
+        "sha256": "ba9a70df9f0b40a3dd4783b7d1e360eb11e9092e8e4b7d8c714e0ece069f0a5c",
+        "draft": 20,
+        "accepted": 20,
+        "expected": true,
+        "completed": "limit",
+        "peak_kib": 8385724
+      }
+    ]
+  },
+  "conversion": {
+    "engine": "chromium",
+    "version": "161.0.8219.4",
+    "output_bytes": 6402709280,
+    "chunks": 383,
+    "range_request_count": 1,
+    "overwrite_blocked": true,
+    "output_rechecked": true,
+    "programs": {
+      "local.js": "f4c021f20273e825cff42afddd559efe18af17b6f7c3e772208a842eecf60295",
+      "worker.mjs": "6b2e735de7235a144e6d5caea3f37297e43f9c8ed6ba13588ae2feb167c3f3f2",
+      "fold.mjs": "a1ee4a80cb786f249a2d9f3638c8df53d7ddee959997fc626de6ddc997e1cd94",
+      "mtp.mjs": "2adfa4e50758240ef453da5b3ec71c27fb06467ad98b29a575c21423e0dbe3d0",
+      "mtp.json": "2fba53a4bbbb2d16e9acb365ac32825c324055798bce622054cd5c1ecdd2683a"
+    },
+    "picker": "test double backed by an origin-private directory"
+  },
+  "server_checks": {
+    "threads": 4,
+    "prompt_index": 0,
+    "socket": "private Unix socket instead of TCP",
+    "diagnostics": "verbosity 4, sizes reported to 0.01 MiB, includes repeated log entries",
+    "results": {
+      "quick": {
+        "model_MiB": [
+          "6095.60"
+        ],
+        "n_seq_max": [
+          "1",
+          "1"
+        ],
+        "n_ctx": [
+          "2048",
+          "2048"
+        ],
+        "n_batch": [
+          "512",
+          "512"
+        ],
+        "n_ubatch": [
+          "128",
+          "128"
+        ],
+        "n_rs_seq": [
+          "2",
+          "0"
+        ],
+        "n_outputs_max": [
+          "3",
+          "1"
+        ],
+        "n_outputs_max_per_seq": [
+          "3",
+          "1"
+        ],
+        "output_MiB": [
+          "0.95",
+          "0.95"
+        ],
+        "KV_MiB": [
+          "128.00",
+          "8.00"
+        ],
+        "RS_MiB": [
+          "159.80"
+        ],
+        "compute_MiB": [
+          "38.51",
+          "38.51",
+          "38.51",
+          "38.51"
+        ],
+        "shares_compute": true,
+        "variant": "fused",
+        "kv_type": "f16",
+        "context": 2048,
+        "draft_max": 2,
+        "generated": 3,
+        "proposed": 2,
+        "accepted": 2,
+        "peak_kib": 6935132,
+        "matches_pilot": true
+      },
+      "off": {
+        "model_MiB": [
+          "5867.69"
+        ],
+        "n_seq_max": [
+          "1"
+        ],
+        "n_ctx": [
+          "2048"
+        ],
+        "n_batch": [
+          "512"
+        ],
+        "n_ubatch": [
+          "128"
+        ],
+        "n_rs_seq": [
+          "0"
+        ],
+        "n_outputs_max": [
+          "1"
+        ],
+        "n_outputs_max_per_seq": [
+          "1"
+        ],
+        "output_MiB": [
+          "0.95"
+        ],
+        "KV_MiB": [
+          "128.00"
+        ],
+        "RS_MiB": [
+          "149.62"
+        ],
+        "compute_MiB": [
+          "38.51"
+        ],
+        "variant": "fused_off",
+        "kv_type": "f16",
+        "context": 2048,
+        "draft_max": 0,
+        "generated": 3,
+        "proposed": 0,
+        "accepted": 0,
+        "peak_kib": 6609716,
+        "matches_pilot": true
+      },
+      "compressed": {
+        "model_MiB": [
+          "6095.60"
+        ],
+        "n_seq_max": [
+          "1",
+          "1"
+        ],
+        "n_ctx": [
+          "8192",
+          "8192"
+        ],
+        "n_batch": [
+          "512",
+          "512"
+        ],
+        "n_ubatch": [
+          "128",
+          "128"
+        ],
+        "n_rs_seq": [
+          "3",
+          "0"
+        ],
+        "n_outputs_max": [
+          "4",
+          "1"
+        ],
+        "n_outputs_max_per_seq": [
+          "4",
+          "1"
+        ],
+        "output_MiB": [
+          "0.95",
+          "0.95"
+        ],
+        "KV_MiB": [
+          "272.00",
+          "32.00"
+        ],
+        "rotation_MiB": [
+          "4.25"
+        ],
+        "RS_MiB": [
+          "163.20"
+        ],
+        "compute_MiB": [
+          "40.01",
+          "40.01",
+          "40.01",
+          "40.01"
+        ],
+        "shares_compute": true,
+        "variant": "fused",
+        "kv_type": "q8_0",
+        "context": 8192,
+        "draft_max": 3,
+        "generated": 3,
+        "proposed": 3,
+        "accepted": 1,
+        "peak_kib": 7122564,
+        "matches_pilot": true
+      }
+    }
+  }
+}

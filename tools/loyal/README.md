@@ -4,6 +4,8 @@
 
 Let `W` be the stored matrix, `H` the transform and `D` a diagonal matrix of those signs. The original computes `W (D (H x))`. We store `W D` and use the standard identity sign mode. Multiplying a column by −1 swaps its positive and negative ternary entries. Zero stays zero. Credit for folding these signs goes to [Mogra AI](https://huggingface.co/mogra-ai/loyal-6gb-iphone), whose iPhone conversion uses TQ2_0. This implementation keeps the original TQ1_0 packing, scales, tokenizer and chat template.
 
+[Optional multi-token prediction](mtp/) uses one extra 239 MB range from ggml-org’s Qwen3.8-27B draft. The combined model shares Loyal’s embedding and output weights. The original conversion below works entirely offline.
+
 ## Convert a local copy
 
 Use Node.js 22 or later. No npm dependencies or network access are needed. Allow 7 GB of free space for the new file. Give it a new filename.

@@ -39,13 +39,15 @@ Already have the converted file? Replace `-hf paulccg/Loyal-6GB-TQ1_0-GGUF:TQ1_0
 
 A [short, single-turn test](./inference.json) with thinking off returned the expected answer on the unmodified Linux x86-64 CPU build of llama.cpp b13638. The process peaked at **6.30 GiB** at 2K with an F16 cache. The planned buffer total was 6.13 GiB. Allow extra space for the runtime, operating system and other applications.
 
-The [24 memory plans](./memory.csv) cover 2K to 256K with F16, Q8_0 and Q4_0 caches. These are allocation estimates. We have no GPU, mobile, long-context or MTP results for this file.
+The [24 memory plans](./memory.csv) cover 2K to 256K with F16, Q8_0 and Q4_0 caches. These are allocation estimates. We have no GPU, mobile or long-context results for this file.
+
+**Want multi-token prediction?** The [combined 6.40 GB version](https://huggingface.co/paulccg/Loyal-6GB-MTP-GGUF) shares Loyal’s vocabulary weights with a Qwen3.8 prediction layer. You can [add it locally with a 239 MB download](https://paul-cch.github.io/which-gguf/loyal-6gb/#mtp). Start with this smaller model for ordinary chat.
 
 ## Already downloaded the original?
 
 The [browser converter](https://paul-cch.github.io/which-gguf/loyal-6gb/#convert) creates a separate file locally. Choose a dedicated folder with 7 GB free in a desktop Chrome or Edge window. The converter checks each of 368 input and output chunks. You can also verify either GGUF without writing a file.
 
-For an offline conversion, extract the [37 KB converter](https://paul-cch.github.io/which-gguf/loyal-6gb/loyal-converter.zip) and run this in the extracted folder with Node.js 22 or later. No npm dependencies are required.
+For an offline conversion, extract the [converter](https://paul-cch.github.io/which-gguf/loyal-6gb/loyal-converter.zip) and run this in the extracted folder with Node.js 22 or later. No npm dependencies are required.
 
 ```sh
 node convert.mjs /path/to/loyal-6gb.gguf Loyal-6GB-TQ1_0.gguf

@@ -4,6 +4,8 @@ const $ = id => document.getElementById(id);
 const ORIGINAL = 6163839520;
 const CONVERTED = 6163725152;
 const DEST = 'Loyal-6GB-TQ1_0.gguf';
+const COMBINED = 6402709280;
+const MTP_DEST = 'Loyal-6GB-TQ1_0-MTP.gguf';
 const embedded = self !== top;
 const supported = Boolean(self.isSecureContext && self.crypto?.subtle && self.Worker);
 const writable = supported && !embedded && typeof self.showDirectoryPicker === 'function';
@@ -23,6 +25,7 @@ function controls() {
   $('buttons').hidden = !file;
   $('cancel').hidden = !worker;
   $('verify').hidden = running;
+  $('add-mtp').hidden = $('mtp-help').hidden = running || !file || !writable || file.size === COMBINED;
   $('save').hidden = running || !writable || file?.size !== ORIGINAL;
   $('verify').textContent = file?.size === ORIGINAL && writable ? 'Verify only' : 'Verify file';
   $('frame').hidden = !embedded;
@@ -39,14 +42,16 @@ function select(files) {
     report('File checks require a modern browser over HTTPS. See the terminal option below.', 'error');
   } else if (files.length !== 1) {
     report('Choose one GGUF file at a time.', 'error');
-  } else if (![ORIGINAL, CONVERTED].includes(files[0].size)) {
-    report('This file has a different size. Choose Loyal’s original 6GB GGUF or the TQ1_0 conversion.', 'error');
+  } else if (![ORIGINAL, CONVERTED, COMBINED].includes(files[0].size)) {
+    report('This file has a different size. Choose the original Loyal 6GB GGUF, the TQ1_0 conversion or the combined MTP file.', 'error');
   } else {
     file = files[0];
     const input = file.size === ORIGINAL;
     $('chosen').textContent = file.name;
     $('length').textContent = file.size.toLocaleString('en-US') + ' bytes';
-    if (input && writable) {
+    if (file.size === COMBINED) {
+      report('Size matches Loyal 6GB with MTP. Verify the 383 chunks to confirm.');
+    } else if (input && writable) {
       report('Size matches the original. Each part is checked as it converts. Choose a folder with 7 GB free.');
     } else {
       report('Size matches the ' + (input ? 'original' : 'conversion') + '. Verify the contents to confirm.');
@@ -55,17 +60,17 @@ function select(files) {
   controls();
 }
 
-async function newDestination() {
+async function newDestination(name) {
   // A save picker can clear an existing file before returning its handle.
   // Request one folder and look up only the exact, fixed output name.
   const folder = await window.showDirectoryPicker({ mode: 'readwrite', id: 'loyal-output' });
   try {
-    await folder.getFileHandle(DEST);
-    throw Error('This folder already contains ' + DEST + '. Choose another folder.');
+    await folder.getFileHandle(name);
+    throw Error('This folder already contains ' + name + '. Choose another folder.');
   } catch (e) {
     if (e.name !== 'NotFoundError') throw e;
   }
-  const handle = await folder.getFileHandle(DEST, { create: true });
+  const handle = await folder.getFileHandle(name, { create: true });
   if ((await handle.getFile()).size !== 0) throw Error('Choose a different output folder.');
   return handle;
 }
@@ -81,14 +86,17 @@ function finish(message, state) {
 
 async function start(job) {
   if (!file || running || !supported) return;
-  const convert = job === 'convert';
-  if (convert && (!writable || file.size !== ORIGINAL)) return;
+  const convert = job === 'convert' || job === 'mtp';
+  const combined = job === 'mtp' || file.size === COMBINED;
+  const name = combined ? MTP_DEST : DEST;
+  const chunks = combined ? 383 : 368;
+  if (convert && (!writable || file.size === COMBINED || (job === 'convert' && file.size !== ORIGINAL))) return;
   running = true;
   controls();
   const ticket = ++selection;
   let created = false;
   try {
-    const destination = convert ? await newDestination() : undefined;
+    const destination = convert ? await newDestination(name) : undefined;
     created = Boolean(destination);
     worker = new Worker('worker.mjs', { type: 'module' });
     $('bar').value = 0;
@@ -102,12 +110,13 @@ async function start(job) {
         const pct = Math.floor(100 * data.done / data.total);
         $('bar').value = pct;
         $('percent').textContent = pct + '%';
+        if (data.download) report('Downloading and checking the 239 MB prediction block…');
         if (pct === 100 && convert) report('Finishing the new file…');
-      } else if (data.type === 'done' && data.chunks === 368) {
-        const label = data.output ? 'the published conversion' : 'Loyal’s original';
+      } else if (data.type === 'done' && data.chunks === chunks) {
+        const label = combined ? 'the combined MTP file' : data.output ? 'the published conversion' : 'Loyal’s original';
         finish(data.converted ?
-          'Saved ' + DEST + '. All 368 input and output chunks matched. Choose the saved file to verify it again.' :
-          'Verified. All 368 chunks match ' + label + '.', 'success');
+          'Saved ' + name + '. All ' + chunks + ' input and output chunks matched. Choose the saved file to verify it again.' :
+          'Verified. All ' + chunks + ' chunks match ' + label + '.', 'success');
       } else {
         finish((data.message || 'The checks could not finish.') +
           (convert ? ' A new, empty file may remain in the output folder.' : ''), 'error');
@@ -134,6 +143,7 @@ $('source').onchange = e => {
   e.target.value = '';
 };
 $('save').onclick = () => start('convert');
+$('add-mtp').onclick = () => start('mtp');
 $('verify').onclick = () => start('verify');
 $('cancel').onclick = () => {
   if (!worker) return;

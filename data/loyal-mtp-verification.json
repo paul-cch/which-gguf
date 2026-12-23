@@ -1,0 +1,10 @@
+{
+  "combined_bytes": 6402709280,
+  "equal_tensor_bytes": 6391701504,
+  "prediction_tensor_bytes": 238983168,
+  "prediction_tensors": 15,
+  "sha256": "e0bd18e63f0930f6714c7443fc4784244367e18b1cc11a4292220f566ae2d205",
+  "target_tensor_bytes": 6152718336,
+  "target_tensors": 851,
+  "unchanged_metadata": 51
+}

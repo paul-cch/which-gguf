@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; connect-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
-  <title>Loyal 6GB GGUF for stock llama.cpp · Convert or download TQ1_0</title>
-  <meta name="description" content="Run Loyal 6GB in an unmodified llama.cpp build. Download the 6.16 GB GGUF or convert the original locally. Check RAM by context length and verify either file.">
+  <title>Loyal 6GB GGUF for stock llama.cpp · TQ1_0 with optional MTP</title>
+  <meta name="description" content="Run Loyal 6GB in an unmodified llama.cpp build. Download the 6.16 GB GGUF or convert the original locally. Try MTP with a 239 MB download and check RAM.">
   <meta name="theme-color" content="#103934">
   <link rel="canonical" href="https://paul-cch.github.io/which-gguf/loyal-6gb/">
   <meta property="og:type" content="article">
@@ -18,6 +18,7 @@
   <link rel="stylesheet" href="../cache-vs-weights/guide.css">
   <link rel="stylesheet" href="loyal.css">
   <script defer src="local.js"></script>
+  <script defer src="draft.js"></script>
 </head>
 <body>
 <header class="wrap masthead">
@@ -36,12 +37,13 @@
       <div class="links">
         <a class="primary" id="download" href="https://huggingface.co/paulccg/Loyal-6GB-TQ1_0-GGUF/resolve/v1.0/Loyal-6GB-TQ1_0.gguf?download=true" rel="noopener" target="_blank">Download GGUF · 6.16 GB ↓</a>
         <a class="quiet" href="#run">Check RAM and run</a>
+        <a class="quiet" href="#mtp">Try MTP</a>
       </div>
     </div>
 
     <section class="tool" aria-labelledby="convert-title" id="convert">
       <div class="line"><h2 id="convert-title">Already have the original?</h2><span class="local">Local processing</span></div>
-      <p>Save a second download. Choose <a rel="noopener" target="_blank" href="https://huggingface.co/LoyalAI/loyal-6gb/tree/5a1e0aadca6e25468146e0ef18e1f191102de693">Loyal’s original GGUF</a> to convert it, or check either file against the published checksums. File contents stay on your device.</p>
+      <p>Save a second download. Choose <a rel="noopener" target="_blank" href="https://huggingface.co/LoyalAI/loyal-6gb/tree/5a1e0aadca6e25468146e0ef18e1f191102de693">Loyal’s original GGUF</a> to convert it, or verify a completed file. Your weights stay on your device.</p>
       <div id="drop">
         <input id="source" type="file" accept=".gguf" class="sr" tabindex="-1">
         <div class="pick">
@@ -51,8 +53,10 @@
         <div id="buttons" hidden>
           <button type="button" id="save">Choose output folder</button>
           <button type="button" id="verify">Verify only</button>
+          <button type="button" id="add-mtp" aria-describedby="mtp-help" hidden>Add MTP · Fetch 239 MB</button>
           <button type="button" id="cancel" hidden>Cancel</button>
         </div>
+        <p id="mtp-help" hidden>Optional experiment. Save a new 6.40 GB file with a prediction layer from <a target="_blank" rel="noopener" href="https://huggingface.co/ggml-org/Qwen3.8-27B-GGUF">ggml-org’s Qwen3.8 draft</a>. Only this button downloads weights. <a href="#mtp">Check the trade-offs</a>.</p>
         <div id="meter" hidden>
           <progress id="bar" max="100" value="0" aria-label="File progress"></progress>
           <span id="percent"></span>
@@ -66,6 +70,12 @@
         <p>Download and extract the <a id="offline" href="loyal-converter.zip" download>offline converter</a>. In its folder, run this with Node.js 22 or later. Replace the input path with yours.</p>
         <pre tabindex="0">node convert.mjs /path/to/loyal-6gb.gguf Loyal-6GB-TQ1_0.gguf</pre>
         <p>No npm packages are required. The output must be a new file. <a href="https://github.com/paul-cch/which-gguf/tree/main/tools/loyal" target="_blank" rel="noopener">Read how it works ↗</a></p>
+      </details>
+      <details>
+        <summary>Add multi-token prediction in a terminal</summary>
+        <p>Extract the <a href="loyal-converter.zip" download>converter</a>. Run this in the extracted folder with Node.js 22 or later. Either 6.16 GB file works as the first argument. The new file needs 6.40 GB.</p>
+        <pre tabindex="0">node add-mtp.mjs Loyal-6GB-TQ1_0.gguf Loyal-6GB-TQ1_0-MTP.gguf --download</pre>
+        <p>The tool fetches the last 239 MB of <a href="https://huggingface.co/ggml-org/Qwen3.8-27B-GGUF/blob/04022f64f79dd60cc01a1916a0021683f6bf5a06/mtp-Qwen3.8-27B-Q4_0.gguf" target="_blank" rel="noopener">ggml-org’s Q4_0 draft</a>. Already have the draft? Replace <code>--download</code> with its local path to work offline.</p>
       </details>
       <noscript><p>Enable JavaScript for browser checks and conversion, or use the offline tool.</p></noscript>
     </section>
@@ -96,6 +106,38 @@
       <p class="subtle">Longer contexts and compressed caches can affect quality and speed. We have not tested GPU backends or mobile devices.</p>
     </section>
 
+    <section class="runner" id="mtp" aria-labelledby="mtp-title">
+      <div class="line"><h2 id="mtp-title">Is multi-token prediction worth the memory?</h2><span>Experimental · Linux CPU</span></div>
+      <p>For a first chat, start with plain Loyal. To try speculative decoding, the combined GGUF adds a small layer that proposes tokens for Loyal to check. It reuses Loyal’s vocabulary weights, saving 1.44 GB on disk compared with adding ggml-org’s full Q4_0 draft.</p>
+      <div class="links">
+        <a class="primary" id="mtp-weight" href="https://huggingface.co/paulccg/Loyal-6GB-MTP-GGUF" rel="noopener" target="_blank">Get the combined GGUF · 6.40 GB</a>
+        <a class="quiet" href="#convert">Add 239 MB to a local copy</a>
+      </div>
+      <div class="settings">
+        <label>Server context<select id="m-ctx"><option value="2048">2K</option><option value="4096">4K</option><option value="8192">8K</option><option value="16384">16K</option><option value="32768">32K</option><option value="65536">64K</option><option value="131072">128K</option><option value="262144">256K</option></select></label>
+        <label>Target KV<select id="m-kv"><option value="f16">F16</option><option value="q8_0">Q8_0</option><option value="q4_0">Q4_0</option></select></label>
+        <label>Draft limit<select id="m-limit"><option value="1">1 token</option><option value="2" selected>2 tokens</option><option value="3">3 tokens</option></select></label>
+      </div>
+      <div id="m-chart" aria-live="polite" hidden>
+        <h3>Planned llama-server buffers</h3>
+        <div class="m-row"><span>Plain</span><meter id="m-bar0" min="0" max="25" aria-hidden="true"></meter><b id="m-plain"></b></div>
+        <div class="m-row fused"><span>Combined</span><meter id="m-bar1" min="0" max="25" aria-hidden="true"></meter><b id="m-fused"></b></div>
+        <div class="m-row"><span>Separate</span><meter id="m-bar2" min="0" max="25" aria-hidden="true"></meter><b id="m-separate"></b></div>
+        <p id="m-delta"></p>
+      </div>
+      <p class="subtle">These plans use one server slot and an F16 draft cache. The server reserves fewer output rows than the CLI estimate above. Keep extra RAM free for the process and your OS. <a href="https://github.com/paul-cch/which-gguf/blob/main/data/loyal-mtp-memory.csv" target="_blank" rel="noopener">All 192 plans ↗</a></p>
+      <h3>Start the combined model</h3>
+      <p>Run this from the model folder with <code>llama-server</code> b13638 on your PATH, then open <a href="http://127.0.0.1:8080/" target="_blank" rel="noopener noreferrer">127.0.0.1:8080</a>. Thinking is off for this example. The combined file also works with drafting off.</p>
+      <pre id="m-command" tabindex="0" aria-label="Local server command with MTP">llama-server -m Loyal-6GB-TQ1_0-MTP.gguf --host 127.0.0.1 --port 8080 --offline --fit off --no-repack --no-mmproj -ngl 0 -ngld 0 -fa on -t 4 -tb 4 -td 4 -tbd 4 -b 512 -ub 128 -c 2048 -ctk f16 -ctv f16 -ctkd f16 -ctvd f16 --parallel 1 --no-cache-prompt --cache-ram 0 --spec-type draft-mtp --spec-draft-n-max 2 --reasoning off --chat-template-kwargs '{"enable_thinking":false}'</pre>
+      <div class="links">
+        <button type="button" class="primary" id="m-copy">Copy server command</button>
+        <button type="button" id="m-share">Copy comparison link</button>
+        <span role="status" id="m-feedback"></span>
+      </div>
+      <p id="m-pilot"><strong>First check.</strong> Plain Loyal, the combined model and the separate draft generated the same token IDs on two short prompts. The combined draft proposed 23 tokens and Loyal accepted 22. One task was counting. With two CPU threads, an F16 cache and a 2K context, the combined server peaked at 6.61 GiB. This check tells us little about acceptance on other tasks or speed.</p>
+      <p class="subtle"><a href="https://github.com/paul-cch/which-gguf/tree/main/tools/loyal/mtp" target="_blank" rel="noopener">Method, prompts and checksums</a> · <a href="https://huggingface.co/ggml-org/Qwen3.8-27B-GGUF/tree/04022f64f79dd60cc01a1916a0021683f6bf5a06" target="_blank" rel="noopener">Source of the prediction layer</a></p>
+    </section>
+
     <div class="prose">
       <h2>Why the original needs a patch</h2>
       <p>Loyal’s model flips some signs after a Hadamard transform. Stock llama.cpp supports that transform with the sign flips turned off. We moved each flip into the matching column of weights. A positive value becomes negative, a negative becomes positive and zero stays zero.</p>
@@ -120,13 +162,15 @@
       <p>This sample covers short English passages. A changed token can alter the rest of a generated answer. These results tell us little about long chats, other languages, tools or GPU runs.</p>
       <p><a href="https://huggingface.co/paulccg/Loyal-6GB-TQ1_0-GGUF/blob/main/comparison.csv" target="_blank" rel="noopener">All 24 measurements</a> · <a href="https://github.com/paul-cch/which-gguf/tree/f2c4f194f40ac966d1958daf3164d571e97fbb93/tools/loyal#prediction-comparison-protocol" target="_blank" rel="noopener">Test protocol</a></p>
       <details id="hashes">
-        <summary>SHA-256 for both releases</summary>
+        <summary>SHA-256 for all three files</summary>
         <p>Original, 6,163,839,520 bytes</p>
         <code>fd6c4ab8bad7bd626b70c14fe139818b2501c54ced96130672afc01aed8ec079</code>
         <p>Converted, 6,163,725,152 bytes</p>
         <code>a1affbb388bcb199bb728271bf091f2bc1dba11fe6da183c06ccc01dcb0a3b1f</code>
+        <p>Combined MTP, 6,402,709,280 bytes</p>
+        <code>e0bd18e63f0930f6714c7443fc4784244367e18b1cc11a4292220f566ae2d205</code>
       </details>
-      <p>Both files are under <a href="https://www.apache.org/licenses/LICENSE-2.0" target="_blank" rel="noopener">Apache 2.0</a>. This is an independent conversion of <a target="_blank" rel="noopener" href="https://huggingface.co/LoyalAI/loyal-6gb">Loyal AI’s 6GB model</a> based on Qwen3.8-27B.</p>
+      <p>All three files are under <a href="https://www.apache.org/licenses/LICENSE-2.0" target="_blank" rel="noopener">Apache 2.0</a>. This is an independent conversion of <a target="_blank" rel="noopener" href="https://huggingface.co/LoyalAI/loyal-6gb">Loyal AI’s 6GB model</a> based on Qwen3.8-27B.</p>
       <div class="resources">
         <a class="primary" href="../">Check another model</a>
         <a class="quiet" href="../loyal-puli-30b/index.html">Compare Puli CPU formats</a>
