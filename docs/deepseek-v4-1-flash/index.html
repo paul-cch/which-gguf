@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; connect-src 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#f5f6f2">
+  <title>DeepSeek V4.1 Flash 1214 GGUF calculator · Engram sizes, CPU RAM and --ple commands</title>
+  <meta name="description" content="See which DeepSeek V4.1 Flash 1214 shard to skip. Compare Engram table sizes, CPU memory and cache formats from 8K to 1M tokens. Get a pinned llama.cpp command.">
+  <meta property="og:title" content="Do you need all 507 GB of DeepSeek Q4?">
+  <meta property="og:description" content="Compare the GGUF downloads, try smaller Engram tables and see a CPU memory plan for your context length.">
+  <meta property="og:image" content="https://paul-cch.github.io/which-gguf/deepseek-v4-1-flash/cover.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://paul-cch.github.io/which-gguf/deepseek-v4-1-flash/">
+  <link rel="icon" type="image/svg+xml" href="../icon.svg">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="plans.js"></script>
+  <script defer src="planner.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="frame">
+    <a class="brand" href="../"><img src="../icon.svg" width="32" height="32" alt="">Which GGUF?</a>
+    <nav aria-label="Page links"><a href="#memory">CPU memory</a><a href="#run">Commands</a><a href="#method">Method</a></nav>
+    <a class="save" href="https://huggingface.co/spaces/paulccg/deepseek-v4-1-flash-gguf/resolve/main/index.html?download=true">Save offline <span aria-hidden="true">↓</span></a>
+  </header>
+  <main class="frame">
+    <div class="intro">
+      <div>
+        <div class="eyebrow"><span class="dot"></span>DeepSeek V4.1 Flash · 1214</div>
+        <h1>How much do I need to download?</h1>
+        <p>Unsloth puts the Engram lookup table in a separate file. Keep the main weights and choose a different table to change the size and precision.</p>
+      </div>
+      <button id="share" type="button" class="outline" hidden><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13.8a4.7 4.7 0 0 0 6.7 0l3.2-3.2a4.7 4.7 0 1 0-6.7-6.7l-1.6 1.6M14 10.2a4.7 4.7 0 0 0-6.7 0l-3.2 3.2a4.7 4.7 0 1 0 6.7 6.7l1.6-1.6"/></svg>Copy plan link</button>
+    </div>
+    <p id="error" class="warning" role="status">Loading the saved plans… If they don’t load, enable JavaScript or read <a href="https://huggingface.co/unsloth/DeepSeek-V4.1-Flash-1214-GGUF/blob/d84dcdef7b153330554f89c54070152486b12b8f/engram/README.md">Unsloth’s table guide</a>.</p>
+    <input id="share-url" aria-label="Copy this plan URL" readonly hidden>
+    <div id="calculator" hidden>
+      <div class="layout">
+        <section class="config card" aria-labelledby="selection">
+          <h2 id="selection">Your setup</h2>
+          <div class="fields">
+            <label>Main weights<select id="build"></select></label>
+            <label>Engram table<select id="table"></select></label>
+            <label>Context length<select id="ctx"></select></label>
+            <label>KV cache<select id="kv"></select></label>
+          </div>
+          <label class="check"><input type="checkbox" id="have"><span>I already have this complete build</span></label>
+          <div class="presets">
+            <span>Try a plan</span>
+            <button type="button" data-preset="small">Smallest main weights</button>
+            <button type="button" data-preset="repair">Fix UD-Q8_K_XL</button>
+            <button type="button" data-preset="q4">Q4 with a smaller table</button>
+          </div>
+        </section>
+        <section class="result card" aria-labelledby="download-title">
+          <div class="eyebrow" id="download-title">Download now</div>
+          <div class="summary" aria-live="polite" aria-atomic="true">
+            <h2 id="need"></h2>
+            <strong id="difference"></strong>
+          </div>
+          <p id="explain"></p>
+          <div class="chart">
+            <div class="bar-top"><span id="before-title"></span><b id="before-size"></b></div>
+            <div class="track" aria-hidden="true"><div class="main" id="old-main"></div><div class="table" id="old-table"></div></div>
+            <div class="bar-top"><span id="after-title"></span><b id="after-size"></b></div>
+            <div class="track" aria-hidden="true"><div class="main" id="new-main"></div><div class="table" id="new-table"></div></div>
+            <div class="key"><span><i class="main"></i>Main weights <b id="weight-size"></b></span><span><i class="table"></i>Table <b id="table-size"></b></span></div>
+          </div>
+          <div class="next"><a class="primary" href="#run">Get commands <span aria-hidden="true">↓</span></a><span id="file-summary"></span></div>
+        </section>
+      </div>
+      <div id="incompatible" class="warning" hidden><strong>Stock llama.cpp can’t read the original MXFP8 table correctly.</strong> Skip part 8 of UD-Q8_K_XL. Load a supported table with <code>--ple</code>. Earlier builds can give wrong output without an error. <a href="https://huggingface.co/unsloth/DeepSeek-V4.1-Flash-1214-GGUF/blob/d84dcdef7b153330554f89c54070152486b12b8f/engram/README.md#mxfp8-note">Read Unsloth’s warning</a>.</div>
+      <p class="note" id="same-main" hidden>The Q8_0, UD-Q8_K_XL and BF16 builds have identical files outside part 8. If you have Q8_0, keep it for stock llama.cpp. <a href="https://paul-cch.github.io/which-gguf/identify/#reuse?repo=unsloth%2FDeepSeek-V4.1-Flash-1214-GGUF%40d84dcdef7b153330554f89c54070152486b12b8f&amp;have=Q8_0%2FDeepSeek-V4.1-Flash-1214-Q8_0-00001-of-00009.gguf&amp;want=UD-Q8_K_XL%2FDeepSeek-V4.1-Flash-1214-UD-Q8_K_XL-00001-of-00009.gguf">Compare all nine checksums</a>.</p>
+      <div class="facts">
+        <p id="skip"></p>
+        <p>Lower precision loses information. These plans tell you how much space you save. They can’t predict how well a model will answer.</p>
+      </div>
+      <section id="memory" class="block" aria-labelledby="memory-title">
+        <div class="section-top">
+          <div><div class="eyebrow">One CPU chat slot · llama.cpp b13638</div><h2 id="memory-title">How much RAM?</h2></div>
+          <a href="#selection">Change setup ↑</a>
+        </div>
+        <div class="memory-grid">
+          <div class="amount">
+            <span>With the whole table in RAM</span>
+            <strong id="resident"></strong>
+            <p id="resident-detail"></p>
+          </div>
+          <div>
+            <p id="ram-note"></p>
+            <p class="note">The OS loads table pages on demand. A machine with less RAM may use disk more often. Leave extra room for the runtime, the operating system and other apps.</p>
+          </div>
+        </div>
+        <div class="card comparison">
+          <div class="section-top"><h3 id="cache-title">Compare cache formats</h3><span>MiB · lower uses less</span></div>
+          <table>
+            <caption class="sr">Server allocations in MiB for each cache format</caption>
+            <thead><tr><th scope="col">Cache</th><th scope="col">Context</th><th scope="col">Compute</th><th scope="col">Combined</th></tr></thead>
+            <tbody id="cache-rows"></tbody>
+          </table>
+          <p id="cache-note"></p>
+        </div>
+      </section>
+      <section class="block" id="run" aria-labelledby="run-title">
+        <div class="eyebrow">Linux · Hugging Face CLI · llama.cpp</div>
+        <h2 id="run-title">Get the right files</h2>
+        <p id="setup-text"></p>
+        <div class="terminal">
+          <div class="section-top"><h3 id="command-title">Download and run</h3><button type="button" class="outline" id="copy">Copy commands</button></div>
+          <pre tabindex="0" aria-label="Shell commands"><code id="commands"></code></pre>
+        </div>
+        <p class="note">These commands use <a href="https://huggingface.co/docs/huggingface_hub/guides/cli">hf</a> and <a href="https://github.com/ggml-org/llama.cpp/releases/tag/b13638">llama.cpp b13638</a> on your PATH. Add <code>--dry-run</code> to each download to preview transfers. Keep the server on localhost. No GPU offload, vision or speculative decoding is included.</p>
+        <details id="files">
+          <summary id="file-count">Check the files</summary>
+          <p>Compare the published SHA-256 values with your files. Save the list as <code>SHA256SUMS</code> in the model directory and run <code>sha256sum --check SHA256SUMS</code> there.</p>
+          <button type="button" id="checksums" class="outline">Download SHA256SUMS</button>
+          <div id="file-list"></div>
+        </details>
+        <details>
+          <summary>Check the memory plan on your CPU</summary>
+          <p>After downloading, run this in the same shell. The tool reports model, context and compute allocations in whole MiB. Its output buffer and thread settings can differ from the single-slot server above.</p>
+          <pre tabindex="0" aria-label="Local planner command"><code id="fit"></code></pre>
+        </details>
+      </section>
+    </div>
+    <section class="block" id="method" aria-labelledby="method-title">
+      <div class="eyebrow">What we checked</div>
+      <h2 id="method-title">How the planner works</h2>
+      <div class="notes">
+        <div><h3>Download size</h3><p>We used the published file sizes and checksums from <a href="https://huggingface.co/unsloth/DeepSeek-V4.1-Flash-1214-GGUF/tree/d84dcdef7b153330554f89c54070152486b12b8f">one Unsloth revision</a>. A client may reuse smaller chunks. You need space for both tables if you keep the original. GB uses decimal units. RAM uses binary GiB and MiB.</p></div>
+        <div><h3>Memory estimates</h3><p>We omitted the bundled table, combined real GGUF headers with a separate table, then compared the CPU planner with a one-slot server allocation. We didn’t load the full model or measure speed, peak RAM or generated answers.</p></div>
+      </div>
+      <p class="note"><a href="https://github.com/paul-cch/which-gguf/blob/main/tools/deepseek/replay.md">Reproduce the measurements</a> · <a href="https://github.com/paul-cch/which-gguf/blob/main/data/deepseek-1214.csv">All memory plans</a> · <a href="https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214">DeepSeek model card</a></p>
+    </section>
+  </main>
+  <footer class="frame"><span>Which GGUF? · Independent and open source</span><a href="https://huggingface.co/spaces/paulccg/which-gguf">Plan another model ↗</a></footer>
+</body>
+</html>

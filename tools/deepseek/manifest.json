@@ -1,0 +1,690 @@
+{
+  "repo": "unsloth/DeepSeek-V4.1-Flash-1214-GGUF",
+  "revision": "d84dcdef7b153330554f89c54070152486b12b8f",
+  "tables": {
+    "IQ4_NL": {
+      "path": "engram/DeepSeek-V4.1-Flash-1214-engram-IQ4_NL.gguf_file",
+      "sha256": "256e73f36ac06c9c8b72888e13665dada6b0fa4e563d5f63a2740a8e9eb724c2",
+      "bytes": 110595290592,
+      "header_bytes": 192,
+      "header_sha256": "6d9f3f054fe9c4f61c2c2e343c9f874c3f055519fa611726d300e86659ea01d7"
+    },
+    "Q5_K": {
+      "path": "engram/DeepSeek-V4.1-Flash-1214-engram-Q5_K.gguf_file",
+      "sha256": "ff2df4956b801bea58a81fb4b425351c341ca0d0bebdf3cbabb3b603c9b47502",
+      "bytes": 135172021792,
+      "header_bytes": 192,
+      "header_sha256": "3405ea1c42cfdc3116ec26efaaf7999786f87e790026df0b134df05772f766e1"
+    },
+    "Q6_K": {
+      "path": "engram/DeepSeek-V4.1-Flash-1214-engram-Q6_K.gguf_file",
+      "sha256": "66fc518cc5cf71ed07235ed76c36146286d73dc2bf2073bb06467feebabc187e",
+      "bytes": 161284798692,
+      "header_bytes": 192,
+      "header_sha256": "205f7fee4570be191df9cd371eebba059ec8ad38ad9a31c480ecdb83561162b2"
+    },
+    "Q8_0": {
+      "path": "engram/DeepSeek-V4.1-Flash-1214-engram-Q8_0.gguf_file",
+      "sha256": "680e0703d38e42d4f9c5eba5fc73b2e49e0789105a59a2b7357c900913c36e24",
+      "bytes": 208902215392,
+      "header_bytes": 192,
+      "header_sha256": "9195bab1225a99b49f72f02a04a8f373ac458a957c2ab59e77ce4ad7c8dcd88b"
+    },
+    "BF16": {
+      "path": "engram/DeepSeek-V4.1-Flash-1214-engram-BF16.gguf_file",
+      "sha256": "f2cc89fedf5bef9d9be2fa1dad9c57d95234be43356e659591a07f21953826cc",
+      "bytes": 393227699392,
+      "header_bytes": 192,
+      "header_sha256": "91d625bc151a4f1bf018ee14600944cf4b4f66a89c94a8fc80046e139b21bffd"
+    },
+    "MXFP8": {
+      "path": "engram/DeepSeek-V4.1-Flash-1214-engram-MXFP8.gguf_file",
+      "sha256": "74c016d8a6e0a60c42691bf811750b8de39001e46262bd93334d692270ebbb80",
+      "bytes": 202758032592,
+      "header_bytes": 192,
+      "header_sha256": "d0a46949280f65dbe7b0e3bf7d8969a8f3127cfe8c185808d55d739a59ab1c66"
+    }
+  },
+  "builds": {
+    "UD-IQ1_S": {
+      "table": "IQ4_NL",
+      "slot": 5,
+      "parts": [
+        {
+          "path": "UD-IQ1_S/DeepSeek-V4.1-Flash-1214-UD-IQ1_S-00001-of-00005.gguf",
+          "sha256": "db57d7c49eae10aeb69c8b15ebfe103716b22e8bebe247de19456f3396f8c6e8",
+          "bytes": 5782365,
+          "header_bytes": 5782365,
+          "header_sha256": "db57d7c49eae10aeb69c8b15ebfe103716b22e8bebe247de19456f3396f8c6e8"
+        },
+        {
+          "path": "UD-IQ1_S/DeepSeek-V4.1-Flash-1214-UD-IQ1_S-00002-of-00005.gguf",
+          "sha256": "ca57e3c3ff9bb4181b349c55e8da6ccba8ee25fa8ae5366801a3c35d227a95c5",
+          "bytes": 49120285760,
+          "header_bytes": 29504,
+          "header_sha256": "b5cb8f4d81675013fca09e8ee03beca067589bbf5f2ed098a0f15ca839bbe0ff"
+        },
+        {
+          "path": "UD-IQ1_S/DeepSeek-V4.1-Flash-1214-UD-IQ1_S-00003-of-00005.gguf",
+          "sha256": "dc2afbeda2a6ffc1fa8a214efd8517c7f0a709885e1ae9cd8357dc29183231ce",
+          "bytes": 48899707968,
+          "header_bytes": 25664,
+          "header_sha256": "775a6e107b23108218c824516cba97d4393f7404017c8ed872c65f1d2086b52e"
+        },
+        {
+          "path": "UD-IQ1_S/DeepSeek-V4.1-Flash-1214-UD-IQ1_S-00004-of-00005.gguf",
+          "sha256": "389ee98fcaa99d103585c9bd869b8fbf9469b968697466a9b74333a79948481c",
+          "bytes": 24358546240,
+          "header_bytes": 13376,
+          "header_sha256": "4914792d09f33f921e655d2650bc5afe3f62f91000c3af3cd0f9174cd1b38060"
+        },
+        {
+          "path": "UD-IQ1_S/DeepSeek-V4.1-Flash-1214-UD-IQ1_S-00005-of-00005.gguf",
+          "sha256": "64315411878314acf0910127e2c8693ad854d37517953218bf9570ac8bff5371",
+          "bytes": 110595290592,
+          "header_bytes": 192,
+          "header_sha256": "5c1676ec2db05a13a463b5a590214187da532061718266ff87975f3c0e48ad93"
+        }
+      ]
+    },
+    "UD-IQ1_M": {
+      "table": "IQ4_NL",
+      "slot": 5,
+      "parts": [
+        {
+          "path": "UD-IQ1_M/DeepSeek-V4.1-Flash-1214-UD-IQ1_M-00001-of-00005.gguf",
+          "sha256": "0043c09c0d63783321477d5fafd0193f005630fb1c57e949b491e33548cbb183",
+          "bytes": 5782365,
+          "header_bytes": 5782365,
+          "header_sha256": "0043c09c0d63783321477d5fafd0193f005630fb1c57e949b491e33548cbb183"
+        },
+        {
+          "path": "UD-IQ1_M/DeepSeek-V4.1-Flash-1214-UD-IQ1_M-00002-of-00005.gguf",
+          "sha256": "36bc7270971093bad1e2300ef99302121973e85c5b124c96bbc5608fa4f406eb",
+          "bytes": 49707334240,
+          "header_bytes": 29536,
+          "header_sha256": "a33e0b3c676cf44cafd8ff00366a9e28e31859c31914e15284e13a53778216fb"
+        },
+        {
+          "path": "UD-IQ1_M/DeepSeek-V4.1-Flash-1214-UD-IQ1_M-00003-of-00005.gguf",
+          "sha256": "630f1151db692d98b0f40d3c24c780233f741e5de2be0379454b51c57e3e3dc4",
+          "bytes": 49292779104,
+          "header_bytes": 23136,
+          "header_sha256": "bdf07b39bb7fd3e78ed6f410487d8472a147f91fb54410cc1c0639e3b84a6f3b"
+        },
+        {
+          "path": "UD-IQ1_M/DeepSeek-V4.1-Flash-1214-UD-IQ1_M-00004-of-00005.gguf",
+          "sha256": "0d67a5048cb6c18923149553d6690c5baf0b7fa4870aaf356b88d43ffd06e751",
+          "bytes": 40803169120,
+          "header_bytes": 20064,
+          "header_sha256": "d42b0ce70f11ced9015a2686f4a3a701f847d270a2146c9c961d2b3ba1f5ddd2"
+        },
+        {
+          "path": "UD-IQ1_M/DeepSeek-V4.1-Flash-1214-UD-IQ1_M-00005-of-00005.gguf",
+          "sha256": "64315411878314acf0910127e2c8693ad854d37517953218bf9570ac8bff5371",
+          "bytes": 110595290592,
+          "header_bytes": 192,
+          "header_sha256": "5c1676ec2db05a13a463b5a590214187da532061718266ff87975f3c0e48ad93"
+        }
+      ]
+    },
+    "UD-IQ2_XXS": {
+      "table": "Q5_K",
+      "slot": 6,
+      "parts": [
+        {
+          "path": "UD-IQ2_XXS/DeepSeek-V4.1-Flash-1214-UD-IQ2_XXS-00001-of-00006.gguf",
+          "sha256": "a8c9b1b8f47f2fbc3075988a8018fc18a65bb927c86aad9315143db7c36544d0",
+          "bytes": 5782365,
+          "header_bytes": 5782365,
+          "header_sha256": "a8c9b1b8f47f2fbc3075988a8018fc18a65bb927c86aad9315143db7c36544d0"
+        },
+        {
+          "path": "UD-IQ2_XXS/DeepSeek-V4.1-Flash-1214-UD-IQ2_XXS-00002-of-00006.gguf",
+          "sha256": "65de4f0f898ee8068f0817e8114f999dea63f4e06d51438632f0251a0f5627b0",
+          "bytes": 49955898528,
+          "header_bytes": 27552,
+          "header_sha256": "8b3aa493c97afeb9183610431ccfd5a065803ff91558fcc2777f6341e98fc678"
+        },
+        {
+          "path": "UD-IQ2_XXS/DeepSeek-V4.1-Flash-1214-UD-IQ2_XXS-00003-of-00006.gguf",
+          "sha256": "bc677326ac1815424a424648bba16b00c9af13b1282c3ba9f45067f1265dd993",
+          "bytes": 49950677152,
+          "header_bytes": 21664,
+          "header_sha256": "b81118c5db1d06b5b7321552cb113f013ee7d1bad63cc681bfbe4381db561110"
+        },
+        {
+          "path": "UD-IQ2_XXS/DeepSeek-V4.1-Flash-1214-UD-IQ2_XXS-00004-of-00006.gguf",
+          "sha256": "0ecbbb359fd4a513054055601ecd1b10b45d4fd8919960495f9aadeb7aafedb0",
+          "bytes": 48971472032,
+          "header_bytes": 18592,
+          "header_sha256": "0c1825674f5c6133d9b9c0c02388b0d920b7273302de0c8401dc5e953e397fae"
+        },
+        {
+          "path": "UD-IQ2_XXS/DeepSeek-V4.1-Flash-1214-UD-IQ2_XXS-00005-of-00006.gguf",
+          "sha256": "0ad37bcc349a6b025b689431a88cf6c90e60b2e7aa1649ba186225444c588773",
+          "bytes": 16419623840,
+          "header_bytes": 7328,
+          "header_sha256": "772f0fa49adaa9ed872a2362f2a9b631e2384363cc3f6f5a3b2286d3fa7cd3cb"
+        },
+        {
+          "path": "UD-IQ2_XXS/DeepSeek-V4.1-Flash-1214-UD-IQ2_XXS-00006-of-00006.gguf",
+          "sha256": "f3bc6fdadc2a644899973fe3360753b521cf709faf2cf3b3d6ab8aea2efdc78e",
+          "bytes": 135172021792,
+          "header_bytes": 192,
+          "header_sha256": "1906981b4a2cc5e2647dadbd97bde90cd766ebb2d91d7ad8511a07685f787e46"
+        }
+      ]
+    },
+    "UD-Q2_K_XL": {
+      "table": "Q5_K",
+      "slot": 7,
+      "parts": [
+        {
+          "path": "UD-Q2_K_XL/DeepSeek-V4.1-Flash-1214-UD-Q2_K_XL-00001-of-00007.gguf",
+          "sha256": "e26321148a0e05090dd88e49c97b002ab4eb4f1549430bdbc8f5198eb8dd4af2",
+          "bytes": 5782365,
+          "header_bytes": 5782365,
+          "header_sha256": "e26321148a0e05090dd88e49c97b002ab4eb4f1549430bdbc8f5198eb8dd4af2"
+        },
+        {
+          "path": "UD-Q2_K_XL/DeepSeek-V4.1-Flash-1214-UD-Q2_K_XL-00002-of-00007.gguf",
+          "sha256": "318e9ebce04fa2311b245caf8b9ed8ff5109bb2d391728210e3925e455d1dad5",
+          "bytes": 48556572320,
+          "header_bytes": 19360,
+          "header_sha256": "b4e3bc8e82e8b1dfa74f51971b2e56afe6f7bfc46e0c3d93be254efe8293b979"
+        },
+        {
+          "path": "UD-Q2_K_XL/DeepSeek-V4.1-Flash-1214-UD-Q2_K_XL-00003-of-00007.gguf",
+          "sha256": "d1dc03f318e59c99fe8e914aca71167ed054ff2fcdba9640e108aa55297225d5",
+          "bytes": 49676109472,
+          "header_bytes": 20128,
+          "header_sha256": "7905c2af2df33bff9369d0eb8615107fcc5ad3f6a0699a65db577041b4007155"
+        },
+        {
+          "path": "UD-Q2_K_XL/DeepSeek-V4.1-Flash-1214-UD-Q2_K_XL-00004-of-00007.gguf",
+          "sha256": "7b39913467f8da6fa0e40c40d06bae14af3473ef0445be823fc0590becc77408",
+          "bytes": 49739174048,
+          "header_bytes": 18080,
+          "header_sha256": "114df58940eef662848d988532f6122c8826de1866755c224ca668e190f44bcf"
+        },
+        {
+          "path": "UD-Q2_K_XL/DeepSeek-V4.1-Flash-1214-UD-Q2_K_XL-00005-of-00007.gguf",
+          "sha256": "56f1a7b5dba8d7eb872da03682d05229ee0e3a820c83c713857b21f90f11151a",
+          "bytes": 49896202912,
+          "header_bytes": 16544,
+          "header_sha256": "3ffded74693e67e5b58b61ff0b9a0e686fab5cfcddd08acc1b8afd6f10aa3509"
+        },
+        {
+          "path": "UD-Q2_K_XL/DeepSeek-V4.1-Flash-1214-UD-Q2_K_XL-00006-of-00007.gguf",
+          "sha256": "fa9f09c83bb866e6a3eb503503cbed295bdc7fd338880090bdb8deac2b6a8b89",
+          "bytes": 1747692448,
+          "header_bytes": 672,
+          "header_sha256": "a4c48bb6aa9dd4a23584c79f9f7c82fcce98410dfa66b9de4b38a29e60f0b71c"
+        },
+        {
+          "path": "UD-Q2_K_XL/DeepSeek-V4.1-Flash-1214-UD-Q2_K_XL-00007-of-00007.gguf",
+          "sha256": "375dbff362ece43a40ff6254868857764fc7d6e496b8eab825a55649e674f1ef",
+          "bytes": 135172021792,
+          "header_bytes": 192,
+          "header_sha256": "a1c10f0813fac2dba7eba035b5d86c1f49fa41cb0449379ae13902ae0e3d3fa0"
+        }
+      ]
+    },
+    "UD-IQ3_XXS": {
+      "table": "Q6_K",
+      "slot": 7,
+      "parts": [
+        {
+          "path": "UD-IQ3_XXS/DeepSeek-V4.1-Flash-1214-UD-IQ3_XXS-00001-of-00007.gguf",
+          "sha256": "0e0633854de0e88cb0f48ee72d33ae0c09f504c166f7dddef5f939b9e9c44441",
+          "bytes": 5782365,
+          "header_bytes": 5782365,
+          "header_sha256": "0e0633854de0e88cb0f48ee72d33ae0c09f504c166f7dddef5f939b9e9c44441"
+        },
+        {
+          "path": "UD-IQ3_XXS/DeepSeek-V4.1-Flash-1214-UD-IQ3_XXS-00002-of-00007.gguf",
+          "sha256": "d07e3f2fba34c984166fcda12a608beb288ed916074472dca0a97c281bcc41fc",
+          "bytes": 48879762784,
+          "header_bytes": 18016,
+          "header_sha256": "72b8a0560c5396d597c75dd03beaa3e5b1b02b882dcc7a9982f955a5af02cc98"
+        },
+        {
+          "path": "UD-IQ3_XXS/DeepSeek-V4.1-Flash-1214-UD-IQ3_XXS-00003-of-00007.gguf",
+          "sha256": "640787145b3e72dc72a62a892c361c59d2e30a26c917515c026f193869288634",
+          "bytes": 48980484448,
+          "header_bytes": 15712,
+          "header_sha256": "28366466dd6dc854e9e6b6befbfa2304fe3a52b9ab8f94e7fde405492cc791f0"
+        },
+        {
+          "path": "UD-IQ3_XXS/DeepSeek-V4.1-Flash-1214-UD-IQ3_XXS-00004-of-00007.gguf",
+          "sha256": "e2efae90d0bb34865e55dbd07037159c03b330d25ec14cf693a06599a1b27658",
+          "bytes": 48920697696,
+          "header_bytes": 16736,
+          "header_sha256": "9b36dc1db174a0ce61cbab7a4fb55747f7c760dbfa008fc20a785e00a04269ad"
+        },
+        {
+          "path": "UD-IQ3_XXS/DeepSeek-V4.1-Flash-1214-UD-IQ3_XXS-00005-of-00007.gguf",
+          "sha256": "49e275de97a810c0be971e3bb6feaa2673e5d0cefe4a109c1bd959f234938078",
+          "bytes": 49790587232,
+          "header_bytes": 15200,
+          "header_sha256": "5358bb06fe560ade8ce9e997916d5e2a9a01d87012059d56929755da4d6c63f0"
+        },
+        {
+          "path": "UD-IQ3_XXS/DeepSeek-V4.1-Flash-1214-UD-IQ3_XXS-00006-of-00007.gguf",
+          "sha256": "047624042041842af8c8fcb2cf3a4767fefbfc09e24b24f0868341002c152019",
+          "bytes": 36874497632,
+          "header_bytes": 12640,
+          "header_sha256": "a076a20987a5f148cb5fbf7545d774f78ae33217bde4aeffc81266508641c5d6"
+        },
+        {
+          "path": "UD-IQ3_XXS/DeepSeek-V4.1-Flash-1214-UD-IQ3_XXS-00007-of-00007.gguf",
+          "sha256": "29919a8dc586c5b77b19fbab931847087581124de2a846922104721fbd1ab3bb",
+          "bytes": 161284798692,
+          "header_bytes": 192,
+          "header_sha256": "698cb15a5ab153c4226daf547b3a948f9b50e4bd284d74ed8de86e14e49d4ba0"
+        }
+      ]
+    },
+    "UD-IQ3_S": {
+      "table": "Q6_K",
+      "slot": 8,
+      "parts": [
+        {
+          "path": "UD-IQ3_S/DeepSeek-V4.1-Flash-1214-UD-IQ3_S-00001-of-00008.gguf",
+          "sha256": "2592bc1df9513b5ad819e3e547e417d92217955001ac380cc2835c4517eb7be4",
+          "bytes": 5782365,
+          "header_bytes": 5782365,
+          "header_sha256": "2592bc1df9513b5ad819e3e547e417d92217955001ac380cc2835c4517eb7be4"
+        },
+        {
+          "path": "UD-IQ3_S/DeepSeek-V4.1-Flash-1214-UD-IQ3_S-00002-of-00008.gguf",
+          "sha256": "6c47d3ddc6ddefe448cb295146263194483736b08c166539970e7f985cf04a61",
+          "bytes": 49598749024,
+          "header_bytes": 18016,
+          "header_sha256": "413a64a4ad89d61d2547f790307b2ff0309e6aeef8486c6e1a80e90c391f2c2b"
+        },
+        {
+          "path": "UD-IQ3_S/DeepSeek-V4.1-Flash-1214-UD-IQ3_S-00003-of-00008.gguf",
+          "sha256": "b54cca832abbe701a69286ef72036db16bce999ab45cc4319c457faf1e446ef2",
+          "bytes": 47674987872,
+          "header_bytes": 14688,
+          "header_sha256": "7f446573778749b2ea33bd94438239ce0d68bed4861d44f716f12d5fe437f317"
+        },
+        {
+          "path": "UD-IQ3_S/DeepSeek-V4.1-Flash-1214-UD-IQ3_S-00004-of-00008.gguf",
+          "sha256": "39fa5d4f324a07ffc1bc1f27ff4c00cde9d03d0513d76772a2e9dda8a636f588",
+          "bytes": 49079797088,
+          "header_bytes": 13664,
+          "header_sha256": "9a4e9535949d0ad4589ab8275ecbc729c8eaf453a26f3be10f68eeb1fa275e8c"
+        },
+        {
+          "path": "UD-IQ3_S/DeepSeek-V4.1-Flash-1214-UD-IQ3_S-00005-of-00008.gguf",
+          "sha256": "7fca9acfdbcc7fb22558c5918206bc0ec95e32a6baf1fab5dea6ab4f81247697",
+          "bytes": 49992825696,
+          "header_bytes": 13664,
+          "header_sha256": "987bb685b2db40a5c2aa22d28fdba397228f8860b31e6eb4edcd34af53e14b4f"
+        },
+        {
+          "path": "UD-IQ3_S/DeepSeek-V4.1-Flash-1214-UD-IQ3_S-00006-of-00008.gguf",
+          "sha256": "5f8645c6a5e07be6a10f401cc9c9127e7b769baad63abd9af19f3c014b7f3dfc",
+          "bytes": 47598879072,
+          "header_bytes": 15200,
+          "header_sha256": "20dbd7d006efc90c49538a93fe024a4450a1325117bae8f6c7267686595d0a53"
+        },
+        {
+          "path": "UD-IQ3_S/DeepSeek-V4.1-Flash-1214-UD-IQ3_S-00007-of-00008.gguf",
+          "sha256": "73dd6cb0e6e0380fe9c4e58ff0eeb78a6a058d70cebb1a9ea8ff459b9fde8e35",
+          "bytes": 18395215456,
+          "header_bytes": 4448,
+          "header_sha256": "d8240da08d7dfb8484096c463dcd61f506a3817b8df8f7dd49f485156d40011c"
+        },
+        {
+          "path": "UD-IQ3_S/DeepSeek-V4.1-Flash-1214-UD-IQ3_S-00008-of-00008.gguf",
+          "sha256": "609280b69266adcf2bb8170c73c199590ac50156df96971b847b9234007d14d6",
+          "bytes": 161284798692,
+          "header_bytes": 192,
+          "header_sha256": "0fdb80f6d117fdb16b7d2de7efa9febd652bde39e91dc7edf2c52d087792cf16"
+        }
+      ]
+    },
+    "UD-Q3_K_XL": {
+      "table": "Q8_0",
+      "slot": 8,
+      "parts": [
+        {
+          "path": "UD-Q3_K_XL/DeepSeek-V4.1-Flash-1214-UD-Q3_K_XL-00001-of-00008.gguf",
+          "sha256": "2592bc1df9513b5ad819e3e547e417d92217955001ac380cc2835c4517eb7be4",
+          "bytes": 5782365,
+          "header_bytes": 5782365,
+          "header_sha256": "2592bc1df9513b5ad819e3e547e417d92217955001ac380cc2835c4517eb7be4"
+        },
+        {
+          "path": "UD-Q3_K_XL/DeepSeek-V4.1-Flash-1214-UD-Q3_K_XL-00002-of-00008.gguf",
+          "sha256": "11b85bdcd8a186e6d0e51c44fea30e36a74840b897aa7c7c4a9c9ca3c1e1c140",
+          "bytes": 48856798016,
+          "header_bytes": 14912,
+          "header_sha256": "0a4cd6adcb83f38ee707f9e58069a159280f5bf224c9a241f23ea8aa9e82d5d9"
+        },
+        {
+          "path": "UD-Q3_K_XL/DeepSeek-V4.1-Flash-1214-UD-Q3_K_XL-00003-of-00008.gguf",
+          "sha256": "6796b8f563d71ec1f7f1caf4d1fe75301fd147d4686796210eec52b87105a1f6",
+          "bytes": 48089733952,
+          "header_bytes": 13120,
+          "header_sha256": "19aeb76909d95777f1d9b914461c2f90b754322170d9a81a2a7062bc3d0612de"
+        },
+        {
+          "path": "UD-Q3_K_XL/DeepSeek-V4.1-Flash-1214-UD-Q3_K_XL-00004-of-00008.gguf",
+          "sha256": "c7ba1d06fadec516e89ffe81a7345b7adb62b8f2c199f4d8b3412033c5f28a1f",
+          "bytes": 49795071296,
+          "header_bytes": 15168,
+          "header_sha256": "89d61427b25671650917479bcb4e34d2240ed5dee3538af0780d577a1f662741"
+        },
+        {
+          "path": "UD-Q3_K_XL/DeepSeek-V4.1-Flash-1214-UD-Q3_K_XL-00005-of-00008.gguf",
+          "sha256": "e8443f796cde5bf626ed236d8aaff99324583dc1c074c30cef2479450b32ddaa",
+          "bytes": 49964721728,
+          "header_bytes": 11584,
+          "header_sha256": "3ae35a10c99ddd932e92398294b62e70282a90ce5838cd82b9b2ba5a36953c8f"
+        },
+        {
+          "path": "UD-Q3_K_XL/DeepSeek-V4.1-Flash-1214-UD-Q3_K_XL-00006-of-00008.gguf",
+          "sha256": "4bf4b07ec6e4b95baa3c5aa2e6dd90bddd0ea41057aa73bfd4e6f038d4a39b74",
+          "bytes": 49332670272,
+          "header_bytes": 13888,
+          "header_sha256": "f5aeb4e353443db72a5991e7dd4340561071025f700cd09cfc7da03c8cbcd331"
+        },
+        {
+          "path": "UD-Q3_K_XL/DeepSeek-V4.1-Flash-1214-UD-Q3_K_XL-00007-of-00008.gguf",
+          "sha256": "ad89b5e31196af97bf07ce89562c4b688dafd878bf11de9ac8ca60c6ac2dc51a",
+          "bytes": 36265845312,
+          "header_bytes": 12096,
+          "header_sha256": "0a2b673167bf917aa3c8e543b3168aa9cf9368b73e5a152a495df43ea138af07"
+        },
+        {
+          "path": "UD-Q3_K_XL/DeepSeek-V4.1-Flash-1214-UD-Q3_K_XL-00008-of-00008.gguf",
+          "sha256": "49f4e08b1ec663f37c2f24bd96e6eba19c6d5da2c4c6821c5a7e87121df301cc",
+          "bytes": 208902215392,
+          "header_bytes": 192,
+          "header_sha256": "d722d496399e9b63b5f9d0d0f53bfef71fe0f216c0397e658bf8f65baf05b8c7"
+        }
+      ]
+    },
+    "UD-Q4_K_XL": {
+      "table": "Q8_0",
+      "slot": 8,
+      "parts": [
+        {
+          "path": "UD-Q4_K_XL/DeepSeek-V4.1-Flash-1214-UD-Q4_K_XL-00001-of-00009.gguf",
+          "sha256": "e2fde950acb6b31e84794cb4430c167704cd87d0205842b1820b52ac3e6026db",
+          "bytes": 5782086,
+          "header_bytes": 5782086,
+          "header_sha256": "e2fde950acb6b31e84794cb4430c167704cd87d0205842b1820b52ac3e6026db"
+        },
+        {
+          "path": "UD-Q4_K_XL/DeepSeek-V4.1-Flash-1214-UD-Q4_K_XL-00002-of-00009.gguf",
+          "sha256": "f95d71216fe4f7be7cd1136da2ed6b191f630a85c8a304996a57fee0a7798a3b",
+          "bytes": 48129640000,
+          "header_bytes": 1600,
+          "header_sha256": "75238e3b5fb899d36455c6aab9ff5ff509ed459f1e70ee08b02b5e9acf96429e"
+        },
+        {
+          "path": "UD-Q4_K_XL/DeepSeek-V4.1-Flash-1214-UD-Q4_K_XL-00003-of-00009.gguf",
+          "sha256": "cfde8f1257371746882aa6c5607e7c43fa5533092ea997717c78942c9718c4f4",
+          "bytes": 48129640000,
+          "header_bytes": 1600,
+          "header_sha256": "991909c6925b201827d14b224bbc17b432082188e86fb740a8d5cfa83925dfba"
+        },
+        {
+          "path": "UD-Q4_K_XL/DeepSeek-V4.1-Flash-1214-UD-Q4_K_XL-00004-of-00009.gguf",
+          "sha256": "b38e21a8410c3469bd4d6aa3945b053e9ff7b90def7585623974041b20609dfd",
+          "bytes": 48129640000,
+          "header_bytes": 1600,
+          "header_sha256": "33c30220292b95180056f2785c8857ed637f010be6078ae6f46ea3e3bf613daf"
+        },
+        {
+          "path": "UD-Q4_K_XL/DeepSeek-V4.1-Flash-1214-UD-Q4_K_XL-00005-of-00009.gguf",
+          "sha256": "f11db50070237bd026832b1fd09198599c48db827477623c2ddf7ce8b595eae3",
+          "bytes": 48129640000,
+          "header_bytes": 1600,
+          "header_sha256": "e08072aeb4ccb886bc4aa419a9bfe641dcd939b88e6e2df10dd46615b1c6d166"
+        },
+        {
+          "path": "UD-Q4_K_XL/DeepSeek-V4.1-Flash-1214-UD-Q4_K_XL-00006-of-00009.gguf",
+          "sha256": "4bf43867d04eafd64811334ff93700c14735c817b872211c4e28d9507fb72163",
+          "bytes": 48129640000,
+          "header_bytes": 1600,
+          "header_sha256": "dc5e7af065dbb544776b2c5caf856b634fd2cb7082004cb6774e3208c50d4c66"
+        },
+        {
+          "path": "UD-Q4_K_XL/DeepSeek-V4.1-Flash-1214-UD-Q4_K_XL-00007-of-00009.gguf",
+          "sha256": "7ddf3f304582eded15d3e0a29fca9f0178f9ce05480278defd638c7ac86f2e19",
+          "bytes": 48129640000,
+          "header_bytes": 1600,
+          "header_sha256": "29862a339d3ffdeafc745326700a0e83cadd127e667c6182264080ec394a1c3b"
+        },
+        {
+          "path": "UD-Q4_K_XL/DeepSeek-V4.1-Flash-1214-UD-Q4_K_XL-00008-of-00009.gguf",
+          "sha256": "0028dae06aef88321440d5177aee668f07075ab3b271984696aada010c3e0f02",
+          "bytes": 208902215392,
+          "header_bytes": 192,
+          "header_sha256": "08dc10631af082520ec274355075ca2f9d2b5b060ea2f698e7ade026a1f0a8b4"
+        },
+        {
+          "path": "UD-Q4_K_XL/DeepSeek-V4.1-Flash-1214-UD-Q4_K_XL-00009-of-00009.gguf",
+          "sha256": "236422663bfd974e31a8819ff16aa132ab80a94ad3dba19aa9989380501222ce",
+          "bytes": 9165923392,
+          "header_bytes": 56384,
+          "header_sha256": "e025b003919f7ca273c9cc63465e04635511c61273e1fecc1ab71a0d90151e53"
+        }
+      ]
+    },
+    "Q8_0": {
+      "table": "Q8_0",
+      "slot": 8,
+      "parts": [
+        {
+          "path": "Q8_0/DeepSeek-V4.1-Flash-1214-Q8_0-00001-of-00009.gguf",
+          "sha256": "e2fde950acb6b31e84794cb4430c167704cd87d0205842b1820b52ac3e6026db",
+          "bytes": 5782086,
+          "header_bytes": 5782086,
+          "header_sha256": "e2fde950acb6b31e84794cb4430c167704cd87d0205842b1820b52ac3e6026db"
+        },
+        {
+          "path": "Q8_0/DeepSeek-V4.1-Flash-1214-Q8_0-00002-of-00009.gguf",
+          "sha256": "db76c0559ffb64e00f85c29dac0000fca0e62283665d94b6b4eeff35b8b63c46",
+          "bytes": 50536121984,
+          "header_bytes": 1664,
+          "header_sha256": "3b839b11020df3110f23cb84ae761e8b7806cfd3f6bb4109e084f21f26001c60"
+        },
+        {
+          "path": "Q8_0/DeepSeek-V4.1-Flash-1214-Q8_0-00003-of-00009.gguf",
+          "sha256": "6a301995df871af7fe5bac94fe2f1aa6047c6c5f50fa6f5c223d52754bc71117",
+          "bytes": 50536121984,
+          "header_bytes": 1664,
+          "header_sha256": "af63b691d0447848d65becfbd9fed975a39a57e15e223f4b6b41e32ca472a69c"
+        },
+        {
+          "path": "Q8_0/DeepSeek-V4.1-Flash-1214-Q8_0-00004-of-00009.gguf",
+          "sha256": "5e07fbb216cc15bebc37b79e059e7a2bac42160004a37da14aca3aff6db65b70",
+          "bytes": 50536122016,
+          "header_bytes": 1696,
+          "header_sha256": "99023e4cce068f8a3e56eca1bc72273dddff6d841df098a68c9bffdff6a7735d"
+        },
+        {
+          "path": "Q8_0/DeepSeek-V4.1-Flash-1214-Q8_0-00005-of-00009.gguf",
+          "sha256": "9017154a203919d46126dbd0b645eff906fd0dedb4d304871fce27bfe50a8ec2",
+          "bytes": 50536122016,
+          "header_bytes": 1696,
+          "header_sha256": "a97fae87bf1186dfc89fc15fd41343280a6d475de2c29c80d95116185f7cb122"
+        },
+        {
+          "path": "Q8_0/DeepSeek-V4.1-Flash-1214-Q8_0-00006-of-00009.gguf",
+          "sha256": "70ae99f7b08c78f4623546198225db72f7e61e4ae1d60b03f87c029c1887a7a6",
+          "bytes": 50536122016,
+          "header_bytes": 1696,
+          "header_sha256": "9830d4508947272aa69df62d4ba5dc68fdc745bf2e44b6dbc0ce1ec5eebd8a1d"
+        },
+        {
+          "path": "Q8_0/DeepSeek-V4.1-Flash-1214-Q8_0-00007-of-00009.gguf",
+          "sha256": "86e6a11e6e2c291e80328b0a44df098c1c50288a969a92073d5e30bf06c31d78",
+          "bytes": 36097230048,
+          "header_bytes": 1248,
+          "header_sha256": "2fabe987eab6232aa73dd5f1ae1aec6bd8d29726022849618ca70931b9f90f0c"
+        },
+        {
+          "path": "Q8_0/DeepSeek-V4.1-Flash-1214-Q8_0-00008-of-00009.gguf",
+          "sha256": "0028dae06aef88321440d5177aee668f07075ab3b271984696aada010c3e0f02",
+          "bytes": 208902215392,
+          "header_bytes": 192,
+          "header_sha256": "08dc10631af082520ec274355075ca2f9d2b5b060ea2f698e7ade026a1f0a8b4"
+        },
+        {
+          "path": "Q8_0/DeepSeek-V4.1-Flash-1214-Q8_0-00009-of-00009.gguf",
+          "sha256": "7c7febad3bab6b3dd16f4e6d50c9811c76ef2524b04040aa827d47af666faa02",
+          "bytes": 16835109952,
+          "header_bytes": 56384,
+          "header_sha256": "c528c9ba00f247ec1432587faa11dd4de7a2eeb454a6f331b736ceae41a418ac"
+        }
+      ]
+    },
+    "UD-Q8_K_XL": {
+      "table": "MXFP8",
+      "slot": 8,
+      "parts": [
+        {
+          "path": "UD-Q8_K_XL/DeepSeek-V4.1-Flash-1214-UD-Q8_K_XL-00001-of-00009.gguf",
+          "sha256": "e2fde950acb6b31e84794cb4430c167704cd87d0205842b1820b52ac3e6026db",
+          "bytes": 5782086,
+          "header_bytes": 5782086,
+          "header_sha256": "e2fde950acb6b31e84794cb4430c167704cd87d0205842b1820b52ac3e6026db"
+        },
+        {
+          "path": "UD-Q8_K_XL/DeepSeek-V4.1-Flash-1214-UD-Q8_K_XL-00002-of-00009.gguf",
+          "sha256": "db76c0559ffb64e00f85c29dac0000fca0e62283665d94b6b4eeff35b8b63c46",
+          "bytes": 50536121984,
+          "header_bytes": 1664,
+          "header_sha256": "3b839b11020df3110f23cb84ae761e8b7806cfd3f6bb4109e084f21f26001c60"
+        },
+        {
+          "path": "UD-Q8_K_XL/DeepSeek-V4.1-Flash-1214-UD-Q8_K_XL-00003-of-00009.gguf",
+          "sha256": "6a301995df871af7fe5bac94fe2f1aa6047c6c5f50fa6f5c223d52754bc71117",
+          "bytes": 50536121984,
+          "header_bytes": 1664,
+          "header_sha256": "af63b691d0447848d65becfbd9fed975a39a57e15e223f4b6b41e32ca472a69c"
+        },
+        {
+          "path": "UD-Q8_K_XL/DeepSeek-V4.1-Flash-1214-UD-Q8_K_XL-00004-of-00009.gguf",
+          "sha256": "5e07fbb216cc15bebc37b79e059e7a2bac42160004a37da14aca3aff6db65b70",
+          "bytes": 50536122016,
+          "header_bytes": 1696,
+          "header_sha256": "99023e4cce068f8a3e56eca1bc72273dddff6d841df098a68c9bffdff6a7735d"
+        },
+        {
+          "path": "UD-Q8_K_XL/DeepSeek-V4.1-Flash-1214-UD-Q8_K_XL-00005-of-00009.gguf",
+          "sha256": "9017154a203919d46126dbd0b645eff906fd0dedb4d304871fce27bfe50a8ec2",
+          "bytes": 50536122016,
+          "header_bytes": 1696,
+          "header_sha256": "a97fae87bf1186dfc89fc15fd41343280a6d475de2c29c80d95116185f7cb122"
+        },
+        {
+          "path": "UD-Q8_K_XL/DeepSeek-V4.1-Flash-1214-UD-Q8_K_XL-00006-of-00009.gguf",
+          "sha256": "70ae99f7b08c78f4623546198225db72f7e61e4ae1d60b03f87c029c1887a7a6",
+          "bytes": 50536122016,
+          "header_bytes": 1696,
+          "header_sha256": "9830d4508947272aa69df62d4ba5dc68fdc745bf2e44b6dbc0ce1ec5eebd8a1d"
+        },
+        {
+          "path": "UD-Q8_K_XL/DeepSeek-V4.1-Flash-1214-UD-Q8_K_XL-00007-of-00009.gguf",
+          "sha256": "86e6a11e6e2c291e80328b0a44df098c1c50288a969a92073d5e30bf06c31d78",
+          "bytes": 36097230048,
+          "header_bytes": 1248,
+          "header_sha256": "2fabe987eab6232aa73dd5f1ae1aec6bd8d29726022849618ca70931b9f90f0c"
+        },
+        {
+          "path": "UD-Q8_K_XL/DeepSeek-V4.1-Flash-1214-UD-Q8_K_XL-00008-of-00009.gguf",
+          "sha256": "bf9480107e99f7ed867aa116468d6339433b62d9f39d222b05f18d73d6321d97",
+          "bytes": 202758032592,
+          "header_bytes": 192,
+          "header_sha256": "8a854942831bfb4aa2008d61190e5ac964aa06f1e99a46142a84241856baf400"
+        },
+        {
+          "path": "UD-Q8_K_XL/DeepSeek-V4.1-Flash-1214-UD-Q8_K_XL-00009-of-00009.gguf",
+          "sha256": "7c7febad3bab6b3dd16f4e6d50c9811c76ef2524b04040aa827d47af666faa02",
+          "bytes": 16835109952,
+          "header_bytes": 56384,
+          "header_sha256": "c528c9ba00f247ec1432587faa11dd4de7a2eeb454a6f331b736ceae41a418ac"
+        }
+      ]
+    },
+    "BF16": {
+      "table": "BF16",
+      "slot": 8,
+      "parts": [
+        {
+          "path": "BF16/DeepSeek-V4.1-Flash-1214-BF16-00001-of-00009.gguf",
+          "sha256": "e2fde950acb6b31e84794cb4430c167704cd87d0205842b1820b52ac3e6026db",
+          "bytes": 5782086,
+          "header_bytes": 5782086,
+          "header_sha256": "e2fde950acb6b31e84794cb4430c167704cd87d0205842b1820b52ac3e6026db"
+        },
+        {
+          "path": "BF16/DeepSeek-V4.1-Flash-1214-BF16-00002-of-00009.gguf",
+          "sha256": "db76c0559ffb64e00f85c29dac0000fca0e62283665d94b6b4eeff35b8b63c46",
+          "bytes": 50536121984,
+          "header_bytes": 1664,
+          "header_sha256": "3b839b11020df3110f23cb84ae761e8b7806cfd3f6bb4109e084f21f26001c60"
+        },
+        {
+          "path": "BF16/DeepSeek-V4.1-Flash-1214-BF16-00003-of-00009.gguf",
+          "sha256": "6a301995df871af7fe5bac94fe2f1aa6047c6c5f50fa6f5c223d52754bc71117",
+          "bytes": 50536121984,
+          "header_bytes": 1664,
+          "header_sha256": "af63b691d0447848d65becfbd9fed975a39a57e15e223f4b6b41e32ca472a69c"
+        },
+        {
+          "path": "BF16/DeepSeek-V4.1-Flash-1214-BF16-00004-of-00009.gguf",
+          "sha256": "5e07fbb216cc15bebc37b79e059e7a2bac42160004a37da14aca3aff6db65b70",
+          "bytes": 50536122016,
+          "header_bytes": 1696,
+          "header_sha256": "99023e4cce068f8a3e56eca1bc72273dddff6d841df098a68c9bffdff6a7735d"
+        },
+        {
+          "path": "BF16/DeepSeek-V4.1-Flash-1214-BF16-00005-of-00009.gguf",
+          "sha256": "9017154a203919d46126dbd0b645eff906fd0dedb4d304871fce27bfe50a8ec2",
+          "bytes": 50536122016,
+          "header_bytes": 1696,
+          "header_sha256": "a97fae87bf1186dfc89fc15fd41343280a6d475de2c29c80d95116185f7cb122"
+        },
+        {
+          "path": "BF16/DeepSeek-V4.1-Flash-1214-BF16-00006-of-00009.gguf",
+          "sha256": "70ae99f7b08c78f4623546198225db72f7e61e4ae1d60b03f87c029c1887a7a6",
+          "bytes": 50536122016,
+          "header_bytes": 1696,
+          "header_sha256": "9830d4508947272aa69df62d4ba5dc68fdc745bf2e44b6dbc0ce1ec5eebd8a1d"
+        },
+        {
+          "path": "BF16/DeepSeek-V4.1-Flash-1214-BF16-00007-of-00009.gguf",
+          "sha256": "86e6a11e6e2c291e80328b0a44df098c1c50288a969a92073d5e30bf06c31d78",
+          "bytes": 36097230048,
+          "header_bytes": 1248,
+          "header_sha256": "2fabe987eab6232aa73dd5f1ae1aec6bd8d29726022849618ca70931b9f90f0c"
+        },
+        {
+          "path": "BF16/DeepSeek-V4.1-Flash-1214-BF16-00008-of-00009.gguf",
+          "sha256": "1002806d7ce5d033729b857a625fe982650cfac8b7111e76a34ef15a90a6d0ff",
+          "bytes": 393227699392,
+          "header_bytes": 192,
+          "header_sha256": "471f848d7abc221531dfd2752328717a31163bad4d62eb61790c084debac4cec"
+        },
+        {
+          "path": "BF16/DeepSeek-V4.1-Flash-1214-BF16-00009-of-00009.gguf",
+          "sha256": "7c7febad3bab6b3dd16f4e6d50c9811c76ef2524b04040aa827d47af666faa02",
+          "bytes": 16835109952,
+          "header_bytes": 56384,
+          "header_sha256": "c528c9ba00f247ec1432587faa11dd4de7a2eeb454a6f331b736ceae41a418ac"
+        }
+      ]
+    }
+  }
+}
