@@ -93,6 +93,10 @@ configs:
     data_files:
       - split: test
         path: data/glimmer_features.parquet
+  - config_name: glimmer_chartqa
+    data_files:
+      - split: test
+        path: data/glimmer_chartqa.parquet
   - config_name: qwen4_chartqa
     data_files:
       - split: test
@@ -135,6 +139,8 @@ The DeepSeek sweep is a separate CSV in the calculator Space. [Download 1,320 CP
 **[Can Mistral 5 Nano see your tools?](https://huggingface.co/spaces/paulccg/mistral-5-nano-gguf-check)** Seven of 31 GGUF builds left out the weather function. Check your file locally, get the 4,959-byte template and [plan RAM up to 1M tokens](https://paul-cch.github.io/which-gguf/mistral-5-nano/#memory).
 
 **[How much memory does Glimmer need at 256K?](https://paul-cch.github.io/which-gguf/muse-glimmer/)** Explore 7,080 plans for Muse Glimmer 1.5 30B up to 1M context, including mixed Q8/Q4 KV and DFlash-2. Add a vision file from 42 measured settings.
+
+**[How did 100 chart answers change with a smaller Glimmer vision file?](https://paul-cch.github.io/which-gguf/muse-glimmer/#answers)** Compare [400 scores](https://huggingface.co/datasets/paulccg/which-gguf/viewer/glimmer_chartqa/test) from four vision files with the same text model and image budget.
 
 **How much RAM will images add?** [Open the vision calculator](https://paulccg-which-gguf.static.hf.space/vision.html) or query [234,984 combined CPU plans](https://huggingface.co/datasets/paulccg/which-gguf/viewer/vision_plans/train) for 941 text builds and 171 matching vision files. The plans include the image encoder and any change to the text buffers.
 
@@ -292,7 +298,11 @@ At 256K tokens, using Q8_0 keys with Q4_0 values instead of F16 saves 1.98 GiB i
 2. [glimmer_vision](https://huggingface.co/datasets/paulccg/which-gguf/viewer/glimmer_vision/train) has 42 rows for six image files. `limit=0` requests the 1,024-token default. For one image, add this table’s `total` once to the text plan. Image tokens share the text window.
 3. [glimmer_features](https://huggingface.co/datasets/paulccg/which-gguf/viewer/glimmer_features/test) compares Meta INT4, Compact and Wide with Unsloth BF16 on four images outside calibration. Each row gives the image token count, mean, fifth percentile and minimum cosine to BF16, and relative Frobenius error. See the [vision protocol](https://github.com/paul-cch/which-gguf/tree/main/tools/glimmer) for the sampling and calibration details.
 
-These settings describe planned CPU buffers. Peak usage, CUDA placement, throughput and generated answer quality require separate measurements.
+4. [glimmer_chartqa](https://huggingface.co/datasets/paulccg/which-gguf/viewer/glimmer_chartqa/test) has four records for each of 100 questions on 99 charts. Each used Magnitude’s IQ3_XXS text GGUF and a 256-token image cap. Compact and Meta INT4 scored 54 exact matches each and gave different answers nine times. Relaxed scoring gave Compact 61 matches and INT4 59. This small sample cannot establish a ranking.
+
+Use `row` to pair trials across `variant`. The two `matches_*` columns compare the normalized answer to the corresponding reference model. Scoring follows the [same rules as Qwen4](#qwen4-vision-checks), but the two studies used different inference settings and image budgets. No images, prompts, labels or answer text are included. [Protocol and independent score checks](https://github.com/paul-cch/which-gguf/tree/main/tools/glimmer#chartqa-results).
+
+The memory plans describe CPU buffers. In the answer trials, `server_peak_kib` records the Linux server process’s peak resident size so far, including text weights. Take the maximum per variant. It does not measure a single image’s cost. The `seconds` column records elapsed time on the test machine.
 
 ## Qwen4 vision checks
 

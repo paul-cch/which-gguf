@@ -34,7 +34,7 @@
       <div>
         <div class="kicker">Muse Glimmer 1.5 30B <i></i> llama.cpp b13638</div>
         <h1>How much RAM does Glimmer need?</h1>
-        <p>Compare 59 GGUF files from 2K to 1M tokens. Add vision or a draft model and see what still fits.</p>
+        <p>Compare 59 GGUF files from 2K to 1M tokens. Add vision or a draft model and see what still fits. <a href="#answers">Compare 100 chart answers</a>.</p>
       </div>
       <button id="share" type="button" class="secondary" disabled>Copy setup link</button>
     </div>
@@ -160,8 +160,51 @@
         <thead><tr><th>Vision file</th><th>Download</th><th>256 tokens</th><th>1,024 tokens</th><th>4,096 tokens</th></tr></thead>
         <tbody id="vrows"></tbody>
       </table></div>
-      <p>We calibrated <a href="https://huggingface.co/paulccg/Muse-Glimmer-1.5-30B-mmproj-GGUF" rel="noopener" target="_blank">Compact and Wide</a> on eight images. On four different images, Wide stayed closer to BF16 than Compact did. Meta’s INT4 stayed closer still. Keep INT4 if you have room. This test covers image vectors. We’re checking chart answers separately.</p>
+      <p>We calibrated <a href="https://huggingface.co/paulccg/Muse-Glimmer-1.5-30B-mmproj-GGUF" rel="noopener" target="_blank">Compact and Wide</a> on eight images. On four different images, Wide stayed closer to BF16 than Compact did. Meta’s INT4 stayed closer still. That test compares image vectors. Below, you can see which chart answers changed.</p>
       <p class="note"><a href="https://github.com/paul-cch/which-gguf/blob/main/data/glimmer-features.csv" target="_blank" rel="noopener">Per-image results ↗</a> · <a href="https://github.com/paul-cch/which-gguf/tree/main/tools/glimmer" target="_blank" rel="noopener">Rebuild the files ↗</a></p>
+    </section>
+    <section class="section" id="answers" aria-labelledby="answers-title">
+      <div class="kicker">ChartQA · 100 questions · 99 charts</div>
+      <h2 id="answers-title">Four files, 54 exact matches each</h2>
+      <p>Compact cut the vision download by <b>634 MiB</b> compared with Meta INT4. They gave the same answer 91 times. Of the nine answers that changed, Compact got two more right and two more wrong under exact scoring. The other five changed without affecting the score.</p>
+      <div id="experiment" hidden>
+        <div class="qa-controls">
+          <label>Vision file<select id="qa-file"><option value="compact">Compact</option><option value="wide">Wide</option><option value="bf16">Unsloth BF16</option><option value="int4">Meta INT4</option></select></label>
+          <label>Compare with<select id="qa-ref"><option value="int4">Meta INT4</option><option value="bf16">Unsloth BF16</option></select></label>
+          <label>Questions<select id="qa-group"><option value="all">All 100</option><option value="human">50 human</option><option value="machine">50 machine</option></select></label>
+          <label>Scoring<select id="qa-metric"><option value="exact">Exact</option><option value="relaxed">Relaxed</option></select></label>
+        </div>
+        <div class="qa-pair">
+          <div class="qa-board">
+            <div class="qa-grid" id="qa-grid" aria-hidden="true"></div>
+            <div id="qa-key" class="qa-key"></div>
+          </div>
+          <div class="qa-result">
+            <div role="status" aria-atomic="true">
+              <p id="qa-score"></p>
+              <p id="qa-trade"></p>
+              <p id="qa-memory"></p>
+            </div>
+            <button type="button" class="green" id="qa-try">Plan this setup ↑</button>
+            <p class="note">Uses the tested IQ3_XXS text file, 4K context, F16 cache and a 256-token image cap. Keeps your RAM budget.</p>
+          </div>
+        </div>
+        <details id="qa-rows">
+          <summary id="qa-count">See changed answers</summary>
+          <div class="scroll" tabindex="0" role="region" aria-label="Changed answers by test row">
+            <table class="qa-table">
+              <caption class="sr">Scores on questions with different answer strings</caption>
+              <thead><tr><th scope="col">Test row</th><th scope="col">Group</th><th scope="col" id="qa-a">Compact</th><th scope="col" id="qa-b">Meta INT4</th></tr></thead>
+              <tbody id="qa-changes"></tbody>
+            </table>
+          </div>
+          <p class="note">Row numbers start at zero in the <a href="https://huggingface.co/datasets/HuggingFaceM4/ChartQA/tree/b605b6e08b57faf4359aeb2fe6a3ca595f99b6c5">pinned test split</a>. Only scores and matching flags are included.</p>
+        </details>
+      </div>
+      <p class="note" id="qa-state" role="status"></p>
+      <p><b>What counts as correct?</b> Exact scoring ignores case and surrounding whitespace. Relaxed scoring also accepts answers within 5% of a nonzero numeric target. Meta INT4 scored 59/100 under that rule. The other three files each scored 61/100.</p>
+      <p>We kept all 400 runs, including five that hit the 64-token limit. There were no empty answers. The sample covers 4% of one split, with one text model and a small image budget. The results can’t establish that one file is better or that all four perform equally well.</p>
+      <div class="links"><a href="https://huggingface.co/paulccg/Muse-Glimmer-1.5-30B-mmproj-GGUF">Get Compact or Wide ↗</a><a href="https://github.com/paul-cch/which-gguf/blob/main/data/glimmer-chartqa.csv">All 400 scores ↗</a><a href="https://github.com/paul-cch/which-gguf/tree/main/tools/glimmer#paired-chartqa-protocol">Scoring method ↗</a></div>
     </section>
     <section class="section" id="details">
       <div class="kicker">Behind the numbers</div>

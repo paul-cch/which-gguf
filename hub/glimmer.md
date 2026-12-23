@@ -24,7 +24,9 @@ Already have a Muse Glimmer 1.5 30B text GGUF? Choose **one** of these files to 
 
 **Compact** cuts the download from 1.66 GB to just under 1 GB. With an image limit of 256 tokens, llama.cpp plans **1,013 MiB** for the vision weights and work buffers together. The text model and its context need additional RAM.
 
-**Wide** uses another 70 MiB and avoids Q3_K. It stayed closer to BF16 on all four images we checked. Both are experimental. If you have the space, [Meta’s original INT4](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF/blob/916bf4e6737f6e99751310a7d4c569f21da516aa/mmproj-Muse-Glimmer-1.5-30B-INT4.gguf) had the closest image features of the three. The comparison of generated chart answers is still running.
+**Wide** uses another 70 MiB and avoids Q3_K. Its image features stayed closer to BF16 than Compact’s on four test images. [Meta’s original INT4](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF/blob/916bf4e6737f6e99751310a7d4c569f21da516aa/mmproj-Muse-Glimmer-1.5-30B-INT4.gguf) came closest. Both smaller files are experimental.
+
+On 100 chart questions, **Compact changed nine answers** compared with Meta INT4. Peak server memory fell by 633 MiB in this run. [Compare the changed answers by score](https://paul-cch.github.io/which-gguf/muse-glimmer/#answers).
 
 ## What fits
 
@@ -53,6 +55,23 @@ llama-server -m "$text" --mmproj "./vision/$proj" --image-max-tokens 256 \
 
 Open `http://127.0.0.1:8080` and attach an image. For Wide, change `Compact` to `Wide` in the file name. If you need the text model, [the calculator](https://paul-cch.github.io/which-gguf/muse-glimmer/?model=magnitudedev%2FIQ3_XXS&vision=compact&ctx=4096#commands) gives commands for [Magnitude’s IQ3_XXS](https://huggingface.co/magnitudedev/Muse-Glimmer-1.5-30B-GGUF/tree/a0b873f58bfa56735dbf948ca50f84178e1c7754/IQ3_XXS) and 58 other builds. It can also include Meta’s DFlash-2 draft model.
 
+## Did a smaller file change the answers?
+
+We ran the same 100 [ChartQA](https://huggingface.co/datasets/HuggingFaceM4/ChartQA) questions with each vision file. We kept the IQ3_XXS text model, Linux CPU, llama.cpp b13638, 256-token image limit and greedy decoding fixed.
+
+| Vision file | Exact out of 100 | Relaxed out of 100 | Same answer as Meta INT4 | Hit 64-token limit |
+|---|---:|---:|---:|---:|
+| Meta INT4 | 54 | 59 | 100 | 1 |
+| Compact | 54 | 61 | 91 | 1 |
+| Wide | 54 | 61 | 92 | 1 |
+| Unsloth BF16 | 54 | 61 | 89 | 2 |
+
+Compact got two exact answers right that INT4 missed and missed two that INT4 got right. Relaxed scoring also accepts numbers within 5% of a nonzero target. By that rule Compact gained two and lost none. We counted all five replies that reached the length limit. None of the 400 replies was empty.
+
+The sample covers 50 human and 50 machine questions on 99 charts. Two extra matches cannot establish a ranking, and equal totals can hide different mistakes. Peak memory is the highest resident size of the whole server for each file. It depends on the text model, operating system and settings.
+
+[400 score records](./chartqa.csv) · [Paired counts and row flags](./answers.json) · [Sampling and scoring protocol fixed before the run](https://github.com/paul-cch/which-gguf/blob/13da2abc0e1fcb5cd7f4c7a0f5c038ef9698c589/tools/glimmer/README.md#paired-chartqa-protocol)
+
 ## What changed in the images?
 
 We ran the full vision encoder on four images outside calibration. We compared each image token’s 6,656 values with the corresponding BF16 vector, then averaged the token cosines within each image. One means the vectors point in the same direction. Individual tokens can be much further apart. [The CSV](./features.csv) includes the worst token, fifth percentile and relative error for every image.
@@ -72,7 +91,7 @@ The test used the default image limit. It does not measure OCR accuracy or answe
 Both files start from [Unsloth’s BF16 GGUF](https://huggingface.co/unsloth/Muse-Glimmer-1.5-30B-GGUF/blob/3fd47b689ebdc2e160b537717cae869a85e1811a/mmproj-Muse-Glimmer-1.5-30B-BF16.gguf). We measured the input to each matrix on eight sample images and used those measurements to choose formats under two byte budgets. IQ4_XS is the largest group by bytes. Both use a mix of formats. The final three projection matrices use Q5_K.
 
 1. [Calibration statistics and layouts](https://huggingface.co/paulccg/Muse-Glimmer-1.5-30B-mmproj-GGUF/tree/main/calibration) include the per-channel mean squares, all 1,515 candidate scores and both assignments. The images came from [scikit-image 0.26.0](https://scikit-image.org/docs/stable/api/skimage.data.html).
-2. [Build commands and scoring protocol](https://github.com/paul-cch/which-gguf/tree/13da2abc0e1fcb5cd7f4c7a0f5c038ef9698c589/tools/glimmer) cover the conversion and the planned ChartQA evaluation.
+2. [Build commands and score checks](https://github.com/paul-cch/which-gguf/tree/main/tools/glimmer) cover the conversion, inference and an independent recalculation of the 400 scores.
 3. [Verification](./verification.json) covers all 810 tensors. Two CPU builds from the same calibration produced identical [SHA-256 digests](./SHA256SUMS). We also decoded all 1,917,321,216 converted weights in each file with gguf-py and checked the 507 unchanged tensors byte for byte.
 
 ## Longer contexts

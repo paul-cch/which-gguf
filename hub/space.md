@@ -116,6 +116,8 @@ For another example, open [gpt-oss-120b Q8_0](https://paulccg-which-gguf.static.
 
 **[How much RAM does Muse Glimmer 1.5 need?](https://paulccg-which-gguf.static.hf.space/muse-glimmer/index.html)** Compare F16, Q8, mixed Q8/Q4 and Q4 caches from 2K to 1M context. Include DFlash-2, choose a [smaller vision file](https://huggingface.co/paulccg/Muse-Glimmer-1.5-30B-mmproj-GGUF) or check GPU offload on your machine.
 
+**[What changed on 100 Glimmer chart questions?](https://paulccg-which-gguf.static.hf.space/muse-glimmer/index.html#answers)** Compact used 633 MiB less peak server RAM than Meta INT4 on CPU. Nine answers changed. Two became exact matches and two stopped matching.
+
 **[Run Loyal 6GB without patching llama.cpp](https://paulccg-which-gguf.static.hf.space/loyal-6gb/index.html)**. Download the [6.16 GB TQ1_0 GGUF](https://huggingface.co/paulccg/Loyal-6GB-TQ1_0-GGUF) or convert the original locally in your browser. A short chat used 6.30 GiB of RAM on a Linux CPU. The [experimental MTP version](https://huggingface.co/paulccg/Loyal-6GB-MTP-GGUF) shares vocabulary weights. [Add it with a 239 MB download](https://paul-cch.github.io/which-gguf/loyal-6gb/#mtp).
 
 **[Qwen4-35B-A3B in 15.23 GiB on disk](https://paulccg-which-gguf.static.hf.space/qwen4-engram/index.html)** with a smaller lookup table. Compare 4,096 predictions per version, check CPU memory and get the command for [the smaller files](https://huggingface.co/paulccg/Qwen4-35B-A3B-Engram-GGUF). You can reuse Unsloth’s UD-IQ2_XXS or UD-Q3_K_XL first file.

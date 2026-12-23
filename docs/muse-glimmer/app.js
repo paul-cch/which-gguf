@@ -302,6 +302,80 @@
     window.addEventListener('popstate',()=>change(g.parse(data,location.search),false));
     document.fonts.ready.then(drawPlot);
   }
+  async function answers() {
+    const res=await fetch('scores.json');
+    if(!res.ok)throw Error('Missing answer checks');
+    const scores=await res.json();
+    const text=data.builds.find(x=>g.id(x)==='magnitudedev/IQ3_XXS');
+    const label={compact:'Compact',wide:'Wide',int4:'Meta INT4',bf16:'Unsloth BF16'};
+    if(!text || scores.schema!==1 || scores.image_limit!==256 || scores.cases.length!==100 ||
+       Object.keys(label).some(k=>scores.memory[k].vision_bytes!==data.vision[k].total[256])) {
+      throw Error('Different experiment');
+    }
+    const file=$('qa-file'),ref=$('qa-ref'),metric=$('qa-metric'),group=$('qa-group');
+    const markers={same:'',gain:'+',loss:'−',other:'='};
+    function tile(key) {
+      const box=el('span',markers[key]);
+      box.className='qa-tile '+key;
+      return box;
+    }
+    function compare(e) {
+      if(file.value===ref.value) {
+        if(e?.target===ref) file.value='compact';
+        else ref.value=file.value==='int4'?'bf16':'int4';
+      }
+      const a=file.value,b=ref.value,k=metric.value;
+      const rows=scores.cases.filter(r=>group.value==='all'||group.value===r.group);
+      const total=rows.length,counts={same:0,gain:0,loss:0,other:0};
+      const tally=id=>rows.filter(r=>r[id][k]).length;
+      const actual=rows.map(r=>{
+        const hit=r[a][k],base=r[b][k];
+        const value=r[a]['matches_'+b]?'same':hit===base?'other':hit?'gain':'loss';
+        counts[value]++;
+        return value;
+      });
+      const proof=scores[group.value].scores[a].vs[b];
+      if(counts.same!==proof.same_answer || counts.gain!==proof[k].gains || counts.loss!==proof[k].losses) {
+        throw Error('Unexpected counts');
+      }
+      $('qa-grid').replaceChildren(...actual.map(tile));
+      const categories={same:'Same answer',gain:'Gained a point',loss:'Lost a point',other:'Changed, same score'};
+      $('qa-key').replaceChildren(...Object.entries(categories).map(([key,title])=>{
+        const line=el('div'),icon=tile(key);
+        icon.setAttribute('aria-hidden','true');
+        line.append(icon,el('b',String(counts[key])),el('span',title));
+        return line;
+      }));
+      $('qa-score').replaceChildren(el('b',tally(a)+' / '+total),' for '+label[a],
+        el('br'),el('b',tally(b)+' / '+total),' for '+label[b]);
+      const changed=total-counts.same;
+      $('qa-trade').textContent=changed+' of '+total+' answers differed. '+label[a]+' gained '+
+        counts.gain+' and lost '+counts.loss+' under '+k+' scoring.';
+      const saved=scores.memory[b].vision_bytes-scores.memory[a].vision_bytes;
+      $('qa-memory').textContent=label[a]+' uses '+unit(Math.abs(saved))+(saved>0?' less':' more')+
+        ' planned vision memory at the 256-token limit.';
+      $('qa-try').textContent='Plan '+label[a]+' at 4K ↑';
+      $('qa-a').textContent=label[a];
+      $('qa-b').textContent=label[b];
+      $('qa-count').textContent='See the '+changed+' changed '+(changed===1?'answer':'answers')+' by row';
+      $('qa-rows').hidden=!changed;
+      $('qa-changes').replaceChildren(...rows.filter((r,i)=>actual[i]!=='same').map(r=>{
+        const tr=el('tr'),th=el('th',String(r.row));
+        th.scope='row';
+        tr.append(th,el('td',r.group),el('td',r[a][k]?'Right':'Wrong'),el('td',r[b][k]?'Right':'Wrong'));
+        return tr;
+      }));
+    }
+    [file,ref,metric,group].forEach(control=>control.addEventListener('change',compare));
+    $('qa-try').onclick=()=>{
+      change({build:text,vision:file.value,ctx:4096,cap:256,kv:'f16',draft:false});
+      try{history.replaceState(null,'','?'+g.encode(state))}catch{}
+      $('calculator').scrollIntoView();
+      $('vision').focus({preventScroll:true});
+    };
+    compare();
+    $('experiment').hidden=false;
+  }
   async function start() {
     $('loading').hidden=false;
     const res=await fetch('plans.json');
@@ -311,7 +385,10 @@
     choices();wire();$('calculator').hidden=false;
     change(g.parse(data,location.search),false);
     $('loading').hidden=true;
-    if(['#device','#vision-files','#details','#commands','#alternatives'].includes(location.hash)) {
+    answers().catch(()=>{
+      $('qa-state').textContent='The interactive results could not load. The scores are available in the linked CSV.';
+    });
+    if(['#device','#vision-files','#answers','#details','#commands','#alternatives'].includes(location.hash)) {
       if(location.hash==='#alternatives')$('alternatives').open=true;
       $(location.hash.slice(1)).scrollIntoView();
     }

@@ -17,6 +17,21 @@
 
 Meta's INT4 and Unsloth's BF16 also differ in one of 510 same-format tensors, `mm.2.weight`, stored as BF16 by both. The comparisons with INT4 measure differences between releases. The two new variants share the same BF16 parent.
 
+## ChartQA results
+
+With the same IQ3_XXS text file and a 256-token image limit, Compact saved 633.53 MiB on disk and 633.54 MiB of planned CPU memory compared with Meta INT4. The highest server RSS fell from 13,118,500 to 12,470,188 KiB, a difference of 633.12 MiB. This is the high-water mark of the whole process in each run. It includes the text model.
+
+| Vision file | Exact / 100 | Relaxed / 100 | Human relaxed / 50 | Machine relaxed / 50 | Same as INT4 / 100 | Length limit |
+|---|---:|---:|---:|---:|---:|---:|
+| Meta INT4 | 54 | 59 | 27 | 32 | 100 | 1 |
+| Compact | 54 | 61 | 29 | 32 | 91 | 1 |
+| Wide | 54 | 61 | 29 | 32 | 92 | 1 |
+| Unsloth BF16 | 54 | 61 | 29 | 32 | 89 | 2 |
+
+Compact and Meta INT4 differed on nine questions. Compact gained two exact matches and lost two. Under relaxed scoring it gained two matches and lost none. All 400 responses count, including five that reached the length limit. None was empty. These figures describe a small, fixed sample. A two-question difference is too small to recommend a file on accuracy alone.
+
+[Explore the paired changes](https://paul-cch.github.io/which-gguf/muse-glimmer/#answers) · [CSV](../../data/glimmer-chartqa.csv) · [Parquet](../../data/glimmer_chartqa.parquet) · [Protocol committed before scoring](https://github.com/paul-cch/which-gguf/blob/13da2abc0e1fcb5cd7f4c7a0f5c038ef9698c589/tools/glimmer/README.md#paired-chartqa-protocol)
+
 ## Paired ChartQA protocol
 
 We fixed the following comparison before scoring any of these 100 questions with Glimmer. The four unrelated feature images above were already measured. One extra question from each group at rank 51 is reserved for a startup and timing check.
@@ -92,4 +107,14 @@ curl -fL "$base/datasets/HuggingFaceM4/ChartQA/resolve/b605b6e08b57faf4359aeb2fe
 python3 tools/glimmer/answers.py --files "$g" --server "$LLAMA_LIB_DIR/llama-server" --private "$g/private"
 ```
 
-Rerunning the last command after an interruption reuses matching checkpoints. Only `chartqa.csv` is intended to be shared. Keep the logs, images, questions, reference labels and model answers private.
+Rerunning the last command after an interruption reuses matching checkpoints. Keep the logs, images, questions, reference labels and model answers private. The public data contains row IDs, image hashes, scores, agreement flags and run measurements.
+
+## Verify the scores
+
+Run `python3 tools/glimmer/summary.py` from the repository root with PyArrow installed. It checks all four trials for each question against the earlier sample index, recomputes paired gains and losses and compares the CSV with the Parquet and browser data. It requires no model or images.
+
+If you ran the full evaluation with the pinned inputs, use the independent [audit](audit.py) to recalculate scores from the private replies and reference labels. We checked all 400 records this way. The published CSV has SHA-256 `fb2b480bcc9575987327c47844d21f46584023a7cebf30c2c13dffe23e0b92e2`. Timing and memory readings will vary on a new run.
+
+```sh
+python3 tools/glimmer/audit.py --private "$g/private" --test "$g/chartqa.parquet"
+```
