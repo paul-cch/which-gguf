@@ -2,7 +2,7 @@
 
 [Compare the RAM plans](https://paul-cch.github.io/which-gguf/loyal-6gb/#mtp) · [Get the combined GGUF](https://huggingface.co/paulccg/Loyal-6GB-MTP-GGUF) · [How the plain conversion works](../)
 
-The 6.16 GB file already declares a next-token prediction layer in its metadata. It has no weights for that layer. To run multi-token prediction (MTP), we add block 64 from [ggml-org’s Q4_0 Qwen3.8-27B draft](https://huggingface.co/ggml-org/Qwen3.8-27B-GGUF/tree/04022f64f79dd60cc01a1916a0021683f6bf5a06). The draft reuses the main model’s embedding, output normalization and output tensor.
+The 6.16 GB file already declares a next-token prediction layer in its metadata. It has no weights for that layer. To run multi-token prediction (MTP), we add block 64 from [ggml-org’s Q4_0 Qwen3.8-27B draft](https://huggingface.co/ggml-org/Qwen3.8-27B-GGUF/tree/04022f64f79dd60cc01a1916a0021683f6bf5a06). The draft reuses the main model’s embedding and output matrices. It keeps its own final normalization tensor, `blk.64.nextn.shared_head_norm.weight`. The [llama.cpp graph](https://github.com/ggml-org/llama.cpp/blob/5c9cd370bbf6c9fa4aaf4a73fd28c89df47d6098/src/models/qwen35.cpp#L687-L702) prefers this tensor over the main model’s output norm.
 
 | One copy of each file | Disk bytes | Planned buffers at 2K |
 | --- | ---: | ---: |

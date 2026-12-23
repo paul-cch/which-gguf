@@ -34,7 +34,8 @@ node add-mtp.mjs Loyal-6GB-TQ1_0.gguf Loyal-6GB-TQ1_0-MTP.gguf --download
 
 Only --download needs network access. No files are uploaded. The tool
 checks the exact bytes it uses from the draft. The 6.40 GB file shares
-the Loyal embedding, final normalization and output with the draft.
+the Loyal embedding and output matrices with the draft. The draft keeps
+its own normalization weights.
 
 Combined SHA-256  e0bd18e63f0930f6714c7443fc4784244367e18b1cc11a4292220f566ae2d205
 Draft source, Apache 2.0

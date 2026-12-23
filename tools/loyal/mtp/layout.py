@@ -89,6 +89,18 @@ def build(base, draft):
         "Unexpected shared tensors",
     )
 
+    # The MTP graph prefers a block-local tensor in each of these three
+    # positions. The pinned Q4_0 block supplies only its own normalization.
+    overrides = {
+        name
+        for name in extra
+        if name.startswith(("blk.64.nextn.shared_head_", "blk.64.nextn.embed_tokens."))
+    }
+    require(
+        overrides == {"blk.64.nextn.shared_head_norm.weight"},
+        "Unexpected head overrides",
+    )
+
     # The trunk already declares 64 decoding blocks plus one NextN block.
     # All tensor offsets in GGUF are relative to the start of the data area.
     edits = [(8, 24, struct.pack("<QQ", len(tensors) + 15, len(fields)))]

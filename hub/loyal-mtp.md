@@ -72,7 +72,7 @@ All three runs returned the same token IDs for a sum and a counting prompt. With
 
 ## How the file was built
 
-[Which GGUF?](https://huggingface.co/spaces/paulccg/which-gguf) applied [Mogra AI’s sign-folding idea](https://huggingface.co/mogra-ai/loyal-6gb-iphone) directly to TQ1_0 and kept the resulting 851 tensors unchanged. We added the 15 tensors of block 64 from ggml-org’s Qwen3.8-27B draft. The predictor uses Loyal’s Q2_K embeddings, final normalization and Q3_K output. The separate draft has its own copies, so its proposals can differ. The tokenizer, chat template and all 20 architecture fields match the target. No additional quantization or training took place.
+[Which GGUF?](https://huggingface.co/spaces/paulccg/which-gguf) applied [Mogra AI’s sign-folding idea](https://huggingface.co/mogra-ai/loyal-6gb-iphone) directly to TQ1_0 and kept the resulting 851 tensors unchanged. We added the 15 tensors of block 64 from ggml-org’s Qwen3.8-27B draft. The predictor uses Loyal’s Q2_K embeddings and Q3_K output matrix. It keeps its own [final normalization weights](https://github.com/ggml-org/llama.cpp/blob/5c9cd370bbf6c9fa4aaf4a73fd28c89df47d6098/src/models/qwen35.cpp#L687-L702) in block 64. The separate draft has its own copies, so its proposals can differ. The tokenizer, chat template and all 20 architecture fields match the target. No additional quantization or training took place.
 
 [All 866 tensor digests](./tensors.json) · [Byte comparisons](./verification.json) · [Code and protocol](https://github.com/paul-cch/which-gguf/tree/main/tools/loyal/mtp) · [Detailed change notice](./NOTICE)
 
