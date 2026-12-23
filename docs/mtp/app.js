@@ -92,7 +92,7 @@
     $('fits').classList.toggle('over',!ok);
     mint('fits',(ok ? size(on.left)+' spare' : size(-on.left)+' over')+' · '+Number(budget.toFixed(2))+' GiB budget');
     mint('weights',signed(d.weights)); mint('state',signed(d.cache)); mint('work',signed(d.compute));
-    const extra = b.architecture==='gemma4' ? 'Gemma’s assistant shares the main KV cache. Compressed KV can add small rotation buffers.' :
+    const extra = b.architecture==='gemma4' ? 'These v1.5.0 estimates use full-length sliding-window caches. The default Gemma 4 command uses less RAM. We are recalculating the totals.' :
       'The draft has '+size(on.draftState)+' of its own context state.'+(on.rollback?' The main model also keeps rollback state.':'');
     mint('trade',extra+' The two contexts share compute space.');
     mint('sweep-note',state.kv.toUpperCase()+' target cache · Up to '+state.limit+' draft '+(state.limit===1?'token':'tokens')+

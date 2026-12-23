@@ -69,6 +69,8 @@ models:
 
 Set your memory and context window. Search for a local model, choose a file and copy the llama.cpp command. You can compare four builds, change their cache settings together and share the result.
 
+**Gemma 4 correction in progress.** The v1.5.0 MTP table assumes a full-length cache for sliding-window layers. The default llama-server command uses less RAM. The text picker already uses the bounded window.
+
 **[Does this GGUF include MTP?](https://paulccg-which-gguf.static.hf.space/mtp/index.html)** Check a file before trying speculative decoding. Of 2,185 builds, 169 include prediction weights and 199 more pair with a separate draft. [Qwen3.5 0.8B Q8_0](https://paulccg-which-gguf.static.hf.space/mtp/index.html#repo=ggml-org/Qwen3.5-0.8B-GGUF&quant=Q8_0) has the block, while [Q4_0](https://paulccg-which-gguf.static.hf.space/mtp/index.html#repo=ggml-org/Qwen3.5-0.8B-GGUF&quant=Q4_0) leaves it out. Get the exact llama-server command and [test the speed on your own CPU](https://github.com/paul-cch/which-gguf/blob/main/tools/mtp/benchmark.md).
 
 **[How much RAM does Muse Glimmer 1.5 need?](https://paulccg-which-gguf.static.hf.space/muse-glimmer/index.html)** Compare F16, Q8, mixed Q8/Q4 and Q4 caches from 2K to 1M context. Include DFlash-2, choose a [smaller vision file](https://huggingface.co/paulccg/Muse-Glimmer-1.5-30B-mmproj-GGUF) or check GPU offload on your machine.

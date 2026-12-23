@@ -73,6 +73,8 @@ configs:
 
 **Which model file fits in memory at the context length you need?** Look up 46,032 llama.cpp CPU memory plans for 2,185 GGUF builds. Each row links a real file or shard set to a context length and cache type.
 
+**Gemma 4 correction in progress.** The v1.5.0 MTP table assumes a full-length cache for sliding-window layers. The default llama-server command uses less RAM. The text picker already uses the bounded window.
+
 **[Does this GGUF have MTP?](https://paul-cch.github.io/which-gguf/mtp/)** Find embedded prediction blocks and companion draft files. Check the memory cost of speculative decoding in [84,720 CPU plans](https://huggingface.co/datasets/paulccg/which-gguf/viewer/mtp_plans/train).
 
 **[How much memory does Glimmer need at 256K?](https://paul-cch.github.io/which-gguf/muse-glimmer/)** Explore 7,080 plans for Muse Glimmer 1.5 30B up to 1M context, including mixed Q8/Q4 KV and DFlash-2. Add a vision file from 42 measured settings.
