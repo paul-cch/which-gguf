@@ -1,0 +1,82 @@
+# Run Loyal Puli 30B on a Linux CPU
+
+Powered by Loyal Puli 30B by [Loyal](https://loyal.ai) when using the original weights. The optional AVX2 files are based on Loyal Puli 30B by [Loyal](https://loyal.ai). Which GGUF? repacked their ternary weights for memory mapping and uses quantized activations.
+
+Use the original 7 GB download on an x86-64 Linux machine with AVX2 and FMA. The runner works without a GPU, PyTorch or a separate 56 GB checkpoint. Start with a short question. A 30B model takes time on a CPU.
+
+**Before you run it**, read [Loyal’s license](https://huggingface.co/LoyalAI/Loyal-Puli-30B/blob/4050012f91e3fb088446b4938b4fbb3553564bc0/LICENSE-NAL.txt) and the [usage policy](https://huggingface.co/LoyalAI/Loyal-Puli-30B/blob/4050012f91e3fb088446b4938b4fbb3553564bc0/USAGE_POLICY.md). The model is intended for adults. Section 10 requires attribution, including on private runs. Section 11 restricts integration with Anthropic products and use of the weights and outputs. The independent runner is MIT licensed. No endorsement by Loyal or Meta is implied.
+
+## Try it
+
+With [uv](https://docs.astral.sh/uv/), use the CPython 3.12 wheel on x86-64 Linux with glibc 2.34 or later and the GNU OpenMP runtime. The first run downloads the program, its Python dependencies and the model. Subsequent runs can omit `--download`.
+
+```sh
+wheel=https://github.com/paul-cch/which-gguf/releases/download/puli-cpu-v0.1.0/which_gguf_puli_cpu-0.1.0-cp312-cp312-linux_x86_64.whl
+uvx --python 3.12 --from "$wheel" puli-cpu --download -i
+```
+
+Ask one question per line, for example `What is the capital of Japan? One word.` Each question starts fresh. The runner keeps the weights and the fixed template prefix in memory. Previous questions and answers do not enter the next prompt. Type `/quit` or press Ctrl-D to stop.
+
+For a regular Python environment, install the same wheel with `python3.12 -m pip install "$wheel"`. If you already have the [original files](https://huggingface.co/LoyalAI/Loyal-Puli-30B/tree/4050012f91e3fb088446b4938b4fbb3553564bc0), skip the download and point to the folder containing `SHA256SUMS`, `LICENSE-NAL.txt` and the layer files.
+
+```sh
+puli-cpu --model-dir ./Puli --check
+puli-cpu --model-dir ./Puli 'Give the French word for snow.'
+```
+
+## Choose a layout
+
+| Files | Download | What happens when you start the program |
+|---|---:|---|
+| [Original packed files](https://huggingface.co/LoyalAI/Loyal-Puli-30B) | 7.00 GB | The CPU unpacks groups of five trits into an interleaved two-bit layout in RAM. |
+| [AVX2 SafeTensors](https://huggingface.co/paulccg/Loyal-Puli-30B-AVX2) | 8.51 GB | The program maps the prepared arrays read-only, skipping the initial repack. Use `--mapped` on every invocation. |
+
+Both paths use the same CPU kernels and the same learned coefficients. The mapped files are specific to this runner. Download size is different from the memory needed to run the model. Repacking or mapping the weights, tokenizer, cache and working buffers all affect peak memory. A machine with very little free memory may repeatedly fetch pages from disk. Leave room for the operating system.
+
+```sh
+# Download and verify only the prepared layout.
+puli-cpu --mapped --download --check
+puli-cpu --mapped --threads 4 -i
+
+# Build the mapped files locally instead, using an existing complete snapshot.
+python3 -m puli_cpu.repack ./Puli ./Puli-AVX2
+puli-cpu --mapped --model-dir ./Puli-AVX2 --check
+```
+
+The converter checks the input files, writes to a new directory and checks every output tensor. Allow 9 GiB of extra disk space. The runner checks the SHA-256 manifest and each selected file at startup. This adds I/O even when you choose memory mapping. By default, downloads go to separate folders under `~/.cache/which-gguf/puli`. The runner honors `XDG_CACHE_HOME`.
+
+## Generation controls
+
+| Option | Effect |
+|---|---|
+| `--threads 4` | Select OpenMP worker count. The default uses up to four CPU cores. |
+| `--max-tokens 64` | Limit the reply, including any thinking. The default is 128 tokens. |
+| `--precise` | Run an extra projection pass on the activation rounding residual. This takes longer. |
+| `--think low` | Allow reasoning before the final answer. Also accepts `medium`, `high` and `xhigh`. Increase the token budget if necessary. |
+| `--temperature 1 --seed 44` | Sample from the top 64 with top-p 0.95. The default is greedy. |
+| `-` | Read a single plain-text prompt from stdin. |
+| `--quiet` | Hide progress and timing. The required model credit still goes to stderr. |
+
+By default, the runner renders Loyal’s template with low reasoning strength and prefills the user-facing answer marker. This skips the separate thinking channel. When you select `--think`, the runner waits for that marker and displays only the answer. It never executes a tool. The current CLI supports one text prompt at a time and 8,192 total tokens, including the template and reply. It does not expose a server. Generated answers can be incomplete, repetitive or incorrect.
+
+## Install from source
+
+Use a virtual environment with Python 3.11 or later, the matching development headers and a C++17 compiler with AVX2, FMA and OpenMP support. From this repository’s root on Linux, run the following.
+
+```sh
+python3 -m venv .puli-venv
+. .puli-venv/bin/activate
+python3 -m pip install ./puli-cpu
+python3 -m unittest discover -s puli-cpu/tests
+puli-cpu --download --check
+```
+
+The runner fetches a pinned list of model data files only when explicitly asked. It verifies the template before rendering it and never imports model repository code. To use it offline, install the dependencies and provide a local model directory.
+
+## How it works
+
+The CPU kernel applies the learned diagonal and a normalized 512-point Walsh–Hadamard transform to each input. A 32-byte load provides 128 ternary coefficients. AVX2 sign and integer dot-product instructions apply their per-group gains before a floating-point block reduction. The embedding uses three-bit codes. Four-bit and int8 paths handle the other matrices.
+
+For each projection, the runner uses a signed eight-bit approximation to the transformed activations. Two-pass mode quantizes and evaluates the residual as well. This differs numerically from Loyal’s CUDA and Metal implementations. Attention uses float32 with a sliding cache on 39 layers and full attention on 13.
+
+[Kernel tests](tests/) · [Short-answer protocol](../tools/puli/probes.md) · [GGUF conversion](../tools/puli/) · [Which GGUF? memory calculator](https://huggingface.co/spaces/paulccg/which-gguf)
