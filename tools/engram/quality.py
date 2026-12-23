@@ -39,7 +39,7 @@ def write(path, data):
     tmp.replace(path)
 
 
-def capture(args, name, table, signature):
+def capture(args, name, table, signature, *, pair=None):
     prefix = args.private / name
     logits = prefix.with_suffix(".bin")
     meta = prefix.with_suffix(".json")
@@ -55,8 +55,8 @@ def capture(args, name, table, signature):
         raise ValueError("Unexpected table length")
     parts = [
         args.predict,
-        args.files / FIRST,
-        "-" if name == "IQ4_NL" else table,
+        pair if pair is not None else args.files / FIRST,
+        "-" if name == "IQ4_NL" or pair is not None else table,
         str(payload),
         args.files / CORPUS,
         logits,
@@ -131,7 +131,9 @@ def window_scores(base, trial, ids, vocab=VOCAB):
     }
 
 
-def compare(base, variant, name, table_digest):
+def compare(
+    base, variant, name, table_digest, *, quant="UD-Q3_K_XL", backbone_sha=INPUTS[FIRST]
+):
     ref, info = base
     trial, arm = variant
     if info["tokens"] != arm["tokens"] or info["bos"] != arm["bos"]:
@@ -150,8 +152,8 @@ def compare(base, variant, name, table_digest):
             if name == "IQ4_NL" and (metrics["sum_kl_nats"] or metrics["top1_changes"]):
                 raise ValueError("Baseline self-comparison failed")
             yield {
-                "text_quant": "UD-Q3_K_XL",
-                "text_sha256": INPUTS[FIRST],
+                "text_quant": quant,
+                "text_sha256": backbone_sha,
                 "table": name,
                 "table_sha256": table_digest,
                 "table_bytes": ROWS * WIDTHS[name] + HEADER,

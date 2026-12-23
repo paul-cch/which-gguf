@@ -91,3 +91,23 @@ python3 tools/engram/quality.py --files "$inputs" --predict "$n/predict" --priva
 The packaged second shard can also serve as `--q2` with its corresponding digest. The runner supplies the extra file using the same multiple-file loader as `--ple`. No original shards need to be renamed or overwritten.
 
 WikiText-2 comes from Wikipedia contributors via Merity, Xiong, Bradbury and Socher, [Pointer Sentinel Mixture Models](https://arxiv.org/abs/1609.07843). See [WikiText](https://huggingface.co/datasets/Salesforce/wikitext) and the [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) and GFDL terms. The evaluation publishes only measurements and hashes.
+
+## Smaller first file, separate comparison
+
+The UD-IQ2_XXS first shard is 11,876,524,128 bytes. Packaging PTQ1_0 as its matching numbered second shard brings the total to 16,356,624,672 bytes (15.23 GiB). This is a **storage figure**. The first shard has 911 tensors, one more in the table, just like UD-Q3_K_XL. The table’s 192-byte header changes at offsets 44, 69 and 102 to match the pair. The encoded values do not change.
+
+Before inference, we fixed the following comparison. Use the same CPU build, settings, WikiText-2 test split and 16 × 256 prediction positions as above. Keep the Unsloth UD-IQ2_XXS first shard identical and change only the second file from the original IQ4_NL to the fitted PTQ1_0. Have llama.cpp discover the numbered second file in both cases. Verify the input, table and token hashes, report the same metrics, and keep the two comparisons separate. Only compare across first-file formats after verifying identical token samples. A short arithmetic prompt checks that chat runs. Peak resident memory for a single process excludes the OS and other apps.
+
+Use a separate directory for each pair. With the original UD-IQ2_XXS files and the same corpus in `$inputs`, and the two fitted tables from the conversion above, run these additional commands on Linux.
+
+```sh
+n="$WORKDIR/ngram"
+mkdir -p "$n/compact"
+python3 tools/engram/package.py --quant UD-IQ2_XXS --dest "$n/compact"
+cp --reflink=auto "$inputs/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf" \
+   "$n/compact/Qwen4-35B-A3B-Engram-UD-IQ2_XXS-00001-of-00002.gguf"
+python3 tools/engram/iq2.py --files "$inputs" --predict "$n/predict" \
+   --compact "$n/compact" --private "$n/iq2-scores"
+```
+
+The runner uses [the same prediction code](predict.cpp) and [loss calculations](quality.py). Allow 10 GiB of free space for temporary logits in addition to the model files.

@@ -1,4 +1,4 @@
-"""Turn a verified Q2_0 PLE file into the second shard of a Qwen4 GGUF pair."""
+"""Turn a verified PLE file into the second shard of a Qwen4 GGUF pair."""
 
 from __future__ import annotations
 
@@ -15,16 +15,17 @@ from convert import FORMATS, HEADER, HEADER_SHA, HERE, ROWS, hash_bytes, output,
 PAIR = "Qwen4-35B-A3B-Engram-UD-Q3_K_XL"
 FIRST = PAIR + "-00001-of-00002.gguf"
 SECOND = PAIR + "-00002-of-00002.gguf"
-# This specific UD-Q3_K_XL first shard declares 911 local tensors and 912
-# total. The standalone BF16 PLE carries an older total of 882.
+TABLES = {"UD-Q3_K_XL": "Q2_0", "UD-IQ2_XXS": "PTQ1_0"}
+# Both UD-Q3_K_XL and UD-IQ2_XXS first shards declare 911 local tensors
+# and 912 total. The standalone BF16 PLE carries an older total of 882.
 TENSORS = 912
 
 
-def numbered(header):
+def numbered(header, table="Q2_0"):
     original = header[:161] + struct.pack("<I", 30) + header[165:]
     if (
         hash_bytes(original) != HEADER_SHA
-        or struct.unpack_from("<I", header, 161)[0] != FORMATS["Q2_0"][0]
+        or struct.unpack_from("<I", header, 161)[0] != FORMATS[table][0]
     ):
         raise ValueError("Unexpected input header")
     data = bytearray(header)
@@ -46,11 +47,15 @@ def numbered(header):
 class NumberedShard(io.RawIOBase):
     """Expose the new header followed by the unmodified payload without a second copy."""
 
-    def __init__(self, path):
-        if path.stat().st_size != HEADER + ROWS * FORMATS["Q2_0"][1]:
+    def __init__(self, path, table="Q2_0"):
+        if path.stat().st_size != HEADER + ROWS * FORMATS[table][1]:
             raise ValueError("Wrong length")
         self.raw = path.open("rb", buffering=0)
-        self.header = numbered(self.raw.read(HEADER))
+        try:
+            self.header = numbered(self.raw.read(HEADER), table)
+        except Exception:
+            self.raw.close()
+            raise
         self.raw.seek(0)
 
     def close(self):
@@ -79,12 +84,12 @@ class NumberedShard(io.RawIOBase):
         return size
 
 
-def open_shard():
-    path = output("Q2_0")
+def open_shard(table="Q2_0"):
+    path = output(table)
     manifest = json.loads((HERE / "encoding.json").read_bytes())
-    if sha(path) != manifest["sha256"]["Q2_0"]:
+    if sha(path) != manifest["sha256"][table]:
         raise ValueError("Table checksum changed")
-    return io.BufferedReader(NumberedShard(path), buffer_size=2**20)
+    return io.BufferedReader(NumberedShard(path, table), buffer_size=2**20)
 
 
 def main():
@@ -92,12 +97,18 @@ def main():
     cli.add_argument(
         "--dest", type=Path, help="Output directory. Omit for a digest only."
     )
+    cli.add_argument("--quant", choices=TABLES, default="UD-Q3_K_XL")
     args = cli.parse_args()
-    with open_shard() as stream:
+    table = TABLES[args.quant]
+    second = SECOND.replace("UD-Q3_K_XL", args.quant)
+    with open_shard(table) as stream:
         if args.dest is not None:
             args.dest.mkdir(parents=True, exist_ok=True)
-            dest = args.dest / SECOND
-            if shutil.disk_usage(args.dest).free < HEADER + ROWS * 36 + 2**30:
+            dest = args.dest / second
+            if (
+                shutil.disk_usage(args.dest).free
+                < HEADER + ROWS * FORMATS[table][1] + 2**30
+            ):
                 raise OSError("Insufficient disk space")
             with dest.open("xb") as out:
                 shutil.copyfileobj(stream, out, length=2**20)
@@ -105,7 +116,7 @@ def main():
         signature = hashlib.file_digest(stream, "sha256").hexdigest()
         if args.dest is not None and sha(dest) != signature:
             raise ValueError("Copied file digest mismatch")
-    print(signature, SECOND, sep="  ")
+    print(signature, second, sep="  ")
 
 
 if __name__ == "__main__":
