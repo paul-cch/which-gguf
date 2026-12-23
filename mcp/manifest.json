@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "which-gguf",
   "display_name": "Which GGUF?",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "description": "Find GGUF files that fit. Compare KV cache, MTP draft files, vision encoders and tensor types.",
   "long_description": "Query 46,032 CPU memory plans for 2,185 GGUF builds. Compare up to four text builds or search 234,984 plans for 171 vision files. Check built-in multi-token prediction and separate drafts with 84,720 CPU plans. Get pinned checksums for every shard. The server runs offline on the bundled snapshot and never downloads weights or runs a model.",
   "author": {

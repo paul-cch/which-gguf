@@ -234,5 +234,287 @@
     ],
     "server_sha256": "70ed81e32ded506c82d4a8681719333684382f4cc65d6d5c8a459663d8871357"
   },
+  "gemma_cpu": {
+    "draft_sha256": "718d3a44057924d5840c65a0aeedf7929366adeeda92a2006955ccabaf645ef4",
+    "model_sha256": "8e30dff3ac4c8434c49a7036fa15564bdbb6044e42bf04550bf1a096ad7e6a52",
+    "prompt": "List the numbers 1 to 25 separated by commas. Return only the list.",
+    "results": [
+      {
+        "accepted": 0,
+        "allocations": {
+          "KV_mib": [
+            12.0,
+            9.0
+          ],
+          "compute_mib": [
+            19.2
+          ],
+          "model_mib": [
+            1713.47,
+            19.44,
+            19.44,
+            19.44,
+            23.24,
+            19.44,
+            19.44,
+            19.44,
+            19.44,
+            23.24,
+            19.44,
+            19.44,
+            19.44,
+            19.44,
+            23.24,
+            34.2,
+            34.2,
+            34.2,
+            34.2,
+            37.58,
+            34.2,
+            34.2,
+            34.2,
+            34.2,
+            37.58,
+            34.2,
+            34.2,
+            34.2,
+            34.2,
+            37.58,
+            34.2,
+            34.2,
+            34.2,
+            34.2,
+            37.58,
+            0.23
+          ],
+          "n_batch": [
+            512
+          ],
+          "n_ctx": [
+            2048
+          ],
+          "n_outputs_max": [
+            1
+          ],
+          "n_rs_seq": [
+            0
+          ],
+          "n_seq_max": [
+            1
+          ],
+          "n_ubatch": [
+            128
+          ]
+        },
+        "begins_counting": true,
+        "cache_n": 0,
+        "context_tokens": 2048,
+        "draft": 0,
+        "draft_max": 0,
+        "generated": 32,
+        "kv_type": "f16",
+        "peak_kib": 1989640,
+        "prompt_n": 27,
+        "prompt_sha256": "4a0e220e605e9c7f4370a39de4b24409126cce042be13ed92deab4db62057eed",
+        "stop": "limit",
+        "tokens_sha256": "d0cb737016f6f6565309590d654aa4689fae5d10ac5836ab6444eaf549590fef"
+      },
+      {
+        "accepted": 20,
+        "allocations": {
+          "KV_mib": [
+            12.0,
+            9.0
+          ],
+          "compute_mib": [
+            19.21,
+            19.21,
+            19.21,
+            19.21
+          ],
+          "model_mib": [
+            1713.47,
+            19.44,
+            19.44,
+            19.44,
+            23.24,
+            19.44,
+            19.44,
+            19.44,
+            19.44,
+            23.24,
+            19.44,
+            19.44,
+            19.44,
+            19.44,
+            23.24,
+            34.2,
+            34.2,
+            34.2,
+            34.2,
+            37.58,
+            34.2,
+            34.2,
+            34.2,
+            34.2,
+            37.58,
+            34.2,
+            34.2,
+            34.2,
+            34.2,
+            37.58,
+            34.2,
+            34.2,
+            34.2,
+            34.2,
+            37.58,
+            0.23,
+            37.76,
+            1.13,
+            1.13,
+            1.41,
+            0.0
+          ],
+          "n_batch": [
+            512,
+            512
+          ],
+          "n_ctx": [
+            2048,
+            2048
+          ],
+          "n_outputs_max": [
+            3,
+            1
+          ],
+          "n_rs_seq": [
+            0,
+            0
+          ],
+          "n_seq_max": [
+            1,
+            1
+          ],
+          "n_ubatch": [
+            128,
+            128
+          ]
+        },
+        "begins_counting": true,
+        "cache_n": 0,
+        "context_tokens": 2048,
+        "draft": 20,
+        "draft_max": 2,
+        "generated": 32,
+        "kv_type": "f16",
+        "peak_kib": 2132496,
+        "prompt_n": 27,
+        "prompt_sha256": "4a0e220e605e9c7f4370a39de4b24409126cce042be13ed92deab4db62057eed",
+        "stop": "limit",
+        "tokens_sha256": "d0cb737016f6f6565309590d654aa4689fae5d10ac5836ab6444eaf549590fef"
+      },
+      {
+        "accepted": 24,
+        "allocations": {
+          "KV_mib": [
+            25.5,
+            4.78
+          ],
+          "compute_mib": [
+            20.78,
+            20.78,
+            20.78,
+            20.78
+          ],
+          "model_mib": [
+            1713.47,
+            19.44,
+            19.44,
+            19.44,
+            23.24,
+            19.44,
+            19.44,
+            19.44,
+            19.44,
+            23.24,
+            19.44,
+            19.44,
+            19.44,
+            19.44,
+            23.24,
+            34.2,
+            34.2,
+            34.2,
+            34.2,
+            37.58,
+            34.2,
+            34.2,
+            34.2,
+            34.2,
+            37.58,
+            34.2,
+            34.2,
+            34.2,
+            34.2,
+            37.58,
+            34.2,
+            34.2,
+            34.2,
+            34.2,
+            37.58,
+            0.23,
+            37.76,
+            1.13,
+            1.13,
+            1.41,
+            0.0
+          ],
+          "n_batch": [
+            512,
+            512
+          ],
+          "n_ctx": [
+            8192,
+            8192
+          ],
+          "n_outputs_max": [
+            5,
+            1
+          ],
+          "n_rs_seq": [
+            0,
+            0
+          ],
+          "n_seq_max": [
+            1,
+            1
+          ],
+          "n_ubatch": [
+            128,
+            128
+          ],
+          "rotation_mib": [
+            3.05,
+            3.19,
+            1.02,
+            0.8
+          ]
+        },
+        "begins_counting": true,
+        "cache_n": 0,
+        "context_tokens": 8192,
+        "draft": 24,
+        "draft_max": 4,
+        "generated": 32,
+        "kv_type": "q8_0",
+        "peak_kib": 2075692,
+        "prompt_n": 27,
+        "prompt_sha256": "4a0e220e605e9c7f4370a39de4b24409126cce042be13ed92deab4db62057eed",
+        "stop": "limit",
+        "tokens_sha256": "d0cb737016f6f6565309590d654aa4689fae5d10ac5836ab6444eaf549590fef"
+      }
+    ],
+    "server_sha256": "70ed81e32ded506c82d4a8681719333684382f4cc65d6d5c8a459663d8871357"
+  },
   "llama_cpp": "5c9cd370bbf6c9fa4aaf4a73fd28c89df47d6098"
 }

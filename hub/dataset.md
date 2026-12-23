@@ -97,7 +97,7 @@ configs:
 
 **[Can Mistral 5 Nano see your tools?](https://huggingface.co/spaces/paulccg/mistral-5-nano-gguf-check)** Seven of 31 GGUF builds left out the weather function. Check your file locally, get the 4,959-byte template and [plan RAM up to 1M tokens](https://paul-cch.github.io/which-gguf/mistral-5-nano/#memory).
 
-**Gemma 4 correction in progress.** The v1.5.0 MTP table assumes a full-length cache for sliding-window layers. The default llama-server command uses less RAM. The text picker already uses the bounded window.
+**Gemma 4 memory correction.** If you saved the v1.5.0 MTP table or offline tools, [get v1.5.1](https://github.com/paul-cch/which-gguf/releases/tag/v1.5.1). The old table reserved a full cache for sliding-window layers. The corrected plans use llama-server’s default window. The text picker already used that setting.
 
 **[Does this GGUF have MTP?](https://paul-cch.github.io/which-gguf/mtp/)** Find embedded prediction blocks and companion draft files. Check the memory cost of speculative decoding in [84,720 CPU plans](https://huggingface.co/datasets/paulccg/which-gguf/viewer/mtp_plans/train).
 
@@ -178,7 +178,7 @@ The scanner found 169 builds with embedded prediction weights. A further 199 bui
 ```python
 from datasets import load_dataset
 
-plans = load_dataset("paulccg/which-gguf", "mtp_plans", revision="v1.5.0", split="train")
+plans = load_dataset("paulccg/which-gguf", "mtp_plans", revision="v1.5.1", split="train")
 for row in plans:
     if (row["repo_id"] == "ggml-org/gemma-4-E2B-it-GGUF" and row["quant"] == "Q4_0"
             and row["kv_type"] == "f16" and row["context_tokens"] == 32768

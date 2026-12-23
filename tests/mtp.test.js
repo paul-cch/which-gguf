@@ -115,6 +115,18 @@ test('one repository can have several answers and a wrong revision fails closed'
   assert.equal(m.find(data,'Qwen3.5-0.8B','separate').length,0);
 });
 
+test('Gemma 4 uses the server sliding window and shares KV with its assistant',()=>{
+  const g=m.parse(data,'#repo=ggml-org/gemma-4-E2B-it-GGUF&quant=Q4_0');
+  assert.equal(m.delta(data,g).ram,43583616);
+  assert.equal(m.plan(data,g).total,3108071712);
+  assert.equal(m.plan(data,{...g,ctx:131072}).total,3737807136);
+  const q=m.plan(data,{...g,kv:'q8_0',ctx:8192,limit:4});
+  assert.deepEqual([q.state,q.draftState,q.compute,q.total],[38289408,1900544,21789760,2931094816]);
+  const b=m.parse(data,'#repo=unsloth/gemma-4-31B-it-GGUF&quant=UD-IQ2_XXS&ctx=262144');
+  assert.equal(m.plan(data,b,0).state,21480*m.MiB);
+  assert.doesNotMatch(m.commands(data,b).run,/--swa-full/);
+});
+
 test('Gemma 4 shares cache and Qwen4 needs different downloads by publisher',()=>{
   const g=m.parse(data,'#repo=ggml-org/gemma-4-E2B-it-GGUF&quant=Q4_0');
   assert.equal(m.plan(data,g).draftState,0);

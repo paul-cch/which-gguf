@@ -245,6 +245,16 @@ def compact(index, inventory, drafts, plans):
                 path = opt["path"] if opt else ""
                 id4 = (*id3, path)
                 rows = groups.pop(id4)
+                # Compare the baseline with the independently sized text picker.
+                # Output limits and weight repacking differ. KV state must agree.
+                baseline = index["profiles"][v["profile"]]
+                for r in rows:
+                    if r["draft_max"] == 0:
+                        state = baseline[r["kv_type"]][str(r["context_tokens"])][0]
+                        require(
+                            r["target_context_bytes"] == state,
+                            f"Server context differs from text picker for {id4}",
+                        )
                 extra, points = profile(rows, v, d, opt, model)
                 profile_id = tables.setdefault(points, len(tables))
                 build["plans"].append(

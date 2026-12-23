@@ -121,7 +121,10 @@ test('MTP distinguishes one missing block, one embedded block and three separate
   const pairs=await result(name,g);
   assert.equal(pairs.mtp,'separate');
   assert.equal(pairs.results.length,3);
-  assert.equal(pairs.results[0].mtp_delta_bytes,43711616);
+  assert.equal(pairs.results[0].mtp_delta_bytes,43583616);
+  assert.equal(pairs.results[0].total_bytes,3108071712);
+  const large=await result(name,{...g,ctx:131072});
+  assert.equal(large.results[0].total_bytes,3737807136);
   for (const p of pairs.results) {
     assert.ok(p.command.includes(' -md ') && p.command.includes(p.draft.path));
     assert.equal(p.command.split('--revision '+pairs.revision).length,3);

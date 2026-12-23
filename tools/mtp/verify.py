@@ -54,7 +54,32 @@ def near(value, logged):
     )
 
 
-def smoke(verified, observed):
+def gemma_buffers(plan, logs, target_count, kv, shared):
+    # The assistant reads both the sliding-window and full-attention caches
+    # from the target. For compressed KV it has separate rotation buffers.
+    rotations = logs.get("rotation_mib", [])
+    require(
+        int(plan["shared_kv"]) == int(shared)
+        and len(logs["KV_mib"]) == 2
+        and not logs.get("RS_mib")
+        and len(rotations) == (0 if kv == "f16" else 2 + 2 * int(shared)),
+        "Unexpected Gemma cache layout",
+    )
+    near(int(plan["target_context_bytes"]), logs["KV_mib"] + rotations[:2])
+    if len(rotations) > 2:
+        near(int(plan["draft_context_bytes"]), rotations[2:])
+    else:
+        require(int(plan["draft_context_bytes"]) == 0, "Unexpected draft context")
+    # The target and assistant report a separate model buffer per layer.
+    # Split the log at the number of entries in the baseline run.
+    if shared:
+        near(int(plan["draft_model_bytes"]), logs["model_mib"][target_count:])
+    else:
+        require(int(plan["draft_model_bytes"]) == 0, "Unexpected draft weights")
+    near(int(plan["model_bytes"]), logs["model_mib"][:target_count])
+
+
+def smoke(verified, observed, *, gemma=False):
     checks = observed["results"]
     require(
         len(checks) == 3
@@ -62,9 +87,11 @@ def smoke(verified, observed):
         == {("f16", 2048, 0), ("f16", 2048, 2), ("q8_0", 8192, 4)},
         "Unexpected smoke settings",
     )
+    (baseline,) = [r for r in checks if not r["draft_max"]]
+    target_count = len(baseline["allocations"]["model_mib"])
     for row in checks:
         settings = setting(row)
-        _, n, limit = settings
+        kv, n, limit = settings
         plan = verified[settings]
         logs = row["allocations"]
         contexts = 2 if limit else 1
@@ -75,22 +102,30 @@ def smoke(verified, observed):
             and logs["n_seq_max"] == [1] * contexts,
             "Server parameters differ",
         )
+        rollback = 0 if gemma else limit
         require(
             logs["n_outputs_max"] == ([limit + 1, 1] if limit else [1])
-            and logs["n_rs_seq"] == ([limit, 0] if limit else [0]),
+            and logs["n_rs_seq"] == ([rollback, 0] if limit else [0])
+            and int(plan["rollback_rows"]) == rollback,
             "Output or rollback settings",
         )
-        near(int(plan["model_bytes"]), logs["model_mib"])
-        near(
-            int(plan["target_context_bytes"]),
-            [logs["KV_mib"][0], *logs["RS_mib"], *logs.get("rotation_mib", [])],
-        )
+        require(logs["compute_mib"], "Missing compute logs")
+        if gemma:
+            gemma_buffers(plan, logs, target_count, kv, bool(limit))
+        else:
+            require(len(logs["KV_mib"]) == contexts, "Missing server logs")
+            near(int(plan["model_bytes"]), logs["model_mib"])
+            near(
+                int(plan["target_context_bytes"]),
+                [logs["KV_mib"][0], *logs["RS_mib"], *logs.get("rotation_mib", [])],
+            )
+            if limit:
+                near(int(plan["draft_context_bytes"]), logs["KV_mib"][1:])
         require(
-            len(logs["KV_mib"]) == contexts and logs["compute_mib"],
-            "Missing server logs",
+            int(plan["shared_compute_bytes"])
+            == min(int(plan["target_compute_bytes"]), int(plan["draft_compute_bytes"])),
+            "Compute sharing differs",
         )
-        if limit:
-            near(int(plan["draft_context_bytes"]), logs["KV_mib"][1:])
         compute = max(
             int(plan["target_compute_bytes"]), int(plan["draft_compute_bytes"])
         )
@@ -100,6 +135,7 @@ def smoke(verified, observed):
             row["cache_n"] == 0
             and row["begins_counting"]
             and row["generated"] == 32
+            and bool(row["draft"]) == bool(limit)
             and 0 <= row["accepted"] <= row["draft"]
             and bool(row["accepted"]) == bool(limit),
             "Completion mismatch",
@@ -135,11 +171,11 @@ def main():
                 and d["status"] == "planned"
             ]
             files.append(
-                dict(
-                    path=draft["path"],
-                    bytes=int(draft["bytes"]),
-                    sha256=draft["sha256"],
-                )
+                {
+                    "path": draft["path"],
+                    "bytes": int(draft["bytes"]),
+                    "sha256": draft["sha256"],
+                }
             )
         controls.append(
             {
@@ -151,7 +187,21 @@ def main():
             }
         )
     smoke(tiny, saved)
-    work = {"llama_cpp": index["llama_cpp"], "controls": controls, "cpu": saved}
+    gemma = json.loads((BIN / "gemma-smoke.json").read_bytes())
+    require(
+        gemma["server_sha256"] == saved["server_sha256"]
+        and gemma["prompt"] == saved["prompt"]
+        and [gemma["model_sha256"], gemma["draft_sha256"]]
+        == [f["sha256"] for f in controls[-1]["files"]],
+        "Different Gemma inputs or runtime",
+    )
+    smoke(assistant, gemma, gemma=True)
+    work = {
+        "llama_cpp": index["llama_cpp"],
+        "controls": controls,
+        "cpu": saved,
+        "gemma_cpu": gemma,
+    }
     if (BIN / "web.json").is_file():
         replay = json.loads((BIN / "web.json").read_bytes())
         for file in (
@@ -182,7 +232,7 @@ def main():
         json.dumps(work, indent=2, sort_keys=True) + "\n"
     )
     print(
-        "345 matched full-file plans, 3 live CPU runs, browser replay included:",
+        "345 matched full-file plans, 6 live CPU runs, browser replay included:",
         "browser" in work,
     )
 

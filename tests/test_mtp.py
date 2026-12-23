@@ -68,7 +68,10 @@ class MTPTest(unittest.TestCase):
         rows = query(*args, "--all", "--mtp")
         self.assertEqual(len(rows), 3)
         self.assertEqual(
-            [r["mtp_delta_bytes"] for r in rows], [43711616, 82312320, 154688640]
+            [r["mtp_delta_bytes"] for r in rows], [43583616, 82184320, 154560640]
+        )
+        self.assertEqual(
+            [r["total_bytes"] for r in rows], [3108071712, 3146672416, 3219048736]
         )
         for r in rows:
             self.assertEqual(

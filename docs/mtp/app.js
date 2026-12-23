@@ -92,7 +92,7 @@
     $('fits').classList.toggle('over',!ok);
     mint('fits',(ok ? size(on.left)+' spare' : size(-on.left)+' over')+' · '+Number(budget.toFixed(2))+' GiB budget');
     mint('weights',signed(d.weights)); mint('state',signed(d.cache)); mint('work',signed(d.compute));
-    const extra = b.architecture==='gemma4' ? 'These v1.5.0 estimates use full-length sliding-window caches. The default Gemma 4 command uses less RAM. We are recalculating the totals.' :
+    const extra = b.architecture==='gemma4' ? 'The assistant shares the main model’s KV cache. These plans use llama-server’s default sliding window. Adding --swa-full needs more memory.' :
       'The draft has '+size(on.draftState)+' of its own context state.'+(on.rollback?' The main model also keeps rollback state.':'');
     mint('trade',extra+' The two contexts share compute space.');
     mint('sweep-note',state.kv.toUpperCase()+' target cache · Up to '+state.limit+' draft '+(state.limit===1?'token':'tokens')+
@@ -278,7 +278,7 @@
   try {
     if (window.OFFLINE_MTP) {data=window.OFFLINE_MTP; $('offline').hidden=true;}
     else {
-      const resp=await fetch('plans.json',{credentials:'omit'});
+      const resp=await fetch('plans.json',{credentials:'omit',cache:'no-cache'});
       if (!resp.ok) throw Error('Index not available');
       data=await resp.json();
     }

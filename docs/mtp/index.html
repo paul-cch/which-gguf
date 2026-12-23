@@ -148,7 +148,7 @@
             <summary>Does MTP speed up this model on your CPU?</summary>
             <p>Stop other model servers first. This test runs the same two prompts with drafting off and at limits of 1, 2 and 4 tokens. It uses four CPU threads and a 2K F16 cache, regardless of the settings above.</p>
             <p id="bench-size"></p>
-            <p>Save the <a href="https://github.com/paul-cch/which-gguf/releases/download/v1.5.0/gguf-mtp-bench.pyz" target="_blank" rel="noopener">benchmark script</a> beside your download folder. Use Linux, Python 3.11 or later and <a href="https://github.com/ggml-org/llama.cpp/releases/tag/b13638" target="_blank" rel="noopener">llama.cpp b13638</a>. Replace the server path below with your own.</p>
+            <p>Save the <a href="https://github.com/paul-cch/which-gguf/releases/download/v1.5.1/gguf-mtp-bench.pyz" target="_blank" rel="noopener">benchmark script</a> beside your download folder. Use Linux, Python 3.11 or later and <a href="https://github.com/ggml-org/llama.cpp/releases/tag/b13638" target="_blank" rel="noopener">llama.cpp b13638</a>. Replace the server path below with your own.</p>
             <div class="instruct"><h3 id="title-bench">Quick check</h3><button class="outline" type="button" data-copy="bench">Copy test</button></div>
             <pre tabindex="0" id="bench" aria-labelledby="title-bench"></pre>
             <p class="sub">Check the number of proposals, peak memory and decode rate. For a balanced comparison, remove <code>--quick</code> and choose a new output directory. The server uses a private socket. All files and measurements stay on your machine. <a href="https://github.com/paul-cch/which-gguf/blob/main/tools/mtp/benchmark.md" target="_blank" rel="noopener">Read the protocol ↗</a></p>
@@ -183,11 +183,13 @@
     <details>
       <summary>Memory planning and limits</summary>
       <p>We used the <a href="https://github.com/ggml-org/llama.cpp/releases/tag/b13638" target="_blank" rel="noopener">llama.cpp b13638 libraries</a> and <a href="https://github.com/ggml-org/llama.cpp/tree/5c9cd370bbf6c9fa4aaf4a73fd28c89df47d6098" target="_blank" rel="noopener">these source headers</a> to build the CPU graphs from the files’ tensor shapes. The plan includes model weights, both contexts and the larger shared compute buffer. One slot, four CPU threads, 512 batch tokens, 128 microbatch tokens, Flash Attention on and repacking off. The draft uses F16 where it has its own KV cache.</p>
+      <p><strong>Gemma 4 correction in v1.5.1.</strong> The v1.5.0 table reserved a full cache for sliding-window layers. These plans match the default window in llama-server. Adding <code>--swa-full</code> can raise memory use substantially. <a href="https://github.com/paul-cch/which-gguf/tree/main/tools/mtp#gemma-4-memory-correction" target="_blank" rel="noopener">See the comparison ↗</a></p>
       <p>These are planned buffers. Leave room for the OS, tokenizer, runtime state and other allocations. File mappings can also change the resident memory you observe. A successful plan alone cannot confirm correct weights, output quality, throughput or GPU support.</p>
     </details>
     <details>
       <summary>Checks with real weights</summary>
-      <p>On a Linux CPU, ggml-org’s Qwen3.5 0.8B Q8_0 produced the same 32 tokens on a counting prompt in three settings. With two draft tokens at 2K F16 it accepted 20 of 20 proposals. With four at 8K Q8_0 it accepted 24 of 26. The baseline ran at 2K F16 with drafting off. A short counting task tells us very little about chat or code.</p>
+      <p>On a Linux CPU, ggml-org’s Qwen3.5 0.8B Q8_0 produced the same 32 tokens on a counting prompt in three settings. With two draft tokens at 2K F16 it accepted 20 of 20 proposals. With four at 8K Q8_0 it accepted 24 of 26. The baseline ran at 2K F16 with drafting off.</p>
+      <p>Gemma 4 E2B Q4_0 also produced the same 32 tokens across those settings. With its Q4_0 assistant it accepted 20 of 20 proposals at 2K and 24 of 24 at 8K. We checked the shared KV cache and the assistant’s rotation buffers against the server logs. A short counting task tells us very little about chat or code.</p>
       <p><a href="https://github.com/paul-cch/which-gguf/blob/main/data/mtp-checks.json" target="_blank" rel="noopener">Server checks and file identities ↗</a></p>
     </details>
     <div class="links">

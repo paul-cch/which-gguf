@@ -18,8 +18,8 @@ from urllib.request import urlopen
 
 DATA_VERSION = "v1.0.0"
 VISION_VERSION = "v1.4.0"
-MTP_VERSION = "v1.5.0"
-MTP_SHA = "60b02c802f8df4a8a61c307632ca83883f7f4680e40a4c491b502475b4475607"
+MTP_VERSION = "v1.5.1"
+MTP_SHA = "455b7ca776ffb3a244d71402537d00d5bd9a0f8b5e10b743bedd3902179580f5"
 VISION_SHA = "0c184077823de68804747dcfe4597320761cc496a4d856c5f538f8590b6adda5"
 INDEX_SHA = "305815088bd9d4238961e9e04bcb4b797db9a8fbd60a016f5d90638f853e7be8"
 HUB = "https://huggingface.co/datasets/paulccg/which-gguf/resolve"

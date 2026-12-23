@@ -41,6 +41,9 @@ Context make(llama_model * model, ggml_type kv, int n, int limit, llama_context 
     cp.n_threads = cp.n_threads_batch = 4;
     cp.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_ENABLED;
     cp.type_k = cp.type_v = kv;
+    // llama-server uses a bounded sliding window unless --swa-full is set.
+    // The b13638 C API defaults to a full-length cache for those layers.
+    cp.swa_full = false;
     cp.n_rs_seq = other ? 0 : limit;
     cp.n_outputs_max = cp.n_outputs_max_per_seq = other ? 1 : 1 + limit;
     if (other) {

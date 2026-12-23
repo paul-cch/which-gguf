@@ -8,7 +8,7 @@
 
 **[Can Mistral 5 Nano see your tools?](https://huggingface.co/spaces/paulccg/mistral-5-nano-gguf-check)** Seven of 31 GGUF builds left out the weather function. Check your file locally, get the 4,959-byte template and [plan RAM up to 1M tokens](https://paul-cch.github.io/which-gguf/mistral-5-nano/#memory).
 
-**Gemma 4 correction in progress.** The v1.5.0 MTP table assumes a full-length cache for sliding-window layers. The default llama-server command uses less RAM. The text picker already uses the bounded window.
+**Gemma 4 memory correction.** If you saved the v1.5.0 MTP table or offline tools, [get v1.5.1](https://github.com/paul-cch/which-gguf/releases/tag/v1.5.1). The old table reserved a full cache for sliding-window layers. The corrected plans use llama-server’s default window. The text picker already used that setting.
 
 **[Does this GGUF include MTP?](https://paul-cch.github.io/which-gguf/mtp/)** Check a file before trying speculative decoding. Of 2,185 builds, 169 include prediction weights and 199 more pair with a separate draft. [Qwen3.5 0.8B Q8_0](https://paul-cch.github.io/which-gguf/mtp/#repo=ggml-org/Qwen3.5-0.8B-GGUF&quant=Q8_0) has the block, while [Q4_0](https://paul-cch.github.io/which-gguf/mtp/#repo=ggml-org/Qwen3.5-0.8B-GGUF&quant=Q4_0) leaves it out. Get the exact llama-server command and [test the speed on your own CPU](https://github.com/paul-cch/which-gguf/blob/main/tools/mtp/benchmark.md).
 
@@ -74,10 +74,10 @@ The [Q8 projector](https://huggingface.co/paulccg/Qwen4-35B-A3B-mmproj-GGUF) use
 
 ## Add multi-token prediction
 
-[Compare CPU memory with MTP on and off](https://paul-cch.github.io/which-gguf/mtp/). At 32K with an F16 cache and a limit of two draft tokens, [Gemma 4 E2B Q4_0](https://paul-cch.github.io/which-gguf/mtp/#repo=ggml-org/gemma-4-E2B-it-GGUF&quant=Q4_0) needs an extra 41.7 MiB with its Q4_0 assistant. [Unsloth’s Qwen4 35B UD-Q4_K_M](https://paul-cch.github.io/which-gguf/mtp/#repo=unsloth/Qwen4-35B-A3B-GGUF&quant=UD-Q4_K_M) needs an extra 651.4 MiB with its built-in block.
+[Compare CPU memory with MTP on and off](https://paul-cch.github.io/which-gguf/mtp/). At 32K with an F16 cache and a limit of two draft tokens, [Gemma 4 E2B Q4_0](https://paul-cch.github.io/which-gguf/mtp/#repo=ggml-org/gemma-4-E2B-it-GGUF&quant=Q4_0) needs an extra 41.6 MiB with its Q4_0 assistant. [Unsloth’s Qwen4 35B UD-Q4_K_M](https://paul-cch.github.io/which-gguf/mtp/#repo=unsloth/Qwen4-35B-A3B-GGUF&quant=UD-Q4_K_M) needs an extra 651.4 MiB with its built-in block.
 
 ```sh
-hf gguf ggml-org/gemma-4-E2B-it-GGUF:Q4_0 --mtp -m 8 --all
+hf gguf ggml-org/gemma-4-E2B-it-GGUF:Q4_0 --mtp -c 32K -m 8 --all
 hf gguf --cached --mtp --draft-max 4
 ```
 
@@ -194,7 +194,7 @@ The last command checks one exact build. It shows a 7.43 GiB shortfall, the memo
 To install the `which-gguf` command in a Python environment, run `python3 -m pip install .` in this repository. For a one-off run with [uv](https://docs.astral.sh/uv/), use the tagged source.
 
 ```sh
-uvx --from git+https://github.com/paul-cch/which-gguf.git@v1.5.0 which-gguf --memory 16 --context 32k
+uvx --from git+https://github.com/paul-cch/which-gguf.git@v1.5.1 which-gguf --memory 16 --context 32k
 ```
 
 The CLI prints a suggestion per model and defaults to files labelled four bits or above. Use `--all` for individual builds, `--quant Q4_K_M` for an exact label or `--offline` to require bundled or cached data. A common quantization gets priority over another file of the same model. Ordering makes no claim about model quality.
@@ -221,7 +221,7 @@ Only running the suggested command downloads weights. It requires a recent [llam
 
 Ask an assistant “Can I run Qwen3-4B-Instruct-2507 and Qwen3.5-4B with Q4_K_M weights at 128K on a 16 GiB laptop? Keep 3 GiB free and compare F16 with Q8 cache.”
 
-The [MCP bundle](https://github.com/paul-cch/which-gguf/releases/download/v1.5.0/which-gguf.mcpb) includes the text, tensor, MTP and vision indexes. Open it in a client that supports MCP bundles. For other stdio clients, download [which-gguf-mcp.cjs](https://github.com/paul-cch/which-gguf/releases/download/v1.5.0/which-gguf-mcp.cjs) and run it with Node.js 20+. Check the release [SHA-256 sums](https://github.com/paul-cch/which-gguf/releases/download/v1.5.0/SHA256SUMS) before installing.
+The [MCP bundle](https://github.com/paul-cch/which-gguf/releases/download/v1.5.1/which-gguf.mcpb) includes the text, tensor, MTP and vision indexes. Open it in a client that supports MCP bundles. For other stdio clients, download [which-gguf-mcp.cjs](https://github.com/paul-cch/which-gguf/releases/download/v1.5.1/which-gguf-mcp.cjs) and run it with Node.js 20+. Check the release [SHA-256 sums](https://github.com/paul-cch/which-gguf/releases/download/v1.5.1/SHA256SUMS) before installing.
 
 For clients that use an `mcpServers` object, replace the example path with the location of your download.
 

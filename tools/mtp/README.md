@@ -7,7 +7,7 @@ The answer can change within one release. In [ggml-org’s Qwen3.5 0.8B](https:/
 | Main file | What to use with llama-server | Additional CPU buffers |
 | --- | --- | ---: |
 | ggml-org Qwen3.5 0.8B Q8_0 | Built in | 85.8 MiB |
-| ggml-org Gemma 4 E2B Q4_0 | Separate Q4_0 assistant | 41.7 MiB |
+| ggml-org Gemma 4 E2B Q4_0 | Separate Q4_0 assistant | 41.6 MiB |
 | Unsloth Qwen4 35B UD-Q4_K_M | Built in | 651.4 MiB |
 | ggml-org Qwen4 35B Q4_K_M | Separate Q4_0 draft | 1,111.4 MiB |
 
@@ -31,8 +31,29 @@ Use `--draft-file` with an exact draft path or SHA-256 to select one. A built-in
 1. **Built in.** [The scanner](directory.h) checks every part of each build. It reads the architecture, block count and NextN layer count, then looks for tensors in the declared prediction block. It requires the main layers, a projection and normalization tensors for both inputs. In this snapshot 169 of 2,185 builds met those conditions. A local file with a declaration but no block gets a separate warning.
 2. **Separate draft.** For other builds we looked for `mtp-*.gguf` in the same pinned revision, including subfolders. Of 77 distinct drafts, 74 passed the planner. For each one, the original headers and the weight-free templates gave identical plans at 2K with drafting off or limited to two tokens, across all three cache types. llama.cpp b13638 rejected the three Qwen3.8 Flash Next files labelled `shared` because `token_embd.weight` was missing. They remain in the draft table with the reason and never appear in commands.
 3. **Pairing.** [The paired planner](paired.cpp) checks the vocabulary size, NextN width and draft layers, then asks llama.cpp to build the graphs. There are 557 pairings for 199 additional main builds. A graph that fits does not establish that the tokenizer or weights are correct. A missing match leaves open other revisions, dedicated draft repositories and other speculative decoding methods.
-4. **Full files.** [The verification record](../../data/mtp-checks.json) identifies the files and runtime. All 120 plans each for Qwen3.5 0.8B Q8_0 and the two-part Qwen4 35B UD-Q4_K_M, plus 105 plans for Gemma 4 E2B Q4_0 and its Q4_0 assistant, matched the full files. The Qwen3.5 counting test exercised real token generation in three settings. Its few accepted proposals tell us little about general performance.
+4. **Full files.** [The verification record](../../data/mtp-checks.json) identifies the files and runtime. All 120 plans each for Qwen3.5 0.8B Q8_0 and the two-part Qwen4 35B UD-Q4_K_M, plus 105 plans for Gemma 4 E2B Q4_0 and its Q4_0 assistant, matched the full files. The server generated 32 tokens in each of three settings per model for Qwen3.5 and Gemma 4 E2B. Within each model the three runs gave identical token IDs. We checked the server’s allocation logs against the plans, including the Gemma assistant’s rotation buffers with Q8 cache. A counting prompt tells us little about general performance.
 5. **Browser.** The offline inspector reads a dropped file’s header and tensor directory. Replaying all 2,185 sizing templates checks the classification and the original 46,032 text plans. The browser uses a saved table for server plans with MTP. It does not activate a prediction block in the WebAssembly model.
+
+## Gemma 4 memory correction
+
+Version 1.5.0 used the [C API default](https://github.com/ggml-org/llama.cpp/blob/cbe12fcefd4a7380bc3fafce8b91f6309e0f79f4/src/llama-context.cpp#L4939) for sliding-window layers. It reserved the whole context. Version 1.5.1 uses [llama-server’s default](https://github.com/ggml-org/llama.cpp/blob/cbe12fcefd4a7380bc3fafce8b91f6309e0f79f4/common/common.h#L610). If you pass `--swa-full`, the corrected table will underestimate your memory use.
+
+At 128K with an F16 cache and a draft limit of two, [Gemma 4 E2B Q4_0 with its Q4_0 assistant](https://paul-cch.github.io/which-gguf/mtp/#repo=ggml-org/gemma-4-E2B-it-GGUF&quant=Q4_0&ctx=131072) needs 3.48 GiB of planned CPU buffers. The old table showed 5.00 GiB.
+
+The change affects 51,000 plans across 155 Gemma 4 builds. We checked the context allocation of every baseline against the all-text picker. Independently, the stock `llama-fit-params` tool gave these context sizes from the sizing templates with drafting off. Its compute column uses different output limits.
+
+| Main file | Context | Cache | Default window | With `--swa-full` |
+| --- | ---: | --- | ---: | ---: |
+| ggml-org Gemma 4 E2B Q4_0 | 8K | Q8_0 | 36 MiB | 82 MiB |
+| ggml-org Gemma 4 E2B Q4_0 | 32K | F16 | 201 MiB | 576 MiB |
+| Unsloth Gemma 4 31B UD-IQ2_XXS | 256K | F16 | 21,480 MiB | 225,280 MiB |
+
+To check the last row locally, set `model` to the first model file and run the command again with `--swa-full`. The Host columns give model, context and compute allocations in whole MiB, rounded down.
+
+```sh
+llama-fit-params --offline --fit-print on -dev none -ngl 0 -m "$model" \
+    -c 262144 -ctk f16 -ctv f16 -fa on -b 512 -ub 128 -t 4 --no-repack
+```
 
 ## How to interpret a plan
 
@@ -89,6 +110,7 @@ d="$WORKDIR/spec"
 "$d/measure" "$qwen_a" "$qwen_b" > "$d/qwen4-actual.csv"
 "$d/paired" "$gemma" "$assistant" > "$d/gemma-actual.csv"
 python3 tools/mtp/smoke.py "$LLAMA_LIB_DIR/llama-server" "$tiny" > "$d/smoke.json"
+python3 tools/mtp/smoke.py "$LLAMA_LIB_DIR/llama-server" "$gemma" --draft "$assistant" > "$d/gemma-smoke.json"
 python3 tools/mtp/verify.py
 ```
 
