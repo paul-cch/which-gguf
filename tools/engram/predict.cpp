@@ -22,7 +22,10 @@ namespace {
 constexpr int sections = 16;
 constexpr int length = 512;
 constexpr int first = 256;
-constexpr uint64_t parameters = 56376690560ULL;
+#ifndef GGUF_PREDICT_PARAMETERS
+#define GGUF_PREDICT_PARAMETERS 56376690560ULL
+#endif
+constexpr uint64_t parameters = GGUF_PREDICT_PARAMETERS;
 using clock_type = std::chrono::steady_clock;
 
 void check(bool valid, const char * message) {
