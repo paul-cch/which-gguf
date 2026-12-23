@@ -1,0 +1,95 @@
+{
+  "credits": [
+    "Powered by Loyal Puli 30B by Loyal (https://loyal.ai). Which GGUF? CPU runner, with AVX2 packing and activation quantization.",
+    "Based on Loyal Puli 30B by Loyal (https://loyal.ai). Which GGUF? repacked the weights for AVX2 and uses quantized activations.",
+    "Based on Loyal Puli 30B by Loyal (https://loyal.ai). Converted to mixed Q4_K_M GGUF by Which GGUF?"
+  ],
+  "source_revision": "4050012f91e3fb088446b4938b4fbb3553564bc0",
+  "llama_cpp": "b13638",
+  "gguf_sha256": "4bcd1814593ed03f02246c11462d9ab690b297b81ec052760779e97e6ae05ea4",
+  "peak_rss_kib": {
+    "original": 8287844,
+    "mapped": 8107140,
+    "precise": 8106764,
+    "gguf": 19042724
+  },
+  "matches": {
+    "original": {
+      "addition": true,
+      "copy": false,
+      "capital": true,
+      "spanish": true,
+      "quantity": true,
+      "field": true,
+      "color": true,
+      "sort": true
+    },
+    "mapped": {
+      "addition": true,
+      "copy": false,
+      "capital": true,
+      "spanish": true,
+      "quantity": true,
+      "field": true,
+      "color": true,
+      "sort": true
+    },
+    "precise": {
+      "addition": true,
+      "copy": false,
+      "capital": true,
+      "spanish": true,
+      "quantity": true,
+      "field": true,
+      "color": true,
+      "sort": true
+    },
+    "gguf": {
+      "addition": true,
+      "copy": false,
+      "capital": true,
+      "spanish": true,
+      "quantity": true,
+      "field": true,
+      "color": true,
+      "sort": true
+    }
+  },
+  "plans": {
+    "f16": {
+      "2048": 19463693312,
+      "4096": 19501769728,
+      "8192": 19557344256,
+      "16384": 19671901184,
+      "32768": 19894199296,
+      "65536": 20335387648,
+      "131072": 21224580096
+    },
+    "q8_0": {
+      "2048": 19416835072,
+      "4096": 19437339648,
+      "8192": 19467355136,
+      "16384": 19530793984,
+      "32768": 19650855936,
+      "65536": 19887571968,
+      "131072": 20367819776
+    },
+    "q4_0": {
+      "2048": 19389572096,
+      "4096": 19400705024,
+      "8192": 19417089024,
+      "16384": 19453264896,
+      "32768": 19518800896,
+      "65536": 19646465024,
+      "131072": 19908609024
+    }
+  },
+  "unit": "Model, compute and context buffers in bytes. Single CPU sequence, Flash Attention, 512 batch tokens, 128 microbatch tokens.",
+  "inputs": {
+    "puli-cpu.csv": "471f42f81e6d40569d74df7b12a05a233cae4c209b1809b1e6486368d074ea86",
+    "puli-cpu.json": "e130fc0156576b36c0403d6b9cf09e24695ace2aec756061e4d9a551c0869cef",
+    "puli-gguf.json": "e2c3ec41e1c2ee9b1de8ae75654ff35991b842ce101d13527a4364551974efb3",
+    "puli-comparisons.csv": "add5ba8d7d77e1a50a7391f2e580b8155f9c00d4f3ccfcc87fe66bcb888016c0",
+    "puli-memory.csv": "dc271469a014ad57b26deb026c080a3fe641976e59a007c142f1eeeedf061d14"
+  }
+}

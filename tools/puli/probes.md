@@ -24,6 +24,14 @@ The [three tests](../../data/puli-cpu.csv) each matched seven of the eight targe
 
 The two one-pass runs reached the first token in a median of 6.01 seconds with original files and 5.97 seconds with mapped files. Both measurements exclude file verification, model setup and processing the 42 shared prefix tokens. The small gap does not demonstrate a speed advantage. The point of mapping is to avoid converting the weights at every startup.
 
+## GGUF results
+
+The [corrected run](../../data/puli-gguf.json) reached the end marker on all eight cases. It matched the same seven targets as the native versions, and missed the copying task. For every prompt, the complete tokenized input and the number of decode steps matched the first GGUF run. We retained no answer text from that run, so we cannot compare its exact outputs. Peak RSS across the eight llama-completion processes was 18.16 GiB. The [combined CSV](../../data/puli-comparisons.csv) includes all four configurations, with the two-pass run labeled `precise`.
+
+In a separate single-turn chat, llama-cli generated the expected answer using the embedded chat template at low reasoning strength. That test used 2K context and F16 cache. [21 buffer plans](../../data/puli-memory.csv) agreed with llama-fit-params at whole-MiB precision for these CPU settings with repacking off. The repacked subset column describes the default planner layout. Never add it to the total. The quickstart disables repacking.
+
+Rebuild the [guide measurements](../../docs/loyal-puli-30b/results.json) with `python3 tools/puli/guide.py` from the repository root.
+
 ## Reproduce
 
 Install the [CPU runner](../../puli-cpu/), review the model terms, and set `original` and `mapped` to the respective checkpoint directories. The two CPU layouts have different checksum manifests. Set `model` to the finished GGUF and `LLAMA_LIB_DIR` to the [b13638 Linux folder](../vision/README.md#exact-build-used-for-the-published-file).

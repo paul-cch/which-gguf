@@ -32,6 +32,8 @@ Already have Loyal’s 7 GB release? Keep it. The same runner can read those fil
 
 ![Puli CPU mapped layout used 7.73 GiB peak RSS on a short four-thread test. All 27 token IDs matched the original layout on this runner.](./performance.png)
 
+**Need llama.cpp?** The [mixed Q4_K_M GGUF](https://huggingface.co/paulccg/Loyal-Puli-30B-GGUF) peaked at 18.16 GiB on those tasks. [Compare all three memory budgets](https://paul-cch.github.io/which-gguf/loyal-puli-30b/). Based on Loyal Puli 30B by [Loyal](https://loyal.ai). Which GGUF? restored each projection’s input basis before requantizing the weights.
+
 ## Run it
 
 Read the [model license](./LICENSE-NAL.txt) and [usage policy](./USAGE_POLICY.md) first. The model is intended for adults. Section 10 requires model credit on every run, including private use. Section 11 restricts integration with Anthropic products and use on Anthropic’s behalf.

@@ -1,0 +1,76 @@
+.builder{padding:32px 38px;margin:34px 0;border-radius:20px;background:#103934;color:#fff}
+.builder h2{margin:0;color:white}
+.topline{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.topline>span,.builder small{color:#c3dfda;font-size:13px;font-weight:490}
+.modes{margin:22px 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.modes button{min-width:0;background:#184640;color:white;display:block;text-align:left;border:1px solid #47726b;border-radius:12px;padding:17px 18px;font:550 16px Inter,sans-serif;cursor:pointer}
+.modes button[aria-pressed=true]{color:#17372e;background:#d0f675;border-color:#d0f675}
+.modes button:not([aria-pressed=true]):hover{background:#21544e}
+.modes strong{display:block;font:500 30px Plex,monospace;margin:7px 0 11px;letter-spacing:-.7px}
+.modes i{background:#ffffff33;display:block;border-radius:2px;height:7px}
+.modes [aria-pressed=true] i{background:#163e3529}
+.modes i::before{display:block;content:'';border-radius:2px;height:7px;width:var(--width);background:#8ad6be}
+.modes [aria-pressed=true] i::before{background:#174d46}
+.builder p{color:#d8e9e3;font-size:15px;line-height:1.55;margin:10px 0}
+.builder p a{color:white}
+.builder #credit{color:#b4d2cb;font-size:13px}
+.builder #explain{margin:16px 0;font-size:17px}
+.builder .options{display:flex;gap:16px 18px;flex-wrap:wrap;margin:23px 0}
+.builder .options label{display:block;height:auto;flex:1;min-width:132px;font-size:13px;color:#c5e0d9;font-weight:560}
+.builder .options select,.builder .options input{display:block;width:100%;margin-top:7px;font:500 17px var(--mono);color:#fff;background:#1a4943;border:1px solid #679087;padding:9px 13px;border-radius:8px;min-height:44px}
+.builder input:invalid{border-color:#ff977c}
+.builder :is(button,input,select,a,pre):focus-visible{outline:3px solid #f3c979;outline-offset:3px}
+.metrics{display:flex;gap:14px 28px;flex-wrap:wrap;justify-content:space-between;align-items:end}
+.metrics b{display:block;color:white;font:500 clamp(20px,3vw,26px) var(--mono);margin-top:3px}
+.metrics #margin{color:#d0f675}
+.result.warn #margin{color:#ffc19e}
+.result{padding:17px 0;border-block:1px solid #356159}
+.result #advice{color:#c3dfda;margin-bottom:0}
+.result.warn #advice{color:#ffe1ce}
+.launch{margin-top:24px;padding:21px 24px;background:#f6faf8;color:#183630;border-radius:13px}
+.launch h3{margin:0;font:650 20px Inter,sans-serif;letter-spacing:-.5px}
+.launch a,.launch p a{color:#066451;font-weight:600}
+.launch p{font-size:14px;color:#425f56}
+.launch pre{background:#e8efea;color:#102e27;font:500 13px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;border-radius:10px;padding:16px}
+.actions{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:12px}
+#feedback{font-size:13px;color:#30584f}
+#checks{background:white;border:1px solid #dae2dc;border-radius:15px;padding:23px 25px;margin:20px 0}
+#checks h3{font-size:17px;letter-spacing:-.4px;margin:0 0 14px}
+#checks .outcome{display:grid;grid-template-columns:1.4fr repeat(3,minmax(0,1fr));align-items:center;padding:11px 0;border-bottom:1px solid #e6eae9;gap:8px;font-size:14px}
+#checks .outcome:last-child{border-bottom:0}
+#checks .outcome b{font-weight:550}
+#checks .outcome span{text-align:center;padding:6px 2px;background:#e4f2e9;border-radius:5px;font-weight:550;color:#1a634f}
+#checks .outcome .miss{background:#ffead8;color:#724828}
+#checks .names{font-weight:620;font-size:13px}
+#checks .names b{text-align:center}
+#checks .names b:first-child{text-align:left}
+.prose .note{font-size:14px;color:#536861}
+@media(max-width:680px){
+ .builder{padding:23px 18px}
+ .modes{grid-template-columns:1fr;gap:9px}
+ .modes button{display:grid;grid-template-columns:1fr auto;align-items:center;padding:10px 14px;gap:7px}
+ .modes strong{font-size:19px;margin:0}
+ .modes i{grid-column:1/-1}
+ .modes button{font-size:14px}
+ .builder .options{gap:12px}
+ .builder .options label{flex:1 0 42%;min-width:105px}
+ .builder .options select,.builder .options input{padding:9px 7px;font-size:15px}
+ .metrics{gap:12px 18px}
+ .metrics b{font-size:19px}
+ .launch{padding:16px}
+ .launch h3{font-size:18px}
+ .launch pre{padding:12px;font-size:12px}
+ .actions{gap:9px}
+ .actions button{height:auto;min-height:40px;padding:10px 12px}
+ #checks{padding:16px 12px}
+ #checks .outcome{font-size:12px;gap:5px;padding:7px 0}
+ #checks .names{font-size:11px}
+}
+@media(max-width:365px){
+ .builder{padding:18px 13px}
+ .builder .options label{font-size:12px}
+ .launch{padding:13px 10px}
+ .launch pre{padding:10px}
+ #checks .outcome{grid-template-columns:1.1fr repeat(3,minmax(0,1fr))}
+ #checks .names{font-size:10px}
+}

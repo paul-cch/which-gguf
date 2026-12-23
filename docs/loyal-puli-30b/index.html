@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Run Loyal Puli 30B on a CPU · 7 GB packed, 8.51 GB AVX2 or llama.cpp GGUF?</title>
+  <meta name="description" content="Compare the original and mapped Puli weights with a standard llama.cpp GGUF. See measured memory on Linux, check your context budget and copy a CPU command.">
+  <meta name="theme-color" content="#103934">
+  <link rel="canonical" href="https://paul-cch.github.io/which-gguf/loyal-puli-30b/">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Loyal Puli 30B on a Linux CPU, measured">
+  <meta property="og:description" content="The 7.00 GB and 8.51 GB releases gave identical tokens on eight short prompts. Pick a layout and get a working command.">
+  <meta property="og:image" content="https://paul-cch.github.io/which-gguf/loyal-puli-30b/puli.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../cache-vs-weights/guide.css">
+  <link rel="stylesheet" href="puli.css">
+  <script defer src="puli.js"></script>
+</head>
+<body>
+<header class="wrap masthead">
+  <a class="brand" href="../"><img src="../icon.svg" width="40" height="40" alt="">Which GGUF?</a>
+  <nav aria-label="Project">
+    <a class="quiet" href="https://github.com/paul-cch/which-gguf/tree/main/puli-cpu">Source</a>
+    <a id="get-model" class="primary" href="https://huggingface.co/paulccg/Loyal-Puli-30B-AVX2">Get the model</a>
+  </nav>
+</header>
+<main class="wrap">
+  <article>
+    <div class="intro">
+      <div class="eyebrow">Linux CPU &nbsp; / &nbsp; <time datetime="2026-12-23">23 Dec 2026</time></div>
+      <h1>How much RAM does Loyal Puli 30B need?</h1>
+      <p class="lead">On eight short prompts, the full 52-layer model peaked at 7.73 GiB with the mapped CPU files and 18.16 GiB with the llama.cpp GGUF. The original and mapped layouts produced the same 27 token IDs.</p>
+      <p>If you already have Loyal’s files, keep them. To try the model without setting up a local environment, <a href="https://colab.research.google.com/github/paul-cch/which-gguf/blob/puli-cpu-v0.1.0/puli-cpu/quickstart.ipynb">open the CPU notebook</a>. It checks the runtime before downloading weights.</p>
+    </div>
+
+    <section class="builder" aria-labelledby="format-title">
+      <div class="topline"><h2 id="format-title">Choose your files</h2><span>Download size · GB</span></div>
+      <div class="modes" role="group" aria-label="Weight layout">
+        <button type="button" data-layout="original" aria-pressed="false"><span>Loyal original</span><strong>7.00</strong><i style="--width:36.36%"></i></button>
+        <button type="button" data-layout="mapped" aria-pressed="true"><span>AVX2 mapped</span><strong>8.51</strong><i style="--width:44.19%"></i></button>
+        <button type="button" data-layout="gguf" aria-pressed="false"><span>llama.cpp GGUF</span><strong>19.25</strong><i style="--width:100%"></i></button>
+      </div>
+      <div id="planner" hidden>
+        <p id="credit"></p>
+        <p id="explain"></p>
+        <div class="options">
+          <label>Installed RAM, GiB<input id="ram" type="number" min="1" max="2048" step="0.25" value="16" inputmode="decimal"></label>
+          <label>Keep free, GiB<input id="reserve" type="number" min="0" max="15.75" step="0.25" value="3" inputmode="decimal"></label>
+          <label id="window" hidden>Context length<select id="context">
+            <option value="2048">2K</option><option value="4096">4K</option><option value="8192">8K</option>
+            <option value="16384">16K</option><option value="32768">32K</option><option value="65536">64K</option><option value="131072">128K</option>
+          </select></label>
+          <label id="cache" hidden>KV cache<select id="kv"><option value="f16">F16</option><option value="q8_0">Q8_0</option><option value="q4_0">Q4_0</option></select></label>
+        </div>
+        <div class="result" aria-live="polite">
+          <div class="metrics"><div><small id="metric"></small><b id="used"></b></div><div><small>After reserve</small><b id="usable"></b></div><div><small id="margin-label"></small><b id="margin"></b></div></div>
+          <p id="advice"></p>
+        </div>
+        <div class="launch">
+          <div class="topline"><h3 id="command-title">Run on Linux</h3>
+            <a id="weights" href="https://huggingface.co/paulccg/Loyal-Puli-30B-AVX2" rel="noopener" target="_blank">View files ↗</a>
+          </div>
+          <p id="requirements"></p>
+          <p>Read the <a href="https://huggingface.co/LoyalAI/Loyal-Puli-30B/blob/4050012f91e3fb088446b4938b4fbb3553564bc0/LICENSE-NAL.txt">model license</a> and <a href="https://huggingface.co/LoyalAI/Loyal-Puli-30B/blob/4050012f91e3fb088446b4938b4fbb3553564bc0/USAGE_POLICY.md">usage policy</a> before downloading. The model is intended for adults. Sections 10 and 11 cover attribution and restrictions involving Anthropic products.</p>
+          <pre id="command" aria-labelledby="command-title" tabindex="0"></pre>
+          <div class="actions">
+            <button type="button" class="primary" id="copy">Copy command</button>
+            <button type="button" class="outline" id="share">Share setup</button>
+            <span id="feedback" role="status"></span>
+          </div>
+        </div>
+      </div>
+      <p id="message" role="status">Loading the command builder. The instructions below also work from a terminal.</p>
+    </section>
+
+    <div class="prose">
+      <h2>Which version should I download?</h2>
+      <p><b>Use <a href="https://huggingface.co/LoyalAI/Loyal-Puli-30B">Loyal’s original files</a> for the smallest download.</b> Our AVX2 runner converts the packed weights to an interleaved layout in memory each time it starts. On Apple silicon, see Loyal’s own MLX instructions.</p>
+      <p><b>Use the <a href="https://huggingface.co/paulccg/Loyal-Puli-30B-AVX2">mapped layout</a> for repeated Linux runs.</b> The download is 1.51 GB larger. The runner can map it directly into memory. It still verifies the file hashes on each launch. Both options use the same <a href="https://github.com/paul-cch/which-gguf/tree/main/puli-cpu">CPU program</a>.</p>
+      <p><b>Use the <a href="https://huggingface.co/paulccg/Loyal-Puli-30B-GGUF">GGUF</a> if you need standard llama.cpp.</b> It restores the input basis of each projection and quantizes the result a second time. This makes the file much larger and can change the answers.</p>
+
+      <h2>What worked on a CPU?</h2>
+      <p>We gave each layout the same eight short tasks. They included copying a code, extracting a number from JSON, spelling a number in Spanish and sorting three numbers. Responses had to match a fixed answer after minor changes to spaces, case and punctuation.</p>
+      <div class="checks" id="checks" hidden></div>
+      <p>All three layouts missed the copying instruction and matched the other seven answers. The AVX2 runner also produced the same token IDs when we used a second pass to reduce rounding error. These prompts check that the software works. They say little about reasoning, long contexts or overall accuracy.</p>
+      <p id="gguf-note"></p>
+      <p class="note">Peak RSS counts resident pages of the measured process. Reclaimable pages, memory mapping and the operating system can change that number. The AVX2 process kept the model in memory and reused a fixed 42-token prefix. The GGUF check started a fresh llama.cpp process per prompt. Their timings are not directly comparable.</p>
+
+      <h2>Why expanding a file can help</h2>
+      <p>A ternary weight has three possible values. Five weights give 243 combinations, which fit in one byte. That keeps the original download small. To use the CPU’s vector instructions efficiently, the runner separates these codes into two-bit lanes. The mapped files store those lanes already in order.</p>
+      <p>Each of the 52 layers also uses a learned transformation. The AVX2 runner keeps it in the calculation. The GGUF converter folds it back into the weights before applying the standard Q4_K and Q8_0 formats. The GGUF spends more bytes per weight to work in an unmodified llama.cpp build.</p>
+
+      <h2>Code, data and terms</h2>
+      <p><a href="https://github.com/paul-cch/which-gguf/releases/tag/puli-cpu-v0.1.0">CPU wheels and notebook</a> · <a href="https://github.com/paul-cch/which-gguf/tree/main/tools/puli">GGUF conversion</a> · <a href="https://github.com/paul-cch/which-gguf/blob/main/tools/puli/probes.md">Protocol</a> · <a href="results.json">Measurements</a> · <a href="https://github.com/paul-cch/which-gguf/blob/main/data/puli-comparisons.csv">Case details</a> · <a href="https://github.com/paul-cch/which-gguf">Star the project</a></p>
+      <p>Powered by Loyal Puli 30B by <a href="https://loyal.ai">Loyal</a> with the original files. Based on Loyal Puli 30B by <a href="https://loyal.ai">Loyal</a> with the AVX2 repack or the restored and requantized GGUF. Both are independent community conversions.</p>
+      <p>Meta’s underlying Muse Glimmer model retains its <a href="https://huggingface.co/LoyalAI/Loyal-Puli-30B/blob/4050012f91e3fb088446b4938b4fbb3553564bc0/LICENSE">Apache 2.0 license</a>. Loyal’s modifications use the <a href="https://huggingface.co/LoyalAI/Loyal-Puli-30B/blob/4050012f91e3fb088446b4938b4fbb3553564bc0/LICENSE-NAL.txt">No Anthropic License v1.0</a>. Read the <a href="https://huggingface.co/LoyalAI/Loyal-Puli-30B/blob/4050012f91e3fb088446b4938b4fbb3553564bc0/USAGE_POLICY.md">usage policy</a>. The command builder runs in this tab. The model runs only when you execute a command on your own machine.</p>
+    </div>
+  </article>
+</main>
+</body>
+</html>

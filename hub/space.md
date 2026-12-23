@@ -23,6 +23,9 @@ tags:
 datasets:
   - paulccg/which-gguf
 models:
+  - LoyalAI/Loyal-Puli-30B
+  - paulccg/Loyal-Puli-30B-AVX2
+  - paulccg/Loyal-Puli-30B-GGUF
   - bartowski/SmolLM2-360M-Instruct-GGUF
   - unsloth/Qwen3.5-9B-GGUF
   - unsloth/Qwen3-4B-Instruct-2507-GGUF
@@ -54,6 +57,10 @@ Set your memory and context window. Search for a local model, choose a file and 
 hf extensions install paul-cch/hf-gguf
 hf gguf
 ```
+
+**[Can a 16 GiB laptop run Loyal Puli 30B?](https://paulccg-which-gguf.static.hf.space/loyal-puli-30b/index.html)** We measured 7.73 GiB peak process memory with the mapped Linux CPU files and 18.16 GiB with the llama.cpp GGUF on eight short prompts. Pick a layout and check the command for your machine.
+
+Powered by Loyal Puli 30B by [Loyal](https://loyal.ai) with the original files. Based on Loyal Puli 30B by [Loyal](https://loyal.ai) with the AVX2 repack or the mixed Q4_K_M conversion.
 
 **Using images?** [Check text and vision together](https://paulccg-which-gguf.static.hf.space/vision.html). Explore 234,984 memory plans for 171 vision files matched to 941 text builds. The [469 MiB Qwen4 Q8 projector](https://huggingface.co/paulccg/Qwen4-35B-A3B-mmproj-GGUF) adds 717 MiB to the default CPU plan. Set the image limit to 256 tokens and the extra allocation falls to 499 MiB. A smaller image budget can lose detail. [See how the answers changed on 100 chart questions](https://paul-cch.github.io/which-gguf/qwen4-vision/#answers).
 

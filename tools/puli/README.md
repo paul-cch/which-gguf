@@ -6,6 +6,8 @@ The [original checkpoint](https://huggingface.co/LoyalAI/Loyal-Puli-30B/tree/405
 
 Read the [source license](https://huggingface.co/LoyalAI/Loyal-Puli-30B/blob/4050012f91e3fb088446b4938b4fbb3553564bc0/LICENSE-NAL.txt) and [usage policy](https://huggingface.co/LoyalAI/Loyal-Puli-30B/blob/4050012f91e3fb088446b4938b4fbb3553564bc0/USAGE_POLICY.md) before downloading. Sections 10 and 11 cover model credit and restrictions involving Anthropic. Keep the credit and description of changes in any distribution. The MIT license covers the independent code here.
 
+[Download the GGUF](https://huggingface.co/paulccg/Loyal-Puli-30B-GGUF) · [Set your context and get the command](https://paul-cch.github.io/which-gguf/loyal-puli-30b/#layout=gguf&ram=24&reserve=3&ctx=2048&kv=f16) · [See the eight-answer comparison](probes.md)
+
 ## What changes in the file
 
 1. [model.py](model.py) pins the upstream checksum manifest and license. Each packed file must match its SHA-256 digest. The tool reads SafeTensors, JSON and the chat template. It runs no Python from the model repository.
