@@ -56,6 +56,9 @@ def exercise(browser, width):
     expect(page.locator("#quant")).to_have_value("UD-Q4_K_M")
     expect(page.locator("#result")).to_contain_text("2 parts")
     page.locator("[data-action=files]").click()
+    link = page.get_by_role("link", name="Plan on your own hardware before downloading").get_attribute("href")
+    assert link.startswith("https://paul-cch.github.io/which-gguf/device/#")
+    assert "repo=unsloth%2FQwen4-35B-A3B-GGUF&quant=UD-Q4_K_M" in link
     page.locator("[data-pinned='1']").click()
     cmd = page.locator("#dialog pre").inner_text()
     assert cmd.startswith("hf download unsloth/Qwen4-35B-A3B-GGUF ")
@@ -71,6 +74,7 @@ def exercise(browser, width):
     page.keyboard.press("Escape")
     page.locator("#device").select_option("gpu")
     expect(page.locator("#backend-note")).to_contain_text("Rough GPU")
+    expect(page.locator("#backend-note a")).to_have_attribute("href", link)
     page.locator("#device").select_option("mac")
     expect(page.locator("#reserve")).to_have_value("4")
     page.locator(".brand").click()

@@ -87,7 +87,19 @@ for row in fits.sort("total_bytes").select(range(5)):
     print(row["repo_id"], row["filename"], row["total_gib"])
 ```
 
-Use `revision="v1.0.0"` for the original plans or `revision="v1.2.0"` for both tables. The [compact JSON index](https://huggingface.co/datasets/paulccg/which-gguf/resolve/v1.0.0/catalog.json) supplies the browser app and CLI.
+Use `revision="v1.0.0"` for the original plans or `revision="v1.2.0"` for both tables. The [compact JSON index](https://huggingface.co/datasets/paulccg/which-gguf/resolve/v1.0.0/catalog.json) supplies the browser app and CLI. The [offline MCP server](https://github.com/paul-cch/which-gguf#offline-mcp-server) includes both indexes and answers queries locally.
+
+## Plan a build on another backend
+
+[Open the device checker](https://huggingface.co/spaces/paulccg/llama-cpp-gguf-vram-calculator) to generate a command for your local `llama-fit-params`. It can compare GPU layer counts without fetching the weights. The 4.6 MiB [sizing archive](https://huggingface.co/datasets/paulccg/which-gguf/tree/v1.3.0/geometry) includes the tensor shapes, types and offsets needed by the planner. The 2,563 distinct GGUF files it describes total 39.39 TiB. The archive contains no model weights or original vocabulary.
+
+These companion files sit outside the two training splits.
+
+- [Template checks](https://huggingface.co/datasets/paulccg/which-gguf/blob/main/verification/template-checks.csv) record the matching plan count and template hashes for each build. The CPU planner reproduced all 46,032 original plans.
+- [Device checks](https://huggingface.co/datasets/paulccg/which-gguf/blob/main/verification/device-checks.json) compare six complete GGUFs with their templates on two Linux CPU builds and a software Vulkan driver. All 36 pairs returned the same MiB rows. These checks cover planning only. No physical GPU was measured.
+- [Host row checks](https://huggingface.co/datasets/paulccg/which-gguf/blob/main/verification/fit-print.csv) compare plain `llama-fit-params --fit-print on` output at 2K F16 with the full breakdown. The separate CPU_REPACK buffer held at least 1 GiB in 597 builds. The default table already includes that buffer in `model_bytes`.
+
+[Reproduction instructions](https://github.com/paul-cch/which-gguf#device-check) include the planner version, backend settings and limits.
 
 ## What one row means
 
@@ -121,4 +133,4 @@ These are CPU allocation estimates. GPU offloading, Metal, CUDA, runtime version
 
 ## Reuse
 
-Original numerical results and the compiled index are [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The [code](https://github.com/paul-cch/which-gguf) is MIT licensed. Each model retains its own terms. No weights or tokenizer data are distributed here.
+Original numerical results and the compiled index are [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The [code](https://github.com/paul-cch/which-gguf) is MIT licensed. Each model retains its own terms. No weights or original tokenizer data are distributed here.

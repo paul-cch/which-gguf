@@ -23,6 +23,8 @@
   const selection = () => index.keys.get(s.repo + ':' + s.quant);
   const deviceName = () => ({cpu:'CPU RAM', mac:'unified memory', gpu:'VRAM'})[s.device];
   const shareUrl = () => shareBase + '#' + Fit.encode(s);
+  const deviceUrl = () => 'https://paul-cch.github.io/which-gguf/device/#' +
+    new URLSearchParams({repo:s.repo,quant:s.quant,ctx:s.ctx,kv:s.kv});
   function openDialog(title, html) {
     $('modal-title').textContent = title;
     $('modal-body').innerHTML = html;
@@ -60,6 +62,14 @@
     if (s.reserve < 0.5) note.push('Leave room for the runtime and other apps.');
     $('backend-note').hidden = !note.length;
     $('backend-note').textContent = note.join(' ');
+    if (s.device !== 'cpu') {
+      const a = document.createElement('a');
+      a.href = deviceUrl();
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.textContent = 'Check on your hardware';
+      $('backend-note').append(' ',a);
+    }
     for (const a of document.querySelectorAll('.nav-inspect')) a.href = inspectorLink();
   }
 
@@ -329,6 +339,7 @@
       <button class="primary" data-action="copy-detail">${icon('copy')}Copy command</button>
       <p>${pinned ? 'Requires the Hugging Face CLI and a recent llama.cpp. This downloads the indexed revision.' :
         'Requires a recent llama.cpp. The publisher can replace a file on the main branch. Choose Pinned revision for the exact snapshot.'} ${link('https://github.com/ggml-org/llama.cpp/blob/master/docs/install.md', 'Installation')}</p>` : ''}
+      <p>${link(deviceUrl(), 'Plan on your own hardware before downloading')}</p>
       <h3>${build.files.length} file${build.files.length > 1 ? 's' : ''} · ${unit(Fit.size(build))} total</h3>${files}
       <details id="mix"><summary>Which tensor types are in this build?</summary><div role="status"></div></details>
       <h3>Source</h3>

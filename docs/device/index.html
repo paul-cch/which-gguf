@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#f5f6f3">
+  <title>llama.cpp VRAM calculator &amp; memory log viewer · Which GGUF?</title>
+  <meta name="description" content="Check GGUF memory on your own llama.cpp backend before you download weights. Read GPU, RAM, KV cache and CPU_REPACK allocations from logs locally.">
+  <meta property="og:title" content="Where did the VRAM go?">
+  <meta property="og:description" content="Read a llama.cpp memory report or plan a local GGUF before downloading the weights.">
+  <meta property="og:image" content="https://paul-cch.github.io/which-gguf/device/preview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://paul-cch.github.io/which-gguf/device/">
+  <link rel="icon" type="image/svg+xml" href="../icon.svg">
+  <link rel="stylesheet" href="device.css">
+  <script defer src="models.js"></script>
+  <script defer src="report.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+<header class="wrap mast">
+  <a class="brand" href="https://huggingface.co/spaces/paulccg/which-gguf" target="_blank" rel="noopener"><img src="../icon.svg" width="38" height="38" alt="">Which GGUF?</a>
+  <span class="tag">Device check</span>
+  <nav aria-label="Project">
+    <a href="https://paulccg-which-gguf.static.hf.space/" target="_blank" rel="noopener">Model picker</a>
+    <a href="https://github.com/paul-cch/which-gguf" target="_blank" rel="noopener">GitHub ↗</a>
+    <a class="button" id="offline" href="https://github.com/paul-cch/which-gguf/releases/latest/download/llama-memory.html">Offline version</a>
+  </nav>
+</header>
+<main class="wrap">
+  <div class="intro">
+    <h1>Where does the memory go?</h1>
+    <p>Read a llama.cpp memory report or check a model on your hardware before downloading its weights.</p>
+  </div>
+  <noscript>Enable JavaScript to process a report in this tab.</noscript>
+  <div class="workspace">
+    <section class="card controls" aria-label="Your report">
+      <div class="tabs" role="group" aria-label="Get a report">
+        <button id="paste-tab" aria-controls="paste" aria-pressed="true">Read a log</button>
+        <button id="plan-tab" aria-controls="plan" aria-pressed="false">Plan a GGUF</button>
+      </div>
+      <div id="paste">
+        <label for="log">Paste a memory table or JSON</label>
+        <textarea id="log" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off" placeholder="| memory breakdown [MiB] | …&#10;|   - CUDA0              | …&#10;|   - Host               | …&#10;|   - CPU_REPACK         | …"></textarea>
+        <p class="note">Include the header and all rows. For longer logs, the last memory table is used.</p>
+        <div class="actions">
+          <button class="primary" id="read">Read report</button>
+          <button id="choose">Open file</button>
+          <input type="file" id="file" accept=".txt,.log,.json,.jsonl" aria-label="Open log or JSON" hidden>
+        </div>
+        <p class="failure" id="error" role="alert" hidden></p>
+        <div class="privacy"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v3"/></svg><p><strong>Your log stays in this tab.</strong> Only the memory numbers and standard buffer labels appear in the CSV. Drop a file up to 5 MiB here.</p></div>
+        <button id="clear" class="link" hidden>Clear my report</button>
+      </div>
+      <div id="plan" hidden>
+        <label for="repo">Hugging Face repository</label>
+        <select id="repo"></select>
+        <div class="pair">
+          <div><label for="quant">Weights</label><select id="quant"></select></div>
+          <div><label for="ctx">Context</label><select id="ctx"></select></div>
+          <div><label for="kv">KV cache</label><select id="kv"><option value="f16">F16</option><option value="q8_0">Q8_0</option><option value="q4_0">Q4_0</option></select></div>
+          <div><label for="sweep">Offload</label><select id="sweep"><option value="sample">Four settings</option><option value="all">All layers</option><option value="none">CPU only</option></select></div>
+        </div>
+        <p id="limit" class="note" role="status" hidden></p>
+        <details>
+          <summary>More options</summary>
+          <label class="check"><input type="checkbox" id="moe"> Keep expert weights on CPU</label>
+          <label class="check"><input type="checkbox" id="nocache"> Keep KV cache on CPU</label>
+          <label class="check"><input type="checkbox" id="pyz"> Use the offline Python bundle</label>
+        </details>
+        <label for="command">Run in your terminal</label>
+        <textarea id="command" readonly spellcheck="false"></textarea>
+        <button class="primary" id="copy">Copy command</button>
+        <p id="requirements" class="note"></p>
+        <p class="note">Requires <a href="https://github.com/ggml-org/llama.cpp/releases/tag/b13638" target="_blank" rel="noopener">llama-fit-params</a> on your PATH. Paste the resulting JSON into <button class="link" id="back">Read a log</button>.</p>
+      </div>
+    </section>
+    <section class="card report" id="results" aria-labelledby="heading" tabindex="-1">
+      <div class="row heading">
+        <div><p class="eyebrow" id="origin"></p><h2 id="heading"></h2></div>
+        <select id="example" aria-label="Choose an example">
+          <option value="software">Offload example</option>
+          <option value="release">CPU example</option>
+          <option id="personal" value="user" disabled hidden>Your report</option>
+        </select>
+      </div>
+      <p class="subtitle" id="subtitle"></p>
+      <div class="run" id="run" hidden><span>GPU layers <code>-ngl</code></span><div id="steps" role="group" aria-label="GPU layers"></div></div>
+      <div class="graphic">
+        <div id="bars"></div>
+        <div class="legend"><span>Weights</span><span>Context</span><span>Compute</span><small id="scale"></small></div>
+      </div>
+      <div id="reading" role="status"></div>
+      <div class="budgets">
+        <div><h3>Available memory</h3><p class="note">Allow for the OS and runtime first.</p></div>
+        <div class="fields">
+          <label id="ram-label" for="ram"><span id="ram-title">RAM</span><input id="ram" type="number" inputmode="decimal" min="0.25" max="4096" step="any" value="13">GiB</label>
+          <label id="vram-label" for="vram">VRAM each<input id="vram" type="number" inputmode="decimal" min="0.25" max="4096" step="any" value="7">GiB</label>
+        </div>
+      </div>
+      <label id="unified-label" class="check"><input id="unified" type="checkbox"> Use one memory pool for a Mac or integrated GPU</label>
+      <div class="table-wrap">
+        <table>
+          <caption class="sr">Memory allocations in MiB</caption>
+          <thead><tr><th scope="col">MiB</th><th scope="col">Weights</th><th scope="col">Context</th><th scope="col">Compute</th><th scope="col">Total</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div class="row end"><p class="note">llama.cpp rounds down each value separately. Peak memory can differ.</p><button id="csv">Save CSV</button></div>
+    </section>
+  </div>
+  <section class="learn card">
+    <div><p class="eyebrow">From the 2,185-build study</p><h2>Why the Host row can be short by a gigabyte</h2></div>
+    <div>
+      <p>On Linux x86-64, 1,121 builds had a separate <code>CPU_REPACK</code> buffer. It held at least 1 GiB in 597 of them. These bytes count towards system RAM.</p>
+      <p>Try the <button id="cpu-example" class="link">CPU example</button>. The Host row shows 994 MiB. Another 596 MiB of weights sit in CPU_REPACK. Together the rows show 1,590 MiB.</p>
+      <p><a href="https://github.com/paul-cch/which-gguf/blob/main/data/fit-print.csv" target="_blank" rel="noopener">All 2,185 checks ↗</a> · <a href="https://github.com/paul-cch/which-gguf#device-check" target="_blank" rel="noopener">Method and limits ↗</a></p>
+    </div>
+  </section>
+  <details class="faq card">
+    <summary>Where do I find the memory table?</summary>
+    <p>Look for <code>memory breakdown [MiB]</code> in llama.cpp’s verbose log. Copy the header and all the lines beneath it, including any CPU buffers. The tool also reads <code>fit_memory_breakdown</code> events from <code>--log-jsonl</code> and the JSON output of <code>which-gguf-device</code>. A plain <code>Host 83 102 38</code> summary can leave out whole buffers, so it is rejected.</p>
+    <p>For a model you have not downloaded, choose <button class="link" id="start-plan">Plan a GGUF</button>. The command uses a compact description of tensor shapes and types. It runs the planner from your llama.cpp installation locally. It cannot run inference with the template.</p>
+    <p>Compare a discrete GPU against its own budget. On a shared-memory machine the combined figure adds the reported logical allocations. Shared mappings, lazy reads, runtime workspaces and driver overhead can change physical usage. Reported MiB are truncated, so leave a margin.</p>
+  </details>
+</main>
+<footer class="wrap"><span>Which GGUF? · Device check</span><a href="https://huggingface.co/datasets/paulccg/which-gguf" target="_blank" rel="noopener">Dataset</a><a href="https://github.com/paul-cch/which-gguf/issues/new" target="_blank" rel="noopener">Report a mismatch</a></footer>
+</body>
+</html>

@@ -1,0 +1,266 @@
+/* This page works from a local file. No uploads, persistence or network requests. */
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const el = (tag, text, cls) => {
+    const node = document.createElement(tag);
+    if (text !== undefined) node.textContent = text;
+    if (cls) node.className = cls;
+    return node;
+  };
+  const n = value => value.toLocaleString('en-US', {maximumFractionDigits:2});
+  const tokens = count => count % 1024 === 0 ? (count / 1024) + 'K' : String(count);
+  const samples = Object.fromEntries(Object.entries(DeviceData.examples)
+    .map(([k,value]) => [k, DeviceReport.parse(JSON.stringify(value))]));
+  let personal, current, selected, batch = 0;
+  const hasDevice = () => current.runs.some(run => run.rows.some(row => row.kind === 'device'));
+  function margin(pool) {
+    const field = $(pool.kind === 'device' ? 'vram' : 'ram');
+    const limit = field.valueAsNumber;
+    if (!Number.isFinite(limit) || !field.validity.valid) return el('span','Check available memory','over');
+    const delta = limit * 1024 - pool.self;
+    const value = Math.abs(delta) >= 1024 ? n(Math.abs(delta) / 1024) + ' GiB' : n(Math.abs(delta)) + ' MiB';
+    return el('span',value + (delta < 0 ? ' over budget' : ' left'),delta < 0 ? 'over' : '');
+  }
+
+  function draw() {
+    const run = current.runs[selected];
+    const unified = hasDevice() && $('unified').checked;
+    $('unified-label').hidden = !hasDevice();
+    $('vram-label').hidden = !hasDevice() || unified;
+    $('ram-title').textContent = unified ? 'Unified' : 'RAM';
+    const pools = current.runs.map(r => DeviceReport.pools(r,unified));
+    const scale = Math.max(1,...pools.flatMap(p => p.budgets.map(b => b.self)));
+    const {budgets,extra} = pools[selected];
+    $('bars').replaceChildren(...budgets.map(b => {
+      const row = el('div');
+      const heading = el('div',undefined,'bar-top');
+      const size = el('strong',n(b.self) + ' MiB');
+      size.append(el('b',b.name));
+      heading.append(size,margin(b));
+      const track = el('div',undefined,'track');
+      track.setAttribute('aria-hidden','true');
+      for (const field of ['model','context','compute']) {
+        const part = el('i');
+        part.style.width = 100 * b[field] / scale + '%';
+        track.append(part);
+      }
+      row.append(heading,track);
+      return row;
+    }));
+    $('scale').textContent = 'Full bar = ' + n(scale) + ' MiB';
+    const notes = [];
+    const repack = run.rows.find(r => r.name === 'CPU_REPACK');
+    if (repack) notes.push('Includes ' + n(repack.self) + ' MiB of repacked CPU weights in ' +
+      (unified ? 'unified memory.' : 'system RAM.'));
+    if (extra.length) notes.push(n(extra.reduce((v,r) => v+r.self,0)) +
+      ' MiB in unrecognized buffers are listed below and excluded from the bars.');
+    if (unified) notes.push('The combined figure adds logical allocations. Shared mappings can change physical use.');
+    if (!hasDevice() && current.runs.length > 1) notes.push('No offload device was reported for these settings.');
+    if (!notes.length) notes.push('The bars use the largest allocation across these settings. The margins use your budgets below.');
+    $('reading').textContent = notes.join(' ');
+    $('rows').replaceChildren(...run.rows.map(r => {
+      const tr = el('tr');
+      const name = el('th',r.name);
+      name.scope = 'row';
+      tr.append(name,...['model','context','compute','self'].map(k => el('td',n(r[k]))));
+      return tr;
+    }));
+    [...$('steps').children].forEach((btn,i) => btn.setAttribute('aria-pressed',String(i===selected)));
+  }
+
+  function show(which) {
+    const own = which === 'user' && personal;
+    current = own ? personal : samples[which];
+    $('example').value = which;
+    const details = [];
+    if (current.ctx) details.push(tokens(current.ctx) + ' tokens');
+    if (current.kv) details.push(current.kv.toUpperCase() + ' cache');
+    if (current.cpuMoe) details.push('Experts on CPU');
+    if (current.noKV) details.push('KV cache on CPU');
+    if (own) {
+      $('origin').textContent = 'Your report · processed locally';
+      $('heading').textContent = current.format === 'device' ? 'Planned memory' : 'Memory breakdown';
+      if (current.runs.length === 1 && current.runs[0].layers !== null)
+        details.push('GPU layers ' + current.runs[0].layers);
+      if (!details.length) details.push('Last memory table in the supplied log');
+    } else {
+      $('origin').textContent = 'Example · llama.cpp b13638';
+      $('heading').textContent = 'Qwen2.5 1.5B · Q4_K_M';
+      details.push(which === 'software' ? 'Software Vulkan, no physical GPU' : 'Linux x86-64 CPU');
+    }
+    $('subtitle').textContent = details.join(' · ');
+    selected = which === 'software' ? 2 : 0;
+    $('run').hidden = current.runs.length === 1;
+    $('steps').replaceChildren(...current.runs.map((r,i) => {
+      const btn = el('button', r.layers);
+      btn.addEventListener('click',() => { selected=i;draw(); });
+      return btn;
+    }));
+    draw();
+  }
+
+  function tab(plan) {
+    $('paste').hidden = plan;
+    $('plan').hidden = !plan;
+    $('plan-tab').setAttribute('aria-pressed',String(plan));
+    $('paste-tab').setAttribute('aria-pressed',String(!plan));
+  }
+  function issue(message) {
+    $('error').textContent = message;
+    $('error').hidden = !message;
+  }
+  function read(text) {
+    $('log').value = '';
+    issue('');
+    try {
+      personal = DeviceReport.parse(text);
+    } catch (e) {
+      issue(e.message);
+      return;
+    }
+    $('personal').hidden = $('personal').disabled = $('clear').hidden = false;
+    show('user');
+    $('results').focus();
+    if (innerWidth<=820) $('results').scrollIntoView({block:'start'});
+  }
+  async function load(file) {
+    if (!file) return;
+    tab(false);
+    const id = ++batch;
+    $('log').value = '';
+    if (file.size>DeviceReport.maxBytes) return issue('Choose a file up to 5 MiB or paste just its memory table.');
+    try {
+      const text = await file.text();
+      if (id===batch) read(text);
+    } catch {
+      issue('Could not read the file. Try pasting the table instead.');
+    }
+  }
+  $('read').onclick = () => { batch++;read($('log').value); };
+  $('choose').onclick = () => $('file').click();
+  $('file').onchange = e => { load(e.target.files[0]);e.target.value=''; };
+  document.addEventListener('dragover',e => {
+    if (!e.dataTransfer.types.includes('Files')) return;
+    e.preventDefault();
+    document.querySelector('.controls').classList.add('drag');
+  });
+  document.addEventListener('dragleave',e => {
+    if (!e.relatedTarget) document.querySelector('.controls').classList.remove('drag');
+  });
+  document.addEventListener('drop',e => {
+    document.querySelector('.controls').classList.remove('drag');
+    if (!e.dataTransfer.files.length) return;
+    e.preventDefault();
+    load(e.dataTransfer.files[0]);
+  });
+  $('clear').onclick = () => {
+    batch++;
+    personal = null;
+    $('log').value = '';
+    $('personal').hidden = $('personal').disabled = $('clear').hidden = true;
+    issue('');
+    show('software');
+    $('log').focus();
+  };
+  $('csv').onclick = () => {
+    const a=el('a');
+    a.href=URL.createObjectURL(new Blob([DeviceReport.csv(current)],{type:'text/csv;charset=utf-8'}));
+    a.download='llama-memory.csv';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href),1000);
+  };
+  for (const id of ['ram','vram','unified']) $(id).oninput = draw;
+  $('example').onchange = () => show($('example').value);
+  $('cpu-example').onclick = () => { show('release');$('results').scrollIntoView({block:'start'});$('results').focus(); };
+  $('paste-tab').onclick = () => tab(false);
+  $('plan-tab').onclick = () => tab(true);
+  $('back').onclick = () => { tab(false);$('log').focus(); };
+  $('start-plan').onclick = () => { tab(true);$('repo').focus(); };
+
+  const models = DeviceData.models;
+  const windows = [2048,4096,8192,16384,32768,65536,131072,262144];
+  function menu(id, items, wanted, label=String) {
+    const input = $(id);
+    input.replaceChildren(...items.map(v => new Option(label(v),v)));
+    if (items.map(String).includes(String(wanted))) input.value = wanted;
+  }
+  function build() {
+    const repo=$('repo').value, quant=$('quant').value;
+    if (!/^[\w.-]+\/[\w.-]+$/.test(repo) || !/^[\w.-]+$/.test(quant) || !models[repo]?.[quant]) return;
+    const [layers] = models[repo][quant];
+    const sweep = $('sweep').value;
+    const counts = sweep === 'sample' ? [0,Math.floor(layers/4),Math.floor(layers/2),'all'].join(',') :
+      (sweep==='all' ? 'all' : '0');
+    const prefix = $('pyz').checked ? 'python3 which-gguf-device.pyz' :
+      'uvx --from git+https://github.com/paul-cch/which-gguf.git@v1.3.0 which-gguf-device';
+    const args = [prefix, repo,'--quant',quant,'--context',tokens(Number($('ctx').value)).toLowerCase(),
+      '--kv',$('kv').value,'--gpu-layers',counts];
+    if (sweep==='none') args.push('--device','none');
+    if ($('moe').checked) args.push('--cpu-moe');
+    if ($('nocache').checked) args.push('--no-kv-offload');
+    if ($('pyz').checked) args.push('--offline');
+    args.push('--json');
+    $('command').value=args.join(' ');
+    if (!$('plan').hidden) fitCommand();
+    $('copy').textContent='Copy command';
+    if ($('pyz').checked) {
+      const link=el('a','Download the Python bundle');
+      link.href='https://github.com/paul-cch/which-gguf/releases/download/v1.3.0/which-gguf-device.pyz';
+      $('requirements').replaceChildren(link,' and run it with Python 3.10+ in the same folder.');
+    } else {
+      const link=el('a','uv');
+      link.href='https://docs.astral.sh/uv/getting-started/installation/';
+      link.target='_blank';
+      link.rel='noopener';
+      $('requirements').replaceChildren('Uses ',link,' and Git. The first run downloads the helper and sizing templates. No model weights.');
+    }
+  }
+  function fitCommand() {
+    const box=$('command');
+    box.style.height='auto';
+    box.style.height=(box.scrollHeight+3)+'px';
+  }
+  function contexts(wanted) {
+    const limit=models[$('repo').value][$('quant').value][1];
+    const options=windows.filter(x=>x<=limit);
+    menu('ctx',options,Math.min(Number(wanted),options.at(-1)),tokens);
+    $('limit').hidden=Number(wanted)<=limit;
+    $('limit').textContent='The requested ' + tokens(Number(wanted)) + ' exceeds the declared limit of ' +
+      n(limit) + ' tokens. The command uses ' + tokens(Number($('ctx').value)) + '.';
+    build();
+  }
+  function weights(quant,ctx) {
+    const list=Object.keys(models[$('repo').value]).sort();
+    menu('quant',list,list.includes(quant)?quant:'Q4_K_M');
+    contexts(ctx);
+  }
+  function init() {
+    const p = new URLSearchParams(location.hash.slice(1));
+    const repo=p.get('repo');
+    const selectedRepo = Object.hasOwn(models,repo) ? repo : 'unsloth/Qwen3.5-9B-GGUF';
+    menu('repo',Object.keys(models),selectedRepo);
+    $('kv').value=['f16','q8_0','q4_0'].includes(p.get('kv')) ? p.get('kv') : 'f16';
+    const ctx = windows.includes(Number(p.get('ctx'))) ? p.get('ctx') : 32768;
+    weights(p.get('quant'),ctx);
+    tab(Object.hasOwn(models,repo));
+  }
+  $('repo').onchange = () => weights($('quant').value,$('ctx').value);
+  $('quant').onchange = () => contexts($('ctx').value);
+  $('ctx').onchange = () => { $('limit').hidden=true;build(); };
+  for (const id of ['kv','sweep','moe','nocache','pyz']) $(id).onchange = build;
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('command').value);
+      $('copy').textContent='Copied';
+    } catch {
+      $('command').focus();
+      $('command').select();
+      $('copy').textContent='Selected for manual copy';
+    }
+  };
+  window.addEventListener('hashchange',init);
+  new ResizeObserver(() => { if (!$('plan').hidden) fitCommand(); }).observe($('repo'));
+  init();
+  show('software');
+})();

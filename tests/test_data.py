@@ -12,6 +12,37 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class DataTest(unittest.TestCase):
+    def test_device_checks_cover_all_builds(self):
+        index = load_index(offline=True)
+        expected = {
+            (s["repo"], s["revision"], b["quant"]): b
+            for s in index["sources"] for b in s["variants"]
+        }
+        mib = 2**20
+        for kind in ("fit-print", "template-checks"):
+            remaining = expected.copy()
+            with (ROOT / f"data/{kind}.csv").open(newline="") as stream:
+                for r in csv.DictReader(stream):
+                    build = remaining.pop((r["repo_id"], r["revision"], r["quant"]))
+                    profile = index["profiles"][build["profile"]]
+                    if kind == "fit-print":
+                        state, compute = profile["f16"]["2048"]
+                        total, repacked = build["model_bytes"], build["repacked_bytes"]
+                        self.assertEqual(int(r["host_model_mib"]), (total - repacked) // mib)
+                        self.assertEqual(int(r["host_context_mib"]), state // mib)
+                        self.assertEqual(int(r["host_compute_mib"]), compute // mib)
+                        self.assertEqual(int(r["repacked_bytes"]), repacked)
+                        self.assertEqual(int(r["model_bytes"]), total)
+                        self.assertEqual(int(r["context_bytes"]), state)
+                        self.assertEqual(int(r["compute_bytes"]), compute)
+                    else:
+                        self.assertEqual(int(r["matching_plans"]), sum(map(len, profile.values())))
+                        self.assertEqual(int(r["file_bytes"]), sum(f["bytes"] for f in build["files"]))
+                        self.assertEqual(len(r["template_sha256s"].split("|")), len(build["files"]))
+                        self.assertEqual(int(r["parts"]), len(build["files"]))
+                        self.assertEqual(r["architecture"], build["architecture"])
+            self.assertFalse(remaining)
+
     def test_browser_plans_cover_index_and_weight_overrides(self):
         index = load_index(offline=True)
         expected = {

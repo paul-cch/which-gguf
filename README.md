@@ -2,7 +2,7 @@
 
 **Find a local LLM that fits your memory before you download it.** Pick your RAM, context length and KV cache. The picker shows which files fit, how much memory is left and the exact llama.cpp command to run.
 
-[Open on Hugging Face](https://huggingface.co/spaces/paulccg/which-gguf) · [Check a GGUF file or URL](https://paulccg-which-gguf.static.hf.space/inspect.html) · [CLI](#command-line) · [Agent skill](#agent-skill) · [Dataset](https://huggingface.co/datasets/paulccg/which-gguf)
+[Open on Hugging Face](https://huggingface.co/spaces/paulccg/which-gguf) · [Check a GGUF file or URL](https://paulccg-which-gguf.static.hf.space/inspect.html) · [Check RAM and VRAM](#device-check) · [CLI](#command-line) · [MCP](#offline-mcp-server) · [Agent skill](#agent-skill) · [Dataset](https://huggingface.co/datasets/paulccg/which-gguf)
 
 ## Why check the context window?
 
@@ -58,6 +58,43 @@ Use **Share → Copy Markdown badge** for an indexed setup or **Copy Markdown ba
 [![Check GGUF memory](https://paul-cch.github.io/which-gguf/check-ram.svg)](https://paulccg-which-gguf.static.hf.space/inspect.html#url=https://huggingface.co/bartowski/SmolLM2-360M-Instruct-GGUF)
 ```
 
+## Device check
+
+**[Open the llama.cpp memory viewer](https://huggingface.co/spaces/paulccg/llama-cpp-gguf-vram-calculator)** to see what goes into RAM and what goes into each GPU. Paste the complete `memory breakdown [MiB]` table from a verbose llama.cpp log, or open a JSON report. The viewer processes the data in the tab. The [downloadable HTML file](https://github.com/paul-cch/which-gguf/releases/latest/download/llama-memory.html) also works offline.
+
+### Before you download a model
+
+Choose **Plan a GGUF** in the viewer or use the following command. You need [uv](https://docs.astral.sh/uv/), Git and a recent [llama.cpp build](https://github.com/ggml-org/llama.cpp/releases/tag/b13638) with `llama-fit-params` and `--log-jsonl`. Put the binary on PATH or pass `--binary` with its path.
+
+```sh
+uvx --from git+https://github.com/paul-cch/which-gguf.git@v1.3.0 which-gguf-device unsloth/Qwen3.5-9B-GGUF --quant Q4_K_M --context 32k --kv f16 --gpu-layers 0,8,16,all --json
+```
+
+The command asks your installed planner for each layer setting, using Flash Attention, 512 batch tokens, 128 microbatch tokens and two CPU threads. Paste the JSON into the viewer to compare settings. Omit `--json` for a terminal table. Use `--device none --gpu-layers 0` for the CPU, `--cpu-moe` to keep expert weights on the CPU, or `--no-kv-offload` to keep the KV cache there. Supported options depend on the backend, architecture and build.
+
+For a fully offline check, download the [Python bundle](https://github.com/paul-cch/which-gguf/releases/download/v1.3.0/which-gguf-device.pyz). It includes the sizing data. Run with Python 3.10+ and a local copy of `llama-fit-params`.
+
+```sh
+python3 which-gguf-device.pyz Qwen/Qwen2.5-1.5B-Instruct-GGUF --context 16k --device none --gpu-layers 0 --offline
+python3 which-gguf-device.pyz --file ./model.gguf --context 8k --gpu-layers 0,8,all --offline --json
+```
+
+The first command reads a template. The second uses a local file, which can also be the first shard of a complete set. Only open files from sources you trust. JSON for a local file omits its path, device descriptions, free memory and raw diagnostics. The viewer exports numeric rows with standard or generic buffer labels. Logs you copy can contain private text, so avoid sharing them.
+
+### Why the Host row can be short
+
+With Qwen2.5 1.5B Q4_K_M at 16K and F16 cache, the Host row shows 994 MiB. A separate `CPU_REPACK` buffer contains 596 MiB of weights. The two rows add up to 1,590 MiB. Each row is rounded down independently, which is why the byte-level check below rounds to 1,591 MiB.
+
+In the [pinned implementation](https://github.com/ggml-org/llama.cpp/blob/5c9cd370bbf6c9fa4aaf4a73fd28c89df47d6098/common/fit.cpp#L1235-L1271), the structured memory event lists extra buffers that plain `--fit-print on` omits. Across [2,185 CPU checks](data/fit-print.csv) at 2K with F16 cache, 1,121 builds had repacked weights. The separate buffer was at least 1 GiB in 597 builds. CPU features and compiler settings can change these amounts. The main picker already includes repacking in its weight total.
+
+### What the templates preserve
+
+The 4.6 MiB [checksum-verified archive](https://huggingface.co/datasets/paulccg/which-gguf/tree/v1.3.0/geometry) contains the tensor names, shapes, storage types, offsets and structural settings needed for planning. It excludes weight data and the original vocabulary. Where an architecture expects a particular array length or scalar, the [generator](tools/shape.cpp) supplies placeholders. The helper creates temporary sparse files with the required logical lengths, invokes `llama-fit-params --offline --fit-print on --log-jsonl` and removes the files. It checks sparse-file support first. Use a suitable temporary drive or pass `--file`. This was tested on Linux x86-64.
+
+- **[Full replay](data/template-checks.csv)**. All 46,032 CPU plans matched the plans made with the original headers, including the 199 multi-part builds. The 2,185 builds contain 2,165 distinct sets of weight-file hashes covering 39.39 TiB of distinct GGUF files.
+- **[Six full GGUFs](data/device-checks.json)**. The template and full-file plans produced the same MiB rows in 36 comparisons. Each file had two Linux CPU checks and four software Vulkan settings. The latter used Mesa lavapipe, which runs on the CPU. These comparisons establish agreement between inputs on those backends. They do not measure physical GPU use.
+- **On your device**, compare each GPU against its own budget. On a Mac or integrated GPU, choose a single shared pool. The viewer adds logical allocations. Driver workspaces, memory mapping and other apps can change the physical peak. A successful plan alone cannot establish that inference will run.
+
 ## Command line
 
 The [standalone script](https://github.com/paul-cch/which-gguf/releases/latest/download/which_gguf.py) uses Python 3.10+ and the standard library. The first run downloads a checksum-verified index under 1 MB. A source checkout already includes it.
@@ -74,12 +111,41 @@ The last command checks one exact build. It shows a 7.43 GiB shortfall, the memo
 To install the `which-gguf` command in a Python environment, run `python3 -m pip install .` in this repository. For a one-off run with [uv](https://docs.astral.sh/uv/), use the tagged source.
 
 ```sh
-uvx --from git+https://github.com/paul-cch/which-gguf.git@v1.2.0 which-gguf --memory 16 --context 32k
+uvx --from git+https://github.com/paul-cch/which-gguf.git@v1.3.0 which-gguf --memory 16 --context 32k
 ```
 
 The CLI prints a suggestion per model and defaults to files labelled four bits or above. Use `--all` for individual builds, `--quant Q4_K_M` for an exact label or `--offline` to require bundled or cached data. A common quantization gets priority over another file of the same model. Ordering makes no claim about model quality.
 
 Only running the suggested command downloads weights. It requires a recent [llama.cpp](https://github.com/ggml-org/llama.cpp/blob/master/docs/install.md). The pinned option also needs the [Hugging Face CLI](https://huggingface.co/docs/huggingface_hub/guides/cli). Review the files and the publisher’s terms first.
+
+## Offline MCP server
+
+Ask an assistant “Can I run Qwen3-4B-Instruct-2507 and Qwen3.5-4B with Q4_K_M weights at 128K on a 16 GiB laptop? Keep 3 GiB free and compare F16 with Q8 cache.”
+
+The [MCP bundle](https://github.com/paul-cch/which-gguf/releases/download/v1.3.0/which-gguf.mcpb) includes the memory and tensor indexes. Open it in a client that supports MCP bundles. For other stdio clients, download [which-gguf-mcp.cjs](https://github.com/paul-cch/which-gguf/releases/download/v1.3.0/which-gguf-mcp.cjs) and run it with Node.js 20+. Check the release [SHA-256 sums](https://github.com/paul-cch/which-gguf/releases/download/v1.3.0/SHA256SUMS) before installing.
+
+For clients that use an `mcpServers` object, replace the example path with the location of your download.
+
+```json
+{
+  "mcpServers": {
+    "which-gguf": {
+      "command": "node",
+      "args": ["/absolute/path/to/which-gguf-mcp.cjs"]
+    }
+  }
+}
+```
+
+| Tool | What it returns |
+|---|---|
+| `search_gguf` | Fitting builds for a budget and context, with one result per matching model name. |
+| `compare_gguf` | Up to four exact builds, spare bytes or shortfall, alternative caches, longest sampled window that fits, pinned files and a comparison link. |
+| `gguf_tensor_types` | Counts, bytes and storage types across every shard of a build. |
+
+The server uses standard input and output. It does not open a port, call the network, inspect your hardware, read model files or execute the commands it returns. Your MCP client controls what it sends to an assistant. Model download commands are suggestions for a separate, deliberate step.
+
+The [source and lockfile](mcp) use the official MCP SDK and the same memory calculations as the browser. Rebuild with `npm ci --prefix mcp --ignore-scripts`, `npm --prefix mcp run build` and `python3 tools/mcp_bundle.py`. Run `npm --prefix mcp test` to exercise the packaged server through the SDK client.
 
 ## Agent skill
 
@@ -152,6 +218,17 @@ python3 tools/export.py --partial
 
 Run `python3 tools/collect.py` without filters for the full snapshot, then `python3 tools/export.py` to regenerate the Parquet, JSON and CLI checksum. CPU features and backend versions can change the result. To repeat the loaded-buffer checks, put the six exact files in a directory and run `python3 tools/check_loaded.py /path/to/ggufs`.
 
+After the full collection, build the sizing templates, repeat the plain Host-row checks and package the device tool. The optional `--resume` caches intermediate templates and checked plans under the current workspace. Leave it out for a fresh replay. Use the same pinned build as the original catalog. The offline Python bundle verifies the archive digest in `which_gguf_device.py` before packaging.
+
+```sh
+python3 tools/templates.py --resume
+python3 tools/check_fit_print.py --output data/fit-print.csv
+python3 tools/device_site.py
+python3 tools/device_bundle.py
+# With the six full files on disk
+python3 tools/check_device.py /path/to/ggufs --binary .work/build/bin/llama-fit-params
+```
+
 Run `python3 tools/tensors.py` after the full collection to rebuild the storage table and Qwen4 comparison. It reads the cached GGUF directories with the same pinned library, checks tensor extents and totals, then groups the entries by type across all shards.
 
 ```sh
@@ -162,6 +239,7 @@ python3 tools/offline.py
 python3 -m pip install playwright
 python3 -m playwright install chromium
 python3 tests/browser.py
+python3 tests/device.py
 python3 tests/inspector.py /path/to/SmolLM2-135M-Instruct-Q4_K_M.gguf
 ```
 

@@ -1,0 +1,39 @@
+{
+  "manifest_version": "0.3",
+  "name": "which-gguf",
+  "display_name": "Which GGUF?",
+  "version": "1.3.0",
+  "description": "Find GGUF files that fit in memory. Compare context windows, KV caches and actual tensor types.",
+  "long_description": "Query 46,032 CPU memory plans for 2,185 GGUF builds. Compare up to four files, including all shards and pinned checksums. The server runs offline on the bundled snapshot and never downloads weights or runs a model.",
+  "author": {
+    "name": "paulccg",
+    "url": "https://huggingface.co/paulccg"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/paul-cch/which-gguf.git"
+  },
+  "homepage": "https://huggingface.co/spaces/paulccg/which-gguf",
+  "documentation": "https://github.com/paul-cch/which-gguf#offline-mcp-server",
+  "support": "https://github.com/paul-cch/which-gguf/issues",
+  "icon": "icon.png",
+  "server": {
+    "type": "node",
+    "entry_point": "server/index.js",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/server/index.js"]
+    }
+  },
+  "tools": [
+    {"name": "search_gguf", "description": "Find GGUF files that fit a memory budget."},
+    {"name": "compare_gguf", "description": "Check up to four exact builds and compare cache options."},
+    {"name": "gguf_tensor_types", "description": "Look up storage encodings and their share of tensor bytes."}
+  ],
+  "keywords": ["gguf", "llama.cpp", "local-llm", "inference", "memory", "quantization"],
+  "license": "MIT",
+  "compatibility": {
+    "platforms": ["darwin", "win32", "linux"],
+    "runtimes": {"node": ">=20"}
+  }
+}

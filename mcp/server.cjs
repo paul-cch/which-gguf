@@ -1,0 +1,136 @@
+'use strict';
+
+// The bundled inputs are the public browser snapshot. No shell, model access or HTTP transport.
+const { McpServer } = require('@modelcontextprotocol/sdk/server/mcp.js');
+const { StdioServerTransport } = require('@modelcontextprotocol/sdk/server/stdio.js');
+const { z } = require('zod');
+const Fit = require('../docs/engine.js');
+const index = Fit.catalog(require('../docs/catalog.json'));
+const types = require('../docs/tensor-types.json');
+const { version } = require('./package.json');
+const server = new McpServer({name:'which-gguf',version});
+const base = 'https://paulccg-which-gguf.static.hf.space/';
+const annotations = {readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false};
+const repo = z.string().regex(/^[\w.-]+\/[\w.-]+$/).max(160).describe('Publisher/repository, including the GGUF suffix.');
+const quant = z.string().regex(/^[\w-]+$/).max(36).describe('Exact file label, e.g. Q4_K_M or UD-Q4_K_M.');
+const budget = {
+  memory: z.number().min(1).max(2048).multipleOf(0.25).describe('Total GiB in ONE memory pool.'),
+  reserve: z.number().min(0).max(2047.75).multipleOf(0.25).describe('GiB reserved for OS, other apps and overhead.'),
+  ctx: z.union(Fit.contexts.map(n => z.literal(n))).describe('Context tokens, e.g. 32768 for 32K.'),
+  kv: z.enum(Fit.caches).default('f16').describe('K and V cache encoding. Compression can affect quality.'),
+  device: z.enum(Fit.devices).default('cpu').describe('Memory pool. Mac and GPU values are rough CPU-based estimates.'),
+};
+const normalize = s => s.toLowerCase().replace(/[-_ /.:]/g,'');
+const byRepo = new Map([...index.repos].map(([name,s]) => [name.toLowerCase(),s]));
+const gib = n => (n / Fit.GiB).toFixed(2) + ' GiB';
+const error = text => ({isError:true,content:[{type:'text',text}]});
+const reply = data => ({
+  content:[{type:'text',text:JSON.stringify(data)}],
+  structuredContent:data,
+});
+function lookup(ref) {
+  const source = byRepo.get(ref.repo.toLowerCase());
+  if (!source) return {issue:'Unknown repository. Use search_gguf to find an indexed name.'};
+  const build = source.variants.find(b => b.quant === ref.quant.toUpperCase());
+  if (!build) return {issue:'Choose a file label for ' + source.repo + ' from ' +
+    source.variants.map(b => b.quant).join(', ') + '.'};
+  return {source,build};
+}
+function options(s) {
+  if (s.reserve >= s.memory) return null;
+  return {memory:s.memory,reserve:s.reserve,ctx:s.ctx,kv:s.kv,device:s.device};
+}
+function setup(source,build,s) {
+  const plan=index.plan(build,s);
+  const choice={repo:source.repo,quant:build.quant};
+  const result={
+    ...choice, model:source.name, status:plan?.status || 'unavailable', file_bytes:Fit.size(build),
+    ctx_limit:build.context_limit, parts:build.files.length, url:base+'#'+Fit.encode({...s,...choice}),
+  };
+  if (plan) Object.assign(result,{
+    planned:gib(plan.total), total_bytes:plan.total, spare_bytes:plan.spare,
+    model_bytes:build.model_bytes, context_bytes:plan.state, compute_bytes:plan.work,
+  });
+  return result;
+}
+function meta(s) {
+  return {
+    snapshot:index.data.snapshot, llama_cpp:index.data.llama_cpp, ...s,
+    available_bytes:Fit.available(s),
+    estimate:s.device==='cpu' ? 'Planned CPU buffers. Peak RSS can differ.' :
+      'Rough estimate using CPU buffers. Check the actual offload backend and peak use separately.',
+    limits:'One text sequence. No adapters, vision or draft models. The index does not score quality or speed.',
+  };
+}
+server.registerTool('search_gguf',{
+  title:'Find GGUF files that fit',
+  description:'Search offline for models that fit one memory budget at a context length. Returns one common 4-bit or larger build per model by default, ordered by snapshot popularity.',
+  inputSchema:{
+    ...budget,
+    query:z.string().max(120).default('').describe('Model or publisher, e.g. Qwen3.5-9B. Empty matches all.'),
+    quant:quant.optional(),
+    allow_sub4:z.boolean().default(false).describe('Include files below 4 bits. An exact label overrides this filter.'),
+    limit:z.number().int().min(1).max(15).default(5),
+  },annotations,
+}, async args => {
+  const s=options(args);
+  if (!s) return error('Reserve must be less than the size of the memory pool.');
+  const words=args.query.trim().split(/\s+/).map(normalize);
+  const matches=[];
+  for (const model of index.models) {
+    const sources=model.sources.filter(r => words.every(term => normalize(model.name+' '+r.repo).includes(term)))
+      .map(r => ({...r,variants:r.variants.filter(b => args.quant ?
+        b.quant===args.quant.toUpperCase() : args.allow_sub4 || Fit.bitDepth(b.quant)>=4)}));
+    const pick=index.summary(sources,s).recommended;
+    if (pick) matches.push(setup(pick.source,pick.build,s));
+  }
+  return reply({...meta(s),matching_models:matches.length,results:matches.slice(0,args.limit)});
+});
+server.registerTool('compare_gguf',{
+  title:'Check one to four GGUF builds',
+  description:'Check exact GGUF builds, including over-budget files. Compare cache sizes and longest sampled context that fits. Returns pinned file hashes and a setup link. No downloads or commands run.',
+  inputSchema:{...budget,builds:z.array(z.object({repo,quant})).min(1).max(4)},annotations,
+},async args => {
+  const s=options(args);
+  if (!s) return error('Reserve must be less than the size of the memory pool.');
+  const results=[], pins=[];
+  for (const ref of args.builds) {
+    const {source,build,issue}=lookup(ref);
+    if (issue) return error(issue);
+    const key=Fit.choiceKey(source,build);
+    if (pins.includes(key)) return error('Choose distinct repository and weight label pairs.');
+    pins.push(key);
+    const row=setup(source,build,s);
+    const alternatives=Fit.caches.map(kv => [kv,index.plan(build,{...s,kv})?.total ?? null]);
+    const windows=Fit.contexts.filter(ctx => index.plan(build,s,ctx)?.spare>=0);
+    results.push({...row,revision:source.revision,license_tag:source.license || null,files:build.files,
+      total_bytes_by_cache:Object.fromEntries(alternatives),longest_fit_tokens:windows.at(-1) ?? null,
+      command:row.spare_bytes>=0 ? Fit.command(source,build,s,true) : null,
+    });
+  }
+  const {repo,quant}=results[0];
+  return reply({...meta(s),results,url:base+'#'+Fit.encode({...s,repo,quant,pins}),
+    command_note:'Commands are suggestions only. Running one downloads all listed shards and starts inference. Check model terms first.'});
+});
+server.registerTool('gguf_tensor_types',{
+  title:'Inspect actual GGUF storage types',
+  description:'Look up tensor types and byte shares for an exact indexed GGUF. Identify mixed precision behind a quantization label. Counts include all shards.',
+  inputSchema:{repo,quant},annotations,
+},async args => {
+  const {source,build,issue}=lookup(args);
+  if (issue) return error(issue);
+  const {rows,bytes,count,overhead}=Fit.tensorSummary(types,source,build);
+  return reply({
+    snapshot:index.data.snapshot,repo:source.repo,revision:source.revision,quant:build.quant,
+    tensor_bytes:bytes,tensors:count,file_bytes:Fit.size(build),header_and_padding_bytes:overhead,
+    storage:rows.map(([encoding,size,elements,tensors])=>({
+      encoding,bytes:size,elements,tensors,percent_of_tensor_bytes:Number((100*size/bytes).toFixed(4)),
+    })),
+    source:'https://huggingface.co/'+source.repo+'/tree/'+source.revision,
+  });
+});
+
+server.connect(new StdioServerTransport()).catch(() => {
+  process.stderr.write('Could not open the MCP stdio transport.\n');
+  process.exitCode=1;
+});

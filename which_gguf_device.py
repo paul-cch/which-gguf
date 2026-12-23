@@ -1,0 +1,275 @@
+#!/usr/bin/env python3
+"""Check planned memory on your llama.cpp backend without downloading model weights."""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import io
+import json
+import os
+import re
+import shutil
+import stat
+import subprocess
+import sys
+import tarfile
+import tempfile
+import zipfile
+from pathlib import Path
+from urllib.request import urlopen
+
+PACK = "gguf-templates.tar.xz"
+SHA256 = "7eb29190219f2be2aa27cfb6976ec1dc8e5278cc007bda00060ea804d9fe1799"
+URL = f"https://huggingface.co/datasets/paulccg/which-gguf/resolve/v1.3.0/geometry/{PACK}"
+MIB = 1024**2
+BINARY = "llama-fit-params"
+USAGE = "Install a recent llama.cpp with llama-fit-params and --log-jsonl support (tested with b13638)."
+
+
+def verify(raw):
+    if hashlib.sha256(raw).hexdigest() != SHA256:
+        raise ValueError("Template archive checksum mismatch. Use a matching release.")
+    return raw
+
+
+def bundle(offline):
+    here = Path(__file__).resolve().parent
+    if here.suffix == ".pyz" and here.is_file():
+        with zipfile.ZipFile(here) as app:
+            return verify(app.read(PACK))
+    cache = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "which-gguf"
+    cached = cache / f"{SHA256}.tar.xz"
+    for path in (here / "data" / PACK, here / PACK, cached):
+        if path.is_file():
+            return verify(path.read_bytes())
+    if offline:
+        raise ValueError("Templates are missing. Use the offline .pyz or run once online.")
+    print("Downloading the public sizing templates from Hugging Face…", file=sys.stderr)
+    with urlopen(URL, timeout=40) as response:
+        raw = verify(response.read(32 * MIB))
+    cache.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=cache, delete=False) as out:
+        out.write(raw)
+    Path(out.name).replace(cached)
+    return raw
+
+
+def select(raw, repo, quant):
+    # Read individual members into memory. Archive paths are never used as local filenames.
+    with tarfile.open(fileobj=io.BytesIO(raw), mode="r:xz") as pack:
+        first = pack.next()
+        if first is None or first.name != "manifest.json" or not first.isfile():
+            raise ValueError("Missing template index")
+        index = json.load(pack.extractfile(first))
+        options = [b for b in index["builds"] if b["repo"].casefold() == repo.casefold()]
+        if not options:
+            raise ValueError("Repository missing from the snapshot. Use the exact owner/repo or --file.")
+        item = next((b for b in options if b["quant"] == quant.upper()), None)
+        if item is None:
+            raise ValueError("Choose --quant from " + ", ".join(b["quant"] for b in options))
+        wanted = {p["template"] for p in item["parts"]}
+        data = {}
+        for member in pack:
+            key = member.name.removeprefix("templates/")
+            if key not in wanted:
+                continue
+            if not member.isfile() or not 24 <= member.size <= 4 * MIB:
+                raise ValueError("Invalid sizing template")
+            prefix = pack.extractfile(member).read()
+            if hashlib.sha256(prefix).hexdigest() != key or prefix[:4] != b"GGUF":
+                raise ValueError("Invalid sizing template digest")
+            data[key] = prefix
+            if len(data) == len(wanted):
+                return item, data
+    raise ValueError("Incomplete set of sizing templates")
+
+
+def sparse(path, prefix, payload):
+    if not 0 <= payload < 2**40:
+        raise ValueError("Unexpected tensor size")
+    # Check the actual temporary filesystem before requesting a large logical length.
+    path.touch(exist_ok=False)
+    if os.name == "nt":
+        fsutil = Path(os.environ["SystemRoot"]) / "System32/fsutil.exe"
+        subprocess.run(
+            [fsutil, "sparse", "setflag", path], timeout=15, check=True, capture_output=True,
+        )
+        if not path.stat().st_file_attributes & stat.FILE_ATTRIBUTE_SPARSE_FILE:
+            raise ValueError("This drive does not support sparse files.")
+    else:
+        with path.open("r+b") as f:
+            f.truncate(8 * MIB)
+        if getattr(path.stat(), "st_blocks", 2**20) * 512 >= MIB:
+            raise ValueError("Choose a sparse temporary filesystem (TMPDIR) or use --file.")
+    with path.open("r+b") as f:
+        f.write(prefix)
+        f.truncate(len(prefix) + payload)
+
+
+def prepare(directory, build, data):
+    parts = build["parts"]
+    files = []
+    for i, part in enumerate(parts, 1):
+        suffix = f"-{i:05d}-of-{len(parts):05d}" if len(parts) > 1 else ""
+        path = directory / ("sizing" + suffix + ".gguf")
+        sparse(path, data[part["template"]], part["payload_bytes"])
+        files.append(path)
+    return files[0]
+
+
+def layers(text):
+    parts = text.lower().split(",")
+    if len(parts) > 32 or any(not re.fullmatch(r"all|0|[1-9]\d{0,2}", n) for n in parts):
+        raise argparse.ArgumentTypeError("Give up to 32 layer counts, for example 0,8,16,all")
+    return list(dict.fromkeys(parts))
+
+
+def context(text):
+    n = int(text[:-1]) * 1024 if text.lower().endswith("k") else int(text)
+    if n < 512 or n > 262144 or n % 256:
+        raise argparse.ArgumentTypeError("Use 512 to 256K tokens in multiples of 256.")
+    return n
+
+
+def buffer_label(kind, name, number):
+    if kind == "host":
+        return "Host"
+    if kind == "device":
+        pattern = r"(?:CUDA|Vulkan|ROCm|Metal|OpenCL|CANN|HIP|SYCL|MUSA|BLAS|WebGPU)[0-9]{0,3}"
+        return name if re.fullmatch(pattern, name, re.I) else f"Device {number}"
+    known = {"CPU_REPACK", "CPU_AMX", "AMX", "CPU_Mapped", "CPU_HBM", "CPU", "Vulkan_Host", "CUDA_Host"}
+    return name if name in known else f"Extra {number}"
+
+
+def parse_report(stdout):
+    events = []
+    for line in stdout.splitlines():
+        if line.startswith(b"{") and b"fit_memory_breakdown" in line:
+            event = json.loads(line)
+            if event.get("type") == "fit_memory_breakdown":
+                events.append(event["data"])
+    if len(events) != 1 or events[0].get("unit") != "MiB":
+        raise ValueError("No unambiguous fit_memory_breakdown event. " + USAGE)
+    result = []
+    for source in events[0]["rows"]:
+        kind = source["kind"]
+        if kind not in {"device", "host", "buffer_type"}:
+            raise ValueError("Unsupported memory row")
+        # No model path, free-memory reading, device description or raw diagnostic leaves this function.
+        name = buffer_label(kind, source["name"], len(result) + 1)
+        row = {k: source[k] for k in ("model", "context", "compute", "self")}
+        if any(type(n) is not int or not 0 <= n < 2**30 for n in row.values()):
+            raise ValueError("Invalid MiB count")
+        diff = row["self"] - sum(row[k] for k in ("model", "context", "compute"))
+        if not 0 <= diff <= 2:
+            raise ValueError("Inconsistent memory totals")
+        result.append({"kind": kind, "name": name, **row})
+    if len(result) > 64 or sum(r["kind"] == "host" for r in result) != 1:
+        raise ValueError("Expected one host row")
+    return result
+
+
+def probe(binary, model, args, ngl):
+    cmd = [
+        binary, "--offline", "--fit-print", "on", "--log-jsonl", "-m", str(model),
+        "-ngl", ngl, "-c", str(args.context), "-ctk", args.kv, "-ctv", args.kv,
+        "-fa", "on", "-b", "512", "-ub", "128", "-t", "2",
+    ]
+    if args.device:
+        cmd.extend(["-dev", args.device])
+    if args.cpu_moe:
+        cmd.append("--cpu-moe")
+    if args.no_kv_offload:
+        cmd.append("--no-kv-offload")
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("LLAMA_ARG_", "HF_TOKEN"))}
+    env["HF_HUB_OFFLINE"] = "1"
+    # b13638 queues the JSON event on a logging thread. The process occasionally
+    # exits after printing its Host line but before the event reaches stdout.
+    # Repeat only that offline calculation once. Host alone can omit CPU_REPACK.
+    for _ in range(2):
+        result = subprocess.run(
+            cmd, env=env, stdin=subprocess.DEVNULL, capture_output=True, timeout=120,
+        )
+        if result.returncode:
+            raise ValueError(f"{BINARY} failed for -ngl {ngl} (exit {result.returncode}). "
+                             "Check device and cache support. " + USAGE)
+        if b"fit_memory_breakdown" in result.stdout or not re.search(rb"(?m)^Host \d+ ", result.stdout):
+            break
+    return {"gpu_layers": ngl, "rows": parse_report(result.stdout)}
+
+
+def run(args):
+    binary = shutil.which(args.binary)
+    if not binary:
+        raise ValueError(USAGE + " Put it on PATH or pass --binary.")
+    out = {
+        "schema": "which-gguf-device/1", "unit": "MiB", "context_tokens": args.context,
+        "kv_type": args.kv, "cpu_moe": args.cpu_moe, "kv_offload": not args.no_kv_offload,
+        "source": "local" if args.file else "template",
+    }
+    with tempfile.TemporaryDirectory(prefix="which-gguf-") as tmp:
+        if args.file:
+            model = args.file.absolute()
+            if model.suffix.lower() != ".gguf" or not model.is_file():
+                raise ValueError("Choose a local .gguf file or the first shard of a complete set.")
+        else:
+            build, data = select(bundle(args.offline), args.repo, args.quant)
+            if args.context > build["limit"]:
+                raise ValueError("Context exceeds this model’s declared limit.")
+            out.update({k: build[k] for k in ("repo", "revision", "quant")})
+            model = prepare(Path(tmp), build, data)
+        out["runs"] = [probe(binary, model, args, n) for n in args.gpu_layers]
+    return out
+
+
+def render(result):
+    print("llama.cpp planned buffers · MiB ·", result["context_tokens"], "tokens ·", result["kv_type"])
+    print(f"{'-ngl':>4}  {'Buffer':<18} {'Weights':>9} {'Context':>9} {'Compute':>9} {'Total':>9}")
+    for run in result["runs"]:
+        for r in run["rows"]:
+            print(f"{run['gpu_layers']:>4}  {r['name']:<18} {r['model']:9} {r['context']:9} "
+                  f"{r['compute']:9} {r['self']:9}")
+    if any(r["name"] == "CPU_REPACK" for run in result["runs"] for r in run["rows"]):
+        print("Include CPU_REPACK alongside Host when budgeting system RAM.")
+    if not any(r["kind"] == "device" for run in result["runs"] for r in run["rows"]):
+        print("CPU only. No offload device was reported.")
+    print("Rows use whole MiB. Allow for runtime overhead and shared memory. No inference ran.")
+
+
+def main(argv=None):
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("repo", nargs="?", help="Exact publisher/repository in the snapshot")
+    cli.add_argument("--quant", default="Q4_K_M", help="Exact file label (default Q4_K_M)")
+    cli.add_argument("--file", type=Path, help="Local model or first shard instead of an indexed build")
+    cli.add_argument("-c", "--context", type=context, default=8192, help="Tokens or e.g. 32K (default 8K)")
+    cli.add_argument("--kv", choices=["f16", "q8_0", "q4_0"], default="f16")
+    cli.add_argument("--gpu-layers", type=layers, default=["all"], help="One or several -ngl values, e.g. 0,8,16,all")
+    cli.add_argument("--cpu-moe", action="store_true", help="Keep expert weights on CPU")
+    cli.add_argument("--no-kv-offload", action="store_true", help="Keep KV cache on CPU")
+    cli.add_argument("--device", help="An installed device name from llama-fit-params --list-devices or none")
+    cli.add_argument("--binary", default=BINARY, help="Path to llama-fit-params")
+    cli.add_argument("--offline", action="store_true", help="Use only local or cached templates")
+    cli.add_argument("--json", action="store_true", help="Export portable results without paths or hardware IDs")
+    args = cli.parse_args(argv)
+    if bool(args.repo) == bool(args.file):
+        cli.error("Give a publisher/repository or --file PATH.")
+    if args.device and not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]*(?:,[a-zA-Z0-9][a-zA-Z0-9_.-]*)*", args.device):
+        cli.error("Choose device names from llama-fit-params --list-devices.")
+    try:
+        result = run(args)
+    except (OSError, ValueError, tarfile.TarError, subprocess.SubprocessError, KeyError) as err:
+        message = str(err) if isinstance(err, ValueError) else (
+            "Unable to load the templates or run the local planner. Check connectivity, sparse "
+            "file support, the binary and the temporary directory."
+        )
+        cli.exit(1, message + "\n")
+    if args.json:
+        print(json.dumps(result, indent=2))
+    else:
+        render(result)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

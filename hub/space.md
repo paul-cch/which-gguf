@@ -45,6 +45,8 @@ models:
 
 Set your memory and context window. Search for a local model, choose a file and copy the llama.cpp command. You can compare four builds, change their cache settings together and share the result.
 
+**Checking a GPU or a Mac?** [Plan on your own hardware](https://huggingface.co/spaces/paulccg/llama-cpp-gguf-vram-calculator) with the local llama.cpp helper. You can compare offload settings before downloading weights, or paste a memory table to see how much each buffer uses. The viewer processes logs in your tab.
+
 **Already have a file?** [Open the GGUF inspector](https://paulccg-which-gguf.static.hf.space/inspect.html). It runs llama.cpp in your browser. Local files stay on your device. For a public Hugging Face link, it asks before reading up to 20 MiB from the first file and 256 KiB from each additional part.
 
 [Try SmolLM2-360M outside the index](https://paulccg-which-gguf.static.hf.space/inspect.html#url=https://huggingface.co/bartowski/SmolLM2-360M-Instruct-GGUF/blob/7be6f65f1db715fe5dc5a4634c0d459b4eed42ec/SmolLM2-360M-Instruct-Q4_K_M.gguf&ctx=8192&kv=f16). Select **Find files**, then **Check memory**. The download is 258 MiB. The 8K F16 plan needs 605 MiB. Select another cache to see how much that changes, or save the complete table as a CSV.
@@ -70,7 +72,7 @@ Mac and GPU estimates use the CPU plans as an approximation. Actual device alloc
 
 The picker reads a public, versioned data file. Searches and settings stay in your tab unless you share them. Across [all 46,032 plans](https://github.com/paul-cch/which-gguf#how-close-are-the-two-planners), the browser and Linux planners agreed on context and compute buffers. Linux reserved more memory for weights in 58 builds. When the inspector recognises those headers, you can switch between both estimates.
 
-[Use the command line](https://github.com/paul-cch/which-gguf#command-line) to check one model or get a list in JSON. The [agent skill](https://github.com/paul-cch/which-gguf#agent-skill) can run offline with the same index.
+[Use the command line](https://github.com/paul-cch/which-gguf#command-line) to check one model or get a list in JSON. The [agent skill](https://github.com/paul-cch/which-gguf#agent-skill) and [offline MCP server](https://github.com/paul-cch/which-gguf#offline-mcp-server) use the same snapshot.
 
 [Four examples for 16 GiB](https://huggingface.co/collections/paulccg/which-gguf-local-llms-on-16-gib-of-ram-6b2b12e2f4cc786c141c8023) · [Offline picker](https://github.com/paul-cch/which-gguf/releases/latest/download/which-gguf.html) · [Offline inspector](https://github.com/paul-cch/which-gguf/releases/latest/download/check-gguf.html) · [Source, CLI and six runtime checks](https://github.com/paul-cch/which-gguf) · [Report a mismatch](https://github.com/paul-cch/which-gguf/issues/new)
 

@@ -12,7 +12,7 @@ Use the user's target device and context. If the target is this computer and har
 Use the installed `which-gguf` command, or run the tagged CLI with [uv](https://docs.astral.sh/uv/). In the offline bundle, use `python3 scripts/which_gguf.py --offline` from the skill folder. The online CLI downloads a checksum-verified public index on first use. The query stays local.
 
 ```sh
-uvx --from git+https://github.com/paul-cch/which-gguf.git@v1.2.0 which-gguf Qwen3.5 --memory 16 --reserve 3 --context 32k --pinned --limit 4 --json
+uvx --from git+https://github.com/paul-cch/which-gguf.git@v1.3.0 which-gguf Qwen3.5 --memory 16 --reserve 3 --context 32k --pinned --limit 4 --json
 ```
 
 Set `--device cpu`, `--device mac` or `--device gpu`. Values for memory and reserve are in 0.25 GiB steps. A 16 GiB device with 3 GiB kept free leaves 13 GiB for inference buffers. Adjust the reserve for current usage. Context windows double from 2K through 256K. For an intermediate length, check the next larger window and state the rounding.
@@ -22,6 +22,16 @@ For one exact publisher and label, use `--check`. This also returns an over-budg
 ```sh
 which-gguf unsloth/Qwen3-4B-Instruct-2507-GGUF --check --quant Q4_K_M --memory 16 --reserve 3 --context 128k --kv f16 --pinned --json
 ```
+
+## Check an installed backend
+
+If the user wants a device-specific check and has a recent local `llama-fit-params` with `--log-jsonl`, use the device command. The first run downloads public sizing templates. An [offline Python bundle](https://github.com/paul-cch/which-gguf/releases/download/v1.3.0/which-gguf-device.pyz) is available separately. It requires sparse temporary files. Neither route downloads the actual weights.
+
+```sh
+uvx --from git+https://github.com/paul-cch/which-gguf.git@v1.3.0 which-gguf-device unsloth/Qwen3.5-9B-GGUF --quant Q4_K_M --context 32k --kv f16 --gpu-layers 0,8,16,all --json
+```
+
+Within each setting, use the `self` MiB total for each row. Count `CPU_REPACK` alongside Host for RAM. Compare each discrete GPU with its own VRAM budget. For unified memory, add the reported CPU and device allocations and flag possible shared mappings. Separate different layer settings. Treat unrecognized extra buffers as unresolved. Keep names and logs private. [View the rows locally](https://paul-cch.github.io/which-gguf/device/).
 
 ## Interpret
 
