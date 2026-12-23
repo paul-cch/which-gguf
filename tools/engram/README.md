@@ -43,7 +43,7 @@ python3 tools/engram/package.py
 
 The encoder uses ggml to decode every block, checks every reconstructed value against the selected levels and records the total squared error relative to BF16. [verify.py](verify.py) independently decodes a systematic sample starting at row 0 and continuing every 4,096 rows. It checks all 39,064 sampled rows against ggml, tests their squared error against a separate NumPy sweep and compares against both unmodified reference codecs. It reports overall relative RMSE as the square root of the total squared error divided by total squared BF16 magnitude, plus per-row error and cosine statistics. Zero-norm pairs are excluded from cosine means and counted separately. Sampling by stride could miss regular structure.
 
-[package.py](package.py) exposes the Q2_0 file as shard two. Two header bytes change for `split.no` and `split.count`. The table payload stays identical. Pass `--dest DIRECTORY` to write the extra 5.76 GB file. The first shard is an unmodified copy of Unsloth’s `UD-Q3_K_XL` first shard with a matching filename prefix. The standalone PTQ1_0 file uses `--ple`, as described in the [upstream guide](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/blob/3260a77d6f04ad2a5b227b1915b6a1d148140fad/engram/README.md).
+[package.py](package.py) exposes the Q2_0 file as shard two. The first UD-Q3_K_XL file contains 911 tensors, with one more in the table. The original two-shard headers both declare 912 tensors. The standalone BF16 file declares 882. To match the complete pair, the packager sets `split.no` to 1, `split.count` to 2 and `split.tensors.count` to 912. Only offsets 44, 69 and 102 change in the standalone Q2_0 file. The 5,760,129,024-byte table payload stays identical. Pass `--dest DIRECTORY` to write the extra 5.76 GB file. The first shard is an unmodified copy of Unsloth’s `UD-Q3_K_XL` first shard with a matching filename prefix. The standalone PTQ1_0 file uses `--ple`, as described in the [upstream guide](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/blob/3260a77d6f04ad2a5b227b1915b6a1d148140fad/engram/README.md).
 
 ## Paired prediction experiment
 
@@ -59,9 +59,11 @@ The protocol below fixes the model, sample, scoring and comparisons before infer
 
 Place the two original UD-Q3_K_XL shards and `wiki.test.raw` in `$inputs`. The [data source and hashes](../cache_study/inputs.py) identify the exact WikiText-2 archive. The script checksums everything and retains only aggregate rows in `predictions.csv`. Allow at least 11 GiB of private scratch space beyond the weights. Logs, partial predictions and input text must stay in the private folder.
 
-Use the [official Linux release and matching headers](../vision/README.md#exact-build-used-for-the-published-file). Set `LLAMA_LIB_DIR` to the extracted library directory and include it on `LD_LIBRARY_PATH`.
+Use the [official Linux release and matching headers](../vision/README.md#exact-build-used-for-the-published-file). Set `LLAMA_LIB_DIR` to the extracted library directory. The Linux release loads its CPU backend dynamically. The example uses its Haswell build on an AVX2, FMA and F16C CPU. Select the corresponding library for your processor.
 
 ```sh
+export LD_LIBRARY_PATH="$LLAMA_LIB_DIR${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export GGML_BACKEND_PATH="$LLAMA_LIB_DIR/libggml-cpu-haswell.so"
 tools/engram/build-predict.sh
 python3 tools/engram/check_scores.py
 n="$WORKDIR/ngram"

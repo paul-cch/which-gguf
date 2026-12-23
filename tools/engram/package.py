@@ -15,6 +15,9 @@ from convert import FORMATS, HEADER, HEADER_SHA, HERE, ROWS, hash_bytes, output,
 PAIR = "Qwen4-35B-A3B-Engram-UD-Q3_K_XL"
 FIRST = PAIR + "-00001-of-00002.gguf"
 SECOND = PAIR + "-00002-of-00002.gguf"
+# This specific UD-Q3_K_XL first shard declares 911 local tensors and 912
+# total. The standalone BF16 PLE carries an older total of 882.
+TENSORS = 912
 
 
 def numbered(header):
@@ -25,13 +28,17 @@ def numbered(header):
     ):
         raise ValueError("Unexpected input header")
     data = bytearray(header)
-    for name, old, new in ((b"split.no", 0, 1), (b"split.count", 1, 2)):
-        key = struct.pack("<Q", len(name)) + name + struct.pack("<I", 2)
+    for name, kind, fmt, old, new in (
+        (b"split.no", 2, "<H", 0, 1),
+        (b"split.count", 2, "<H", 1, 2),
+        (b"split.tensors.count", 5, "<i", 882, TENSORS),
+    ):
+        key = struct.pack("<Q", len(name)) + name + struct.pack("<I", kind)
         offset = header.index(key) + len(key)
-        if struct.unpack_from("<H", header, offset)[0] != old:
+        if struct.unpack_from(fmt, header, offset)[0] != old:
             raise ValueError("Unexpected split metadata")
-        struct.pack_into("<H", data, offset, new)
-    if sum(a != b for a, b in zip(header, data, strict=True)) != 2:
+        struct.pack_into(fmt, data, offset, new)
+    if sum(a != b for a, b in zip(header, data, strict=True)) != 3:
         raise ValueError("Unexpected changes")
     return bytes(data)
 
