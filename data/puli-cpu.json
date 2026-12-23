@@ -1,0 +1,158 @@
+{
+  "credit": "Based on Loyal Puli 30B by Loyal (https://loyal.ai). Which GGUF? repacked the weights for AVX2 and uses quantized activations.",
+  "original_credit": "Powered by Loyal Puli 30B by Loyal (https://loyal.ai). Which GGUF? CPU runner, with AVX2 packing and activation quantization.",
+  "stage": "passed",
+  "test": "Two CLI sessions across two layouts and a separate eight-item software check. This does not measure overall model quality.",
+  "platform": "Linux x86-64 CPU, AVX2 and FMA, four threads, no GPU",
+  "version": "0.1.0",
+  "wheel_sha256": "f5a32302c11a31ca2a816189f96e451082a3e4dc25b54ce0b7c6cf4e71bf1955",
+  "probe_sha256": "f1b0bfe3cf38656560fe3110ab7527f0b6360b10db62211c37587348b25c65b5",
+  "source_revision": "4050012f91e3fb088446b4938b4fbb3553564bc0",
+  "mapped_revision": "47b6ff8d5b6cd4e50cf0aedd544634989d190c76",
+  "manifest_sha256": "0420b1246511b95e479c09dc8e0499095b1f97d5e8be0827967e2c82c0c742d8",
+  "cli": {
+    "original": {
+      "credit": "Powered by Loyal Puli 30B by Loyal (https://loyal.ai). Which GGUF? CPU runner, with AVX2 packing and activation quantization.",
+      "correct": 2,
+      "questions": 2,
+      "elapsed_seconds": 55.241,
+      "peak_rss_gib": 7.91
+    },
+    "mapped": {
+      "credit": "Based on Loyal Puli 30B by Loyal (https://loyal.ai). Which GGUF? repacked the weights for AVX2 and uses quantized activations.",
+      "correct": 2,
+      "questions": 2,
+      "elapsed_seconds": 42.58,
+      "peak_rss_gib": 7.73
+    }
+  },
+  "probes": {
+    "original": {
+      "credit": "Powered by Loyal Puli 30B by Loyal (https://loyal.ai). Which GGUF? CPU runner, with AVX2 packing and activation quantization.",
+      "output_token_sha256": "1fee90f2d291505ddb7962be1b4266bbfbdad80771d7b3963ea669e734162108",
+      "correct": 7,
+      "questions": 8,
+      "peak_rss_kib": 8287844,
+      "cached_prefix_tokens": 42,
+      "prefix_seconds": 10.813,
+      "open_seconds_excluding_hashing": 8.275,
+      "median_first_token_seconds_after_prefix": 6.006,
+      "median_response_seconds_after_prefix": 7.6855,
+      "first_token_seconds": [
+        5.478,
+        5.524,
+        4.493,
+        5.735,
+        8.195,
+        8.484,
+        6.277,
+        6.738
+      ],
+      "response_seconds": [
+        6.099,
+        8.358,
+        5.061,
+        7.013,
+        8.778,
+        9.212,
+        6.876,
+        11.017
+      ],
+      "tokens_including_end": [
+        2,
+        6,
+        2,
+        3,
+        2,
+        2,
+        2,
+        8
+      ]
+    },
+    "mapped": {
+      "credit": "Based on Loyal Puli 30B by Loyal (https://loyal.ai). Which GGUF? repacked the weights for AVX2 and uses quantized activations.",
+      "output_token_sha256": "1fee90f2d291505ddb7962be1b4266bbfbdad80771d7b3963ea669e734162108",
+      "correct": 7,
+      "questions": 8,
+      "peak_rss_kib": 8107140,
+      "cached_prefix_tokens": 42,
+      "prefix_seconds": 9.831,
+      "open_seconds_excluding_hashing": 0.008,
+      "median_first_token_seconds_after_prefix": 5.974,
+      "median_response_seconds_after_prefix": 7.7905,
+      "first_token_seconds": [
+        5.505,
+        5.644,
+        4.418,
+        6.304,
+        7.543,
+        8.393,
+        5.554,
+        6.477
+      ],
+      "response_seconds": [
+        6.083,
+        8.481,
+        4.995,
+        7.434,
+        8.147,
+        9.067,
+        6.14,
+        10.334
+      ],
+      "tokens_including_end": [
+        2,
+        6,
+        2,
+        3,
+        2,
+        2,
+        2,
+        8
+      ]
+    },
+    "precise": {
+      "credit": "Based on Loyal Puli 30B by Loyal (https://loyal.ai). Which GGUF? repacked the weights for AVX2 and uses quantized activations.",
+      "output_token_sha256": "1fee90f2d291505ddb7962be1b4266bbfbdad80771d7b3963ea669e734162108",
+      "correct": 7,
+      "questions": 8,
+      "peak_rss_kib": 8106764,
+      "cached_prefix_tokens": 42,
+      "prefix_seconds": 31.223,
+      "open_seconds_excluding_hashing": 0.008,
+      "median_first_token_seconds_after_prefix": 11.7915,
+      "median_response_seconds_after_prefix": 14.32,
+      "first_token_seconds": [
+        11.001,
+        10.566,
+        8.072,
+        12.273,
+        16.869,
+        19.126,
+        11.31,
+        13.623
+      ],
+      "response_seconds": [
+        11.802,
+        14.777,
+        8.924,
+        13.863,
+        17.68,
+        19.922,
+        12.129,
+        19.168
+      ],
+      "tokens_including_end": [
+        2,
+        6,
+        2,
+        3,
+        2,
+        2,
+        2,
+        8
+      ]
+    }
+  },
+  "per_prompt_csv_sha256": "471f42f81e6d40569d74df7b12a05a233cae4c209b1809b1e6486368d074ea86"
+}
