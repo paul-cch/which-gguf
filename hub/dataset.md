@@ -17,6 +17,9 @@ tags:
   - mixed-precision
   - mmproj
   - vision-encoder
+  - chat-template
+  - tool-calling
+  - nemochonk
 configs:
   - config_name: default
     default: true
@@ -47,6 +50,18 @@ configs:
     data_files:
       - split: train
         path: data/vision_plans.parquet
+  - config_name: nemo_prompts
+    data_files:
+      - split: test
+        path: data/nemo_prompts.parquet
+  - config_name: nemo_plans
+    data_files:
+      - split: train
+        path: data/nemo_plans.parquet
+  - config_name: nemo_vision
+    data_files:
+      - split: train
+        path: data/nemo_vision.parquet
   - config_name: glimmer_plans
     data_files:
       - split: train
@@ -72,6 +87,8 @@ configs:
 # Which GGUF?
 
 **Which model file fits in memory at the context length you need?** Look up 46,032 llama.cpp CPU memory plans for 2,185 GGUF builds. Each row links a real file or shard set to a context length and cache type.
+
+**[Can Mistral 5 Nano see your tools?](https://huggingface.co/spaces/paulccg/mistral-5-nano-gguf-check)** Seven of 31 GGUF builds left out the weather function. Check your file locally, get the 4,959-byte template and [plan RAM up to 1M tokens](https://paul-cch.github.io/which-gguf/mistral-5-nano/#memory).
 
 **Gemma 4 correction in progress.** The v1.5.0 MTP table assumes a full-length cache for sliding-window layers. The default llama-server command uses less RAM. The text picker already uses the bounded window.
 
@@ -137,6 +154,20 @@ for row in plans:
 A zero draft limit gives the baseline, repeated for each draft file. `overhead_bytes` subtracts this baseline from `total_bytes`. These plans use one slot, four CPU threads, no repacking, Flash Attention, 512 batch tokens and 128 microbatch tokens. This differs from the default CLI table. Count embedded weights once. Add the separate draft weights if present, both context allocations and the larger of the two compute reservations. The target and draft share compute space. Check the model’s terms and allow additional memory for the runtime.
 
 The [verification record](https://huggingface.co/datasets/paulccg/which-gguf/blob/main/verification/mtp-checks.json) identifies the full-file comparisons. [Reproduce the plans](https://github.com/paul-cch/which-gguf/tree/main/tools/mtp) with the two sizing archives under `geometry/`, or [test generation on your CPU](https://github.com/paul-cch/which-gguf/blob/main/tools/mtp/benchmark.md). A memory estimate cannot predict throughput or confirm output quality.
+
+## Mistral 5 Nano Preview
+
+Seven GGUFs from [one Xylolabs revision](https://huggingface.co/Xylolabs/NemoChonk-Nano-95B-A7B-Preview-GGUF/tree/34620bd5bb17acf74fd73ffdcd99f38c95f44867) lacked a chat template. For those files, the fallback left out the tool definitions in all 224 requests in the tool-menu group. Adding the [template from llama.cpp b13638](https://github.com/ggml-org/llama.cpp/blob/5c9cd370bbf6c9fa4aaf4a73fd28c89df47d6098/models/templates/mistralai-NemoChonk.jinja) restored every expected input ID. The other 24 files already matched. [Check your copy locally](https://huggingface.co/spaces/paulccg/mistral-5-nano-gguf-check).
+
+| Table | Rows | Each row describes |
+| --- | ---: | --- |
+| [nemo_prompts](https://huggingface.co/datasets/paulccg/which-gguf/viewer/nemo_prompts/test) | 9,920 | A history and effort setting, by build, with the default or override template. |
+| [nemo_plans](https://huggingface.co/datasets/paulccg/which-gguf/viewer/nemo_plans/train) | 4,200 | A text CPU plan from 2K to 1M context for a file, cache, draft and draft limit. |
+| [nemo_vision](https://huggingface.co/datasets/paulccg/which-gguf/viewer/nemo_vision/train) | 42 | A projector and image limit. Zero keeps the default. |
+
+Join prompts and text plans on `repo_id`, `revision` and `quant`. An empty `override_sha256` means the default run. `first_difference` counts from zero and is empty on an exact match. Each template condition used 40 synthetic histories and four effort settings. Default matched high, leaving 120 distinct expected token sequences. The test stops at model input and does not measure generated answers or tool execution.
+
+The CPU loader failed on three Magnitude builds and a Magnitude BF16 projector. Those files have no memory plans. [Reproduce the measurements](https://github.com/paul-cch/which-gguf/tree/main/tools/nemo) or [read the original protocol](https://github.com/paul-cch/which-gguf/blob/0500ed1b1ce60913f18cb46864bab73941bd5e0b/tools/nemo/prompts.md).
 
 ## Image input
 

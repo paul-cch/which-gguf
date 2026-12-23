@@ -69,6 +69,8 @@ models:
 
 Set your memory and context window. Search for a local model, choose a file and copy the llama.cpp command. You can compare four builds, change their cache settings together and share the result.
 
+**[Can Mistral 5 Nano see your tools?](https://huggingface.co/spaces/paulccg/mistral-5-nano-gguf-check)** Seven of 31 GGUF builds left out the weather function. Check your file locally, get the 4,959-byte template and [plan RAM up to 1M tokens](https://paul-cch.github.io/which-gguf/mistral-5-nano/#memory).
+
 **Gemma 4 correction in progress.** The v1.5.0 MTP table assumes a full-length cache for sliding-window layers. The default llama-server command uses less RAM. The text picker already uses the bounded window.
 
 **[Does this GGUF include MTP?](https://paulccg-which-gguf.static.hf.space/mtp/index.html)** Check a file before trying speculative decoding. Of 2,185 builds, 169 include prediction weights and 199 more pair with a separate draft. [Qwen3.5 0.8B Q8_0](https://paulccg-which-gguf.static.hf.space/mtp/index.html#repo=ggml-org/Qwen3.5-0.8B-GGUF&quant=Q8_0) has the block, while [Q4_0](https://paulccg-which-gguf.static.hf.space/mtp/index.html#repo=ggml-org/Qwen3.5-0.8B-GGUF&quant=Q4_0) leaves it out. Get the exact llama-server command and [test the speed on your own CPU](https://github.com/paul-cch/which-gguf/blob/main/tools/mtp/benchmark.md).

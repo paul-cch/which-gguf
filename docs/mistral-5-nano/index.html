@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#123c35">
+  <title>Mistral 5 Nano GGUF checker · Tool calling, chat templates and RAM</title>
+  <meta name="description" content="Check 31 NemoChonk Nano 95B A7B GGUFs against Mistral's tokenizer. Restore missing tool definitions with the stock llama.cpp template. Plan RAM, KV cache, vision and MTP up to 1M context.">
+  <link rel="canonical" href="https://paul-cch.github.io/which-gguf/mistral-5-nano/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Can Mistral 5 Nano see your tools?">
+  <meta property="og:description" content="Seven GGUFs dropped the weather tool. A 4,959-byte template restored all 114 tokens. Check your file locally.">
+  <meta property="og:image" content="https://paul-cch.github.io/which-gguf/mistral-5-nano/cover.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="nano.css">
+  <script defer src="nano.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="wrap">
+    <a class="brand" href="https://huggingface.co/spaces/paulccg/which-gguf"><img src="../icon.svg" alt="" width="34" height="34">Which GGUF?</a>
+    <nav aria-label="On this page"><a href="#memory">RAM &amp; MTP</a><a href="#server">Test a server</a><a href="#evidence">Results</a></nav>
+  </header>
+  <main class="wrap">
+    <div class="intro">
+      <div>
+        <div class="eyebrow">Mistral 5 Nano Preview <span></span> llama.cpp b13638</div>
+        <h1>Can your GGUF see your tools?</h1>
+        <p>Seven of 31 builds left a weather tool out of the prompt. A 4,959-byte chat template put it back.</p>
+      </div>
+      <button type="button" class="outline" id="share" disabled>Copy setup link</button>
+    </div>
+    <p id="loading" role="status">Reading template checks and memory plans…</p>
+    <noscript>Enable JavaScript to identify a local file or calculate memory. The results and commands below work without it.</noscript>
+    <section id="check" aria-label="Check a Mistral 5 Nano Preview file" hidden>
+      <div class="chooser card">
+        <h2>Find your GGUF</h2>
+        <div class="pickers">
+          <label>Publisher<select id="publisher"></select></label>
+          <label>Model file<select id="quant"></select></label>
+        </div>
+        <div id="drop">
+          <input type="file" id="local" accept=".gguf" class="sr">
+          <label for="local" class="upload"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 14v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></svg>Choose a local file <span>or drop it here</span></label>
+          <p>Use part 1 for a split file. Your browser checks the size and up to 19&nbsp;MiB of header data. Nothing leaves this tab.</p>
+        </div>
+        <div id="identification" role="status" hidden></div>
+        <p class="tiny" id="source"></p>
+      </div>
+      <div class="answer" aria-live="polite" aria-atomic="true">
+        <div class="eyebrow" id="build-title"></div>
+        <h2 id="verdict"></h2>
+        <div class="scoreline">
+          <div><span>Default</span><strong id="before"></strong><small> / 160</small></div>
+          <svg width="39" height="24" viewBox="0 0 39 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M0 12h36m-10-10 10 10-10 10"/></svg>
+          <div><span>Stock template file</span><strong id="after">160</strong><small> / 160</small></div>
+        </div>
+        <p id="message"></p>
+        <div id="fix">
+          <div class="snippet"><code id="flags">--jinja --chat-template-file mistralai-NemoChonk.jinja</code><button type="button" data-copy="flags" aria-label="Copy template flags">Copy</button></div>
+          <div class="actions"><a class="primary" href="nemo-template.zip" download>Get template ZIP ↓</a><a href="#commands">Full command</a></div>
+        </div>
+        <div class="actions" id="keep" hidden><a class="primary" href="#memory">Plan memory ↓</a><a href="#server">Check my server</a></div>
+      </div>
+    </section>
+    <section class="example" aria-labelledby="example-title">
+      <div>
+        <div class="eyebrow">Inside a request</div>
+        <h2 id="example-title">The missing weather tool</h2>
+        <p>“What’s the temperature in Lisbon in Celsius?”</p>
+        <p class="small">Both requests offered the same <code>weather</code> function. Without a chat template, llama.cpp fell back to ChatML. It included the question but left out the function definition and reasoning setting.</p>
+      </div>
+      <div class="card diagram">
+        <div class="label"><strong>ChatML fallback</strong><span>27 tokens</span></div>
+        <div class="tape short" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div class="label"><strong>Mistral template</strong><span>114 tokens</span></div>
+        <div class="tape" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="key"><span>Tool menu</span><span>Settings</span><span>Question</span><span>Other tokens</span></div>
+        <details><summary>Compare the rendered prompts</summary><div id="rendered"><p>These are the text strings before the tokenizer adds the first token. One fallback token spans the question mark and the next angle bracket.</p><h3>Fallback</h3><pre><code>&lt;|im_start|&gt;user
+What's the temperature in Lisbon in Celsius?&lt;|im_end|&gt;
+&lt;|im_start|&gt;assistant
+</code></pre><h3>With the template</h3><pre><code>[AVAILABLE_TOOLS][{"type": "function", "function": {"name": "weather", "description": "Get the temperature at a location.", "parameters": {"type": "object", "properties": {"city": {"type": "string", "description": "City or town"}, "units": {"type": "string", "enum": ["C", "F"]}}, "required": ["city"], "additionalProperties": false}}}][/AVAILABLE_TOOLS][MODEL_SETTINGS]{"reasoning_effort": "high"}[/MODEL_SETTINGS][INST]What's the temperature in Lisbon in Celsius?[/INST]</code></pre></div></details>
+      </div>
+    </section>
+    <section id="memory" hidden>
+      <div class="eyebrow">NemoChonk Nano 95B A7B Preview</div>
+      <div class="heading"><h2>How much RAM will it use?</h2><a href="#check" id="selected"></a></div>
+      <p class="sub" id="scope">One CPU slot, Flash Attention on and repacking off. These are planned buffers. Leave room for your OS, other apps and runtime overhead.</p>
+      <p id="unsupported" hidden>This build targets Magnitude. The b13638 CPU loader could read its tokenizer but failed to find a compatible buffer for <code>output_norm.weight</code>. Choose a different publisher for memory plans.</p>
+      <div id="calculator" class="card">
+        <div class="fields">
+          <label>Context<select id="ctx"></select></label>
+          <label>KV cache<select id="kv"></select></label>
+          <label>Draft model<select id="draft"></select></label>
+          <label>Draft limit<select id="max"></select></label>
+          <label>Vision file<select id="vision"></select></label>
+          <label>Image limit<select id="cap"></select></label>
+          <label>RAM <small>GiB</small><input type="number" id="ram" min="1" max="8192" step="0.01" value="32" inputmode="decimal" required></label>
+          <label>Keep free <small>GiB</small><input type="number" id="reserve" min="0" max="8192" step="0.01" value="3" inputmode="decimal" required></label>
+        </div>
+        <div id="budget" aria-live="polite" aria-atomic="true">
+          <div class="description"><span>Planned CPU buffers</span><div class="total"><strong id="amount"></strong> GiB</div><p id="room"></p></div>
+          <div><div id="distribution" aria-hidden="true"></div><dl id="sum"></dl></div>
+        </div>
+        <p class="small" id="warning"></p>
+        <div id="compare"></div>
+      </div>
+      <div id="commands">
+        <h3>Download and run locally</h3>
+        <p class="small">Review the <a href="https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview/blob/001e8a39c5a0559a4da5683056bcc5547f0a2a18/LICENSE.md">Mistral 5 license</a> first. It has special terms for model hosting and businesses with over US$1 billion in annual revenue. The commands use the <a href="https://huggingface.co/docs/huggingface_hub/guides/cli">hf CLI</a> and <a href="https://github.com/ggml-org/llama.cpp/releases/tag/b13638">llama.cpp b13638</a>.</p>
+        <details><summary id="download-title"></summary><div class="snippet"><code id="download"></code><button type="button" data-copy="download" aria-label="Copy download commands">Copy</button></div><div id="files"></div></details>
+        <p id="need-template" class="small">Extract <a href="nemo-template.zip" download>the template ZIP</a> in the directory where you will run this command.</p>
+        <div class="snippet"><code id="launch"></code><button type="button" data-copy="launch" aria-label="Copy server command">Copy</button></div>
+        <p class="tiny">This starts a text or vision server on your machine. Check that port 8080 is free. CPU speeds, peak memory, draft acceptance and image support can vary.</p>
+      </div>
+    </section>
+    <section id="server" class="card">
+      <div class="eyebrow">Five requests or all 160</div>
+      <h2>Check a running llama-server</h2>
+      <p>Run the checker with Python 3.10 or later on the same machine. It sends fixed text examples to 127.0.0.1. No inference, tools or external API calls are needed.</p>
+      <div class="snippet"><code id="quick">python3 -I nemo-check.pyz --port 8080 --quick</code><button type="button" data-copy="quick" aria-label="Copy quick test command">Copy</button></div>
+      <div class="actions"><a class="primary" href="nemo-check.pyz" download>Download Python checker ↓</a><a href="https://github.com/paul-cch/which-gguf/tree/main/tools/nemo">Source and checksums</a></div>
+      <details>
+        <summary>Full test, sockets and local files</summary>
+        <p>Omit <code>--quick</code> for all 160 cases. The checker compares the IDs from <code>/apply-template</code> and <code>/tokenize</code> against Mistral, then checks the input count reported by <code>/v1/chat/completions/input_tokens</code>. It cannot inspect private token IDs inside your running model.</p>
+        <pre><code>python3 -I nemo-check.pyz --port 8080 --json
+python3 -I nemo-check.pyz --socket /path/to/llama.sock
+python3 -I nemo-check.pyz --model first.gguf
+python3 -I nemo-check.pyz --model first.gguf --full-hash
+python3 -I nemo-check.pyz --save-template new-folder</code></pre>
+        <p>Only <code>--port</code> and <code>--socket</code> send requests. Use <code>--with-key</code> to read <code>NEMO_CHECK_API_KEY</code> if your local server requires it. On Windows, replace <code>python3</code> with <code>py -3</code>.</p>
+      </details>
+    </section>
+    <section id="evidence">
+      <div class="eyebrow">23 December 2026 · Text prompts</div>
+      <h2>What changed across 31 builds?</h2>
+      <p>We compared every input token, including the first one, with <a href="https://pypi.org/project/mistral-common/1.13.1/">mistral-common 1.13.1</a>. All 24 builds with an embedded template matched all 160 requests. With the <a href="https://github.com/ggml-org/llama.cpp/blob/5c9cd370bbf6c9fa4aaf4a73fd28c89df47d6098/models/templates/mistralai-NemoChonk.jinja">template shipped with llama.cpp</a>, every build matched.</p>
+      <div class="scroll"><table>
+        <caption>Exact prompt matches on b13638</caption>
+        <thead><tr><th scope="col">Embedded template</th><th scope="col">Builds</th><th scope="col">Default</th><th scope="col">Override</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Present</th><td>24</td><td>3,840 / 3,840</td><td>3,840 / 3,840</td></tr>
+          <tr><th scope="row">Absent</th><td>7</td><td>0 / 1,120</td><td>1,120 / 1,120</td></tr>
+        </tbody>
+      </table></div>
+      <p>The seven without a template came from <a href="https://huggingface.co/Xylolabs/NemoChonk-Nano-95B-A7B-Preview-GGUF/tree/34620bd5bb17acf74fd73ffdcd99f38c95f44867">one Xylolabs revision</a>. For those files, extract the <a href="nemo-template.zip" download>template ZIP</a> beside your launch script and add <code>--jinja --chat-template-file mistralai-NemoChonk.jinja</code>. The <code>--special</code> flag controls output and leaves the input template unchanged.</p>
+      <p>We used 40 synthetic histories and four reasoning settings. The default matched high, giving 120 distinct ID sequences. The 24 embedded templates have four distinct hashes. We used the server’s own libraries with the real GGUF headers. The test stops before generation. It cannot measure answer quality, successful tool use or image inputs.</p>
+      <details>
+        <summary>Which builds and settings did you test?</summary>
+        <div class="scroll"><table><caption>Choose a build to open its result</caption><thead><tr><th scope="col">Publisher and file</th><th scope="col">GB</th><th scope="col">Default</th><th scope="col">CPU plan</th></tr></thead><tbody id="all-builds"></tbody></table></div>
+        <p>Memory planning loads the tensor directory without allocating the full model. It includes weights, cache, compute buffers and any selected draft and vision file. It counts shared compute space once. We checked same-publisher drafts and measured the image encoder separately. A combined estimate cannot establish that the pairing will generate a good answer. A 1M window means 1,048,576 tokens.</p>
+      </details>
+      <p class="resources"><a href="https://github.com/paul-cch/which-gguf/blob/0500ed1b1ce60913f18cb46864bab73941bd5e0b/tools/nemo/prompts.md">Original test protocol</a><a href="https://huggingface.co/datasets/paulccg/which-gguf/viewer/nemo_prompts/test">9,920 comparisons</a><a href="https://github.com/paul-cch/which-gguf/blob/main/tools/nemo/README.md">Reproduce the measurements</a></p>
+    </section>
+    <p class="sr" id="notice" role="status"></p>
+  </main>
+  <footer class="wrap"><a href="https://huggingface.co/spaces/paulccg/which-gguf">Which GGUF?</a><a href="https://github.com/paul-cch/which-gguf">GitHub</a><a href="https://huggingface.co/datasets/paulccg/which-gguf">Dataset</a></footer>
+</body>
+</html>
