@@ -2,7 +2,7 @@
 pretty_name: "Which GGUF? Local LLM memory plans"
 license: cc0-1.0
 size_categories:
-  - 10K<n<100K
+  - 100K<n<1M
 tags:
   - gguf
   - llama-cpp
@@ -13,6 +13,8 @@ tags:
   - vram
   - memory
   - mixed-precision
+  - mmproj
+  - vision-encoder
 configs:
   - config_name: default
     default: true
@@ -23,11 +25,21 @@ configs:
     data_files:
       - split: train
         path: data/tensor_types.parquet
+  - config_name: vision
+    data_files:
+      - split: train
+        path: data/vision.parquet
+  - config_name: vision_plans
+    data_files:
+      - split: train
+        path: data/vision_plans.parquet
 ---
 
 # Which GGUF?
 
 **Which model file fits in memory at the context length you need?** Look up 46,032 llama.cpp CPU memory plans for 2,185 GGUF builds. Each row links a real file or shard set to a context length and cache type.
+
+**How much RAM will images add?** [Open the vision calculator](https://paulccg-which-gguf.static.hf.space/vision.html) or query [234,984 combined CPU plans](https://huggingface.co/datasets/paulccg/which-gguf/viewer/vision_plans/train) for 941 text builds and 171 matching vision files. The plans include the image encoder and any change to the text buffers.
 
 **What’s actually in a four-bit file?** The [tensor_types subset](https://huggingface.co/datasets/paulccg/which-gguf/viewer/tensor_types/train) groups 1,209,147 tensor entries by their on-disk encoding. Across 117 builds labelled Q4_K_M, the median share of tensor bytes stored as Q4_K was 70.85%.
 
@@ -50,6 +62,35 @@ Starting with Q4_K_M weights and an F16 cache, changing the cache to Q8_0 saved 
 
 [Explore the matched models](https://paul-cch.github.io/which-gguf/cache-vs-weights/) · [Get the 392 comparisons as CSV](https://paul-cch.github.io/which-gguf/cache-vs-weights/pairs.csv) · [Reproduce the analysis](https://github.com/paul-cch/which-gguf/blob/main/tools/compare_cache.py)
 
+## Image input
+
+The [vision table](https://huggingface.co/datasets/paulccg/which-gguf/viewer/vision/train) has 782 rows, one per projector file and image-token setting. File identity includes the repository, revision, filename and SHA-256. There are 169 distinct digests. The same bytes can appear in more than one repository. A zero `image_max_override` keeps the default. An `image_max_tokens` value of −1 means the planner did not report a numerical limit for a fixed-size encoder. Some overrides exceed the recommended range. The calculator uses the 712 rows with `in_picker` set to true.
+
+The [vision_plans table](https://huggingface.co/datasets/paulccg/which-gguf/viewer/vision_plans/train) pairs each text build with eligible projectors, image budgets, contexts and cache types. Its 234,984 rows combine measured buffer allocations. Each row describes a plan for one sequence and one image.
+
+```python
+from datasets import load_dataset
+
+plans = load_dataset("paulccg/which-gguf", "vision_plans", revision="v1.4.0", split="train")
+for row in plans:
+    if (row["repo_id"] == "unsloth/Qwen4-35B-A3B-GGUF" and row["quant"] == "UD-Q3_K_XL"
+            and row["context_tokens"] == 32768 and row["kv_type"] == "f16"
+            and row["image_max_override"] == 0):
+        print(row["projector_repo_id"], row["projector_filename"],
+              round(row["total_bytes"] / 2**30, 2), "GiB")
+```
+
+| Column | Meaning |
+|---|---|
+| `weight_bytes`, `work_output_bytes` | Vision weights and additional encoder buffers, in the vision table. The two add up to that table’s `total_bytes`. Audio-capable files can include audio allocations. |
+| `projector_bytes` | The same vision total in the combined table. It includes the working space needed at the selected image limit. |
+| `text_batch_delta_bytes` | Change in context and compute allocations relative to the 128-token text microbatch. Some encoders require all the image tokens in one microbatch. |
+| `vision_delta_bytes` | Extra memory relative to the original text-only plan. It equals the preceding two columns added together. |
+| `total_bytes` in `vision_plans` | Text model, context and compute at the indicated batch settings, plus `projector_bytes`. This already includes the batch change. |
+| `download_bytes` | Sum of all text shard sizes and the projector’s file size. |
+
+The [reproduction guide](https://github.com/paul-cch/which-gguf/tree/main/tools/vision#reproduce-the-vision-memory-plans) explains the CPU calculations and checks on embedding width. The plans leave room for one text sequence. Images use tokens in that same context. Matching widths alone cannot establish output quality or compatibility with another runtime.
+
 ## Inside a GGUF
 
 Two Qwen4-35B-A3B releases labelled Q8_0 differ by 10.23 GiB on disk. A single embedding table accounts for 9.54 GiB of that difference. [Compare eight builds from four publishers](https://paul-cch.github.io/which-gguf/qwen4-gguf-sizes/).
@@ -71,7 +112,7 @@ Join the two tables on `repo_id`, `revision` and `quant`. Select one context and
 
 ## Find four-bit files for a 16 GiB laptop
 
-This query keeps 3 GiB free and asks for a 32K context. Both subsets use the split name `train` for compatibility with the datasets library. The default subset contains the memory plans.
+This query keeps 3 GiB free and asks for a 32K context. All subsets use the split name `train` for compatibility with the datasets library. The default subset contains the text memory plans.
 
 ```python
 from datasets import load_dataset
@@ -123,7 +164,7 @@ The 23 December 2026 snapshot covers 115 model names, 157 public GGUF repositori
 
 The collector reads bounded prefixes at pinned revisions, checks tensor extents against published file lengths, then builds temporary sparse files with the original metadata. It calls [llama.cpp at 5c9cd37](https://github.com/ggml-org/llama.cpp/tree/5c9cd370bbf6c9fa4aaf4a73fd28c89df47d6098) with `no_alloc` on Linux x86-64. Identical sets of SHA-256 values reuse the same result. It sums all buffer types, including CPU repacking. The [exclusion log](https://github.com/paul-cch/which-gguf/blob/main/data/exclusions.tsv) explains rejected builds.
 
-Each plan uses one text sequence, Flash Attention, 512 batch tokens and 128 microbatch tokens. Windows double from 2K to 256K and stop at the model’s declared limit. Unsupported combinations have no row. The table excludes vision projectors, draft models and adapters.
+Each default plan uses one text sequence, Flash Attention, 512 batch tokens and 128 microbatch tokens. Windows double from 2K to 256K and stop at the model’s declared limit. Unsupported combinations have no row. The default table excludes vision projectors, draft models and adapters.
 
 ## What the estimates can tell you
 

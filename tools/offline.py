@@ -1,4 +1,4 @@
-"""Bundle the picker and inspector as two independent offline HTML files."""
+"""Bundle the picker, inspector and vision calculator for offline use."""
 
 import base64
 import html
@@ -22,8 +22,8 @@ def read(name):
     return (DOCS / name).read_text(encoding="utf-8")
 
 
-def build(inspector=False):
-    page = read("inspect.html" if inspector else "index.html")
+def build(source):
+    page = read(source)
     page = re.sub(r'  <link rel="preload".*?\n', "", page)
     scripts = re.findall(r'  <script defer src="([\w-]+\.js)"></script>', page)
     page = re.sub(r'  <script defer src="[\w-]+\.js"></script>\n', "", page)
@@ -37,7 +37,7 @@ def build(inspector=False):
             raise ValueError("Unexpected inline closing tag")
         page = page.replace(f'<link rel="stylesheet" href="{sheet}">', f"<style>{css}</style>")
     licenses = [ROOT / "LICENSE", ROOT / "data/LICENSE.md", *sorted((DOCS / "fonts").glob("*.txt"))]
-    if inspector:
+    if source == "inspect.html":
         licenses.append(DOCS / "engine-licenses.txt")
         page = page.replace('href="./"', 'href="which-gguf.html"')
         wasm = encoded("planner.wasm")
@@ -51,11 +51,14 @@ def build(inspector=False):
         )
         script = "window.inspectorWorker=" + json.dumps(worker).replace("<", "\\u003c") + ";\n"
     else:
-        page = page.replace('class="brand" href="./"', 'class="brand" href="#"')
+        page = page.replace('href="./"', 'href="which-gguf.html"' if source == "vision.html" else 'href="#"')
         page = page.replace('href="inspect.html"', 'href="check-gguf.html"')
         catalog = read("catalog.json").replace("<", "\\u003c")
-        types = read("tensor-types.json").replace("<", "\\u003c")
-        script = f"window.OFFLINE_INDEX={catalog};\nwindow.OFFLINE_TYPES={types};\n"
+        vision = read("vision.json").replace("<", "\\u003c")
+        script = f"window.OFFLINE_INDEX={catalog};\nwindow.OFFLINE_VISION={vision};\n"
+        if source == "index.html":
+            types = read("tensor-types.json").replace("<", "\\u003c")
+            script += f"window.OFFLINE_TYPES={types};\n"
     notices = "\n\n".join(f.read_text(encoding="utf-8") for f in licenses)
     for name in scripts:
         script += read(name) + "\n"
@@ -68,8 +71,12 @@ def build(inspector=False):
 
 
 if __name__ == "__main__":
-    for name, inspector in (("which-gguf.html", False), ("check-gguf.html", True)):
+    for name, source in (
+        ("which-gguf.html", "index.html"),
+        ("check-gguf.html", "inspect.html"),
+        ("vision.html", "vision.html"),
+    ):
         path = ROOT / "dist" / name
         path.parent.mkdir(exist_ok=True)
-        path.write_text(build(inspector), encoding="utf-8")
+        path.write_text(build(source), encoding="utf-8")
         print(path, path.stat().st_size, "bytes")

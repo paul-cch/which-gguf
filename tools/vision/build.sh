@@ -15,7 +15,7 @@ if [[ -z "${LLAMA_LIB_DIR:-}" ]]; then
     cmake --build "$workspace/build" -j "${JOBS:-2}" --target mtmd
 fi
 mkdir -p "$out"
-for name in convert encode plan; do
+for name in convert encode plan width; do
     "${CXX:-c++}" -std=c++17 -Wall -Wextra -O2 \
         -I"$src/include" -I"$src/ggml/include" -I"$src/tools/mtmd" \
         "$root/tools/vision/$name.cpp" -L"$lib" -Wl,-rpath,"$lib" \

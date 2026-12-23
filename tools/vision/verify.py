@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 WORK = Path(os.environ.get("WORKDIR", ROOT / ".work")).resolve()
 HERE = WORK / "vision"
 sys.path.insert(0, str(WORK / "llama.cpp/gguf-py"))
-import gguf
+import gguf  # noqa: E402 - use gguf-py from the pinned llama.cpp checkout.
 
 T = gguf.GGMLQuantizationType
 SOURCE = "db3ccef727493272bd338ca87a3e186caaf5fe442118de1c561f7e07ac15a70e"

@@ -141,7 +141,7 @@ const Fit = (() => {
         new Set(rows.map(r => r[0])).size !== rows.length) throw Error('Inconsistent totals');
     return {rows,bytes,elements,count,overhead:size(build)-bytes};
   }
-  return {GiB, contexts, caches, devices, defaults, size, bitDepth, available, reserveFor, choiceKey,
+  return {GiB, contexts, caches, devices, defaults, size, pathOK, bitDepth, available, reserveFor, choiceKey,
     memoryState, parseNum, catalog, encode, command, compactRows, badge, tensorSummary};
 })();
 if (typeof module !== 'undefined') module.exports = Fit;

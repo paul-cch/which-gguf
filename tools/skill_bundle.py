@@ -13,6 +13,7 @@ def main():
         "agents/openai.yaml": SKILL / "agents/openai.yaml",
         "scripts/which_gguf.py": ROOT / "which_gguf.py",
         "scripts/docs/catalog.json": ROOT / "docs/catalog.json",
+        "scripts/docs/vision.json": ROOT / "docs/vision.json",
         "LICENSE": ROOT / "LICENSE",
         "scripts/docs/LICENSE.md": ROOT / "data/LICENSE.md",
     }

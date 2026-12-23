@@ -2,7 +2,9 @@
 
 **Find a local LLM that fits your memory before you download it.** Pick your RAM, context length and KV cache. The picker shows which files fit, how much memory is left and the exact llama.cpp command to run.
 
-[Open on Hugging Face](https://huggingface.co/spaces/paulccg/which-gguf) · [Check a GGUF file or URL](https://paulccg-which-gguf.static.hf.space/inspect.html) · [Check RAM and VRAM](#device-check) · [CLI](#command-line) · [MCP](#offline-mcp-server) · [Agent skill](#agent-skill) · [Dataset](https://huggingface.co/datasets/paulccg/which-gguf)
+[Open on Hugging Face](https://huggingface.co/spaces/paulccg/which-gguf) · [Check a GGUF file or URL](https://paulccg-which-gguf.static.hf.space/inspect.html) · [Add vision](#add-image-input) · [Check RAM and VRAM](#device-check) · [CLI](#command-line) · [MCP](#offline-mcp-server) · [Agent skill](#agent-skill) · [Dataset](https://huggingface.co/datasets/paulccg/which-gguf)
+
+**[How much RAM does image input add?](https://paulccg-which-gguf.static.hf.space/vision.html)** A 469 MiB Qwen4 vision file adds 717 MiB to the CPU plan at the default image size. Compare files, change the image budget and copy the command for both downloads.
 
 ## Why check the context window?
 
@@ -20,6 +22,24 @@ Sizes are in GiB. Context columns show planned CPU buffers. [Compare these files
 **[Why two Qwen4 Q8_0 downloads differ by 10 GiB](https://paul-cch.github.io/which-gguf/qwen4-gguf-sizes/)**. A single embedding table accounts for 93% of the gap. Compare storage formats, split files and CPU plans across four publishers.
 
 [![Which GGUF showing a 6.47 GiB CPU plan for Qwen3.5-9B and a grid of file sizes and context windows](media/preview.png)](https://huggingface.co/spaces/paulccg/which-gguf)
+
+## Add image input
+
+**[Try the GGUF vision calculator](https://paulccg-which-gguf.static.hf.space/vision.html)**. It matches 171 vision files to 941 text builds across 47 model names, including Qwen4, Gemma 4, Muse Glimmer and NemoChonk. Pick a text file and change the vision encoder or the image-token limit. The result includes every download, an exact command for llama.cpp and the extra CPU memory needed for vision.
+
+A 469 MiB file can add **717 MiB** to the plan. The difference is mostly work and output buffers. On Qwen4-35B-A3B with Unsloth’s UD-Q3_K_XL text model, a 32K F16 cache and the default image limit, these files straddle a 30 GiB budget.
+
+| Vision file | Download | Extra RAM | Text and vision |
+|---|---:|---:|---:|
+| [Unsloth BF16](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/blob/3260a77d6f04ad2a5b227b1915b6a1d148140fad/mmproj-BF16.gguf) | 861.00 MiB | 1,109.08 MiB | 30.35 GiB |
+| [ggml-org Q8_0](https://huggingface.co/ggml-org/Qwen4-35B-A3B-GGUF/blob/3491e7cd686ae33d406931faf76db98fc6cb9c06/mmproj-Qwen4-35B-A3B-Q8_0.gguf) | 585.74 MiB | 833.82 MiB | 30.08 GiB |
+| [Which GGUF? Q8_0](https://huggingface.co/paulccg/Qwen4-35B-A3B-mmproj-GGUF) | 469.09 MiB | 717.16 MiB | 29.97 GiB |
+
+The last row leaves just 30 MiB inside the budget. Keep additional memory free for the OS and runtime. [Limit the image to 256 tokens](https://paulccg-which-gguf.static.hf.space/vision.html#repo=unsloth/Qwen4-35B-A3B-GGUF&quant=UD-Q3_K_XL&memory=32&reserve=2&ctx=32768&kv=f16&device=cpu&cap=256) and the extra allocation falls to 499 MiB. Smaller image budgets can make fine print harder to read.
+
+The [Q8 projector](https://huggingface.co/paulccg/Qwen4-35B-A3B-mmproj-GGUF) uses 48 zero channels to make 27 more weight matrices divisible into Q8 blocks. A separate NumPy implementation matched every quantized byte. The full model also identified a blue circle in a local image test on a Linux CPU. See the [conversion and checks](tools/vision) and [paired ChartQA protocol](tools/vision/chartqa.md) for what each test covers.
+
+[Browse 234,984 combined plans](https://huggingface.co/datasets/paulccg/which-gguf/viewer/vision_plans/train) · [See the individual vision files](https://huggingface.co/datasets/paulccg/which-gguf/viewer/vision/train) · [Download the offline calculator](https://github.com/paul-cch/which-gguf/releases/latest/download/vision.html). Save the offline pages in the same folder to follow links between them.
 
 ## Find a file
 
@@ -111,10 +131,19 @@ The last command checks one exact build. It shows a 7.43 GiB shortfall, the memo
 To install the `which-gguf` command in a Python environment, run `python3 -m pip install .` in this repository. For a one-off run with [uv](https://docs.astral.sh/uv/), use the tagged source.
 
 ```sh
-uvx --from git+https://github.com/paul-cch/which-gguf.git@v1.3.0 which-gguf --memory 16 --context 32k
+uvx --from git+https://github.com/paul-cch/which-gguf.git@v1.4.0 which-gguf --memory 16 --context 32k
 ```
 
 The CLI prints a suggestion per model and defaults to files labelled four bits or above. Use `--all` for individual builds, `--quant Q4_K_M` for an exact label or `--offline` to require bundled or cached data. A common quantization gets priority over another file of the same model. Ordering makes no claim about model quality.
+
+For a CPU plan with image input, use `--vision`. The CLI chooses the smallest extra allocation for a given text build. Add `--all` to compare matching encoders. Use `--projector` with an exact projector path or SHA-256 to select a file, or set `--image-max-tokens 256`, `512`, `1024` or `2048` to filter for that image budget. Unsupported combinations are omitted. Vision commands always pin revisions.
+
+```sh
+which-gguf unsloth/Qwen4-35B-A3B-GGUF --check --quant UD-Q3_K_XL --memory 32 --reserve 2 --context 32k --vision --all
+which-gguf --memory 16 --reserve 3 --context 8k --vision --image-max-tokens 512 --json
+```
+
+For vision queries, `files` lists the text shards, `projector` identifies the companion file and `file_bytes` includes both. `vision_delta_bytes` includes any change in text buffers needed to fit an image in a single microbatch.
 
 Only running the suggested command downloads weights. It requires a recent [llama.cpp](https://github.com/ggml-org/llama.cpp/blob/master/docs/install.md). The pinned option also needs the [Hugging Face CLI](https://huggingface.co/docs/huggingface_hub/guides/cli). Review the files and the publisher’s terms first.
 
@@ -122,7 +151,7 @@ Only running the suggested command downloads weights. It requires a recent [llam
 
 Ask an assistant “Can I run Qwen3-4B-Instruct-2507 and Qwen3.5-4B with Q4_K_M weights at 128K on a 16 GiB laptop? Keep 3 GiB free and compare F16 with Q8 cache.”
 
-The [MCP bundle](https://github.com/paul-cch/which-gguf/releases/download/v1.3.0/which-gguf.mcpb) includes the memory and tensor indexes. Open it in a client that supports MCP bundles. For other stdio clients, download [which-gguf-mcp.cjs](https://github.com/paul-cch/which-gguf/releases/download/v1.3.0/which-gguf-mcp.cjs) and run it with Node.js 20+. Check the release [SHA-256 sums](https://github.com/paul-cch/which-gguf/releases/download/v1.3.0/SHA256SUMS) before installing.
+The [MCP bundle](https://github.com/paul-cch/which-gguf/releases/download/v1.4.0/which-gguf.mcpb) includes the text, tensor and vision indexes. Open it in a client that supports MCP bundles. For other stdio clients, download [which-gguf-mcp.cjs](https://github.com/paul-cch/which-gguf/releases/download/v1.4.0/which-gguf-mcp.cjs) and run it with Node.js 20+. Check the release [SHA-256 sums](https://github.com/paul-cch/which-gguf/releases/download/v1.4.0/SHA256SUMS) before installing.
 
 For clients that use an `mcpServers` object, replace the example path with the location of your download.
 
@@ -142,6 +171,7 @@ For clients that use an `mcpServers` object, replace the example path with the l
 | `search_gguf` | Fitting builds for a budget and context, with one result per matching model name. |
 | `compare_gguf` | Up to four exact builds, spare bytes or shortfall, alternative caches, longest sampled window that fits, pinned files and a comparison link. |
 | `gguf_tensor_types` | Counts, bytes and storage types across every shard of a build. |
+| `compare_gguf_vision` | Text plus vision totals on CPU, extra memory and pinned commands for each matching image encoder. |
 
 The server uses standard input and output. It does not open a port, call the network, inspect your hardware, read model files or execute the commands it returns. Your MCP client controls what it sends to an assistant. Model download commands are suggestions for a separate, deliberate step.
 
@@ -169,7 +199,7 @@ The [collector](tools/collect.py) reads bounded byte ranges from pinned GGUFs. I
 - **Settings** use a single text sequence, 512 batch tokens, 128 microbatch tokens, Flash Attention on and full sliding-window allocation off. Windows double from 2K through 256K up to the declared limit. K and V use F16, Q8_0 or Q4_0. Some architectures also keep recurrent state.
 - **Fit** compares integer bytes against the chosen memory pool minus the reserve. Less than 0.5 GiB spare is marked tight. Each GiB is 2³⁰ bytes and 1K tokens means 1,024 tokens. Missing plans stay blank.
 
-Peak resident memory depends on paging, runtime version, threads and other allocations. Metal, CUDA and partial offload can change the split across devices. A declared context length also says little about accuracy at that length. The estimator excludes vision projectors, draft models and adapters.
+Peak resident memory depends on paging, runtime version, threads and other allocations. Metal, CUDA and partial offload can change the split across devices. A declared context length also says little about accuracy at that length. The text grid excludes vision projectors, draft models and adapters. The [vision calculator](#add-image-input) estimates the first of these separately.
 
 ### Six checks with real weights
 
@@ -231,6 +261,8 @@ python3 tools/check_device.py /path/to/ggufs --binary .work/build/bin/llama-fit-
 
 Run `python3 tools/tensors.py` after the full collection to rebuild the storage table and Qwen4 comparison. It reads the cached GGUF directories with the same pinned library, checks tensor extents and totals, then groups the entries by type across all shards.
 
+Follow the [vision plan instructions](tools/vision/README.md#pair-the-text-and-image-plans) to regenerate the two vision tables, browser index and matching CLI checksum.
+
 ```sh
 python3 -m unittest discover -s tests
 node --test tests/*.test.js
@@ -239,6 +271,7 @@ python3 tools/offline.py
 python3 -m pip install playwright
 python3 -m playwright install chromium
 python3 tests/browser.py
+python3 tests/vision.py
 python3 tests/device.py
 python3 tests/inspector.py /path/to/SmolLM2-135M-Instruct-Q4_K_M.gguf
 ```

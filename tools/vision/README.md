@@ -74,3 +74,22 @@ python3 tools/vision/collect_projectors.py
 ```
 
 [plan.cpp](plan.cpp) calls `mtmd_get_memory_usage` twice on CPU. With warm-up disabled the plan gives the weight buffers. Enabling warm-up includes work and output buffers. A cap of zero keeps the default. The [collector](collect_projectors.py) tries 256, 512, 1,024 and 2,048 image tokens and keeps overrides that the planner reports back. It checks files listed with the text models in the original snapshot, using temporary sparse files reconstructed from their headers. The library version and backend can affect all three components. Its estimates exclude the text model, and a cap does not predict the number of tokens a particular image will use.
+
+### Pair the text and image plans
+
+[Open the calculator](https://paulccg-which-gguf.static.hf.space/vision.html) · [Download the combined table](https://huggingface.co/datasets/paulccg/which-gguf/resolve/v1.4.0/data/vision_plans.parquet) · [Column definitions](../../hub/dataset.md#image-input)
+
+Use the original snapshot, its pinned text planner, the Q8_0 file built above, and the outputs of `collect_projectors.py`. The following steps need the text and projector headers. The [collector](../collect.py) can reuse its local cache. Use the same library selection as in the conversion for the vision programs. Clear the override in the subshell for the original text planner.
+
+```sh
+python3 tools/vision/check_widths.py
+(unset LD_LIBRARY_PATH GGML_BACKEND_PATH && python3 tools/vision/text_contexts.py)
+python3 tools/vision/export.py
+node --test tests/vision.test.js
+python3 -m unittest discover -s tests -p test_vision.py
+```
+
+1. [check_widths.py](check_widths.py) loads the metadata for each distinct set of text shards and each vision file. [width.cpp](width.cpp) compares the input width from `llama_model_n_embd_inp` with the output width from `n_mmproj_embd`. These can include multiple stacked features per token. We require matching widths, the same parent repository and the same revision. Two additional pairings for Unsloth Qwen4-35B-A3B use pinned Q8_0 files from ggml-org and Which GGUF? with the same base model. The [ChartQA test](chartqa.md) uses exactly these two pairings and Unsloth BF16.
+2. [text_contexts.py](text_contexts.py) rechecks the default text allocations on all 188 affected Gemma builds. For vision encoders with non-causal attention, all image tokens must fit in one microbatch. The [server implementation](https://github.com/ggml-org/llama.cpp/blob/5c9cd370bbf6c9fa4aaf4a73fd28c89df47d6098/tools/server/server-context.cpp#L1509) can reduce the image budget when the microbatch is too small. We replan at 512 tokens for Gemma 3 and at 512, 1,024 and 2,048 for the affected Gemma 4 builds. These 9,558 additional measurements include context and compute allocations for each batch setting.
+3. [export.py](export.py) keeps the measured settings in the vision table. The picker restricts Gemma 4 to at most 1,120 tokens, Inkling 2 and Muse Glimmer to at most 4,096, and other overrides to the reported default. For non-causal encoders it selects the smallest tested microbatch that covers the image limit. Fixed-size Gemma 3 uses 512. Other models keep the original 128-token microbatch.
+4. Each of the 234,984 combined plans sums text weights, adjusted context, adjusted compute and total projector memory. Subtract the original text-only plan to find the full extra cost. Planned memory can differ from peak resident usage. The data cover one sequence and one image at a time. Image tokens share the text context. The picker does not measure video, multiple images, audio streams, offloading or task performance.

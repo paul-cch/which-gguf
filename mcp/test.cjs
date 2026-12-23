@@ -80,3 +80,26 @@ test('invalid budgets, windows, duplicates and unknown repositories fail explici
     assert.equal(response.isError,true);
   }
 });
+test('the offline vision tool checks all projectors and pins both publishers',async () => {
+  const args={memory:32,reserve:2,ctx:32768,repo:'unsloth/Qwen4-35B-A3B-GGUF',quant:'UD-Q3_K_XL'};
+  const data=await result('compare_gguf_vision',args);
+  assert.equal(data.files.length,2);
+  assert.equal(data.results.length,5);
+  const [a,b]=data.results;
+  assert.equal(a.total_bytes,32181144608);
+  assert.equal(a.vision_delta_bytes,751997184);
+  assert.equal(a.status,'tight');
+  assert.equal(b.status,'over');
+  assert.equal(b.command,null);
+  assert.ok(a.command.includes('--revision '+a.projector.revision));
+  assert.ok(a.command.includes('--revision '+data.revision));
+  assert.ok(a.url.includes('vision.html#'));
+  assert.ok(a.url.includes(a.projector.sha256));
+  const smaller=await result('compare_gguf_vision',{...args,image_max_tokens:256});
+  assert.equal(smaller.results[1].status,'tight');
+  assert.ok(smaller.results[1].command.includes('--image-max-tokens 256'));
+  for (const invalid of [{device:'gpu'},{image_max_tokens:1000},first]) {
+    const response=await call('compare_gguf_vision',{...args,...invalid});
+    assert.equal(response.isError,true);
+  }
+});

@@ -46,3 +46,33 @@ class CliTest(unittest.TestCase):
         )
         for f in result["files"]:
             self.assertIn(f["path"], result["command"])
+
+    def test_paired_vision_plans(self):
+        args = ["unsloth/Qwen4-35B-A3B-GGUF", "--check", "--vision", "--quant", "UD-Q3_K_XL",
+                "--memory", "32", "--reserve", "2"]
+        plans = query(*args, "--all")
+        self.assertEqual(len(plans), 5)
+        first, second = plans[:2]
+        self.assertEqual(query(*args), [first])
+        self.assertEqual(first["total_bytes"], 32181144608)
+        self.assertEqual(first["status"], "tight")
+        self.assertEqual(second["status"], "over")
+        self.assertIsNone(second["command"])
+        self.assertIn(first["projector"]["revision"], first["command"])
+        self.assertIn("vision.html#", first["url"])
+        self.assertEqual(query(*args, "--projector", "unknown"), [])
+        selected, = query(*args, "--projector", second["projector"]["sha256"], "--image-max-tokens", "256")
+        self.assertEqual(selected["status"], "tight")
+        self.assertIn(" --image-max-tokens 256 ", selected["command"])
+        self.assertEqual(selected["file_bytes"], sum(f["bytes"] for f in selected["files"])
+                         + selected["projector"]["bytes"])
+        self.assertEqual(selected["total_bytes_by_cache"]["f16"], selected["total_bytes"])
+
+    def test_gemma_vision_includes_batch_adjustment(self):
+        rows = query("unsloth/gemma-4-26B-A4B-it-GGUF", "--memory", "64", "--vision",
+                     "--image-max-tokens", "1024", "--limit", "3", "--all")
+        self.assertEqual(len(rows), 3)
+        for row in rows:
+            self.assertIn(" -b 1024 -ub 1024 ", row["command"])
+            self.assertGreater(row["vision_delta_bytes"], row["projector_bytes"])
+            self.assertEqual(row["total_bytes"], row["text_only_bytes"] + row["vision_delta_bytes"])

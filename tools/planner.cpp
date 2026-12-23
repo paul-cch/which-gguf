@@ -50,7 +50,8 @@ static int header(uint64_t file_bytes) {
     return std::fwrite(prefix.data.data(), 1, offset, stdout) == offset ? 0 : 5;
 }
 
-static int plan(const char * path, int load_ctx = 0, const std::string & load_cache = "") {
+static int plan(const char * path, int load_ctx = 0, const std::string & load_cache = "",
+                uint32_t ubatch = 128) {
     llama_backend_init();
     auto mp = llama_model_default_params();
     mp.no_alloc = load_ctx == 0;
@@ -69,8 +70,8 @@ static int plan(const char * path, int load_ctx = 0, const std::string & load_ca
             auto cp = llama_context_default_params();
             cp.n_ctx = n;
             cp.n_seq_max = 1;
-            cp.n_batch = 512;
-            cp.n_ubatch = 128;
+            cp.n_batch = std::max(512u, ubatch);
+            cp.n_ubatch = ubatch;
             cp.n_threads = cp.n_threads_batch = 2;
             cp.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_ENABLED;
             cp.swa_full = false;
@@ -85,7 +86,8 @@ static int plan(const char * path, int load_ctx = 0, const std::string & load_ca
                 total.context += bytes.context;
                 total.compute += bytes.compute;
             }
-            if (llama_n_ctx(ctx) == uint32_t(n) && total.model && total.compute) {
+            if (llama_n_ctx(ctx) == uint32_t(n) && total.model && total.compute &&
+                    (ubatch == 128 || llama_n_ubatch(ctx) == ubatch)) {
                 std::cout << ggml_type_name(cache) << ' ' << n << ' ' << total.model << ' '
                           << total.context << ' ' << total.compute << ' ' << repack << '\n';
             }
@@ -103,7 +105,18 @@ int main(int argc, char ** argv) {
     }, nullptr);
     if (argc == 3 && std::string(argv[1]) == "--header") return header(std::stoull(argv[2]));
     if (argc == 5 && std::string(argv[1]) == "--load") return plan(argv[2], std::stoi(argv[3]), argv[4]);
+#ifndef __EMSCRIPTEN__
+    if (argc == 4 && std::string(argv[1]) == "--ubatch") {
+        std::string value(argv[2]);
+        if (value != "512" && value != "1024" && value != "2048") return 2;
+        return plan(argv[3], 0, "", std::stoi(value));
+    }
+#endif
     if (argc == 2) return plan(argv[1]);
-    std::cerr << "usage: planner FILE.gguf | planner --load FILE.gguf CONTEXT CACHE | planner --header FILE_BYTES < prefix > header\n";
+    std::cerr << "usage: planner FILE.gguf | "
+#ifndef __EMSCRIPTEN__
+                 "planner --ubatch SIZE FILE.gguf | "
+#endif
+                 "planner --load FILE.gguf CONTEXT CACHE | planner --header FILE_BYTES < prefix > header\n";
     return 1;
 }

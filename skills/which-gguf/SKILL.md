@@ -1,6 +1,6 @@
 ---
 name: which-gguf
-description: Choose a llama.cpp GGUF file for a memory budget, check whether a specific build fits at a given context length, or compare KV cache settings before downloading weights.
+description: Choose a llama.cpp GGUF file for a memory budget, check whether a specific build fits at a given context length, compare KV cache settings, or include a vision projector before downloading weights.
 ---
 
 # Which GGUF?
@@ -12,7 +12,7 @@ Use the user's target device and context. If the target is this computer and har
 Use the installed `which-gguf` command, or run the tagged CLI with [uv](https://docs.astral.sh/uv/). In the offline bundle, use `python3 scripts/which_gguf.py --offline` from the skill folder. The online CLI downloads a checksum-verified public index on first use. The query stays local.
 
 ```sh
-uvx --from git+https://github.com/paul-cch/which-gguf.git@v1.3.0 which-gguf Qwen3.5 --memory 16 --reserve 3 --context 32k --pinned --limit 4 --json
+uvx --from git+https://github.com/paul-cch/which-gguf.git@v1.4.0 which-gguf Qwen3.5 --memory 16 --reserve 3 --context 32k --pinned --limit 4 --json
 ```
 
 Set `--device cpu`, `--device mac` or `--device gpu`. Values for memory and reserve are in 0.25 GiB steps. A 16 GiB device with 3 GiB kept free leaves 13 GiB for inference buffers. Adjust the reserve for current usage. Context windows double from 2K through 256K. For an intermediate length, check the next larger window and state the rounding.
@@ -21,6 +21,14 @@ For one exact publisher and label, use `--check`. This also returns an over-budg
 
 ```sh
 which-gguf unsloth/Qwen3-4B-Instruct-2507-GGUF --check --quant Q4_K_M --memory 16 --reserve 3 --context 128k --kv f16 --pinned --json
+```
+
+## Include images
+
+Use `--vision` for text plus a companion image encoder on CPU. Add `--all` to compare matching files. The optional `--image-max-tokens` accepts 256, 512, 1024 or 2048 where supported. Match the exact `projector` path or SHA-256 with `--projector`. The total and download size already include the encoder. `vision_delta_bytes` includes changes to text buffers. Image tokens consume the same context as the prompt and answer. A lower image budget can lose detail.
+
+```sh
+which-gguf unsloth/Qwen4-35B-A3B-GGUF --check --quant UD-Q3_K_XL --memory 32 --reserve 2 --context 32k --vision --all --json
 ```
 
 ## Check an installed backend

@@ -18,6 +18,7 @@
   const shareBase = 'https://paulccg-which-gguf.static.hf.space/';
   const inspector = window.OFFLINE_INDEX ? 'check-gguf.html' : 'inspect.html';
   const snapshot = 'v1.0.0';
+  const projectors = new Map();
   let index, s, showAll = false, filter = 'all', toastTimer, pinned = false;
   let types;
   const selection = () => index.keys.get(s.repo + ':' + s.quant);
@@ -154,6 +155,25 @@
       <div class="legend">${segments.filter(([, , n]) => n > 0).map(([key,label,n]) =>
         `<span><i style="background:${colors[key]}"></i>${label} <strong>${unit(n)}</strong></span>`).join('')}</div>`;
   }
+  function visionLink() {
+    const a = $('add-vision');
+    const count = projectors.get(s.repo);
+    if (!a || !count) return;
+    a.href = 'vision.html#' + Fit.encode({...s, pins:[]});
+    a.textContent = count > 1 ? 'Compare ' + count + ' vision files on CPU →' : 'Add vision to this CPU plan →';
+    if (s.device !== 'cpu') a.textContent = 'Check text + vision on CPU →';
+    a.hidden = false;
+  }
+  async function loadProjectors() {
+    const data = window.OFFLINE_VISION || await getJSON(['./vision.json']);
+    if (data.schema !== 1 || data.snapshot !== index.data.snapshot) return;
+    for (const file of data.files) {
+      for (const repo of file.text_repos) {
+        projectors.set(repo, (projectors.get(repo) || 0) + 1);
+      }
+    }
+    visionLink();
+  }
   function renderResult() {
     const {source, build} = selection();
     const p = index.plan(build, s);
@@ -194,8 +214,10 @@
         <button class="outline" data-action="files">${icon('file')}Files &amp; details</button>
         ${rec}
       </div>
+      <a id="add-vision" hidden></a>
       ${Fit.bitDepth(build.quant) < 4 ? '<p class="warning">Below four bits, quality can drop substantially. Try a smaller model at four bits or above.</p>' : ''}
       ${build.lazy_bytes ? `<p class="warning">Includes ${unit(build.lazy_bytes)} of weights that llama.cpp can read on demand. ${link(github + '#method', 'Why this matters')}</p>` : ''}`;
+    visionLink();
     $('announce').textContent = `${source.name} ${build.quant} · ${display} ${p ? unit(p.total) : ''}`;
   }
 
@@ -352,6 +374,7 @@
     openDialog('How the estimates work', `<p>Set the memory your computer has, then keep room for other apps. Choose a model and read across the grid. Each cell shows the memory llama.cpp plans for that file and context.</p>
     <h3>Why disk size is different</h3><p>Weights are only one part of the footprint. A longer conversation grows the context buffers. The runner also needs working space for computations. One GiB is 1,073,741,824 bytes and 1K tokens here means 1,024 tokens.</p>
     <p>We add the model, context and compute allocations for one text sequence. The amount kept free comes out of your budget. “Tight” means less than 0.5 GiB is left after that deduction.</p>
+    <p>For images, use the <a href="vision.html">vision calculator</a>. It includes the matching image encoder and any change in text buffers needed for image input.</p>
     <h3>What runs on your machine</h3><p>Every row comes from the llama.cpp CPU planner using the published GGUF headers. Batch size is 512, microbatch 128, and Flash Attention is on. The tool counts repacked buffers and weights that the operating system can page in on demand.</p>
     <p><b>Peak memory varies.</b> The planner excludes runtime overhead and other apps. Mac and GPU modes use the same CPU plans as rough estimates. They change the reserve and use automatic GPU offloading. Metal, CUDA, and other backends can allocate memory differently.</p>
     <h3>Choosing a quantization</h3><p>The picker looks for a common four-bit file within budget. If none fits, it considers other options. Files under four bits can lose quality. The grid compares memory, without scoring speed or accuracy.</p>
@@ -592,6 +615,7 @@
     const c = index.data.counts;
     $('snapshot').textContent = `${c.builds.toLocaleString('en-US')} GGUF builds · ${c.plans.toLocaleString('en-US')} plans · ${index.data.snapshot}`;
     render(true);
+    loadProjectors().catch(() => { /* The text picker works without the vision index. */ });
   }
   boot().catch(() => {
     $('loading').hidden = false;

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GGUF vision calculator for llama.cpp · How much RAM does mmproj add?</title>
+  <meta name="description" content="Compare GGUF vision files, image-token budgets and total CPU memory for Qwen4, Gemma 4, Muse Glimmer and other local vision models. Copy the full llama.cpp command.">
+  <meta name="theme-color" content="#f5f6f3">
+  <link rel="canonical" href="https://paul-cch.github.io/which-gguf/vision.html">
+  <meta property="og:title" content="How much memory does image input add?">
+  <meta property="og:description" content="Plan a GGUF text model and its vision encoder together. See the extra RAM and disk space before downloading.">
+  <meta property="og:image" content="https://paul-cch.github.io/which-gguf/vision-preview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="vision.css">
+  <script defer src="engine.js"></script>
+  <script defer src="vision-core.js"></script>
+  <script defer src="vision.js"></script>
+</head>
+<body class="vision-body">
+<header class="wrap masthead">
+  <a class="brand" href="./" aria-label="Which GGUF? Text model picker"><img src="icon.svg" width="38" height="38" alt=""><b>Which GGUF?</b></a>
+  <span class="tagline">Vision calculator</span>
+  <nav aria-label="Project">
+    <a class="quiet text-back" id="back" href="./">Text only</a>
+    <a class="quiet nav-data" target="_blank" rel="noopener" href="https://huggingface.co/datasets/paulccg/which-gguf/viewer/vision/train">Data</a>
+    <button class="outline" id="share" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 15V3m-4 4 4-4 4 4m-9 4H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-2"/></svg>Share</button>
+  </nav>
+</header>
+<main class="wrap">
+  <div class="v-intro">
+    <div><h1>How much RAM does vision add?</h1>
+      <p>Pair a text GGUF with its image encoder, called an <code>mmproj</code> file.</p>
+    </div>
+    <span class="v-badge">llama.cpp · CPU</span>
+  </div>
+  <div id="loading" role="status">Loading vision plans…</div>
+  <noscript>Enable JavaScript to compare projectors or <a href="https://huggingface.co/datasets/paulccg/which-gguf/viewer/vision_plans/train">browse the plans on Hugging Face</a>.</noscript>
+  <div id="tool" hidden>
+    <div class="card v-controls">
+      <label class="v-source">Model and publisher<select id="repo"></select></label>
+      <label class="v-quant">Text file<select id="quant"></select></label>
+      <label>Context<select id="ctx"></select></label>
+      <label>KV cache<select id="kv"><option value="f16">F16</option><option value="q8_0">Q8_0</option><option value="q4_0">Q4_0</option></select></label>
+      <label>Total RAM<span class="v-input"><input type="number" step="0.25" min="1" max="2048" inputmode="decimal" id="memory" aria-label="Total RAM in GiB"><span>GiB</span></span></label>
+      <label>Keep free<span class="v-input"><input type="number" step="0.25" min="0" inputmode="decimal" id="reserve" aria-label="Keep free in GiB"><span>GiB</span></span></label>
+    </div>
+    <div id="notice" class="warning" hidden role="status"></div>
+    <div class="v-columns">
+      <div class="card v-select">
+        <div class="v-compact" id="compact" aria-hidden="true"></div>
+        <div class="row"><h2>Vision file</h2><span class="v-count" id="files-count"></span></div>
+        <div id="files" role="group" aria-label="Choose a vision projector"></div>
+        <div class="row v-cap-head"><h2>Image tokens</h2><span class="v-count" id="token-caption"></span></div>
+        <div id="caps" role="group" aria-label="Maximum tokens per image"></div>
+        <p id="caps-explain"></p>
+        <div id="selected-file"></div>
+      </div>
+      <section class="v-right" aria-label="Your CPU plan">
+        <div id="budget"></div>
+        <div id="commands" class="card">
+          <div class="row"><h2>Run this combination</h2><button class="primary" id="copy">Copy command</button></div>
+          <p>Use the <a href="https://huggingface.co/docs/huggingface_hub/guides/cli" target="_blank" rel="noopener">HF CLI</a> and <a href="https://github.com/ggml-org/llama.cpp/releases/tag/b13638" target="_blank" rel="noopener">llama.cpp</a>. Replace <code>./photo.jpg</code> with your image.</p>
+          <details id="details"><summary id="summary"></summary><pre id="command" tabindex="0" aria-label="Pinned download and run command"></pre><div id="hashes"></div></details>
+        </div>
+      </section>
+    </div>
+    <div class="card v-notes">
+      <h2>What the estimate covers</h2>
+      <div>
+        <p><strong>One CPU process.</strong> The plan adds the vision encoder’s weights, workspace and output buffers to the text model, its cache and compute buffers. Leave room for the OS, other apps and runtime overhead. Peak usage and GPU allocations can differ.</p>
+        <p><strong>One image at a time.</strong> Image tokens use the same context as your prompt and reply. A smaller cap can hide small print. The pixel dimensions, aspect ratio and model determine the actual token count. The cap sets a budget.</p>
+        <p><strong>Matching files.</strong> We check the text and vision embedding widths and pin both revisions. Most pairs come from the same model repository. A matching width alone cannot verify answer quality or every backend. <a href="https://github.com/paul-cch/which-gguf/tree/main/tools/vision" target="_blank" rel="noopener">Read the method</a>.</p>
+      </div>
+    </div>
+    <p id="announce" class="sr" role="status"></p>
+  </div>
+  <footer>
+    <span id="snapshot"></span>
+    <nav aria-label="More"><a href="https://huggingface.co/spaces/paulccg/which-gguf" target="_blank" rel="noopener">Space</a><a href="https://huggingface.co/datasets/paulccg/which-gguf/viewer/vision_plans/train" target="_blank" rel="noopener">Plans</a><a href="https://github.com/paul-cch/which-gguf/releases/latest/download/vision.html" target="_blank" rel="noopener">Offline</a><a href="https://github.com/paul-cch/which-gguf" target="_blank" rel="noopener">Source</a></nav>
+  </footer>
+</main>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>

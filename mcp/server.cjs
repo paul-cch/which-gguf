@@ -130,6 +130,51 @@ server.registerTool('gguf_tensor_types',{
   });
 });
 
+const Vision = require('../docs/vision-core.js');
+const vision = Vision.catalog(index,require('../docs/vision.json'));
+server.registerTool('compare_gguf_vision',{
+  title:'Compare vision files for a text GGUF',
+  description:'Check a text build plus its matching mmproj files on CPU. Compare memory, added image buffers, disk space and pinned commands. Does not read images or run models.',
+  inputSchema:{
+    ...budget,device:z.literal('cpu').default('cpu'),repo,quant,
+    image_max_tokens:z.union([0,256,512,1024,2048].map(n=>z.literal(n))).default(0)
+      .describe('Maximum tokens per image. Zero keeps each model default. Only supported choices are returned.'),
+  },annotations,
+},async args => {
+  const s=options(args);
+  if (!s) return error('Reserve must be less than the size of the memory pool.');
+  const {source,build,issue}=lookup(args);
+  if (issue) return error(issue);
+  const files=vision.byRepo.get(source.repo);
+  if (!files) return error('No matching vision files are indexed for this text model.');
+  const results=[];
+  for (const f of files) {
+    const cap=args.image_max_tokens===f.choices[0][0] ? 0 : args.image_max_tokens;
+    if (!Object.hasOwn(f.choices,cap)) continue;
+    const selection={...s,repo:source.repo,quant:build.quant,vision:f.sha256,cap};
+    const p=vision.plan(selection);
+    if (!p) continue;
+    results.push({
+      projector:{repo:f.repo,revision:f.revision,path:f.path,sha256:f.sha256,bytes:f.bytes},
+      image_max_tokens:p.limit, image_max_override:cap, image_may_fill_context:p.nearLimit,
+      batch:p.batch,microbatch:p.ub,
+      planned:gib(p.total),status:p.status,total_bytes:p.total,spare_bytes:p.spare,
+      file_bytes:p.disk,text_only_bytes:p.text,vision_delta_bytes:p.extra,
+      projector_bytes:p.vision,model_bytes:build.model_bytes,context_bytes:p.state,compute_bytes:p.work,
+      url:base+'vision.html#'+Vision.encode(selection),
+      command:p.spare>=0 ? vision.command(selection) : null,
+    });
+  }
+  if (!results.length) return error('No combined plan for this context, cache and image limit. Try the default limit or a shorter context.');
+  results.sort((a,b)=>a.total_bytes-b.total_bytes);
+  return reply({
+    ...meta(s),repo:source.repo,revision:source.revision,quant:build.quant,files:build.files,
+    mtmd:vision.data.mtmd,results,
+    limits:'One CPU sequence. Image tokens use the text context. A matching width alone does not establish accuracy or backend support.',
+    command_note:'Commands download all listed files and run inference. Review model terms and replace ./photo.jpg with your own image first.',
+  });
+});
+
 server.connect(new StdioServerTransport()).catch(() => {
   process.stderr.write('Could not open the MCP stdio transport.\n');
   process.exitCode=1;

@@ -18,6 +18,8 @@ tags:
   - vram
   - memory-calculator
   - webassembly
+  - mmproj
+  - image-text-to-text
 datasets:
   - paulccg/which-gguf
 models:
@@ -27,6 +29,7 @@ models:
   - unsloth/Qwen3.5-4B-GGUF
   - unsloth/Qwen4-35B-A3B-GGUF
   - ggml-org/Qwen4-35B-A3B-GGUF
+  - paulccg/Qwen4-35B-A3B-mmproj-GGUF
   - lmstudio-community/Qwen4-35B-A3B-GGUF
   - bartowski/Qwen4-35B-A3B-GGUF
   - unsloth/gpt-oss-120b-GGUF
@@ -44,6 +47,8 @@ models:
 # Which GGUF?
 
 Set your memory and context window. Search for a local model, choose a file and copy the llama.cpp command. You can compare four builds, change their cache settings together and share the result.
+
+**Using images?** [Check text and vision together](https://paulccg-which-gguf.static.hf.space/vision.html). Explore 234,984 memory plans for 171 vision files matched to 941 text builds. The [469 MiB Qwen4 Q8 projector](https://huggingface.co/paulccg/Qwen4-35B-A3B-mmproj-GGUF) adds 717 MiB to the default CPU plan. Set the image limit to 256 tokens and the extra allocation falls to 499 MiB. A smaller image budget can lose detail.
 
 **Checking a GPU or a Mac?** [Plan on your own hardware](https://huggingface.co/spaces/paulccg/llama-cpp-gguf-vram-calculator) with the local llama.cpp helper. You can compare offload settings before downloading weights, or paste a memory table to see how much each buffer uses. The viewer processes logs in your tab.
 
@@ -68,7 +73,7 @@ For another example, open [gpt-oss-120b Q8_0](https://paulccg-which-gguf.static.
 
 The [dataset](https://huggingface.co/datasets/paulccg/which-gguf) contains 46,032 native llama.cpp CPU plans for 2,185 builds. The picker uses the real file sizes and accounts for split downloads. Its default example uses Qwen3.5-9B. Other useful cases include Qwen4-35B-A3B for multi-file downloads, Qwen3.8-27B for long contexts and Gemma 4 12B for sliding-window attention.
 
-Mac and GPU estimates use the CPU plans as an approximation. Actual device allocations and peak process memory vary. This is a text-only planning tool. No inference runs when you visit the Space.
+Mac and GPU estimates use the CPU plans as an approximation. Actual device allocations and peak process memory vary. The main grid covers text. The separate vision calculator combines text and image buffers on CPU. No inference runs when you visit the Space.
 
 The picker reads a public, versioned data file. Searches and settings stay in your tab unless you share them. Across [all 46,032 plans](https://github.com/paul-cch/which-gguf#how-close-are-the-two-planners), the browser and Linux planners agreed on context and compute buffers. Linux reserved more memory for weights in 58 builds. When the inspector recognises those headers, you can switch between both estimates.
 
