@@ -27,11 +27,13 @@ def process(stdout, rc=0):
 class DeviceTest(unittest.TestCase):
     def test_numeric_inputs(self):
         self.assertEqual(planner.context("16k"), 16384)
+        self.assertEqual(planner.context("512K"), 524288)
+        self.assertEqual(planner.context("1m"), 1048576)
         self.assertEqual(planner.layers("0,8,8,16,all"), ["0", "8", "16", "all"])
         for bad in ["-1", "3,all,all;", "1234", "0, 9"]:
             with self.assertRaises(argparse.ArgumentTypeError):
                 planner.layers(bad)
-        for bad in ["0", "513", "512k"]:
+        for bad in ["0", "513", "1025k", "2M"]:
             with self.assertRaises(argparse.ArgumentTypeError):
                 planner.context(bad)
 
@@ -56,22 +58,36 @@ class DeviceTest(unittest.TestCase):
             with patch.dict(os.environ, {"LLAMA_ARG_MODEL": "private", "HF_TOKEN": "private"}):
                 result = io.StringIO()
                 with contextlib.redirect_stdout(result):
-                    planner.main(["--file", str(f), "--context", "16k", "--json"])
+                    planner.main(["--file", str(f), "--context", "1M", "--kv", "q8_0/q4_0", "--json"])
             text = result.getvalue()
             for word in ("secret", "private", "workstation", folder):
                 self.assertNotIn(word, text)
             rows = json.loads(text)["runs"][0]["rows"]
+            self.assertEqual(json.loads(text)["kv_type"], "q8_0/q4_0")
             self.assertEqual(rows[1:], [HOST, EXTRA])
             self.assertEqual(run.call_count, 2)
             for call in run.call_args_list:
                 argv = call.args[0]
                 self.assertEqual(argv[argv.index("-m") + 1], str(f))
+                self.assertEqual(argv[argv.index("-c") + 1], "1048576")
+                self.assertEqual(argv[argv.index("-ctk") + 1], "q8_0")
+                self.assertEqual(argv[argv.index("-ctv") + 1], "q4_0")
                 self.assertIn("--offline", argv)
                 self.assertIn("--log-jsonl", argv)
                 self.assertEqual(argv[argv.index("--fit-print") + 1], "on")
                 self.assertNotIn("LLAMA_ARG_MODEL", call.kwargs["env"])
                 self.assertNotIn("HF_TOKEN", call.kwargs["env"])
                 self.assertEqual(call.kwargs["env"]["HF_HUB_OFFLINE"], "1")
+
+    def test_log_thread_can_lose_more_than_one_event(self):
+        args = argparse.Namespace(context=262144, kv="q8_0/q4_0", device="none", cpu_moe=False, no_kv_offload=False)
+        incomplete = process(b'{"type":"log","msg":"printing estimated memory"}\nHost 463 448 82\n')
+        with patch.object(planner.subprocess, "run", side_effect=[incomplete, incomplete, process(event(HOST, EXTRA))]):
+            self.assertEqual(planner.probe("planner", "ignored", args, "0")["rows"], [HOST, EXTRA])
+        with patch.object(planner.subprocess, "run", return_value=incomplete) as run:
+            with self.assertRaises(ValueError):
+                planner.probe("planner", "ignored", args, "0")
+            self.assertEqual(run.call_count, 6)
 
     def test_failures_do_not_fall_back_to_incomplete_summary(self):
         args = argparse.Namespace(context=8192, kv="f16", device="none", cpu_moe=False, no_kv_offload=False)

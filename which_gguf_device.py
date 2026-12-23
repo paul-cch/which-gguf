@@ -126,9 +126,11 @@ def layers(text):
 
 
 def context(text):
-    n = int(text[:-1]) * 1024 if text.lower().endswith("k") else int(text)
-    if n < 512 or n > 262144 or n % 256:
-        raise argparse.ArgumentTypeError("Use 512 to 256K tokens in multiples of 256.")
+    suffix = text[-1:].lower()
+    scale = {"k": 1024, "m": 1024**2}.get(suffix, 1)
+    n = int(text[:-1] if scale > 1 else text) * scale
+    if n < 512 or n > 1048576 or n % 256:
+        raise argparse.ArgumentTypeError("Use 512 to 1M tokens in multiples of 256.")
     return n
 
 
@@ -171,9 +173,10 @@ def parse_report(stdout):
 
 
 def probe(binary, model, args, ngl):
+    key, _, value = args.kv.partition("/")
     cmd = [
         binary, "--offline", "--fit-print", "on", "--log-jsonl", "-m", str(model),
-        "-ngl", ngl, "-c", str(args.context), "-ctk", args.kv, "-ctv", args.kv,
+        "-ngl", ngl, "-c", str(args.context), "-ctk", key, "-ctv", value or key,
         "-fa", "on", "-b", "512", "-ub", "128", "-t", "2",
     ]
     if args.device:
@@ -184,10 +187,11 @@ def probe(binary, model, args, ngl):
         cmd.append("--no-kv-offload")
     env = {k: v for k, v in os.environ.items() if not k.startswith(("LLAMA_ARG_", "HF_TOKEN"))}
     env["HF_HUB_OFFLINE"] = "1"
-    # b13638 queues the JSON event on a logging thread. The process occasionally
-    # exits after printing its Host line but before the event reaches stdout.
-    # Repeat only that offline calculation once. Host alone can omit CPU_REPACK.
-    for _ in range(2):
+    # b13638 queues its JSON event on a logging thread. A successful process
+    # can exit after the final Host line but before that event reaches stdout.
+    # Host alone can omit CPU_REPACK. Allow extra attempts only for the known
+    # JSONL race on fast local plans and fail closed on missing or broken data.
+    for attempt in range(6):
         result = subprocess.run(
             cmd, env=env, stdin=subprocess.DEVNULL, capture_output=True, timeout=120,
         )
@@ -195,6 +199,8 @@ def probe(binary, model, args, ngl):
             raise ValueError(f"{BINARY} failed for -ngl {ngl} (exit {result.returncode}). "
                              "Check device and cache support. " + USAGE)
         if b"fit_memory_breakdown" in result.stdout or not re.search(rb"(?m)^Host \d+ ", result.stdout):
+            break
+        if attempt and not re.search(rb'(?m)^\{"type":"log",', result.stdout):
             break
     return {"gpu_layers": ngl, "rows": parse_report(result.stdout)}
 
@@ -242,8 +248,9 @@ def main(argv=None):
     cli.add_argument("repo", nargs="?", help="Exact publisher/repository in the snapshot")
     cli.add_argument("--quant", default="Q4_K_M", help="Exact file label (default Q4_K_M)")
     cli.add_argument("--file", type=Path, help="Local model or first shard instead of an indexed build")
-    cli.add_argument("-c", "--context", type=context, default=8192, help="Tokens or e.g. 32K (default 8K)")
-    cli.add_argument("--kv", choices=["f16", "q8_0", "q4_0"], default="f16")
+    cli.add_argument("-c", "--context", type=context, default=8192, help="Tokens, e.g. 32K or 1M (default 8K)")
+    cli.add_argument("--kv", choices=["f16", "q8_0", "q8_0/q4_0", "q4_0"], default="f16",
+                     help="Cache format for both tensors or q8_0/q4_0 for Q8 keys and Q4 values")
     cli.add_argument("--gpu-layers", type=layers, default=["all"], help="One or several -ngl values, e.g. 0,8,16,all")
     cli.add_argument("--cpu-moe", action="store_true", help="Keep expert weights on CPU")
     cli.add_argument("--no-kv-offload", action="store_true", help="Keep KV cache on CPU")

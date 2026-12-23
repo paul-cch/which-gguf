@@ -1,5 +1,7 @@
 # Can Muse Glimmer use less than 1 GiB for vision?
 
+[Download the two vision files](https://huggingface.co/paulccg/Muse-Glimmer-1.5-30B-mmproj-GGUF) · [Plan total memory](https://paul-cch.github.io/which-gguf/muse-glimmer/) · [Measure KV and DFlash-2](memory.md)
+
 [Meta's INT4 release](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF/tree/916bf4e6737f6e99751310a7d4c569f21da516aa) has a 1.66 GB vision file. It mixes Q4_1, Q8_0, BF16 and F32. We start from [Unsloth's BF16 projector](https://huggingface.co/unsloth/Muse-Glimmer-1.5-30B-GGUF/tree/3fd47b689ebdc2e160b537717cae869a85e1811a) for [Muse Glimmer 1.5 30B](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B). We use the same text weights throughout. The text model, its cache and its compute buffers all require additional memory.
 
 ## How we chose the formats

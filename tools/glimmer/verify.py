@@ -12,9 +12,15 @@ from pathlib import Path
 
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[2]
-WORK = Path(os.environ.get("WORKDIR", ROOT / ".work")).resolve()
-sys.path.insert(0, str(WORK / "llama.cpp/gguf-py"))
+sys.path.insert(
+    0,
+    str(
+        Path(
+            os.environ.get("WORKDIR", Path(__file__).resolve().parents[2] / ".work")
+        ).resolve()
+        / "llama.cpp/gguf-py"
+    ),
+)
 import gguf
 
 SOURCE = "96ae317bb6741636efe642451abe709c223b6d435977b0ba3134e0483ad2f057"

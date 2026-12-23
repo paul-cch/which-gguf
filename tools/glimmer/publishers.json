@@ -1,0 +1,30 @@
+[
+  {
+    "repo": "meta-models/Muse-Glimmer-1.5-30B-GGUF",
+    "revision": "916bf4e6737f6e99751310a7d4c569f21da516aa"
+  },
+  {
+    "repo": "unsloth/Muse-Glimmer-1.5-30B-GGUF",
+    "revision": "3fd47b689ebdc2e160b537717cae869a85e1811a"
+  },
+  {
+    "repo": "ggml-org/Muse-Glimmer-1.5-30B-GGUF",
+    "revision": "4d7120d7c9272fb8b6a99856c30d1a551dcbc2aa"
+  },
+  {
+    "repo": "lmstudio-community/Muse-Glimmer-1.5-30B-GGUF",
+    "revision": "85c133da355876bc4d488681b11aa1666b9fee02"
+  },
+  {
+    "repo": "magnitudedev/Muse-Glimmer-1.5-30B-GGUF",
+    "revision": "a0b873f58bfa56735dbf948ca50f84178e1c7754"
+  },
+  {
+    "repo": "bartowski/Muse-Glimmer-1.5-30B-GGUF",
+    "revision": "3c3ccdaf7ac7a143554f67852ad2979e7ceb3733"
+  },
+  {
+    "repo": "AtomicChat/Muse-Glimmer-1.5-30B-GGUF",
+    "revision": "3ec0864baaf8e239f13e7801732d3edd099e5726"
+  }
+]

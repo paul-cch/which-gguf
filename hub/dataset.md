@@ -33,6 +33,18 @@ configs:
     data_files:
       - split: train
         path: data/vision_plans.parquet
+  - config_name: glimmer_plans
+    data_files:
+      - split: train
+        path: data/glimmer_plans.parquet
+  - config_name: glimmer_vision
+    data_files:
+      - split: train
+        path: data/glimmer_vision.parquet
+  - config_name: glimmer_features
+    data_files:
+      - split: test
+        path: data/glimmer_features.parquet
   - config_name: qwen4_chartqa
     data_files:
       - split: test
@@ -46,6 +58,8 @@ configs:
 # Which GGUF?
 
 **Which model file fits in memory at the context length you need?** Look up 46,032 llama.cpp CPU memory plans for 2,185 GGUF builds. Each row links a real file or shard set to a context length and cache type.
+
+**[How much memory does Glimmer need at 256K?](https://paul-cch.github.io/which-gguf/muse-glimmer/)** Explore 7,080 plans for Muse Glimmer 1.5 30B up to 1M context, including mixed Q8/Q4 KV and DFlash-2. Add a vision file from 42 measured settings.
 
 **How much RAM will images add?** [Open the vision calculator](https://paulccg-which-gguf.static.hf.space/vision.html) or query [234,984 combined CPU plans](https://huggingface.co/datasets/paulccg/which-gguf/viewer/vision_plans/train) for 941 text builds and 171 matching vision files. The plans include the image encoder and any change to the text buffers.
 
@@ -107,6 +121,16 @@ for row in plans:
 | `download_bytes` | Sum of all text shard sizes and the projector’s file size. |
 
 The [reproduction guide](https://github.com/paul-cch/which-gguf/tree/main/tools/vision#reproduce-the-vision-memory-plans) explains the CPU calculations and checks on embedding width. The plans leave room for one text sequence. Images use tokens in that same context. Matching widths alone cannot establish output quality or compatibility with another runtime.
+
+## Muse Glimmer 1.5 30B
+
+At 256K tokens, using Q8_0 keys with Q4_0 values instead of F16 saves 1.98 GiB in the planned CPU cache. These [llama.cpp b13638 measurements](https://github.com/paul-cch/which-gguf/blob/main/tools/glimmer/memory.md) use Flash Attention, a sliding window, a batch of 512, a microbatch of 128 and one sequence.
+
+1. [glimmer_plans](https://huggingface.co/datasets/paulccg/which-gguf/viewer/glimmer_plans/train) has 7,080 rows for 59 distinct text GGUFs, four K/V pairs, ten context lengths and three modes. `fit` is the default output allocation used by llama-fit-params. `server` uses one output position. `dflash2` adds Meta’s INT4 draft and a separate F16 draft cache. The `total` column counts the larger compute buffer once if `shared` is 1. `repacked` is part of `model`. Sizes are bytes. Read `file_sha256` in shard order, split on `|`.
+2. [glimmer_vision](https://huggingface.co/datasets/paulccg/which-gguf/viewer/glimmer_vision/train) has 42 rows for six image files. `limit=0` requests the 1,024-token default. For one image, add this table’s `total` once to the text plan. Image tokens share the text window.
+3. [glimmer_features](https://huggingface.co/datasets/paulccg/which-gguf/viewer/glimmer_features/test) compares Meta INT4, Compact and Wide with Unsloth BF16 on four images outside calibration. Each row gives the image token count, mean, fifth percentile and minimum cosine to BF16, and relative Frobenius error. See the [vision protocol](https://github.com/paul-cch/which-gguf/tree/main/tools/glimmer) for the sampling and calibration details.
+
+These settings describe planned CPU buffers. Peak usage, CUDA placement, throughput and generated answer quality require separate measurements.
 
 ## Qwen4 vision checks
 

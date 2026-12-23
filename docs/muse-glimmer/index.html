@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#103d35">
+  <title>Muse Glimmer 1.5 30B RAM calculator · KV cache, DFlash-2 and vision</title>
+  <meta name="description" content="Plan Muse Glimmer 1.5 30B from 2K to 1M context in llama.cpp. Compare 59 GGUFs, four KV caches, DFlash-2 and six vision files. Check GPU offload locally.">
+  <link rel="canonical" href="https://paul-cch.github.io/which-gguf/muse-glimmer/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="How much RAM does Muse Glimmer need?">
+  <meta property="og:description" content="Compare four KV caches from 2K to 1M context. Include the vision encoder and DFlash-2 before you download a model.">
+  <meta property="og:image" content="https://paul-cch.github.io/which-gguf/muse-glimmer/preview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="glimmer.css">
+  <script defer src="../device/report.js"></script>
+  <script defer src="plan.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="wrap top">
+    <a class="brand" href="../index.html"><img src="../icon.svg" width="36" height="36" alt="">Which GGUF?</a>
+    <nav aria-label="Project">
+      <a href="#device">Check your GPU</a>
+      <a href="#vision-files">Vision files</a>
+      <a href="https://github.com/paul-cch/which-gguf/tree/main/tools/glimmer" rel="noopener" target="_blank">Source ↗</a>
+    </nav>
+  </header>
+  <main class="wrap">
+    <div class="intro">
+      <div>
+        <div class="kicker">Muse Glimmer 1.5 30B <i></i> llama.cpp b13638</div>
+        <h1>How much RAM does Glimmer need?</h1>
+        <p>Compare 59 GGUF files from 2K to 1M tokens. Add vision or a draft model and see what still fits.</p>
+      </div>
+      <button id="share" type="button" class="secondary" disabled>Copy setup link</button>
+    </div>
+    <p id="loading" role="status" hidden>Loading 7,080 buffer plans…</p>
+    <noscript><p>Enable JavaScript for the calculator. You can still read the fixed memory table below.</p></noscript>
+    <div id="calculator" hidden>
+      <section class="setup" aria-label="Choose model and memory">
+        <label class="picker">Text model
+          <select id="build"></select>
+        </label>
+        <label>Vision file
+          <select id="vision"></select>
+        </label>
+        <label>Image limit
+          <select id="cap"></select>
+        </label>
+        <label class="mobile">Context<select id="mobile-ctx"></select></label>
+        <label class="mobile">KV cache<select id="mobile-kv"></select></label>
+        <label>Draft model
+          <select id="draft"><option value="0">Off</option><option value="1">DFlash-2 INT4</option></select>
+        </label>
+        <label>RAM <small>GiB</small>
+          <input type="number" id="ram" min="1" max="2048" step="0.01" inputmode="decimal" value="24">
+        </label>
+        <label>Keep free <small>GiB</small>
+          <input type="number" id="reserve" min="0" max="2048" step="0.01" inputmode="decimal" value="3">
+        </label>
+      </section>
+      <div class="board">
+        <section class="explore" aria-labelledby="graph-title">
+          <div class="split chart-head">
+            <h2 id="graph-title">KV cache by context</h2>
+            <label class="context" for="ctx">Context <select id="ctx"></select></label>
+          </div>
+          <div id="plot" aria-hidden="true"></div>
+          <div id="steps" role="group" aria-label="Set context length"></div>
+          <table class="choices">
+            <caption class="sr">Select a key and value cache format. Totals include your active settings.</caption>
+            <thead><tr><th>Keys / values</th><th>KiB per token<sup>1</sup></th><th>Cache</th><th>Total RAM</th></tr></thead>
+            <tbody id="options"></tbody>
+          </table>
+          <p class="note"><sup>1</sup> Growth from 4K onward. Each step on the chart doubles the context. A smaller cache can change the answers.</p>
+        </section>
+        <section class="result" aria-labelledby="result-title">
+          <div class="split"><h2 id="result-title">Planned CPU buffers</h2><button class="reset" id="reset">Reset</button></div>
+          <div id="summary" aria-live="polite" aria-atomic="true">
+            <div class="number"><span id="total"></span> <span>GiB</span></div>
+            <p id="margin"></p>
+          </div>
+          <svg id="stack" viewBox="0 0 400 14" preserveAspectRatio="none" aria-hidden="true"></svg>
+          <dl id="bill"></dl>
+          <div class="longest">
+            <span>Largest window in budget</span>
+            <button type="button" id="longest"></button>
+          </div>
+          <p class="limit" id="limit"></p>
+          <div class="actions">
+            <a class="main-action" href="#commands">Get files &amp; commands <span>↓</span></a>
+            <button type="button" id="compare">Compare text files</button>
+          </div>
+        </section>
+      </div>
+      <div class="split explanation">
+        <p>One CPU sequence, Flash Attention and sliding windows. Peak RAM can differ. <a href="#details">How we measured</a></p>
+        <button id="save" type="button">Download this comparison ↓</button>
+      </div>
+      <details class="section" id="alternatives">
+        <summary><span>Which text files fit?</span><span id="fitcount"></span></summary>
+        <div class="split filter">
+          <p>Choose a file to recalculate. Files are sorted by planned memory. Size alone cannot tell you which will give the best answer.</p>
+          <label><input id="fits" type="checkbox"> Only show fits</label>
+        </div>
+        <div class="scroll"><table class="models">
+          <thead><tr><th>Publisher and file</th><th>On disk</th><th>Total RAM</th><th>After reserve</th></tr></thead>
+          <tbody id="builds"></tbody>
+        </table></div>
+      </details>
+      <section class="section" id="device">
+        <div class="kicker">Use your own backend</div>
+        <h2>How much goes on the GPU?</h2>
+        <p>A 24 GiB GPU and 16 GiB of RAM are two separate limits. Use your installed <a href="https://github.com/ggml-org/llama.cpp/releases/tag/b13638" target="_blank" rel="noopener">llama-fit-params</a> to check four layer splits without downloading weights. This probe covers the <b>text model, cache and compute buffers</b>. Budget separately for vision, the draft model and other apps.</p>
+        <div class="helper">
+          <div>
+            <h3>1. Run the local check</h3>
+            <p>Download <a id="helper" href="https://github.com/paul-cch/which-gguf/releases/download/glimmer-v1.0/which-gguf-glimmer.pyz" target="_blank" rel="noopener">the offline Python checker</a> and run this command in the same folder with Python 3.10+ and <code>llama-fit-params</code> on your PATH.</p>
+            <div class="codebox"><button data-copy="probe">Copy</button><pre id="probe"></pre></div>
+            <details class="minor"><summary>What’s inside the download?</summary>
+              <p>A <a href="https://github.com/paul-cch/which-gguf/blob/main/tools/glimmer/bundle.py" target="_blank" rel="noopener">Python zipapp</a> and model shapes. It creates temporary sparse files with placeholder tokens and no weights. It runs offline. A sparse filesystem is required.</p>
+              <p>SHA-256 <code id="zipsha"></code></p>
+            </details>
+          </div>
+          <div>
+            <h3>2. Paste the JSON result</h3>
+            <p>The numbers stay in this tab. The setup link and CSV exclude pasted results. Use the same model, context and KV format as above.</p>
+            <label class="sr" for="report">Offline checker JSON output</label>
+            <textarea spellcheck="false" id="report" placeholder="Paste the JSON from your terminal" rows="3" maxlength="262144" autocomplete="off"></textarea>
+            <div class="row"><button id="read" class="green" type="button">Read my report</button><button type="button" id="clear" class="bare">Clear</button></div>
+          </div>
+        </div>
+        <div role="status" id="status"></div>
+        <div id="report-results" hidden></div>
+      </section>
+      <section class="section" id="commands">
+        <div class="kicker">Run locally</div>
+        <div class="split"><h2 id="chosen"></h2><div class="size" id="download-size"></div></div>
+        <p class="notice" id="warning" hidden></p>
+        <p>Use a fresh folder and the <a href="https://huggingface.co/docs/huggingface_hub/guides/cli" rel="noopener" target="_blank">Hugging Face CLI</a>. Each download is pinned to a revision. Skip files you have and adjust the paths in the server command.</p>
+        <ul id="files"></ul>
+        <div class="codebox"><button data-copy="downloads">Copy</button><pre id="downloads"></pre></div>
+        <p class="verify"><button id="checks" type="button">Download SHA256SUMS ↓</button> <span>On Linux, run <code>sha256sum -c SHA256SUMS</code> in the same directory.</span></p>
+        <h3>Start llama-server on CPU</h3>
+        <p>These settings request the chosen window and turn automatic fitting off. Use the plan as a starting point. A long prompt can take hours on CPU. The model’s maximum window does not guarantee useful answers at that length.</p>
+        <div class="codebox"><button data-copy="launch">Copy</button><pre id="launch"></pre></div>
+        <p class="note" id="scope"></p>
+      </section>
+    </div>
+    <section class="section" id="vision-files">
+      <div class="kicker">Image input</div>
+      <h2>Can vision fit in 1 GiB?</h2>
+      <p>Yes, for the vision component alone. At a 256-token image limit, <b>Compact</b> needs 1,013 MiB for weights and work buffers. At the 1,024-token default that rises to 1,216 MiB. Image tokens also take up part of the text window.</p>
+      <div class="scroll"><table class="vision">
+        <caption class="sr">Vision files, download sizes and total planned memory at different image limits</caption>
+        <thead><tr><th>Vision file</th><th>Download</th><th>256 tokens</th><th>1,024 tokens</th><th>4,096 tokens</th></tr></thead>
+        <tbody id="vrows"></tbody>
+      </table></div>
+      <p>We calibrated <a href="https://huggingface.co/paulccg/Muse-Glimmer-1.5-30B-mmproj-GGUF" rel="noopener" target="_blank">Compact and Wide</a> on eight images. On four different images, Wide stayed closer to BF16 than Compact did. Meta’s INT4 stayed closer still. Keep INT4 if you have room. This test covers image vectors. We’re checking chart answers separately.</p>
+      <p class="note"><a href="https://github.com/paul-cch/which-gguf/blob/main/data/glimmer-features.csv" target="_blank" rel="noopener">Per-image results ↗</a> · <a href="https://github.com/paul-cch/which-gguf/tree/main/tools/glimmer" target="_blank" rel="noopener">Rebuild the files ↗</a></p>
+    </section>
+    <section class="section" id="details">
+      <div class="kicker">Behind the numbers</div>
+      <h2>Why the cache grows more slowly after 2K</h2>
+      <p>Of Glimmer’s 52 layers, 39 use a sliding window of 2,048 tokens. Only 13 keep growing with the full context. llama.cpp also reserves room for batches. Doubling a 2K F16 window to 4K costs 35.75 MiB. From 4K onward, each additional 1,024 tokens costs 13 MiB.</p>
+      <div class="scroll"><table>
+        <caption class="sr">KV context allocation by key and value precision in MiB</caption>
+        <thead><tr><th>KV cache</th><th>64K</th><th>256K</th><th>512K</th><th>1M</th></tr></thead>
+        <tbody>
+          <tr><th>F16</th><td>920 MiB</td><td>3,416 MiB</td><td>6,744 MiB</td><td>13,400 MiB</td></tr>
+          <tr><th>Q8_0</th><td>493 MiB</td><td>1,819 MiB</td><td>3,587 MiB</td><td>7,123 MiB</td></tr>
+          <tr><th>Q8_0 / Q4_0</th><td>378 MiB</td><td>1,392 MiB</td><td>2,744 MiB</td><td>5,448 MiB</td></tr>
+          <tr><th>Q4_0</th><td>263 MiB</td><td>965 MiB</td><td>1,901 MiB</td><td>3,773 MiB</td></tr>
+        </tbody>
+      </table></div>
+      <p>We read the buffer sizes planned by llama.cpp b13638 on Linux x86-64 using the Haswell backend, a batch of 512, a microbatch of 128, one sequence and Flash Attention. We used GGUF headers with weight allocation disabled. The chart shows planned CPU memory. It does not measure CUDA memory, generation speed, answer quality or peak usage.</p>
+      <p>For <a href="https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF" target="_blank" rel="noopener">Meta’s DFlash-2 INT4</a>, we paired the target and draft contexts with three draft tokens and a separate F16 draft cache. The draft line counts its weights and cache. The work line counts the larger shared compute buffer once. Extra runtime state can raise the actual peak.</p>
+      <p>Each K means 1,024 tokens and 1M means 1,048,576. All memory units are binary. The same Q8_0 download from ggml-org and AtomicChat appears once. Projectors and drafts are paired by architecture. Consult the release notes for your backend before relying on a pairing.</p>
+      <div class="links"><a href="https://github.com/paul-cch/which-gguf/blob/main/data/glimmer-plans.csv" target="_blank" rel="noopener">7,080 plans ↗</a><a href="https://github.com/paul-cch/which-gguf/blob/main/data/glimmer-vision.csv" target="_blank" rel="noopener">42 vision plans ↗</a><a href="https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B/blob/main/USAGE_POLICY.md" target="_blank" rel="noopener">Usage policy ↗</a></div>
+    </section>
+  </main>
+  <footer class="wrap"><a href="../index.html">Which GGUF?</a><a href="../coding-models/index.html">Coding models</a><a href="https://huggingface.co/spaces/paulccg/which-gguf" target="_blank" rel="noopener">Hugging Face ↗</a></footer>
+</body>
+</html>

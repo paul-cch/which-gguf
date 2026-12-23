@@ -34,6 +34,10 @@ models:
   - unsloth/Qwen3.5-9B-GGUF
   - unsloth/Qwen3-4B-Instruct-2507-GGUF
   - unsloth/Qwen3.5-4B-GGUF
+  - meta-models/Muse-Glimmer-1.5-30B-GGUF
+  - paulccg/Muse-Glimmer-1.5-30B-mmproj-GGUF
+  - bartowski/Muse-Glimmer-1.5-30B-GGUF
+  - AtomicChat/Muse-Glimmer-1.5-30B-GGUF
   - magnitudedev/Muse-Glimmer-1.5-30B-GGUF
   - unsloth/Muse-Glimmer-1.5-30B-GGUF
   - unsloth/Qwen4-35B-A3B-GGUF
@@ -57,6 +61,8 @@ models:
 # Which GGUF?
 
 Set your memory and context window. Search for a local model, choose a file and copy the llama.cpp command. You can compare four builds, change their cache settings together and share the result.
+
+**[How much RAM does Muse Glimmer 1.5 need?](https://paulccg-which-gguf.static.hf.space/muse-glimmer/index.html)** Compare F16, Q8, mixed Q8/Q4 and Q4 caches from 2K to 1M context. Include DFlash-2, choose a [smaller vision file](https://huggingface.co/paulccg/Muse-Glimmer-1.5-30B-mmproj-GGUF) or check GPU offload on your machine.
 
 **[Which coding model fits my RAM?](https://paulccg-which-gguf.static.hf.space/coding-models/index.html)** Compare 55 GGUF builds by [OpenEvals](https://huggingface.co/spaces/OpenEvals/local-llm-leaderboard) scores and CPU memory. With 3 GiB kept free at 32K and F16, [five builds with complete scores fit in 16 GiB](https://paulccg-which-gguf.static.hf.space/coding-models/index.html#memory=16) and [18 fit on a 32 GiB machine](https://paulccg-which-gguf.static.hf.space/coding-models/index.html#memory=32). The scores come from GPU tests at 256K.
 

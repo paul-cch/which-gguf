@@ -4,6 +4,8 @@
 
 [Open on Hugging Face](https://huggingface.co/spaces/paulccg/which-gguf) · [Check a GGUF file or URL](https://paulccg-which-gguf.static.hf.space/inspect.html) · [Add vision](#add-image-input) · [Check RAM and VRAM](#device-check) · [CLI](#command-line) · [MCP](#offline-mcp-server) · [Agent skill](#agent-skill) · [Dataset](https://huggingface.co/datasets/paulccg/which-gguf)
 
+**[How much RAM does Muse Glimmer 1.5 need?](https://paul-cch.github.io/which-gguf/muse-glimmer/)** At 256K context, Glimmer’s KV cache takes 3.34 GiB in F16 and 1.36 GiB with Q8 keys and Q4 values. Compare 59 text files up to 1M context, add DFlash-2 or [smaller vision files](https://huggingface.co/paulccg/Muse-Glimmer-1.5-30B-mmproj-GGUF), or [plan GPU offload locally](tools/glimmer/memory.md#try-your-actual-gpu-backend).
+
 **[Which coding model fits my RAM?](https://paul-cch.github.io/which-gguf/coding-models/)** Compare 55 GGUF builds by [OpenEvals](https://huggingface.co/spaces/OpenEvals/local-llm-leaderboard) scores and CPU memory. With 3 GiB kept free at 32K and F16, [five builds with complete scores fit in 16 GiB](https://paul-cch.github.io/which-gguf/coding-models/#memory=16) and [18 fit on a 32 GiB machine](https://paul-cch.github.io/which-gguf/coding-models/#memory=32). The scores come from GPU tests at 256K.
 
 With the [Hugging Face CLI](https://huggingface.co/docs/huggingface_hub/guides/cli), install the [community extension](https://github.com/paul-cch/hf-gguf) and check your machine in two commands.
