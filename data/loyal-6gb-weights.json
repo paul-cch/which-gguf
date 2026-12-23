@@ -1,0 +1,8 @@
+{
+  "transformed_tensors": 400,
+  "unmodified_tensors": 451,
+  "unchanged_tensor_bytes": 1021249536,
+  "unchanged_scales": 95027200,
+  "signed_values_checked": 24326963200,
+  "mismatches": 0
+}

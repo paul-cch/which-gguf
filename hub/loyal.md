@@ -1,0 +1,64 @@
+---
+license: apache-2.0
+base_model: LoyalAI/loyal-6gb
+base_model_relation: quantized
+library_name: gguf
+pipeline_tag: text-generation
+inference: false
+tags:
+- gguf
+- llama-cpp
+- loyal
+- ternary
+- tq1_0
+- qwen3.8
+- cpu
+---
+
+# Loyal 6GB for stock llama.cpp
+
+Run [Loyal AI’s 27B model](https://huggingface.co/LoyalAI/loyal-6gb) with a standard llama.cpp release. The conversion keeps the original **6.16 GB** size, TQ1_0 packing, chat template and default thinking mode.
+
+**[Download the GGUF](https://huggingface.co/paulccg/Loyal-6GB-TQ1_0-GGUF/resolve/v1.0/Loyal-6GB-TQ1_0.gguf?download=true)** · [Convert your existing file locally](https://paul-cch.github.io/which-gguf/loyal-6gb/#convert) · [Check RAM for your context](https://paul-cch.github.io/which-gguf/loyal-6gb/#run)
+
+## Start a chat
+
+Use a recent [llama.cpp release](https://github.com/ggml-org/llama.cpp/releases/tag/b13638). This command downloads the model once and runs it on the CPU.
+
+```sh
+llama-cli -hf paulccg/Loyal-6GB-TQ1_0-GGUF:TQ1_0 \
+  --no-repack --fit off -ngl 0 -fa on -c 2048 -t 4 -tb 4 -b 512 -ub 128 \
+  --temp 1 --top-p 0.95 --top-k 20 --min-p 0
+```
+
+Already have the converted file? Replace `-hf paulccg/Loyal-6GB-TQ1_0-GGUF:TQ1_0` with `-m Loyal-6GB-TQ1_0.gguf --offline`. To switch thinking off, add `--reasoning off --chat-template-kwargs '{"enable_thinking":false}'`. See [Loyal’s sampling notes](https://huggingface.co/LoyalAI/loyal-6gb#recommended-sampling-settings) for tool calls.
+
+![Loyal 6GB on llama.cpp b13638. The file takes 5.74 GiB on disk. A short chat peaked at 6.30 GiB of process memory.](./cover.png)
+
+## How much RAM does it take?
+
+A [short, single-turn test](./inference.json) with thinking off returned the expected answer on the unmodified Linux x86-64 CPU build of llama.cpp b13638. The process peaked at **6.30 GiB** at 2K with an F16 cache. The planned buffer total was 6.13 GiB. Allow extra space for the runtime, operating system and other applications.
+
+The [24 memory plans](./memory.csv) cover 2K to 256K with F16, Q8_0 and Q4_0 caches. These are allocation estimates. We have no GPU, mobile, long-context or MTP results for this file.
+
+## Already downloaded the original?
+
+The [browser converter](https://paul-cch.github.io/which-gguf/loyal-6gb/#convert) creates a separate file locally. Choose a dedicated folder with 7 GB free in a desktop Chrome or Edge window. The converter checks each of 368 input and output chunks. You can also verify either GGUF without writing a file.
+
+For an offline conversion, extract the [37 KB converter](https://paul-cch.github.io/which-gguf/loyal-6gb/loyal-converter.zip) and run this in the extracted folder with Node.js 22 or later. No npm dependencies are required.
+
+```sh
+node convert.mjs /path/to/loyal-6gb.gguf Loyal-6GB-TQ1_0.gguf
+```
+
+Use [this revision of Loyal’s original](https://huggingface.co/LoyalAI/loyal-6gb/tree/5a1e0aadca6e25468146e0ef18e1f191102de693). The converted output should match [SHA256SUMS](./SHA256SUMS).
+
+## What changed?
+
+Loyal’s patch flips signs on selected activations after a Hadamard transform. We applied those signs to the matching weight columns once, so stock llama.cpp can use its existing identity sign mode. [Mogra AI](https://huggingface.co/mogra-ai/loyal-6gb-iphone) described this approach for their TQ2_0 iPhone conversion. Our [converter](./fold.mjs) swaps ternary digits directly in TQ1_0. There was no training or further quantization.
+
+We independently decoded the weights with GGML. All **24,326,963,200** transformed values matched the original times the intended sign. The 95,027,200 block scales and all 451 untouched tensors were byte-identical. This verifies the weights. Runtime rounding can still affect predictions.
+
+[Verification counts](./verification.json) · [Source and comparison protocol](https://github.com/paul-cch/which-gguf/tree/f2c4f194f40ac966d1958daf3164d571e97fbb93/tools/loyal) · [Which GGUF?](https://huggingface.co/spaces/paulccg/which-gguf)
+
+This independent conversion of Loyal 6GB is based on [Qwen3.8-27B](https://huggingface.co/Qwen/Qwen3.8-27B). Both the source and converted weights retain the [Apache 2.0 license](./LICENSE). See [NOTICE](./NOTICE) for attribution and changes. The conversion scripts are [MIT licensed](./SOURCE-LICENSE).

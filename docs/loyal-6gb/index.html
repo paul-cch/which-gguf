@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; connect-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Loyal 6GB GGUF for stock llama.cpp · Convert or download TQ1_0</title>
+  <meta name="description" content="Run Loyal 6GB in an unmodified llama.cpp build. Download the 6.16 GB GGUF or convert the original locally. Check RAM by context length and verify either file.">
+  <meta name="theme-color" content="#103934">
+  <link rel="canonical" href="https://paul-cch.github.io/which-gguf/loyal-6gb/">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Loyal 6GB for stock llama.cpp">
+  <meta property="og:description" content="Convert the original in your browser or download a verified TQ1_0 GGUF. The model stays at 6.16 GB.">
+  <meta property="og:image" content="https://paul-cch.github.io/which-gguf/loyal-6gb/cover.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../cache-vs-weights/guide.css">
+  <link rel="stylesheet" href="loyal.css">
+  <script defer src="local.js"></script>
+</head>
+<body>
+<header class="wrap masthead">
+  <a class="brand" href="../"><img src="../icon.svg" alt="" width="40" height="40">Which GGUF?</a>
+  <nav aria-label="Project">
+    <a class="quiet" href="https://github.com/paul-cch/which-gguf/tree/main/tools/loyal" target="_blank" rel="noopener">Source</a>
+    <a class="primary" href="https://huggingface.co/paulccg/Loyal-6GB-TQ1_0-GGUF" target="_blank" rel="noopener">Model card</a>
+  </nav>
+</header>
+<main class="wrap">
+  <article>
+    <div class="intro">
+      <div class="eyebrow">Loyal 6GB &nbsp; / &nbsp; TQ1_0 &nbsp; / &nbsp; 27B</div>
+      <h1>Run Loyal 6GB without patching llama.cpp</h1>
+      <p class="lead">Keep the original ternary format, chat template and thinking settings. The file is still 6.16 GB. A short chat used 6.30 GiB of RAM on a Linux CPU.</p>
+      <div class="links">
+        <a class="primary" id="download" href="https://huggingface.co/paulccg/Loyal-6GB-TQ1_0-GGUF/resolve/v1.0/Loyal-6GB-TQ1_0.gguf?download=true" rel="noopener" target="_blank">Download GGUF · 6.16 GB ↓</a>
+        <a class="quiet" href="#run">Check RAM and run</a>
+      </div>
+    </div>
+
+    <section class="tool" aria-labelledby="convert-title" id="convert">
+      <div class="line"><h2 id="convert-title">Already have the original?</h2><span class="local">Local processing</span></div>
+      <p>Save a second download. Choose <a rel="noopener" target="_blank" href="https://huggingface.co/LoyalAI/loyal-6gb/tree/5a1e0aadca6e25468146e0ef18e1f191102de693">Loyal’s original GGUF</a> to convert it, or check either file against the published checksums. File contents stay on your device.</p>
+      <div id="drop">
+        <input id="source" type="file" accept=".gguf" class="sr" tabindex="-1">
+        <div class="pick">
+          <button type="button" id="choose">Choose GGUF</button>
+          <div><strong id="chosen">or drop one file here</strong><small id="length">Original or converted · 6.16 GB</small></div>
+        </div>
+        <div id="buttons" hidden>
+          <button type="button" id="save">Choose output folder</button>
+          <button type="button" id="verify">Verify only</button>
+          <button type="button" id="cancel" hidden>Cancel</button>
+        </div>
+        <div id="meter" hidden>
+          <progress id="bar" max="100" value="0" aria-label="File progress"></progress>
+          <span id="percent"></span>
+        </div>
+        <div id="status" role="status" aria-live="polite"></div>
+      </div>
+      <p id="help">Conversion needs a regular desktop Chromium browser and 7 GB of free space. Choose a dedicated output folder. The tool creates one new file and refuses to replace an existing one.</p>
+      <p id="frame" hidden><a href="https://paul-cch.github.io/which-gguf/loyal-6gb/#convert" rel="noopener" target="_blank">Open the converter in a new tab ↗</a> to enable folder access in Chrome or Edge.</p>
+      <details>
+        <summary>Convert offline in a terminal</summary>
+        <p>Download and extract the <a id="offline" href="loyal-converter.zip" download>offline converter</a>. In its folder, run this with Node.js 22 or later. Replace the input path with yours.</p>
+        <pre tabindex="0">node convert.mjs /path/to/loyal-6gb.gguf Loyal-6GB-TQ1_0.gguf</pre>
+        <p>No npm packages are required. The output must be a new file. <a href="https://github.com/paul-cch/which-gguf/tree/main/tools/loyal" target="_blank" rel="noopener">Read how it works ↗</a></p>
+      </details>
+      <noscript><p>Enable JavaScript for browser checks and conversion, or use the offline tool.</p></noscript>
+    </section>
+
+    <section class="runner" id="run" aria-labelledby="run-title">
+      <div class="line"><h2 id="run-title">How much RAM will it use?</h2><span>CPU · llama.cpp b13638</span></div>
+      <div class="settings">
+        <label>Context length<select id="context"><option value="2048">2K</option><option value="4096">4K</option><option value="8192">8K</option><option value="16384">16K</option><option value="32768">32K</option><option value="65536">64K</option><option value="131072">128K</option><option value="262144">256K</option></select></label>
+        <label>KV cache<select id="cache"><option value="f16">F16</option><option value="q8_0">Q8_0</option><option value="q4_0">Q4_0</option></select></label>
+        <label>Thinking<select id="think"><option value="yes">Default · on</option><option value="no">Off</option></select></label>
+      </div>
+      <div id="allocation" aria-live="polite" hidden>
+        <div class="numbers">
+          <span>Weights<b id="model"></b></span><span>Context<b id="state"></b></span>
+          <span>Compute<b id="compute"></b></span><span>Planned total<b id="total"></b></span>
+        </div>
+        <meter id="scale" min="0" max="26" aria-label="Planned RAM out of 26 GiB"></meter>
+      </div>
+      <p>The estimate covers llama.cpp buffers. At 2K with F16, the plan was 6.13 GiB and the process peaked at 6.30 GiB during one short answer. Leave memory for the OS, other apps and runtime overhead.</p>
+      <h3>Open the converted file</h3>
+      <p>Use a terminal in the folder containing <code>Loyal-6GB-TQ1_0.gguf</code>. We tested the official <a target="_blank" rel="noopener" href="https://github.com/ggml-org/llama.cpp/releases/tag/b13638">Linux x86-64 CPU build</a>. Put <code>llama-cli</code> on your PATH first.</p>
+      <pre id="command" tabindex="0" aria-label="Command">llama-cli -m Loyal-6GB-TQ1_0.gguf --offline --fit off --no-repack -ngl 0 -fa on -t 4 -tb 4 -b 512 -ub 128 -c 2048 -ctk f16 -ctv f16 --temp 1 --top-p 0.95 --top-k 20 --min-p 0</pre>
+      <div class="links">
+        <button type="button" class="primary" id="copy">Copy command</button>
+        <button type="button" id="share">Copy settings link</button>
+        <span role="status" id="feedback"></span>
+      </div>
+      <p class="subtle">Longer contexts and compressed caches can affect quality and speed. We have not tested GPU backends or mobile devices.</p>
+    </section>
+
+    <div class="prose">
+      <h2>Why the original needs a patch</h2>
+      <p>Loyal’s model flips some signs after a Hadamard transform. Stock llama.cpp supports that transform with the sign flips turned off. We moved each flip into the matching column of weights. A positive value becomes negative, a negative becomes positive and zero stays zero.</p>
+      <p>That works particularly well here. The weights have just three possible values per scale. The converter changes the ternary digits directly and keeps every scale. <a href="https://huggingface.co/mogra-ai/loyal-6gb-iphone" target="_blank" rel="noopener">Mogra AI</a> described this sign change for a TQ2_0 iPhone conversion. This version keeps Loyal’s smaller TQ1_0 packing.</p>
+      <h2>Did the conversion change any values unexpectedly?</h2>
+      <p>We used llama.cpp’s own decoder to check all 24,326,963,200 transformed values against the original times the correct sign. Every one matched. All 95,027,200 scales stayed bit-for-bit identical. We also compared all the bytes of the other 451 tensors.</p>
+      <p>That checks the weights. Rounding during inference can still vary by runtime. <a href="https://github.com/paul-cch/which-gguf/tree/f2c4f194f40ac966d1958daf3164d571e97fbb93/tools/loyal#prediction-comparison-protocol" target="_blank" rel="noopener">Read the prediction comparison protocol</a>.</p>
+      <details id="hashes">
+        <summary>SHA-256 for both releases</summary>
+        <p>Original, 6,163,839,520 bytes</p>
+        <code>fd6c4ab8bad7bd626b70c14fe139818b2501c54ced96130672afc01aed8ec079</code>
+        <p>Converted, 6,163,725,152 bytes</p>
+        <code>a1affbb388bcb199bb728271bf091f2bc1dba11fe6da183c06ccc01dcb0a3b1f</code>
+      </details>
+      <p>Both files are under <a href="https://www.apache.org/licenses/LICENSE-2.0" target="_blank" rel="noopener">Apache 2.0</a>. This is an independent conversion of <a target="_blank" rel="noopener" href="https://huggingface.co/LoyalAI/loyal-6gb">Loyal AI’s 6GB model</a> based on Qwen3.8-27B.</p>
+      <div class="resources">
+        <a class="primary" href="../">Check another model</a>
+        <a class="quiet" href="../loyal-puli-30b/index.html">Compare Puli CPU formats</a>
+      </div>
+    </div>
+  </article>
+</main>
+</body>
+</html>
