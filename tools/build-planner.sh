@@ -21,3 +21,5 @@ cmake --build "$build" -j "${JOBS:-2}" --target llama-fit-params llama-completio
 "${CXX:-c++}" -std=c++17 -O2 -Wall -Wextra "$root/tools/planner.cpp" \
     -I"$src/include" -I"$src/src" -I"$src/ggml/include" \
     -L"$build/bin" -Wl,-rpath,"$build/bin" -lllama -lggml-base -o "$workspace/planner"
+"${CXX:-c++}" -std=c++17 -O2 -Wall -Wextra "$root/tools/tensors.cpp" \
+    -I"$src/ggml/include" -L"$build/bin" -Wl,-rpath,"$build/bin" -lggml-base -o "$workspace/tensors"

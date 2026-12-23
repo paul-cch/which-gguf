@@ -200,6 +200,17 @@ body:has(dialog[open]){overflow:hidden}
 .download a{overflow-wrap:anywhere}
 .download span{color:var(--muted)}
 #modal-body .download code{font:500 11px/1.5 var(--mono);color:var(--muted);grid-column:1/-1}
+#mix{margin-top:9px;border-radius:10px;background:#f2f7f3;padding:12px 14px}
+#mix summary{font-weight:620;cursor:pointer;color:#115e50}
+#mix>div{font-size:13px;margin:12px 0 0}
+#mix>div p{margin:8px 0}
+#mix table{border-collapse:collapse;width:100%;font-size:12px}
+#mix td,#mix th{text-align:right;border-top:1px solid #d6e5dc;padding:6px 3px}
+#mix th:first-child{text-align:left}
+#mix tbody th{font:500 12px var(--mono)}
+#mix td:last-child{width:26%}
+#mix td span{display:block;background:linear-gradient(to right,#b5e7d6 var(--pct),#e2efe9 var(--pct));padding:2px 6px;border-radius:4px}
+@media(max-width:425px){#mix{padding:10px 8px}#mix table,#mix tbody th{font-size:11px}#mix td:last-child{width:auto}}
 #toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);z-index:10;background:#113832;color:#fff;box-shadow:0 5px 35px #0f312927;border-radius:15px;font-size:14px;padding:12px 22px;width:max-content;max-width:90vw}
 @media(min-width:1500px){
   #models{height:770px}.grid .cell,.grid .na{height:37px}.model{padding-block:14px}

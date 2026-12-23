@@ -54,7 +54,8 @@ def build(inspector=False):
         page = page.replace('class="brand" href="./"', 'class="brand" href="#"')
         page = page.replace('href="inspect.html"', 'href="check-gguf.html"')
         catalog = read("catalog.json").replace("<", "\\u003c")
-        script = f"window.OFFLINE_INDEX={catalog};\n"
+        types = read("tensor-types.json").replace("<", "\\u003c")
+        script = f"window.OFFLINE_INDEX={catalog};\nwindow.OFFLINE_TYPES={types};\n"
     notices = "\n\n".join(f.read_text(encoding="utf-8") for f in licenses)
     for name in scripts:
         script += read(name) + "\n"

@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Why two Qwen4-35B-A3B Q8_0 GGUF downloads differ by 10 GiB</title>
+  <meta name="description" content="Compare eight Qwen4 GGUF builds from four publishers. See the tensor that accounts for 93% of a 10.23 GiB gap, then check planned RAM at 2K to 256K.">
+  <link rel="canonical" href="https://paul-cch.github.io/which-gguf/qwen4-gguf-sizes/">
+  <meta name="theme-color" content="#f5f6f3">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Both say Q8_0. Why is one Qwen4 download 10 GiB smaller?">
+  <meta property="og:description" content="One embedding table accounts for 93% of the difference. Compare four publishers and inspect the planned CPU buffers.">
+  <meta property="og:image" content="https://paul-cch.github.io/which-gguf/qwen4-gguf-sizes/chart.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../cache-vs-weights/guide.css">
+  <link rel="stylesheet" href="article.css">
+  <script type="application/ld+json">
+    {
+      "@context":"https://schema.org",
+      "@type":"TechArticle",
+      "headline":"Why two Qwen4-35B-A3B Q8_0 GGUF downloads differ by 10 GiB",
+      "datePublished":"2026-12-23",
+      "author":{"@type":"Person","name":"paul-cch","url":"https://github.com/paul-cch"},
+      "image":"https://paul-cch.github.io/which-gguf/qwen4-gguf-sizes/chart.png",
+      "citation":"https://huggingface.co/datasets/paulccg/which-gguf"
+    }
+  </script>
+  <script src="article.js" defer></script>
+</head>
+<body>
+<header class="wrap masthead">
+  <a class="brand" href="../"><img src="../icon.svg" width="40" height="40" alt="">Which GGUF?</a>
+  <nav aria-label="Project"><a class="quiet" href="../inspect.html">Check a file</a>
+    <a class="primary" href="../">Open calculator</a></nav>
+</header>
+<main class="wrap">
+  <article>
+    <div class="intro">
+      <div class="eyebrow">Qwen4-35B-A3B &nbsp; / &nbsp; <time datetime="2026-12-23">23 Dec 2026</time></div>
+      <h1>Both say Q8_0. Why is one download 10 GiB smaller?</h1>
+      <p class="lead">Unsloth’s Qwen4 files add up to <b>55.87 GiB</b>. The ggml-org set comes to <b>45.64 GiB</b>. One embedding table accounts for 93% of the difference.</p>
+      <p>A GGUF filename gives you a shorthand for the format of the weights. Open the tensor directory and you can see exactly how the publisher stored each array of numbers.</p>
+    </div>
+    <figure class="sizes">
+      <figcaption>What’s inside the Q8_0 download?</figcaption>
+      <div class="chart-legend"><span>Embedding table</span><span>Everything else</span></div>
+      <div class="strip">
+        <div><b>Unsloth</b><strong>55.87 GiB</strong></div>
+        <div class="scale"><span style="width:36.2716%">20.27 GiB</span><i style="width:63.7284%">35.61 GiB</i></div>
+        <small>Table stored as Q8_0<span> · 20.27 GiB</span></small>
+      </div>
+      <div class="strip">
+        <div><b>ggml-org</b><strong>45.64 GiB</strong></div>
+        <div class="scale"><span style="width:19.2026%">10.73 GiB</span><i style="width:62.4799%">34.91 GiB</i></div>
+        <small>Table stored as IQ4_NL<span> · 10.73 GiB</span></small>
+      </div>
+      <p>All shards of the main model, including headers and any embedded prediction block. Separate vision and draft files are excluded. Values round independently.</p>
+    </figure>
+    <div class="prose">
+      <h2>One tensor holds 20.48 billion values</h2>
+      <p>The <a href="https://huggingface.co/Qwen/Qwen4-35B-A3B/tree/c93e56b88723044caa5fb44d752795e41f7a0cc8">Qwen4 model card</a> lists an extra n-gram embedding alongside the 35B model. In these GGUFs, that table is called <code>per_layer_token_embd.weight</code>. It has exactly 20,480,458,752 entries in both releases.</p>
+      <p><a href="https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/blob/3260a77d6f04ad2a5b227b1915b6a1d148140fad/README.md">Unsloth</a> stores the table in Q8_0. <a href="https://huggingface.co/ggml-org/Qwen4-35B-A3B-GGUF/blob/3491e7cd686ae33d406931faf76db98fc6cb9c06/README.md">ggml-org</a> uses IQ4_NL. The lower precision saves <b>9.54 GiB</b> on this one tensor.</p>
+      <p>The rest of the difference comes from how the files are packaged and encoded. Unsloth includes a 0.85 GiB multi-token prediction block in the main files. ggml-org distributes the prediction block separately. Its remaining tensors take about 0.15 GiB more. Headers and alignment padding account for the small balance.</p>
+    </div>
+    <section class="explorer card" aria-labelledby="compare">
+      <h2 id="compare">Compare four publishers</h2>
+      <p>Change the weight label or context. Each row links to the exact source revision. The CPU column includes the full embedding table, context state and working buffers.</p>
+      <div id="interactive" hidden>
+        <div class="pickers">
+          <label>Weight label<select id="quant"><option value="8">Q8_0</option><option value="4">Q4_K_M and UD-Q4_K_M</option></select></label>
+          <label>Context<select id="ctx"></select></label>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Publisher</th><th scope="col">Table</th><th scope="col">Disk</th><th scope="col">CPU</th></tr></thead>
+            <tbody id="versions"></tbody>
+          </table>
+        </div>
+        <p id="verdict" role="status"></p>
+        <div class="resources">
+          <a class="primary" href="../" id="open">Compare in calculator</a>
+          <a class="outline" href="files.json" download>Get JSON</a>
+        </div>
+        <p class="fine">All sizes in GiB. One text sequence, F16 cache, Flash Attention, 512 batch tokens and 128 microbatch tokens. CPU estimates are from the Linux build of llama.cpp.</p>
+      </div>
+      <p id="fallback"><a href="files.json">Read the eight build records</a> or enable JavaScript for the comparison.</p>
+    </section>
+    <div class="prose">
+      <h2>What happens to RAM?</h2>
+      <p>At 32K with an F16 cache, llama.cpp plans <b>55.98 GiB</b> for the Unsloth Q8_0 files and <b>46.60 GiB</b> for ggml-org. There is a reason to be careful with those figures. The loader can <a href="https://github.com/ggml-org/llama.cpp/blob/5c9cd370bbf6c9fa4aaf4a73fd28c89df47d6098/src/models/qwen4exp.cpp#L220-L236">read the embedding table on demand</a>. Only some pages may be resident at a given moment. Runtime overhead adds memory of its own.</p>
+      <p>If disk space is tight, count all the parts you intend to use. For RAM, check the exact files and context, then measure on your machine. The tensor directory alone cannot tell you which build is faster or more accurate.</p>
+      <h2>Check another model</h2>
+      <p>In the <a href="https://huggingface.co/spaces/paulccg/which-gguf">picker</a>, open <b>Files &amp; details</b> to see which storage types make up a file. The <a href="https://huggingface.co/datasets/paulccg/which-gguf/viewer/tensor_types/train">tensor table</a> covers 2,185 builds. To reproduce the totals, run the <a href="https://github.com/paul-cch/which-gguf/blob/main/tools/tensors.py">reader</a> on the cached GGUF headers. No model weights are needed.</p>
+      <p>See also <a href="../cache-vs-weights/">Q8 KV cache or Q3 weights?</a> for a different way to save memory at long context.</p>
+    </div>
+  </article>
+  <footer>
+    <span>Which GGUF? · 23 December 2026</span>
+    <nav aria-label="More"><a href="https://github.com/paul-cch/which-gguf">Source</a>
+      <a href="https://huggingface.co/datasets/paulccg/which-gguf">Dataset</a>
+      <a href="https://huggingface.co/spaces/paulccg/which-gguf">Space</a></nav>
+  </footer>
+</main>
+</body>
+</html>

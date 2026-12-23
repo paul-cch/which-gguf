@@ -19,6 +19,7 @@
   const inspector = window.OFFLINE_INDEX ? 'check-gguf.html' : 'inspect.html';
   const snapshot = 'v1.0.0';
   let index, s, showAll = false, filter = 'all', toastTimer, pinned = false;
+  let types;
   const selection = () => index.keys.get(s.repo + ':' + s.quant);
   const deviceName = () => ({cpu:'CPU RAM', mac:'unified memory', gpu:'VRAM'})[s.device];
   const shareUrl = () => shareBase + '#' + Fit.encode(s);
@@ -285,6 +286,30 @@
     const next = direction === 1 ? sizes.find(v => v > s.memory) : sizes.filter(v => v < s.memory).at(-1);
     updateNumber(key, key === 'reserve' ? s.reserve + direction * 0.5 : next ?? s.memory);
   }
+  async function tensorDetails(event, source, build) {
+    const area = event.target.querySelector('div');
+    if (!event.target.open || area.dataset.done) return;
+    area.textContent = 'Reading the tensor index…';
+    try {
+      types ??= window.OFFLINE_TYPES || (await getJSON(['./tensor-types.json']));
+      const {rows,bytes,count,overhead} = Fit.tensorSummary(types,source,build);
+      const entries = rows.map(([type,n,,howMany]) => {
+        const share = 100*n/bytes;
+        const label = share < 0.1 ? '&lt;0.1%' : share.toFixed(1)+'%';
+        const amount = n < 104858 ? (n/1024).toFixed(1)+' KiB' : unit(n);
+        return `<tr><th scope="row">${esc(type)}</th><td>${howMany}</td><td>${amount}</td>
+          <td><span style="--pct:${share}%">${label}</span></td></tr>`;
+      });
+      area.innerHTML = `<p>${count.toLocaleString('en-US')} tensors in ${rows.length} storage ${rows.length === 1 ? 'type' : 'types'}.
+        Shares use the bytes on disk, excluding ${overhead.toLocaleString('en-US')} bytes of headers and padding.</p>
+        <table><thead><tr><th scope="col">Type</th><th scope="col">Count</th><th scope="col">Size</th><th scope="col">Share</th></tr></thead>
+        <tbody>${entries.join('')}</tbody></table>
+        <p>${link('https://paul-cch.github.io/which-gguf/qwen4-gguf-sizes/', 'Why two Q8_0 downloads differ by 10 GiB')}</p>`;
+      area.dataset.done = 'true';
+    } catch {
+      area.innerHTML = link(dataset + '/viewer/tensor_types/train', 'View the tensor table on Hugging Face');
+    }
+  }
   function fileDialog() {
     const {source,build} = selection();
     const p = index.plan(build, s);
@@ -305,10 +330,12 @@
       <p>${pinned ? 'Requires the Hugging Face CLI and a recent llama.cpp. This downloads the indexed revision.' :
         'Requires a recent llama.cpp. The publisher can replace a file on the main branch. Choose Pinned revision for the exact snapshot.'} ${link('https://github.com/ggml-org/llama.cpp/blob/master/docs/install.md', 'Installation')}</p>` : ''}
       <h3>${build.files.length} file${build.files.length > 1 ? 's' : ''} · ${unit(Fit.size(build))} total</h3>${files}
+      <details id="mix"><summary>Which tensor types are in this build?</summary><div role="status"></div></details>
       <h3>Source</h3>
       <p>Revision ${link(repoUrl + '/tree/' + source.revision, source.revision.slice(0,10))} · License tag ${esc(source.license || 'missing')}. Check the publisher’s terms before use.</p>
       <p>${esc(build.architecture)} · ${build.layers} layers · up to ${build.context_limit.toLocaleString('en-US')} tokens declared. Text only. Vision projector and draft weights are excluded.</p>
       ${p ? `<p>The plan includes ${unit(build.repacked_bytes)} in CPU repacking buffers and ${unit(build.lazy_bytes)} of weights eligible for on-demand reads. These amounts are already in the weight total.</p>` : ''}`);
+    $('mix').ontoggle = event => tensorDetails(event, source, build);
   }
   function methodDialog() {
     openDialog('How the estimates work', `<p>Set the memory your computer has, then keep room for other apps. Choose a model and read across the grid. Each cell shows the memory llama.cpp plans for that file and context.</p>
@@ -519,25 +546,24 @@
   window.matchMedia('(max-width: 860px)').addEventListener('change', () => showBrowser(false));
   window.addEventListener('hashchange', () => { if (index) { s = index.decode(location.hash); render(true); } });
 
-  async function load() {
-    if (window.OFFLINE_INDEX) return Fit.catalog(window.OFFLINE_INDEX);
-    const remote = dataset + '/resolve/' + snapshot + '/catalog.json';
-    // The pinned Hub dataset is the source. Keep a same-release fallback
-    // for offline copies, network restrictions and temporary Hub outages.
-    for (const url of [remote, './catalog.json']) {
+  async function getJSON(urls, read = x => x) {
+    for (const url of urls) {
       try {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 6500);
         try {
           const r = await fetch(url, {signal: controller.signal, credentials:'omit', cache:'force-cache'});
-          if (r.ok) return Fit.catalog(await r.json());
+          if (r.ok) return read(await r.json());
         } finally { clearTimeout(timer); }
       } catch { /* Continue to the static copy. */ }
     }
     throw Error('Index unavailable');
   }
   async function boot() {
-    index = await load();
+    const remote = dataset + '/resolve/' + snapshot + '/catalog.json';
+    // Keep a same-release fallback for restricted networks and Hub outages.
+    index = window.OFFLINE_INDEX ? Fit.catalog(window.OFFLINE_INDEX) :
+      await getJSON([remote, './catalog.json'],Fit.catalog);
     s = index.decode(location.hash || location.search);
     const example = index.decode('repo=unsloth/Qwen3-4B-Instruct-2507-GGUF&quant=Q4_K_M&ctx=131072&memory=16&reserve=3&kv=f16&device=cpu&pin=unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M&pin=unsloth/Qwen3.5-4B-GGUF:Q4_K_M');
     $('example').href = '#' + Fit.encode(example);

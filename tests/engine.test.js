@@ -78,3 +78,32 @@ test('links preserve comparisons while untrusted URL fields cannot become comman
   const s = {...index.decode(''), pins:[...index.keys.keys()].slice(0,4)};
   assert.deepEqual(index.decode('#'+Fit.encode(s)),s);
 });
+
+test('storage types reconcile to all builds and Qwen4 table sizes', () => {
+  const table = require('../docs/tensor-types.json');
+  assert.equal(Object.keys(table).length,index.keys.size);
+  let rows = 0, tensors = 0;
+  for (const {source,build} of index.keys.values()) {
+    const group = Fit.tensorSummary(table,source,build);
+    assert.ok(group.overhead > 0);
+    assert.equal(group.elements,build.parameters);
+    rows += group.rows.length;
+    tensors += group.count;
+  }
+  assert.equal(rows,10770);
+  assert.equal(tensors,1209147);
+  const examples = require('../docs/qwen4-gguf-sizes/files.json');
+  assert.equal(examples.length,8);
+  for (const v of examples) {
+    const {source,build} = index.keys.get(v.repo+':'+v.quant);
+    assert.equal(source.revision,v.revision);
+    assert.equal(v.disk,Fit.size(build));
+    assert.equal(v.table,build.lazy_bytes);
+    assert.equal(v.table+v.other+v.mtp+v.overhead,v.disk);
+    assert.equal(v.table_elements,20480458752);
+    for (const ctx of Fit.contexts) assert.equal(v.plans[ctx],index.plan(build,Fit.defaults,ctx).total);
+  }
+  const q = owner => examples.find(v => v.repo.startsWith(owner+'/') && v.quant==='Q8_0');
+  assert.equal(q('unsloth').disk-q('ggml-org').disk,10989265536);
+  assert.equal(q('unsloth').table-q('ggml-org').table,10240229376);
+});

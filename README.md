@@ -17,13 +17,15 @@ Sizes are in GiB. Context columns show planned CPU buffers. [Compare these files
 
 **[Q8 KV cache or Q3 weights?](https://paul-cch.github.io/which-gguf/cache-vs-weights/)** Across 56 matched model pairs, changing the cache saved more memory in 7 cases at 8K tokens and 42 at 128K. Explore each pair in the interactive guide, [download all 392 comparisons](docs/cache-vs-weights/pairs.csv), or reproduce them with `python3 tools/compare_cache.py`.
 
+**[Why two Qwen4 Q8_0 downloads differ by 10 GiB](https://paul-cch.github.io/which-gguf/qwen4-gguf-sizes/)**. A single embedding table accounts for 93% of the gap. Compare storage formats, split files and CPU plans across four publishers.
+
 [![Which GGUF showing a 6.47 GiB CPU plan for Qwen3.5-9B and a grid of file sizes and context windows](media/preview.png)](https://huggingface.co/spaces/paulccg/which-gguf)
 
 ## Find a file
 
 1. Set the memory of one device and how much to keep free. Use the actual space left after the OS, other apps and runtime overhead. Mac and GPU modes give rough estimates based on CPU plans.
 2. Select your context length. Search for a model, paste an indexed Hugging Face file URL or press `/` to focus the search box. **Fits 4-bit+** filters out models that require heavier compression.
-3. Pick a cell in the grid. **Files & details** lists every part of a split download, the revision, SHA-256 values and a command for the exact snapshot. The quick command uses the publisher’s current file.
+3. Pick a cell in the grid. **Files & details** lists the parts, storage types, revision, SHA-256 values and a command for the exact snapshot. The quick command uses the publisher’s current file.
 4. **Compare** keeps up to four files side by side. **Share** saves a PNG or copies a link with the setup and comparison. Searches stay in the tab.
 
 [Four examples for 16 GiB machines](https://huggingface.co/collections/paulccg/which-gguf-local-llms-on-16-gib-of-ram-6b2b12e2f4cc786c141c8023) · [Qwen3.5-9B at 256K](https://paulccg-which-gguf.static.hf.space/#repo=unsloth/Qwen3.5-9B-GGUF&quant=Q4_K_M&ctx=262144&memory=16&reserve=3&kv=q8_0&device=cpu) · [A two-part Qwen4 build](https://paulccg-which-gguf.static.hf.space/#repo=unsloth/Qwen4-35B-A3B-GGUF&quant=UD-Q4_K_M&ctx=32768&memory=48&reserve=4&kv=f16&device=cpu)
@@ -114,6 +116,8 @@ fits = plans.filter(lambda r: (
 print(len(fits))  # 64 builds
 ```
 
+The [tensor_types subset](https://huggingface.co/datasets/paulccg/which-gguf/viewer/tensor_types/train) summarizes 1,209,147 tensor entries across 2,185 builds. See [the column definitions and sample query](hub/dataset.md#inside-a-gguf) or read the [second Parquet file](data/tensor_types.parquet). A Q4_K_M filename can include several encodings. For the 117 builds with that label, the median share of tensor bytes stored as Q4_K was 70.85%.
+
 ## Reproduce
 
 For the data tools, use Linux, Python 3.12, Git, CMake, a C++17 compiler and `prlimit` from util-linux. The full collection reads several thousand public file prefixes and needs tens of gigabytes of scratch space. Use a fresh, unprivileged workspace. The default scratch directory is `.work`. Start with one build.
@@ -128,6 +132,8 @@ python3 tools/export.py --partial
 ```
 
 Run `python3 tools/collect.py` without filters for the full snapshot, then `python3 tools/export.py` to regenerate the Parquet, JSON and CLI checksum. CPU features and backend versions can change the result. To repeat the loaded-buffer checks, put the six exact files in a directory and run `python3 tools/check_loaded.py /path/to/ggufs`.
+
+Run `python3 tools/tensors.py` after the full collection to rebuild the storage table and Qwen4 comparison. It reads the cached GGUF directories with the same pinned library, checks tensor extents and totals, then groups the entries by type across all shards.
 
 ```sh
 python3 -m unittest discover -s tests

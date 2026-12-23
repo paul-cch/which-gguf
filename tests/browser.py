@@ -61,6 +61,10 @@ def exercise(browser, width):
     assert cmd.startswith("hf download unsloth/Qwen4-35B-A3B-GGUF ")
     assert "00002-of-00002.gguf --revision " in cmd
     assert " && llama-cli -m gguf-" in cmd
+    page.locator("#mix summary").click()
+    expect(page.locator("#mix")).to_contain_text("IQ4_NL")
+    expect(page.locator("#mix")).to_contain_text("912 tensors")
+    assert page.locator("#dialog").evaluate("el => el.scrollWidth <= el.clientWidth")
     page.evaluate("Object.defineProperty(navigator,'clipboard',{value:undefined})")
     page.locator("[data-action=copy-detail]").click()
     expect(page.locator("#manual-copy")).to_have_value(cmd)

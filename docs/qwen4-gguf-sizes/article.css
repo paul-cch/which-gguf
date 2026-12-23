@@ -1,0 +1,48 @@
+code{overflow-wrap:anywhere;font:500 .91em var(--mono);background:#e8eeea;color:#184d40;padding:1px 5px;border-radius:4px}
+.sizes .chart-legend{flex-wrap:wrap;row-gap:8px}
+.strip{margin:24px 0}
+.strip>div:first-child,.scale{display:flex;align-items:center}
+.strip>div:first-child{justify-content:space-between;font-size:17px}
+.strip strong{font:500 17px var(--mono)}
+.scale{overflow:hidden;margin:8px 0 5px;font:500 15px var(--mono)}
+.scale span,.scale i{display:flex;justify-content:center;align-items:center;height:45px;color:#0b3830;font-style:normal;white-space:nowrap}
+.scale span{background:#d0f675;border-radius:6px 0 0 6px}
+.scale i{background:#80c9bb;border-radius:0 6px 6px 0}
+.strip small{color:#c5e1da;font-size:13px}
+.table-wrap{max-width:100%;overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{text-align:right;border-bottom:1px solid #dfe6e2;padding:12px 9px;white-space:nowrap}
+th:first-child{text-align:left;padding-left:0}
+thead th{font-weight:550;color:#48615c;font-size:13px;background:#f5f8f6;padding-block:9px}
+thead th:first-child{padding-left:9px}
+tbody td:last-child{font-weight:670}
+tbody a{text-decoration:underline;text-underline-offset:3px}
+tbody small{display:block;font:500 12px var(--mono);color:#516662;margin:4px 0 0}
+.explorer .resources{margin:18px 0}
+.explorer .fine{font-size:13px;margin:0;color:#526761;line-height:1.55}
+.pickers{grid-template-columns:1fr 180px}
+@media(max-width:680px){
+  .pickers{grid-template-columns:1fr}
+  table{font-size:14px}th,td{padding:10px 6px}
+  tbody small{font-size:11px}
+  .scale{font-size:12px}
+  .scale span,.scale i{height:39px}
+}
+@media(max-width:530px){
+  .scale{font-size:11px}
+  .strip>div:first-child,.strip strong{font-size:15px}
+  .explorer{padding-inline:13px}
+  th,td{padding:10px 4px}thead th:first-child{padding-left:4px}
+  table,thead th{font-size:12.5px}
+  .table-wrap{margin:0 -4px;max-width:calc(100% + 8px)}
+  .explorer .resources a{padding:0 10px;font-size:12px}
+  .sizes .chart-legend{gap:7px 16px}
+}
+@media(max-width:430px){
+  .scale span,.scale i{font-size:0;height:29px}
+  .strip small{font-size:12px}
+  tbody a{overflow-wrap:anywhere;white-space:normal}
+}
+@media(max-width:360px){table,thead th{font-size:12px}tbody small{font-size:10px}}
+
+@media(min-width:431px){.strip small span{display:none}}

@@ -12,16 +12,24 @@ tags:
   - inference
   - vram
   - memory
+  - mixed-precision
 configs:
   - config_name: default
+    default: true
     data_files:
       - split: train
         path: data/gguf.parquet
+  - config_name: tensor_types
+    data_files:
+      - split: train
+        path: data/tensor_types.parquet
 ---
 
 # Which GGUF?
 
 **Which model file fits in memory at the context length you need?** Look up 46,032 llama.cpp CPU memory plans for 2,185 GGUF builds. Each row links a real file or shard set to a context length and cache type.
+
+**What’s actually in a four-bit file?** The [tensor_types subset](https://huggingface.co/datasets/paulccg/which-gguf/viewer/tensor_types/train) groups 1,209,147 tensor entries by their on-disk encoding. Across 117 builds labelled Q4_K_M, the median share of tensor bytes stored as Q4_K was 70.85%.
 
 [Try the interactive picker](https://huggingface.co/spaces/paulccg/which-gguf) · [Check a GGUF outside this dataset](https://paulccg-which-gguf.static.hf.space/inspect.html) · [Download Parquet](https://huggingface.co/datasets/paulccg/which-gguf/resolve/main/data/gguf.parquet) · [Source and reproduction](https://github.com/paul-cch/which-gguf)
 
@@ -42,9 +50,28 @@ Starting with Q4_K_M weights and an F16 cache, changing the cache to Q8_0 saved 
 
 [Explore the matched models](https://paul-cch.github.io/which-gguf/cache-vs-weights/) · [Get the 392 comparisons as CSV](https://paul-cch.github.io/which-gguf/cache-vs-weights/pairs.csv) · [Reproduce the analysis](https://github.com/paul-cch/which-gguf/blob/main/tools/compare_cache.py)
 
+## Inside a GGUF
+
+Two Qwen4-35B-A3B releases labelled Q8_0 differ by 10.23 GiB on disk. A single embedding table accounts for 9.54 GiB of that difference. [Compare eight builds from four publishers](https://paul-cch.github.io/which-gguf/qwen4-gguf-sizes/).
+
+Use the [tensor table](https://huggingface.co/datasets/paulccg/which-gguf/resolve/main/data/tensor_types.parquet) to see how much space each type occupies. For example, 96.12% of the tensor bytes in this gpt-oss-120b Q8_0 build use MXFP4.
+
+```python
+from datasets import load_dataset
+
+types = load_dataset("paulccg/which-gguf", "tensor_types", split="train")
+for row in types:
+    if row["repo_id"] == "unsloth/gpt-oss-120b-GGUF" and row["quant"] == "Q8_0":
+        print(row["storage_type"], f'{row["tensor_bytes"] / row["all_tensor_bytes"]:.2%}')
+```
+
+The 10,770 rows cover 27 storage types across the 2,185 indexed builds. Each row combines all shards of one build for one `storage_type`. The columns `tensor_count`, `elements` and `tensor_bytes` describe that type. The columns `all_tensors`, `all_elements`, `all_tensor_bytes` and `file_bytes` repeat the build totals. Subtract the tensor total from the file size for header and padding bytes. These figures describe storage. The memory planner accounts for loading and repacking separately.
+
+Join the two tables on `repo_id`, `revision` and `quant`. Select one context and cache before joining to avoid multiplying storage counts. Use `build_id` to identify duplicate sets of files across publishers. It is the SHA-256 of the ordered lowercase file digests joined by `|`. The [reader](https://github.com/paul-cch/which-gguf/blob/main/tools/tensors.py) verifies total elements and file lengths.
+
 ## Find four-bit files for a 16 GiB laptop
 
-This query keeps 3 GiB free and asks for a 32K context. The single split is named `train` for compatibility with the datasets library. It contains a lookup table.
+This query keeps 3 GiB free and asks for a 32K context. Both subsets use the split name `train` for compatibility with the datasets library. The default subset contains the memory plans.
 
 ```python
 from datasets import load_dataset
@@ -60,9 +87,11 @@ for row in fits.sort("total_bytes").select(range(5)):
     print(row["repo_id"], row["filename"], row["total_gib"])
 ```
 
-For the December release, use `revision="v1.0.0"`. The [compact JSON index](https://huggingface.co/datasets/paulccg/which-gguf/resolve/v1.0.0/catalog.json) supplies the browser app and CLI.
+Use `revision="v1.0.0"` for the original plans or `revision="v1.2.0"` for both tables. The [compact JSON index](https://huggingface.co/datasets/paulccg/which-gguf/resolve/v1.0.0/catalog.json) supplies the browser app and CLI.
 
 ## What one row means
+
+These are the columns in the default memory table.
 
 | Columns | Interpretation |
 |---|---|

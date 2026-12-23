@@ -130,7 +130,18 @@ const Fit = (() => {
     }
     return '[![Check GGUF memory](https://paul-cch.github.io/which-gguf/check-ram.svg)](' + link + ')';
   }
+  function tensorSummary(types, source, build) {
+    const rows = types[choiceKey(source,build)];
+    if (!Array.isArray(rows) || !rows.length || rows.length > 128 ||
+        rows.some(r => !Array.isArray(r) || r.length !== 4 || !/^[A-Z0-9_]+$/.test(r[0]) ||
+          r.slice(1).some(n => !Number.isSafeInteger(n) || n <= 0))) throw Error('Invalid tensor rows');
+    const sum = i => rows.reduce((a,r) => a+r[i],0);
+    const bytes = sum(1), elements = sum(2), count = sum(3);
+    if (bytes > size(build) || elements !== build.parameters ||
+        new Set(rows.map(r => r[0])).size !== rows.length) throw Error('Inconsistent totals');
+    return {rows,bytes,elements,count,overhead:size(build)-bytes};
+  }
   return {GiB, contexts, caches, devices, defaults, size, bitDepth, available, reserveFor, choiceKey,
-    memoryState, parseNum, catalog, encode, command, compactRows, badge};
+    memoryState, parseNum, catalog, encode, command, compactRows, badge, tensorSummary};
 })();
 if (typeof module !== 'undefined') module.exports = Fit;
