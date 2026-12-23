@@ -8,6 +8,8 @@ Use the original 7 GB download on an x86-64 Linux machine with AVX2 and FMA. The
 
 ## Try it
 
+[Open the CPU notebook in Colab](https://colab.research.google.com/github/paul-cch/which-gguf/blob/puli-cpu-v0.1.0/puli-cpu/quickstart.ipynb) · [Read the notebook](quickstart.ipynb) · [Linux wheels for Python 3.11–3.14](https://github.com/paul-cch/which-gguf/releases/tag/puli-cpu-v0.1.0)
+
 With [uv](https://docs.astral.sh/uv/), use the CPython 3.12 wheel on x86-64 Linux with glibc 2.34 or later and the GNU OpenMP runtime. The first run downloads the program, its Python dependencies and the model. Subsequent runs can omit `--download`.
 
 ```sh
@@ -32,6 +34,10 @@ puli-cpu --model-dir ./Puli 'Give the French word for snow.'
 | [AVX2 SafeTensors](https://huggingface.co/paulccg/Loyal-Puli-30B-AVX2) | 8.51 GB | The program maps the prepared arrays read-only, skipping the initial repack. Use `--mapped` on every invocation. |
 
 Both paths use the same CPU kernels and the same learned coefficients. The mapped files are specific to this runner. Download size is different from the memory needed to run the model. Repacking or mapping the weights, tokenizer, cache and working buffers all affect peak memory. A machine with very little free memory may repeatedly fetch pages from disk. Leave room for the operating system.
+
+In an [eight-prompt check](../data/puli-cpu.json) on a four-thread Linux CPU, the original and mapped files produced identical token IDs. Peak resident memory was 7.90 GiB with the original layout and 7.73 GiB with the mapped layout. Each matched seven answers and missed the copying instruction. For a first run, leave at least 10 GiB of available RAM and 11 GiB of free disk. Long requests can need more.
+
+![Puli CPU mapped download, measured memory and token agreement across eight prompts](../media/puli-cpu.png)
 
 ```sh
 # Download and verify only the prepared layout.

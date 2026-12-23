@@ -13,6 +13,10 @@ hf gguf
 
 It reads your RAM locally and downloads a small index. Use `hf gguf --cached` to see which complete models you already have. A memory check never downloads weights.
 
+**[Run Loyal Puli 30B on a Linux CPU](puli-cpu/)** with the original 7.00 GB checkpoint or the [8.51 GB memory-mapped download](https://huggingface.co/paulccg/Loyal-Puli-30B-AVX2). The mapped layout used 7.73 GiB of peak process memory in an eight-prompt check. [Open the CPU notebook](https://colab.research.google.com/github/paul-cch/which-gguf/blob/puli-cpu-v0.1.0/puli-cpu/quickstart.ipynb).
+
+Powered by Loyal Puli 30B by [Loyal](https://loyal.ai) with the original files. Based on Loyal Puli 30B by [Loyal](https://loyal.ai) in the mapped version, repacked for AVX2 with runtime activation quantization. Read the [model terms](puli-cpu/#run-loyal-puli-30b-on-a-linux-cpu).
+
 **[How much RAM does image input add?](https://paulccg-which-gguf.static.hf.space/vision.html)** A 469 MiB Qwen4 vision file adds 717 MiB to the CPU plan at the default image size. Compare files, change the image budget and copy the command for both downloads.
 
 **[What changes when the vision file shrinks by 117 MiB?](https://paul-cch.github.io/which-gguf/qwen4-vision/)** Qwen4 gave the same answer with both Q8 projectors on 94 of 100 chart questions. [Inspect all 300 scores](https://paul-cch.github.io/which-gguf/qwen4-vision/#answers), then explore 3,992 image tokens on the map.

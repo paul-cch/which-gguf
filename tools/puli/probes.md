@@ -14,6 +14,12 @@ This is a functional check of three file layouts. Eight easy prompts cannot meas
 4. Strip surrounding whitespace, case-fold, drop a single terminal period and ignore spaces around commas. Require an exact match after that. No judge model or manual corrections.
 5. [compare.py](compare.py) verifies prompt digests in all runs and exact output-token equality between the two one-pass AVX2 formats. It exports match flags without generated text. Only compare timings with the same startup and caching procedure. Peak RSS includes resident file-backed pages. The b13638 reading is the largest child process.
 
+## CPU results
+
+The [three tests](../../data/puli-cpu.csv) each matched seven of the eight target answers and missed the copying instruction. They produced identical token IDs, including end markers. All 24 cases reached a stop token, and each response contained visible text. The [measurements](../../data/puli-cpu.json) include timing, peak RSS in KiB and hashes of the output token sequences. For the timing arrays, use the order of the eight cases within each engine in the CSV.
+
+The two one-pass runs reached the first token in a median of 6.01 seconds with original files and 5.97 seconds with mapped files. Both measurements exclude file verification, model setup and processing the 42 shared prefix tokens. The small gap does not demonstrate a speed advantage. The point of mapping is to avoid converting the weights at every startup.
+
 ## Reproduce
 
 Install the [CPU runner](../../puli-cpu/), review the model terms, and set `original` and `mapped` to the respective checkpoint directories. The two CPU layouts have different checksum manifests. Set `model` to the finished GGUF and `LLAMA_LIB_DIR` to the [b13638 Linux folder](../vision/README.md#exact-build-used-for-the-published-file).
