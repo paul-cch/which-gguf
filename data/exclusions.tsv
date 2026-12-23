@@ -1,0 +1,10 @@
+repo	revision	quant	reason
+unsloth/DeepSeek-V4.1-Flash-1214-GGUF	d84dcdef7b153330554f89c54070152486b12b8f	UD-Q8_K_XL	Shard 8 has 6144182800 trailing bytes beyond the described tensors. The index requires an exact match within alignment padding.
+TheBloke/Mixtral-8x7B-Instruct-v0.1-GGUF	fa1d3835c5d45a3a74c0b68805fcdc133dba2b6a	Q2_K	The pinned loader requires blk.0.ffn_down_exps.weight. Use the indexed mradermacher release for this model.
+TheBloke/Mixtral-8x7B-Instruct-v0.1-GGUF	fa1d3835c5d45a3a74c0b68805fcdc133dba2b6a	Q3_K_M	The pinned loader requires blk.0.ffn_down_exps.weight. Use the indexed mradermacher release for this model.
+TheBloke/Mixtral-8x7B-Instruct-v0.1-GGUF	fa1d3835c5d45a3a74c0b68805fcdc133dba2b6a	Q4_0	The pinned loader requires blk.0.ffn_down_exps.weight. Use the indexed mradermacher release for this model.
+TheBloke/Mixtral-8x7B-Instruct-v0.1-GGUF	fa1d3835c5d45a3a74c0b68805fcdc133dba2b6a	Q4_K_M	The pinned loader requires blk.0.ffn_down_exps.weight. Use the indexed mradermacher release for this model.
+TheBloke/Mixtral-8x7B-Instruct-v0.1-GGUF	fa1d3835c5d45a3a74c0b68805fcdc133dba2b6a	Q5_0	The pinned loader requires blk.0.ffn_down_exps.weight. Use the indexed mradermacher release for this model.
+TheBloke/Mixtral-8x7B-Instruct-v0.1-GGUF	fa1d3835c5d45a3a74c0b68805fcdc133dba2b6a	Q5_K_M	The pinned loader requires blk.0.ffn_down_exps.weight. Use the indexed mradermacher release for this model.
+TheBloke/Mixtral-8x7B-Instruct-v0.1-GGUF	fa1d3835c5d45a3a74c0b68805fcdc133dba2b6a	Q6_K	The pinned loader requires blk.0.ffn_down_exps.weight. Use the indexed mradermacher release for this model.
+TheBloke/Mixtral-8x7B-Instruct-v0.1-GGUF	fa1d3835c5d45a3a74c0b68805fcdc133dba2b6a	Q8_0	The pinned loader requires blk.0.ffn_down_exps.weight. Use the indexed mradermacher release for this model.

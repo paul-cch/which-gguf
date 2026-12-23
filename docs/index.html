@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Which GGUF? Find a local LLM that fits your RAM or VRAM</title>
+  <meta name="description" content="Check real GGUF files at 2K to 256K context. Compare quantizations, see what the KV cache costs, and copy a llama.cpp command before downloading weights.">
+  <meta name="theme-color" content="#f5f6f3">
+  <meta property="og:title" content="Which GGUF?">
+  <meta property="og:description" content="See which local models fit your memory before you download.">
+  <meta property="og:image" content="https://huggingface.co/spaces/paulccg/which-gguf/resolve/main/cover.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="engine.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+<svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M7 17 17 7M7 7h10v10"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.8"/><path d="m16 16 5 5"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3m-4 4 4-4 4 4m-9 4H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-2"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.25"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="m10 14 4-4m-6 0-3 3a4.25 4.25 0 1 0 6 6l3-3m2-2 3-3a4.25 4.25 0 1 0-6-6l-3 3"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M5 3h9l5 5v13H5zM14 3v6h5M9 13h6m-6 4h4"/></symbol>
+  <symbol id="i-compare" viewBox="0 0 24 24"><rect x="3" y="5" width="7" height="15" rx="1.5"/><rect x="14" y="5" width="7" height="15" rx="1.5"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2.5 3 6.1 6.8 1-4.9 4.8 1.1 6.8-6-3.2-6 3.2 1.1-6.8-4.9-4.8 6.8-1z"/></symbol>
+  <symbol id="i-chip" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></symbol>
+  <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 4 16 4 16 0v-13M4 12c0 4 16 4 16 0"/></symbol>
+</svg>
+<header class="wrap masthead">
+  <a class="brand" href="./" aria-label="Which GGUF? Start over"><img src="icon.svg" width="40" height="40" alt=""><h1>Which GGUF?</h1></a>
+  <span class="tagline">Find a local LLM that fits.</span>
+  <nav aria-label="Project">
+    <button class="quiet" aria-label="Method and limits" data-action="method"><svg><use href="#i-info"/></svg><span>Method</span></button>
+    <a class="quiet nav-data" target="_blank" rel="noopener" href="https://huggingface.co/datasets/paulccg/which-gguf"><svg><use href="#i-db"/></svg>Dataset</a>
+    <a class="quiet nav-git" target="_blank" rel="noopener" href="https://github.com/paul-cch/which-gguf"><svg><use href="#i-star"/></svg>GitHub</a>
+    <button class="outline" id="share" data-action="share" disabled><svg><use href="#i-share"/></svg>Share</button>
+  </nav>
+</header>
+<main class="wrap">
+  <div id="loading" role="status">Loading the GGUF index…</div>
+  <noscript>Enable JavaScript to explore memory estimates. You can also <a href="https://huggingface.co/datasets/paulccg/which-gguf">download the data</a>.</noscript>
+  <div id="tool" hidden>
+    <section class="setup card" aria-label="Your setup">
+      <div class="field device"><label for="device">Memory pool</label>
+        <div class="select"><svg><use href="#i-chip"/></svg><select id="device">
+          <option value="cpu">CPU · RAM</option><option value="mac">Mac · unified</option><option value="gpu">GPU · VRAM</option>
+        </select><svg><use href="#i-down"/></svg></div>
+      </div>
+      <div class="field memory"><label for="memory">Total memory</label>
+        <div class="stepper"><button data-step="memory" data-delta="-1" aria-label="Decrease memory"><svg><use href="#i-minus"/></svg></button>
+          <div><input id="memory" type="number" step="0.25" min="1" max="2048" inputmode="decimal" aria-label="Total memory in GiB"><span>GiB</span></div>
+          <button data-step="memory" data-delta="1" aria-label="Increase memory"><svg><use href="#i-plus"/></svg></button></div>
+      </div>
+      <div class="field reserve"><label for="reserve">Keep free <button class="hint" data-action="reserve" aria-label="Why keep memory free?"><svg><use href="#i-info"/></svg></button></label>
+        <div class="stepper"><button data-step="reserve" data-delta="-1" aria-label="Decrease reserve"><svg><use href="#i-minus"/></svg></button>
+          <div><input id="reserve" type="number" min="0" step="0.25" inputmode="decimal" aria-label="Reserve in GiB"><span>GiB</span></div>
+          <button data-step="reserve" data-delta="1" aria-label="Increase reserve"><svg><use href="#i-plus"/></svg></button></div>
+      </div>
+      <div class="field context"><label for="ctx">Context window</label>
+        <div class="select"><select id="ctx"></select><svg><use href="#i-down"/></svg></div>
+      </div>
+      <div class="field cache"><div class="label">KV cache <button class="hint" data-action="cache" aria-label="What does KV cache mean?"><svg><use href="#i-info"/></svg></button></div>
+        <div class="toggle" role="group" aria-label="Key and value cache precision">
+          <button data-kv="f16">F16</button><button data-kv="q8_0">Q8</button><button data-kv="q4_0">Q4</button>
+        </div>
+      </div>
+    </section>
+    <div id="backend-note" hidden></div>
+    <div class="mobile-search"><button class="outline" data-action="browse"><svg><use href="#i-search"/></svg><span>Find a model or paste a Hub link</span><svg><use href="#i-down"/></svg></button></div>
+    <div class="workspace">
+      <aside class="card" id="browser" aria-label="Browse models">
+        <div class="browse-top">
+          <div class="row"><h2>Models <span id="model-count"></span></h2>
+            <button id="close-browser" class="quiet" data-action="close-browser" aria-label="Close model list"><svg><use href="#i-close"/></svg></button>
+            <select id="sort" aria-label="Sort models"><option value="popular">Popular</option><option value="size">Smallest</option><option value="az">A to Z</option></select>
+          </div>
+          <div class="search"><svg><use href="#i-search"/></svg><input id="query" type="search" autocomplete="off" placeholder="Search or paste a Hub link" aria-label="Search model names or paste a Hugging Face URL"></div>
+          <div class="filter toggle" role="group" aria-label="Filter by memory">
+            <button data-filter="all" aria-pressed="true">All</button><button data-filter="fits" aria-pressed="false">Fits</button><button data-filter="four" aria-pressed="false">Fits 4-bit+</button>
+          </div>
+        </div>
+        <div id="models"></div>
+      </aside>
+      <div class="right">
+        <section id="result" class="card" aria-label="Selected build"></section>
+        <section id="comparison" class="card" aria-label="Compare builds" hidden></section>
+        <section id="matrix" class="card" aria-label="Memory by file and context"></section>
+        <section class="story card" aria-label="Worked example">
+          <div><h2>Why a 2.33 GiB file can need 20.43 GiB</h2>
+            <p>Two four-billion-parameter models, the same quantization and 128K context. The smaller download needs three times the memory.</p></div>
+          <a class="outline" id="example" href="#example">Compare them<svg><use href="#i-up"/></svg></a>
+        </section>
+      </div>
+    </div>
+    <p id="announce" class="sr" role="status"></p>
+  </div>
+  <footer>
+    <span id="snapshot"></span>
+    <nav aria-label="More"><button class="quiet" aria-label="How it works" data-action="method">How it works</button><a href="https://huggingface.co/spaces/paulccg/which-gguf" target="_blank" rel="noopener">Space</a><a href="https://huggingface.co/datasets/paulccg/which-gguf" target="_blank" rel="noopener">Data</a><a href="https://github.com/paul-cch/which-gguf/releases/latest/download/which-gguf.html" target="_blank" rel="noopener">Offline</a><a href="https://github.com/paul-cch/which-gguf" target="_blank" rel="noopener">Source</a></nav>
+  </footer>
+</main>
+<dialog id="dialog" aria-labelledby="modal-title"><div class="modal-head row"><h2 id="modal-title"></h2><button class="icon" data-action="close" aria-label="Close dialog"><svg><use href="#i-close"/></svg></button></div><div id="modal-body"></div></dialog>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>

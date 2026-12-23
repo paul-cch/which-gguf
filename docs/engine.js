@@ -1,0 +1,130 @@
+/* Memory arithmetic uses integer bytes. Only the rendering layer rounds. */
+const Fit = (() => {
+  const GiB = 2 ** 30;
+  const contexts = Array.from({length: 8}, (_, i) => 2048 << i);
+  const caches = ['f16', 'q8_0', 'q4_0'];
+  const devices = ['cpu', 'mac', 'gpu'];
+  const defaults = {device: 'cpu', memory: 16, reserve: 3, ctx: 32768, kv: 'f16',
+    repo: 'unsloth/Qwen3.5-9B-GGUF', quant: '', pins: []};
+  const common = ['Q4_K_M', 'UD-Q4_K_M', 'UD-Q4_K_XL', 'Q4_K', 'INT4-Q4_K', 'Q4_0',
+    'QAD-Q4_0', 'MXFP4', 'MXFP4_MOE', 'NVFP4', 'IQ4_XS', 'IQ4_NL',
+    'Q5_K_M', 'UD-Q5_K_XL', 'UD-Q5_K_M', 'Q6_K', 'UD-Q6_K', 'UD-Q6_K_XL', 'Q8_0',
+    'UD-Q8_K_XL', 'Q3_K_M', 'UD-Q3_K_XL', 'Q2_K', 'UD-Q2_K_XL'];
+  const rank = q => {
+    const i = common.indexOf(q);
+    return i < 0 ? 100 : i;
+  };
+  const pathOK = path => typeof path === 'string' && path.split('/').every(part => /^[\w][\w.-]*$/.test(part));
+  const size = build => build.files.reduce((n, file) => n + file.bytes, 0);
+  const bitDepth = q => Number(q.match(/(?:[IT]?Q|FP|BF|F)(\d+)/)?.[1] || 0);
+  const available = s => Math.round((s.memory - s.reserve) * GiB);
+  const reserveFor = (device, memory) => Math.min(Math.floor(memory * 2) / 4, device === 'gpu' ? 1 : device === 'mac' ? 4 : 3);
+  const choiceKey = (source, build) => source.repo + ':' + build.quant;
+  const memoryState = (total, s) => {
+    if (total == null) return 'unavailable';
+    const spare = available(s) - total;
+    return spare < 0 ? 'over' : spare < GiB / 2 ? 'tight' : 'fits';
+  };
+  const parseNum = (value, fallback, min, max) => {
+    if (value == null || value === '' || !Number.isFinite(Number(value))) return fallback;
+    return Math.max(min, Math.min(max, Math.round(Number(value) * 4) / 4));
+  };
+  function catalog(data) {
+    if (data.schema !== 1 || !data.sources?.length || !data.profiles?.length) throw Error('Unsupported memory index');
+    const repos = new Map(), models = new Map(), keys = new Map();
+    for (const source of data.sources) {
+      if (!pathOK(source.repo) || source.repo.split('/').length !== 2 ||
+          !/^[a-f0-9]{40}$/.test(source.revision) || !source.variants?.length) throw Error('Invalid source');
+      repos.set(source.repo, source);
+      if (!models.has(source.name)) models.set(source.name, {name: source.name, sources: []});
+      models.get(source.name).sources.push(source);
+      for (const build of source.variants) {
+        if (!/^[\w-]+$/.test(build.quant) || !build.files.length || !data.profiles[build.profile] ||
+            !build.files.every(f => pathOK(f.path) && f.path.endsWith('.gguf') && /^[a-f0-9]{64}$/.test(f.sha256))) {
+          throw Error('Invalid file metadata');
+        }
+        keys.set(choiceKey(source, build), {source, build});
+      }
+    }
+    function plan(build, s, ctx = s.ctx) {
+      const pair = data.profiles[build.profile][s.kv]?.[ctx];
+      if (!pair) return null;
+      const [state, work] = pair;
+      const total = build.model_bytes + state + work;
+      return {state, work, total, status: memoryState(total, s), spare: available(s) - total};
+    }
+    function summary(sources, s) {
+      const options = [];
+      for (const source of sources) {
+        for (const build of source.variants) {
+          const p = plan(build, s);
+          if (p) options.push({source, build, ...p});
+        }
+      }
+      const fitting = options.filter(o => o.spare >= 0);
+      // Prefer a widely available four-bit file. If those don't fit, take
+      // the largest remaining file below four bits. No quality scores implied.
+      const standard = fitting.filter(o => bitDepth(o.build.quant) >= 4);
+      const recommended = standard.length ?
+        standard.sort((a,b) => rank(a.build.quant) - rank(b.build.quant) || a.total - b.total)[0] :
+        fitting.sort((a,b) => b.total - a.total)[0];
+      const smallest = options.sort((a,b) => a.total - b.total)[0];
+      return {recommended, smallest, count: fitting.length, standard: standard.length > 0};
+    }
+    function choose(source, s) {
+      const result = summary([source], s);
+      return result.recommended?.build ?? result.smallest?.build ??
+        [...source.variants].sort((a,b) => rank(a.quant) - rank(b.quant))[0];
+    }
+    function decode(text) {
+      const params = new URLSearchParams(text.replace(/^[?#]/, ''));
+      const s = {...defaults};
+      for (const [k, list] of [['device', devices], ['kv', caches]]) {
+        if (list.includes(params.get(k))) s[k] = params.get(k);
+      }
+      s.memory = parseNum(params.get('memory'), s.memory, 1, 2048);
+      s.reserve = parseNum(params.get('reserve'), reserveFor(s.device, s.memory), 0, s.memory - 0.25);
+      if (contexts.includes(Number(params.get('ctx')))) s.ctx = Number(params.get('ctx'));
+      const source = repos.get(params.get('repo')) || repos.get(s.repo) || data.sources[0];
+      s.repo = source.repo;
+      s.quant = source.variants.find(v => v.quant === params.get('quant'))?.quant || choose(source, s).quant;
+      s.pins = [...new Set(params.getAll('pin').filter(k => keys.has(k)))].slice(0,4);
+      return s;
+    }
+    return {data, repos, models: [...models.values()], keys, plan, summary, choose, decode};
+  }
+  function encode(s) {
+    const p = new URLSearchParams();
+    for (const k of ['repo','quant','ctx','memory','reserve','kv','device']) p.set(k, s[k]);
+    for (const k of s.pins ?? []) p.append('pin', k);
+    return p.toString().replaceAll('%2F','/').replaceAll('%3A',':');
+  }
+  function command(source, build, s, pinned = false) {
+    if (![source.repo, ...build.files.map(f => f.path)].every(pathOK) ||
+        !/^[0-9a-f]{40}$/.test(source.revision) || !contexts.includes(s.ctx) ||
+        !devices.includes(s.device) || !caches.includes(s.kv)) throw Error('Invalid command fields');
+    let start = 'llama-cli -hf ' + source.repo + ' -hff ' + build.files[0].path + ' --no-mmproj';
+    if (pinned) {
+      const files = build.files.map(f => f.path).join(' ');
+      const dir = 'gguf-' + source.revision.slice(0,8);
+      start = 'hf download ' + source.repo + ' ' + files + ' --revision ' + source.revision +
+        ' --local-dir ' + dir + ' && llama-cli -m ' + dir + '/' + build.files[0].path;
+    }
+    return start + ' -c ' + s.ctx + ' -fa on -ctk ' + s.kv + ' -ctv ' + s.kv +
+      ' -b 512 -ub 128 -ngl ' + (s.device === 'cpu' ? '0' : 'auto');
+  }
+  function compactRows(source, selected) {
+    const variants = source.variants;
+    if (variants.length <= 9) return variants;
+    const keep = new Set([selected, variants[0], variants.at(-1)]);
+    for (const bits of [2,3,4,5,6,8]) {
+      const row = variants.filter(v => bitDepth(v.quant) === bits)
+        .sort((a,b) => rank(a.quant) - rank(b.quant))[0];
+      if (row) keep.add(row);
+    }
+    return variants.filter(v => keep.has(v));
+  }
+  return {GiB, contexts, caches, devices, defaults, size, bitDepth, available, reserveFor, choiceKey,
+    memoryState, parseNum, catalog, encode, command, compactRows};
+})();
+if (typeof module !== 'undefined') module.exports = Fit;

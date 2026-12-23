@@ -1,0 +1,78 @@
+import json
+import unittest
+from pathlib import Path
+
+import pyarrow.parquet as pq
+
+from tools.collect import variants
+from which_gguf import load_index
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class DataTest(unittest.TestCase):
+    def test_table_matches_browser_index(self):
+        index = load_index(offline=True)
+        profiles = index["profiles"]
+        expected = {}
+        for source in index["sources"]:
+            for b in source["variants"]:
+                size = sum(f["bytes"] for f in b["files"])
+                for kv, plans in profiles[b["profile"]].items():
+                    for ctx, (state, compute) in plans.items():
+                        expected[source["repo"], b["quant"], kv, int(ctx)] = (
+                            b["model_bytes"],
+                            state,
+                            compute,
+                            size,
+                            source["revision"],
+                            b["files"],
+                        )
+        cols = "repo_id quant kv_type context_tokens model_bytes context_bytes compute_bytes total_bytes file_bytes revision files".split()
+        for batch in pq.ParquetFile(ROOT / "data/gguf.parquet").iter_batches(
+            batch_size=2048, columns=cols
+        ):
+            for r in batch.to_pylist():
+                key = tuple(r[k] for k in cols[:4])
+                plan = (r["model_bytes"], r["context_bytes"], r["compute_bytes"])
+                self.assertEqual(sum(plan), r["total_bytes"])
+                self.assertEqual(
+                    expected.pop(key), (*plan, r["file_bytes"], r["revision"], r["files"])
+                )
+        self.assertFalse(expected)
+
+    def test_live_examples(self):
+        index = load_index(offline=True)
+        for case in json.loads((ROOT / "data/runtime-checks.json").read_text()):
+            source = next(s for s in index["sources"] if s["repo"] == case["repo"])
+            self.assertEqual(source["revision"], case["revision"])
+            b = next(b for b in source["variants"] if b["files"][0]["sha256"] == case["sha256"])
+            pair = index["profiles"][b["profile"]][case["cache"]][str(case["context"])]
+            self.assertEqual([b["model_bytes"], *pair], case["loaded_bytes"])
+            self.assertGreater(case["cli_peak_rss_kib"], 0)
+
+    def test_incomplete_or_auxiliary_files_stay_out(self):
+        def file(path):
+            return {"rfilename": path, "size": 12345, "lfs": {"sha256": "a" * 64}}
+
+        first = file("model-Q4_K_M-00001-of-00002.gguf")
+        second = file("model-Q4_K_M-00002-of-00002.gguf")
+        other = [
+            file(f)
+            for f in [
+                "mmproj-Q4_K_M.gguf",
+                "MTP/mtp-model-Q5_0.gguf",
+                "../outside-Q4_0.gguf",
+                "model-Q4_0;exit.gguf",
+            ]
+        ]
+        self.assertEqual(list(variants([first, *other])), [])
+        (result,) = variants([second, first, *other])
+        self.assertEqual(result["files"][0]["path"], first["rfilename"])
+        single = file("model-Q4_K_M.gguf")
+        (result,) = variants([second, first, single])
+        self.assertEqual(len(result["files"]), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

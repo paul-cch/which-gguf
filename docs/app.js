@@ -1,0 +1,537 @@
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const esc = val => String(val).replace(/[&<>"']/g, c =>
+    ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'})[c]);
+  const icon = key => `<svg aria-hidden="true"><use href="#i-${key}"/></svg>`;
+  const link = (href, label) => `<a href="${esc(href)}" target="_blank" rel="noopener">${esc(label)}${icon('up')}</a>`;
+  const gib = (n, decimals = 2) => (n / Fit.GiB).toFixed(decimals);
+  const unit = n => n > 0 && n < 0.1 * Fit.GiB ? Math.ceil(n / 2**20) + ' MiB' : gib(n) + ' GiB';
+  const ctxText = n => n / 1024 + 'K';
+  const kb = type => type === 'f16' ? 'F16' : type === 'q8_0' ? 'Q8' : 'Q4';
+  const statuses = {fits:'Fits', tight:'Tight', over:'Over budget', unavailable:'No plan'};
+  const colors = {weights:'#154c45', context:'#2db6a1', compute:'#ef9147', reserve:'#a4aeb1', free:'#e7eceb'};
+  const base = 'https://huggingface.co';
+  const dataset = base + '/datasets/paulccg/which-gguf';
+  const space = base + '/spaces/paulccg/which-gguf';
+  const github = 'https://github.com/paul-cch/which-gguf';
+  const shareBase = 'https://paulccg-which-gguf.static.hf.space/';
+  const snapshot = 'v1.0.0';
+  let index, s, showAll = false, filter = 'all', toastTimer, pinned = false;
+  const selection = () => index.keys.get(s.repo + ':' + s.quant);
+  const deviceName = () => ({cpu:'CPU RAM', mac:'unified memory', gpu:'VRAM'})[s.device];
+  const shareUrl = () => shareBase + '#' + Fit.encode(s);
+  function openDialog(title, html) {
+    $('modal-title').textContent = title;
+    $('modal-body').innerHTML = html;
+    if (!$('dialog').open) $('dialog').showModal();
+    $('dialog').scrollTop = 0;
+  }
+  function toast(message) {
+    const target = $('dialog').open ? $('dialog') : document.body;
+    const t = $('toast');
+    target.appendChild(t);
+    t.textContent = message;
+    t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { t.hidden = true; }, 2500);
+  }
+  async function copy(value, message) {
+    try {
+      await navigator.clipboard.writeText(value);
+      toast(message);
+    } catch {
+      openDialog('Copy this text', '<p>Automatic copying is unavailable here. Select and copy the text below.</p><textarea id="manual-copy" readonly></textarea>');
+      $('manual-copy').value = value;
+      $('manual-copy').select();
+    }
+  }
+  function controls() {
+    for (const id of ['memory', 'reserve', 'ctx', 'device']) $(id).value = s[id];
+    $('reserve').max = s.memory - 0.25;
+    document.querySelectorAll('[data-kv]').forEach(b => b.setAttribute('aria-pressed', b.dataset.kv === s.kv));
+    const note = [];
+    if (s.device !== 'cpu') note.push('Rough ' + (s.device === 'mac' ? 'Mac' : 'GPU') +
+      ' estimate using CPU buffers. ' + (s.device === 'mac' ? 'Metal can allocate differently.' :
+      'GPU buffers and offloading can change VRAM use.'));
+    if (s.kv !== 'f16') note.push('Compressed caches may affect quality and require backend support.');
+    if (s.reserve < 0.5) note.push('Leave room for the runtime and other apps.');
+    $('backend-note').hidden = !note.length;
+    $('backend-note').textContent = note.join(' ');
+  }
+
+  function matching(query) {
+    let q = query.trim().toLowerCase();
+    if (/^https?:\/\/(www\.)?(huggingface\.co|hf\.co)\//.test(q)) {
+      try {
+        const path = decodeURIComponent(new URL(q).pathname).slice(1);
+        q = path.split('/').slice(0, 2).join('/');
+      } catch { /* Treat malformed links as literal text. */ }
+    }
+    const clean = text => text.toLowerCase().replace(/[-_ /.:]/g, '');
+    const needle = clean(q);
+    const list = [];
+    for (const item of index.models) {
+      const sources = needle ? item.sources.filter(source =>
+        [source.name, source.repo, source.base_model, ...source.variants.map(b => b.files[0].path)]
+          .some(field => clean(field).includes(needle))) : item.sources;
+      if (!sources.length) continue;
+      const stats = index.summary(sources, s);
+      if ((filter === 'fits' && !stats.count) || (filter === 'four' && !stats.standard)) continue;
+      const pick = stats.recommended ?? stats.smallest;
+      list.push({item, sources, stats, pick});
+    }
+    if ($('sort').value === 'size') list.sort((a,b) => (a.stats.smallest?.total ?? Infinity) - (b.stats.smallest?.total ?? Infinity));
+    if ($('sort').value === 'az') list.sort((a,b) => a.item.name.localeCompare(b.item.name, 'en', {numeric:true}));
+    return list;
+  }
+  function renderModels() {
+    const list = matching($('query').value);
+    const active = selection();
+    $('model-count').textContent = list.length;
+    $('models').innerHTML = list.map(({item, sources, stats, pick}) => {
+      const current = sources.includes(active.source);
+      const selected = current && index.plan(active.build, s);
+      const status = current ? selected?.status ?? 'unavailable' : pick?.status ?? 'unavailable';
+      const source = pick?.source ?? sources[0];
+      const hint = current ? `${esc(active.build.quant)} · ${selected ? unit(selected.total) : 'No plan'}` :
+        pick ? `${esc(pick.build.quant)} · ${gib(pick.total, 1)} GiB` : 'Shorter context needed';
+      const count = sources.reduce((n, r) => n + r.variants.length, 0);
+      return `<button class="model" data-repo="${esc(source.repo)}" aria-current="${current}" title="${esc(item.name)} · ${stats.count} of ${count} builds fit · select for a suggested build">
+        <span class="model-name">${esc(item.name)}</span><span class="model-desc"><span class="dot ${status}"></span><span class="sr">${statuses[status]} </span>${hint}</span>
+        <span class="model-count">${count} build${count === 1 ? '' : 's'}</span></button>`;
+    }).join('') || `<div class="empty"><b>No matching models</b><p>Try a shorter name or clear the fit filter. This index covers ${index.data.counts.models} model names.</p><button class="outline" data-action="reset-search">Clear filters</button></div>`;
+  }
+  function budgetSegments(build, plan) {
+    const free = Math.max(plan.spare, 0);
+    const segments = [
+      ['weights','Weights',build.model_bytes], ['context','Context',plan.state],
+      ['compute','Compute',plan.work], ['reserve','Kept free',Math.round(s.reserve * Fit.GiB)],
+      ['free','Spare',free]
+    ];
+    const scale = segments.reduce((t, v) => t + v[2], 0);
+    return {segments, scale};
+  }
+  function bar(build, plan) {
+    const {segments, scale} = budgetSegments(build, plan);
+    const marker = plan.spare < 0 ? `<i class="threshold" style="left:${100 * s.memory * Fit.GiB / scale}%" title="Total memory"></i>` : '';
+    return `<div class="bar" aria-hidden="true">${segments.map(([key,label,amount]) =>
+      `<i style="width:${100 * amount / scale}%;background:${colors[key]}" title="${label} · ${unit(amount)}"></i>`).join('')}${marker}</div>
+      <div class="legend">${segments.filter(([, , n]) => n > 0).map(([key,label,n]) =>
+        `<span><i style="background:${colors[key]}"></i>${label} <strong>${unit(n)}</strong></span>`).join('')}</div>`;
+  }
+  function renderResult() {
+    const {source, build} = selection();
+    const p = index.plan(build, s);
+    const status = p?.status || 'unavailable';
+    const siblings = index.models.find(m => m.name === source.name).sources;
+    const pub = r => r.repo.split('/')[0];
+    const publisher = siblings.length === 1 ? link(base + '/' + source.repo, pub(source)) :
+      `<div class="publisher"><select id="publisher" aria-label="GGUF publisher">${siblings.map(r =>
+        `<option value="${esc(r.repo)}" ${r === source ? 'selected' : ''}>${esc(pub(r))}</option>`).join('')}</select>${icon('down')}</div>`;
+    const options = source.variants.map(v => `<option ${build === v ? 'selected' : ''}>${esc(v.quant)}</option>`).join('');
+    const fits = Fit.contexts.filter(n => index.plan(build, s, n)?.spare >= 0);
+    const max = fits.at(-1);
+    const alt = index.summary([source],s).recommended;
+    const key = Fit.choiceKey(source, build);
+    const size = Fit.size(build);
+    const rest = p ? unit(Math.abs(p.spare)) + (p.spare < 0 ? ' over' : ' spare') : '';
+    const display = status === 'fits' && s.device !== 'cpu' ? 'Likely fits' : status === 'over' ? 'Too large' : statuses[status];
+    const compare = s.pins.includes(key);
+    const res = p ? `<div class="numbers">
+        <div><strong>${gib(p.total)}</strong> <b>GiB</b><span> / ${s.memory - s.reserve} GiB available</span></div>
+        <span class="status ${status}">${icon(status === 'fits' ? 'check' : 'info')}${display} · ${rest}</span></div>
+        ${bar(build,p)}` : `<div class="no-plan"><b>No ${ctxText(s.ctx)} plan for this build.</b>
+          <span>The GGUF declares up to ${build.context_limit.toLocaleString('en-US')} tokens. Try a shorter context or another cache.</span></div>`;
+    const fix = !p || p.spare < 0;
+    const rec = fix && alt ? `<button class="suggest" data-quant="${esc(alt.build.quant)}">Try ${esc(alt.build.quant)} at ${ctxText(s.ctx)}</button>` :
+      (max ? `<button class="suggest" data-ctx="${max}">${fix ? 'Try' : 'Longest fit ·'} ${ctxText(max)} context</button>` : '');
+    $('result').innerHTML = `<div class="model-top row">
+        <div class="title"><h2>${esc(source.name)}</h2>${publisher}</div>
+        <button data-action="pin" class="outline pin" aria-label="${compare ? 'Added to comparison' : 'Compare this build'}" title="Compare this build" aria-pressed="${compare}">${icon(compare ? 'check' : 'compare')}${compare ? 'Added' : 'Compare'}</button>
+      </div>
+      <div class="build-info">
+        <div class="quant"><select id="quant" aria-label="Quantization">${options}</select>${icon('down')}</div>
+        <span>${ctxText(s.ctx)} context</span><i></i><span>${kb(s.kv)} cache</span><i class="disk-divider"></i><span>${unit(size)} on disk${build.files.length > 1 ? ' · ' + build.files.length + ' parts' : ''}</span>
+      </div>
+      ${res}
+      <div class="result-actions">
+        <button class="primary" data-action="copy" ${p ? '' : 'disabled'}>${icon('copy')}Copy run command</button>
+        <button class="outline" data-action="files">${icon('file')}Files &amp; details</button>
+        ${rec}
+      </div>
+      ${Fit.bitDepth(build.quant) < 4 ? '<p class="warning">Below four bits, quality can drop substantially. Try a smaller model at four bits or above.</p>' : ''}
+      ${build.lazy_bytes ? `<p class="warning">Includes ${unit(build.lazy_bytes)} of weights that llama.cpp can read on demand. ${link(github + '#method', 'Why this matters')}</p>` : ''}`;
+    $('announce').textContent = `${source.name} ${build.quant} · ${display} ${p ? unit(p.total) : ''}`;
+  }
+
+  function renderMatrix(center = false) {
+    const {source, build} = selection();
+    const rows = showAll ? source.variants : Fit.compactRows(source, build);
+    const previousX = $('grid-wrap')?.scrollLeft ?? 0;
+    const columns = Fit.contexts.filter(n => n === s.ctx || source.variants.some(v => index.plan(v, s, n)));
+    const grid = rows.map(v => {
+      const current = v === build;
+      const cells = columns.map(n => {
+        const p = index.plan(v, s, n);
+        if (!p) return '<td><span class="na" title="No plan at this context">—</span></td>';
+        const cellText = gib(p.total, p.total < Fit.GiB ? 2 : 1);
+        const hint = `${v.quant} at ${ctxText(n)} · ${gib(p.total)} GiB · ${unit(Math.abs(p.spare))} ${p.spare < 0 ? 'over' : 'spare'}`;
+        const emphasis = 0.06 + Math.min(Math.max(p.spare / Fit.available(s), 0), 1) * 0.30;
+        return `<td><button class="cell ${p.status}" style="--shade:${emphasis}" data-cell="${v.quant}" data-tokens="${n}"
+          aria-pressed="${current && s.ctx === n}" title="${esc(hint)}" aria-label="${cellText} GiB, ${esc(hint)}">${cellText}</button></td>`;
+      }).join('');
+      return `<tr class="${current ? 'selected' : ''}"><th scope="row"><button data-quant="${v.quant}" title="${esc(v.files[0].path)}">${esc(v.quant)}</button></th><td class="disk">${gib(Fit.size(v),1)}</td>${cells}</tr>`;
+    }).join('');
+    $('matrix').innerHTML = `<div class="matrix-top row">
+      <div><h2>Memory map <span>GiB</span></h2><p>Choose a cell to change the file and context.<span class="swipe"> Swipe for more.</span></p></div>
+      ${source.variants.length > 9 ? `<div class="toggle" role="group" aria-label="Quantizations shown">
+        <button data-all="0" aria-pressed="${!showAll}">Common</button>
+        <button data-all="1" aria-pressed="${showAll}">All ${source.variants.length}</button></div>` : ''}
+      </div>
+      <div id="grid-wrap" tabindex="0" aria-label="Memory by context, scroll for longer contexts">
+       <table class="grid"><thead><tr><th scope="col">Quant</th><th scope="col" title="Disk size, GiB">Disk</th>${columns.map(n =>
+        `<th scope="col"><button data-ctx="${n}" aria-pressed="${n === s.ctx}">${ctxText(n)}</button></th>`).join('')}</tr></thead>
+       <tbody>${grid}</tbody></table>
+      </div>
+      <div class="map-key">
+        <span><i class="swatch ok"></i>Fits</span><span><i class="swatch tight"></i>Under 0.5 GiB spare</span>
+        <span><i class="swatch over"></i>Over budget</span>
+        <span class="method-note">CPU plan · text only</span>
+      </div>`;
+    const wrap = $('grid-wrap');
+    wrap.scrollLeft = previousX;
+    const selected = wrap.querySelector('thead [aria-pressed=true]');
+    if (selected && center) {
+      const {x, width} = wrap.getBoundingClientRect();
+      const bounds = selected.getBoundingClientRect();
+      if (bounds.left < x + 120 || bounds.right > x + width) wrap.scrollLeft += bounds.x - x - width / 2;
+    }
+  }
+  function comparison() {
+    $('comparison').hidden = !s.pins.length;
+    if (!s.pins.length) return;
+    const rows = s.pins.map(key => {
+      const {source,build} = index.keys.get(key);
+      const p = index.plan(build, s);
+      return `<div class="compare-item"><button data-pick="${esc(key)}" class="compare-name"><b>${esc(source.name)}</b>
+        <span>${esc(source.repo.split('/')[0])} · ${esc(build.quant)}</span></button>
+        <b class="measure ${p?.status || ''}">${p ? unit(p.total) : '—'}</b>
+        <button class="icon" data-remove="${esc(key)}" aria-label="Remove ${esc(source.name)} ${build.quant}">${icon('close')}</button></div>`;
+    }).join('');
+    $('comparison').innerHTML = `<div class="row"><h2>Compare <span>${s.pins.length}/4</span></h2>
+      <button class="quiet" data-action="unpin-all">Clear</button></div>
+      <p>${ctxText(s.ctx)} context · ${kb(s.kv)} cache · ${s.memory - s.reserve} GiB available. ${s.pins.length === 1 ? 'Pick another model or file and add it here.' : 'Change the setup to compare all rows.'}</p>${rows}`;
+  }
+  function render(center = false) {
+    const focus = document.activeElement;
+    let selector = '';
+    if (focus?.matches('#quant,#publisher')) selector = '#' + focus.id;
+    if (focus?.matches('[data-cell]')) selector = '.cell[aria-pressed=true]';
+    if (focus?.matches('[data-ctx]')) selector = 'thead [aria-pressed=true]';
+    if (focus?.matches('[data-repo]')) selector = '.model[aria-current=true]';
+    if (focus?.matches('[data-all]')) selector = '[data-all][aria-pressed=true]';
+    if (focus?.matches('[data-action=pin]')) selector = '[data-action=pin]';
+    controls();
+    renderModels();
+    renderResult();
+    comparison();
+    renderMatrix(center);
+    if (selector) document.querySelector(selector)?.focus({preventScroll:true});
+    try { history.replaceState(null, '', '#' + Fit.encode(s)); } catch { /* Embedded read-only URL */ }
+  }
+  function chooseRepository(repo, quant = '') {
+    const source = index.repos.get(repo);
+    if (!source) return;
+    if (s.repo !== repo) showAll = false;
+    s.repo = repo;
+    s.quant = source.variants.find(v => v.quant === quant)?.quant ?? index.choose(source, s).quant;
+    render(true);
+  }
+  function updateNumber(key, value) {
+    const oldMemory = s.memory;
+    const auto = s.reserve === Fit.reserveFor(s.device, s.memory);
+    s[key] = Fit.parseNum(value, s[key], key === 'memory' ? 1 : 0, key === 'memory' ? 2048 : s.memory - 0.25);
+    if (s.memory !== oldMemory) {
+      s.reserve = auto ? Fit.reserveFor(s.device, s.memory) : Math.min(s.reserve, s.memory - 0.25);
+    }
+    render();
+  }
+  function step(key, direction) {
+    const sizes = [1,2,3,4,6,8,10,12,16,18,20,24,32,36,40,48,64,80,96,128,192,256,384,512,768,1024,1536,2048];
+    const next = direction === 1 ? sizes.find(v => v > s.memory) : sizes.filter(v => v < s.memory).at(-1);
+    updateNumber(key, key === 'reserve' ? s.reserve + direction * 0.5 : next ?? s.memory);
+  }
+  function fileDialog() {
+    const {source,build} = selection();
+    const p = index.plan(build, s);
+    const repoUrl = base + '/' + source.repo;
+    const files = build.files.map(file => `<div class="download">
+      ${link(repoUrl + '/blob/' + source.revision + '/' + file.path, file.path)}
+      <span>${unit(file.bytes)}</span><code>SHA-256 · ${esc(file.sha256)}</code></div>`).join('');
+    const warnings = [];
+    if (!p) warnings.push('No plan for this context and cache. Choose a different configuration.');
+    if (p?.spare < 0) warnings.push('This exceeds your budget. A smaller file or context may fit.');
+    if (build.files.length > 1) warnings.push('The command needs all ' + build.files.length + ' parts. llama.cpp resolves the other parts from the first filename.');
+    if (s.device !== 'cpu') warnings.push('Automatic GPU offload can use system RAM. Check the startup report on your hardware.');
+    openDialog('Files & command', `<p>${link(repoUrl, source.repo)} · ${esc(build.quant)}</p>
+      ${warnings.map(t => `<p class="notice">${esc(t)}</p>`).join('')}
+      ${p ? `<div class="toggle command-type"><button data-pinned="0" aria-pressed="${!pinned}">Latest file</button><button data-pinned="1" aria-pressed="${pinned}">Pinned revision</button></div>
+      <pre><code>${esc(Fit.command(source, build, s, pinned))}</code></pre>
+      <button class="primary" data-action="copy-detail">${icon('copy')}Copy command</button>
+      <p>${pinned ? 'Requires the Hugging Face CLI and a recent llama.cpp. This downloads the indexed revision.' :
+        'Requires a recent llama.cpp. The publisher can replace a file on the main branch. Choose Pinned revision for the exact snapshot.'} ${link('https://github.com/ggml-org/llama.cpp/blob/master/docs/install.md', 'Installation')}</p>` : ''}
+      <h3>${build.files.length} file${build.files.length > 1 ? 's' : ''} · ${unit(Fit.size(build))} total</h3>${files}
+      <h3>Source</h3>
+      <p>Revision ${link(repoUrl + '/tree/' + source.revision, source.revision.slice(0,10))} · License tag ${esc(source.license || 'missing')}. Check the publisher’s terms before use.</p>
+      <p>${esc(build.architecture)} · ${build.layers} layers · up to ${build.context_limit.toLocaleString('en-US')} tokens declared. Text only. Vision projector and draft weights are excluded.</p>
+      ${p ? `<p>The plan includes ${unit(build.repacked_bytes)} in CPU repacking buffers and ${unit(build.lazy_bytes)} of weights eligible for on-demand reads. These amounts are already in the weight total.</p>` : ''}`);
+  }
+  function methodDialog() {
+    openDialog('How the estimates work', `<p>Set the memory your computer has, then keep room for other apps. Choose a model and read across the grid. Each cell shows the memory llama.cpp plans for that file and context.</p>
+    <h3>Why disk size is different</h3><p>Weights are only one part of the footprint. A longer conversation grows the context buffers. The runner also needs working space for computations. One GiB is 1,073,741,824 bytes and 1K tokens here means 1,024 tokens.</p>
+    <p>We add the model, context and compute allocations for one text sequence. The amount kept free comes out of your budget. “Tight” means less than 0.5 GiB is left after that deduction.</p>
+    <h3>What runs on your machine</h3><p>Every row comes from the llama.cpp CPU planner using the published GGUF headers. Batch size is 512, microbatch 128, and Flash Attention is on. The tool counts repacked buffers and weights that the operating system can page in on demand.</p>
+    <p><b>Peak memory varies.</b> The planner excludes runtime overhead and other apps. Mac and GPU modes use the same CPU plans as rough estimates. They change the reserve and use automatic GPU offloading. Metal, CUDA, and other backends can allocate memory differently.</p>
+    <h3>Choosing a quantization</h3><p>The picker looks for a common four-bit file within budget. If none fits, it considers other options. Files under four bits can lose quality. The grid compares memory, without scoring speed or accuracy.</p>
+    <p>The model list groups matching names across publishers. Popular order uses the most downloaded indexed repository for each name at snapshot time. The index is curated and incomplete.</p>
+    <h3>Reproduce a result</h3><p>Open <b>Files &amp; details</b> for exact revisions and file hashes. ${link(dataset, 'Download the table')} or ${link(github + '#method', 'inspect the method and six CPU runs')}.</p>
+    <p>Calculations and searches stay in this tab. The app reads a public data file from the Hugging Face Hub and has no trackers.</p>`);
+  }
+
+  function shareDialog() {
+    const {source, build} = selection();
+    const p = index.plan(build,s);
+    const compare = s.pins.length >= 2;
+    const subject = compare ? s.pins.length + ' compared builds' : esc(source.name) + ' · ' + esc(build.quant);
+    openDialog('Share this setup', `<p>${subject} · ${ctxText(s.ctx)} context · ${s.memory} GiB ${deviceName()}.</p>
+      <p>The link includes your memory settings, model, file and comparison list. It leaves out your search.</p>
+      <input id="share-link" aria-label="Share link" readonly value="${esc(shareUrl())}">
+      <div class="share-actions"><button class="primary" data-action="link">${icon('link')}Copy link</button>
+      ${p || compare ? `<button class="outline" data-action="image">${icon('save')}Save PNG</button>` : ''}</div>
+      ${p || compare ? '<canvas width="1200" height="630" id="card-image" aria-label="Preview of the exported memory estimate"></canvas>' : ''}
+      <p>${link(space, 'Open the project on Hugging Face')}</p>`);
+    if (compare) drawComparison();
+    else if (p) drawCard(source, build, p);
+  }
+  function drawComparison() {
+    const g = $('card-image').getContext('2d');
+    const label = (value, x, y, font, fill, width = 1070, align = 'left') => {
+      g.fillStyle = fill; g.font = font; g.textAlign = align;
+      g.fillText(value, x, y, width);
+    };
+    const rows = s.pins.map(key => {
+      const {source, build} = index.keys.get(key);
+      return {source, build, plan: index.plan(build, s)};
+    });
+    const available = Fit.available(s);
+    const scale = Math.max(available, ...rows.map(row => row.plan?.total ?? 0));
+    g.fillStyle = '#113a36'; g.fillRect(0,0,1200,630);
+    label('Which GGUF?',60,76,'750 45px Inter, sans-serif','#d0f675');
+    label(ctxText(s.ctx) + ' context  /  ' + kb(s.kv) + ' cache  /  ' + gib(available) + ' GiB available',
+      1140,76,'500 25px Plex, monospace','#bcdbd2',705,'right');
+    const spacing = 402 / rows.length;
+    rows.forEach(({source,build,plan}, i) => {
+      const y = 124 + spacing * (i + 0.5);
+      label(source.name,60,y-8,'680 34px Inter, sans-serif','#ffffff',438);
+      label(source.repo.split('/')[0] + ' · ' + build.quant + ' · ' + unit(Fit.size(build)) + ' file',
+        60,y + 25,'500 21px Inter, sans-serif','#bcdbd2',437);
+      const shade = !plan ? '#bcdbd2' : plan.spare < 0 ? '#ffc682' : '#d0f675';
+      g.fillStyle = '#315550'; g.fillRect(520,y-18,397,32);
+      if (plan) { g.fillStyle = shade; g.fillRect(520,y-18,397 * plan.total / scale,32); }
+      g.fillStyle = '#fff'; g.fillRect(520 + 397 * available / scale - 2,y-25,3,46);
+      label(plan ? unit(plan.total) : 'No plan',1140,y+10,'700 34px Inter, sans-serif',shade,203,'right');
+    });
+    label((s.device === 'cpu' ? 'CPU plan' : 'Rough ' + deviceName() + ' estimate from CPU plans') + ' · ' + index.data.snapshot,
+      60,581,'500 22px Inter, sans-serif','#bcdbd2',525);
+    label('huggingface.co/spaces/paulccg/which-gguf',1140,581,'500 21px Plex, monospace','#bcdbd2',546,'right');
+  }
+  function drawCard(source, build, p) {
+    const g = $('card-image').getContext('2d');
+    const text = (value, x, y, font, fill, max = 1070) => {
+      g.fillStyle = fill; g.font = font;
+      g.fillText(value, x, y, max);
+    };
+    g.fillStyle = '#113a36'; g.fillRect(0,0,1200,630);
+    text('Which GGUF?', 64,82,'750 39px Inter, sans-serif','#d0f675');
+    g.textAlign = 'right';
+    text('CPU memory plan   /   ' + index.data.snapshot,1136,80,'500 23px Plex, monospace','#bcdbd2');
+    g.textAlign = 'left';
+    text(source.name,64,181,'720 64px Inter, sans-serif','#fff');
+    text(source.repo.split('/')[0] + '   /   ' + build.quant + '   /   ' + ctxText(s.ctx) + ' context   /   ' + kb(s.kv) + ' cache',
+      64,235,'500 27px Plex, monospace','#bcdbd2');
+    text(gib(p.total) + ' GiB',64,348,'650 75px Inter, sans-serif','#fff',485);
+    g.textAlign = 'right';
+    text((p.spare < 0 ? 'Over by ' : 'Spare ') + unit(Math.abs(p.spare)),1136,345,'650 43px Inter, sans-serif',
+      p.spare < 0 ? '#ffc682' : '#d0f675',540);
+    g.textAlign = 'left';
+    const {segments,scale} = budgetSegments(build,p);
+    const palette = ['#d0f675','#37d6b3','#ffc17e','#91a3ae','#315550'];
+    let x = 64;
+    segments.forEach(([key,label,amount],i) => {
+      const w = amount/scale * 1072;
+      if (w > 0) { g.fillStyle = palette[i]; g.fillRect(x,392,Math.max(w - 3, 1),42); }
+      x += w;
+      g.fillStyle = palette[i]; g.fillRect(65 + i*217,468,14,14);
+      text(label,87 + i*217,483,'500 21px Inter, sans-serif','#cbe3dc');
+      text(unit(amount),65 + i*217,522,'600 24px Inter, sans-serif','#fbfffe');
+    });
+    text(s.memory + ' GiB ' + deviceName() + (s.device === 'cpu' ? ' · estimate' : ' · rough estimate'),64,590,'500 23px Inter, sans-serif','#bcdbd2',470);
+    g.textAlign = 'right';
+    text('huggingface.co/spaces/paulccg/which-gguf',1136,590,'500 21px Plex, monospace','#bcdbd2',575);
+  }
+  function showBrowser(show) {
+    const mobile = window.matchMedia('(max-width: 860px)').matches;
+    $('browser').classList.toggle('open', show && mobile);
+    document.body.classList.toggle('browsing', show && mobile);
+    for (const el of document.querySelectorAll('header,.setup,.mobile-search,.right,footer')) el.inert = show && mobile;
+    if (show) $('query').focus();
+    else if (mobile) document.querySelector('[data-action="browse"]').focus({preventScroll:true});
+  }
+  function searchReset() {
+    $('query').value = '';
+    filter = 'all';
+    document.querySelectorAll('[data-filter]').forEach(b => b.setAttribute('aria-pressed', b.dataset.filter === filter));
+    renderModels();
+    $('models').scrollTop = 0;
+  }
+  function pickFromSearch(repo) {
+    const source = index.repos.get(repo);
+    let query = $('query').value.trim().split('?')[0].split('#')[0];
+    try { query = decodeURIComponent(query); } catch { /* Leave invalid text as a literal. */ }
+    const build = source.variants.find(v => v.files.some(f => query.endsWith('/' + f.path) || query === f.path));
+    chooseRepository(repo, build?.quant);
+    showBrowser(false);
+    if (window.matchMedia('(max-width:860px)').matches) $('result').scrollIntoView({block:'nearest'});
+  }
+  function handleAction(action) {
+    const {source, build} = index ? selection() : {};
+    switch (action) {
+      case 'method': methodDialog(); break;
+      case 'close': $('dialog').close(); break;
+      case 'reserve': openDialog('How much should I keep free?', '<p>Set aside room for the runtime, display, operating system and other apps that use this memory pool. The defaults are starting points. Adjust them if your machine is already busy.</p><p>For example, 16 GiB with 3 GiB kept free leaves 13 GiB for the model, context and compute buffers. Even a plan under budget can run out of memory.</p>'); break;
+      case 'cache': openDialog('What does the KV cache do?', '<p>The key and value cache keeps information from previous tokens. A longer context usually needs a larger cache. The context column also includes recurrent state where applicable.</p><p><b>F16</b> is the baseline. <b>Q8</b> and <b>Q4</b> request q8_0 and q4_0 for both keys and values. These settings affect memory and sometimes accuracy. Savings depend on the architecture and backend. Keep the weights fixed to compare.</p>'); break;
+      case 'files': pinned = false; fileDialog(); break;
+      case 'copy': if (index.plan(build, s)?.spare < 0) { pinned = false; fileDialog(); } else copy(Fit.command(source, build, s), 'Run command copied'); break;
+      case 'copy-detail': copy(Fit.command(source,build,s,pinned), 'Command copied'); break;
+      case 'share': shareDialog(); break;
+      case 'link': copy(shareUrl(), 'Setup link copied'); break;
+      case 'image': {
+        const a = document.createElement('a');
+        a.download = s.pins.length >= 2 ? 'which-gguf-comparison.png' : 'which-gguf-' + source.name + '-' + build.quant + '.png';
+        a.href = $('card-image').toDataURL('image/png'); a.click(); break;
+      }
+      case 'pin': {
+        const key = Fit.choiceKey(source,build);
+        if (s.pins.includes(key)) s.pins = s.pins.filter(k => k !== key);
+        else if (s.pins.length >= 4) return toast('Remove a build to compare another one.');
+        else s.pins.push(key);
+        render(); break;
+      }
+      case 'unpin-all': s.pins = []; render(); break;
+      case 'reset-search': searchReset(); break;
+      case 'browse': showBrowser(true); break;
+      case 'close-browser': showBrowser(false); break;
+    }
+  }
+  document.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button || button.disabled) return;
+    const d = button.dataset;
+    if (d.action) return handleAction(d.action);
+    if (!index) return;
+    if (d.repo) return pickFromSearch(d.repo);
+    if (d.step) return step(d.step, Number(d.delta));
+    if (d.filter) {
+      filter = d.filter;
+      document.querySelectorAll('[data-filter]').forEach(b => b.setAttribute('aria-pressed', b.dataset.filter === filter));
+      renderModels(); $('models').scrollTop = 0; return;
+    }
+    if (d.pinned) { pinned = d.pinned === '1'; fileDialog(); return; }
+    if (d.pick) {
+      const {source,build} = index.keys.get(d.pick);
+      chooseRepository(source.repo, build.quant); return;
+    }
+    if (d.remove) s.pins = s.pins.filter(k => k !== d.remove);
+    if (d.kv) s.kv = d.kv;
+    if (d.ctx) s.ctx = Number(d.ctx);
+    if (d.quant) s.quant = d.quant;
+    if (d.all) showAll = d.all === '1';
+    if (d.cell) { s.ctx = Number(d.tokens); s.quant = d.cell; }
+    render(Boolean(d.ctx || d.cell));
+  });
+  document.addEventListener('change', event => {
+    const {id, value} = event.target;
+    if (!index) return;
+    switch (id) {
+      case 'device':
+        s.device = value; s.reserve = Fit.reserveFor(value,s.memory); render(); break;
+      case 'ctx': s.ctx = Number(value); render(true); break;
+      case 'quant': s.quant = value; render(true); break;
+      case 'publisher': chooseRepository(value,s.quant); break;
+      case 'memory': case 'reserve': updateNumber(id, value); break;
+      case 'sort': renderModels(); $('models').scrollTop = 0; break;
+    }
+  });
+  $('query').addEventListener('input', () => { renderModels(); $('models').scrollTop = 0; });
+  $('dialog').addEventListener('click', e => {
+    if (e.target !== $('dialog')) return;
+    const r = e.target.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) $('dialog').close();
+  });
+  document.addEventListener('keydown', e => {
+    if (!index || $('dialog').open) return;
+    if (e.key === 'Escape' && $('browser').classList.contains('open')) showBrowser(false);
+    if (e.key === 'Enter' && e.target === $('query') && !e.isComposing) {
+      e.preventDefault();
+      $('models').querySelector('[data-repo]')?.click();
+    }
+    if ((e.key === '/' && !['INPUT','SELECT'].includes(e.target.tagName)) || ((e.ctrlKey || e.metaKey) && e.key === 'k')) {
+      e.preventDefault(); showBrowser(true); $('query').select();
+    }
+  });
+  window.matchMedia('(max-width: 860px)').addEventListener('change', () => showBrowser(false));
+  window.addEventListener('hashchange', () => { if (index) { s = index.decode(location.hash); render(true); } });
+
+  async function load() {
+    if (window.OFFLINE_INDEX) return Fit.catalog(window.OFFLINE_INDEX);
+    const remote = dataset + '/resolve/' + snapshot + '/catalog.json';
+    // The pinned Hub dataset is the source. Keep a same-release fallback
+    // for offline copies, network restrictions and temporary Hub outages.
+    for (const url of [remote, './catalog.json']) {
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 6500);
+        try {
+          const r = await fetch(url, {signal: controller.signal, credentials:'omit', cache:'force-cache'});
+          if (r.ok) return Fit.catalog(await r.json());
+        } finally { clearTimeout(timer); }
+      } catch { /* Continue to the static copy. */ }
+    }
+    throw Error('Index unavailable');
+  }
+  async function boot() {
+    index = await load();
+    s = index.decode(location.hash || location.search);
+    const example = index.decode('repo=unsloth/Qwen3-4B-Instruct-2507-GGUF&quant=Q4_K_M&ctx=131072&memory=16&reserve=3&kv=f16&device=cpu&pin=unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M&pin=unsloth/Qwen3.5-4B-GGUF:Q4_K_M');
+    $('example').href = '#' + Fit.encode(example);
+    $('example').addEventListener('click', e => {
+      e.preventDefault();
+      if (s.pins.length && s.pins.join() !== example.pins.join()) {
+        openDialog('Compare two 4B models', '<p>The example uses 16 GiB of RAM, a 3 GiB reserve and 128K context. Your current comparison stays here.</p>' + link(shareBase + '#' + Fit.encode(example), 'Open the comparison in a new tab'));
+        return;
+      }
+      s = {...example, pins:[...example.pins]}; searchReset(); render(true);
+      $('result').scrollIntoView({block:'start'});
+    });
+    $('ctx').innerHTML = Fit.contexts.map(n => `<option value="${n}">${ctxText(n)} tokens</option>`).join('');
+    $('loading').hidden = true; $('tool').hidden = false; $('share').disabled = false;
+    const c = index.data.counts;
+    $('snapshot').textContent = `${c.builds.toLocaleString('en-US')} GGUF builds · ${c.plans.toLocaleString('en-US')} plans · ${index.data.snapshot}`;
+    render(true);
+  }
+  boot().catch(() => {
+    $('loading').hidden = false;
+    $('loading').innerHTML = 'Could not load the index. <a href="./">Try again</a> or ' + link(dataset, 'open the table') + '.';
+  });
+})();

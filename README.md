@@ -1,0 +1,122 @@
+# Which GGUF?
+
+**Find a local LLM that fits your memory before you download it.** Pick your RAM, context length and KV cache. The picker shows which files fit, how much memory is left and the exact llama.cpp command to run.
+
+[Open on Hugging Face](https://huggingface.co/spaces/paulccg/which-gguf) · [Download the offline app](https://github.com/paul-cch/which-gguf/releases/latest/download/which-gguf.html) · [Use the CLI](#command-line) · [Get the dataset](https://huggingface.co/datasets/paulccg/which-gguf)
+
+## Why check the context window?
+
+The smaller of these two downloads needs three times the memory at 128K tokens. Both files use `Q4_K_M` weights. With an F16 cache, Qwen3 reserves 18 GiB for context state alone. Qwen3.5 reserves 4.05 GiB.
+
+| Unsloth GGUF | Disk | 8K | 32K | 128K |
+|---|---:|---:|---:|---:|
+| Qwen3-4B-Instruct-2507 | 2.33 | 3.53 | 6.91 | **20.43** |
+| Qwen3.5-4B | 2.55 | 2.97 | 3.72 | **6.75** |
+
+Sizes are in GiB. Context columns show planned CPU buffers. [Compare these files](https://paulccg-which-gguf.static.hf.space/#repo=unsloth/Qwen3-4B-Instruct-2507-GGUF&quant=Q4_K_M&ctx=131072&memory=16&reserve=3&kv=f16&device=cpu&pin=unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M&pin=unsloth/Qwen3.5-4B-GGUF:Q4_K_M), then change the cache to Q8. The same two plans drop to 12.00 and 4.87 GiB. Compressed caches can affect quality and require backend support.
+
+[![Which GGUF showing a 6.47 GiB CPU plan for Qwen3.5-9B and a grid of file sizes and context windows](media/preview.png)](https://huggingface.co/spaces/paulccg/which-gguf)
+
+## Find a file
+
+1. Set the memory of one device and how much to keep free. Use the actual space left after the OS, other apps and runtime overhead. Mac and GPU modes give rough estimates based on CPU plans.
+2. Select your context length. Search for a model, paste an indexed Hugging Face file URL or press `/` to focus the search box. **Fits 4-bit+** filters out models that require heavier compression.
+3. Pick a cell in the grid. **Files & details** lists every part of a split download, the revision, SHA-256 values and a command for the exact snapshot. The quick command uses the publisher’s current file.
+4. **Compare** keeps up to four files side by side. **Share** saves a PNG or copies a link with the setup and comparison. Searches stay in the tab.
+
+[Four examples for 16 GiB machines](https://huggingface.co/collections/paulccg/which-gguf-local-llms-on-16-gib-of-ram-6b2b12e2f4cc786c141c8023) · [Qwen3.5-9B at 256K](https://paulccg-which-gguf.static.hf.space/#repo=unsloth/Qwen3.5-9B-GGUF&quant=Q4_K_M&ctx=262144&memory=16&reserve=3&kv=q8_0&device=cpu) · [A two-part Qwen4 build](https://paulccg-which-gguf.static.hf.space/#repo=unsloth/Qwen4-35B-A3B-GGUF&quant=UD-Q4_K_M&ctx=32768&memory=48&reserve=4&kv=f16&device=cpu)
+
+The app runs locally in the browser. The hosted version fetches a public index from Hugging Face. The [single HTML file](https://github.com/paul-cch/which-gguf/releases/latest/download/which-gguf.html) includes the data, code and fonts. Save it and open it directly without a server. Neither version runs a model or downloads weights.
+
+## Command line
+
+The [standalone script](https://github.com/paul-cch/which-gguf/releases/latest/download/which_gguf.py) uses Python 3.10+ and the standard library. The first run downloads a checksum-verified index under 1 MB. A source checkout already includes it.
+
+```sh
+python3 which_gguf.py Qwen3.5-9B --memory 12 --context 32k
+python3 which_gguf.py --memory 16 --reserve 3 --kv q8_0 --context 128k --limit 5
+python3 which_gguf.py gemma --device mac --memory 24 --all --pinned --json
+```
+
+To install the `which-gguf` command in a Python environment, run `python3 -m pip install .` in this repository. For a one-off run with [uv](https://docs.astral.sh/uv/), use the tagged source.
+
+```sh
+uvx --from git+https://github.com/paul-cch/which-gguf.git@v1.0.0 which-gguf --memory 16 --context 32k
+```
+
+The CLI prints a suggestion per model and defaults to files labelled four bits or above. Use `--all` for individual builds, `--quant Q4_K_M` for an exact label or `--offline` to require bundled or cached data. A common quantization gets priority over another file of the same model. Ordering makes no claim about model quality.
+
+Only running the suggested command downloads weights. It requires a recent [llama.cpp](https://github.com/ggml-org/llama.cpp/blob/master/docs/install.md). The pinned option also needs the [Hugging Face CLI](https://huggingface.co/docs/huggingface_hub/guides/cli). Review the files and the publisher’s terms first.
+
+## Method
+
+The 23 December 2026 snapshot contains **46,032 plans for 2,185 GGUF builds** from 157 public repositories. It covers 115 model names, 33 architectures, 72 quantization labels and 199 split builds. This is a curated sample. Different publishers may distribute identical files.
+
+The [collector](tools/collect.py) reads bounded byte ranges from pinned GGUFs. It checks the metadata, tensor directory, expected length and shard order. Temporary sparse files let the [native planner](tools/planner.cpp) call [llama.cpp at 5c9cd37](https://github.com/ggml-org/llama.cpp/tree/5c9cd370bbf6c9fa4aaf4a73fd28c89df47d6098) with `no_alloc` on Linux x86-64. The planner runs once per distinct set of publisher hashes. See the [source manifest](data/sources.tsv), [exclusions](data/exclusions.tsv) and [column definitions](hub/dataset.md#what-one-row-means).
+
+- **Planned bytes** equal model buffers plus context state plus compute buffers. This includes CPU repacking and counts weights eligible for on-demand reads. Some of those pages may stay off RAM.
+- **Settings** use a single text sequence, 512 batch tokens, 128 microbatch tokens, Flash Attention on and full sliding-window allocation off. Windows double from 2K through 256K up to the declared limit. K and V use F16, Q8_0 or Q4_0. Some architectures also keep recurrent state.
+- **Fit** compares integer bytes against the chosen memory pool minus the reserve. Less than 0.5 GiB spare is marked tight. Each GiB is 2³⁰ bytes and 1K tokens means 1,024 tokens. Missing plans stay blank.
+
+Peak resident memory depends on paging, runtime version, threads and other allocations. Metal, CUDA and partial offload can change the split across devices. A declared context length also says little about accuracy at that length. The estimator excludes vision projectors, draft models and adapters.
+
+### Six checks with real weights
+
+For six small models the pinned planner’s three estimates matched the loaded llama.cpp buffers byte for byte. A separate [llama-cli b13638](https://github.com/ggml-org/llama.cpp/releases/tag/b13638) run with each model generated text. Linux `/usr/bin/time -v` recorded peak process memory. Here are the two measurements rounded to MiB. All six use `Q4_K_M` weights.
+
+| Model | Context | Cache | Planned and loaded buffers | CLI peak RSS |
+|---|---:|---|---:|---:|
+| SmolLM2-135M-Instruct | 4K | F16 | 216 | 249 |
+| Gemma 3 270M IT | 8K | Q4 | 382 | 348 |
+| LFM2.5-350M | 16K | Q8 | 357 | 508 |
+| Qwen3.5-0.8B | 32K | Q8 | 854 | 1,043 |
+| Llama 3.2 1B Instruct | 8K | F16 | 1,089 | 1,563 |
+| Qwen2.5-1.5B-Instruct | 16K | F16 | 1,591 | 2,030 |
+
+[Raw measurements](data/runtime-checks.json) show why a reserve matters. These six small CPU runs cannot establish a safe margin for every model or backend.
+
+## Use the data
+
+Use the [Hugging Face dataset](https://huggingface.co/datasets/paulccg/which-gguf) or read [the Parquet file](data/gguf.parquet) directly. Each row describes one publisher, build, window and cache setting. The split is called `train` for compatibility.
+
+```python
+from datasets import load_dataset
+
+plans = load_dataset("paulccg/which-gguf", revision="v1.0.0", split="train")
+fits = plans.filter(lambda r: (
+    r["quant"] == "Q4_K_M" and r["kv_type"] == "f16"
+    and r["context_tokens"] == 32768 and r["total_bytes"] <= 13 * 2**30
+))
+print(len(fits))  # 64 builds
+```
+
+## Reproduce
+
+For the data tools, use Linux, Python 3.12, Git, CMake, a C++17 compiler and `prlimit` from util-linux. The full collection reads several thousand public file prefixes and needs tens of gigabytes of scratch space. Use a fresh, unprivileged workspace. The default scratch directory is `.work`. Start with one build.
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python3 -m pip install -r tools/requirements.txt
+tools/build-planner.sh
+python3 tools/collect.py --match unsloth/Qwen3.5-9B-GGUF --limit 1
+python3 tools/export.py --partial
+```
+
+Run `python3 tools/collect.py` without filters for the full snapshot, then `python3 tools/export.py` to regenerate the Parquet, JSON and CLI checksum. CPU features and backend versions can change the result. To repeat the loaded-buffer checks, put the six exact files in a directory and run `python3 tools/check_loaded.py /path/to/ggufs`.
+
+```sh
+python3 -m unittest discover -s tests
+node --test tests/engine.test.js
+python3 tools/offline.py
+# Optional end-to-end checks with the network disabled
+python3 -m pip install playwright
+python3 -m playwright install chromium
+python3 tests/browser.py
+```
+
+## Contributing and reuse
+
+[Report a mismatch or suggest a model](https://github.com/paul-cch/which-gguf/issues/new). Include a public file link, context, cache type, backend, llama.cpp build and the memory figure you compared. Omit private prompts, credentials and local paths.
+
+Code is [MIT](LICENSE). The original numerical index is [CC0](data/LICENSE.md). Inter and IBM Plex Mono use the [SIL Open Font License](docs/fonts). The original publishers retain their model terms. This repository distributes no weights.
