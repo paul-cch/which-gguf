@@ -31,3 +31,18 @@ To check one of these files with the [local tool](local.md), set `MODEL` to the 
 python3 tools/cache_study/kv_check.py "$MODEL" "$TEXT" \
   --grid --context 2048 --chunks 4 --threads 4 --no-repack
 ```
+
+## Replay both grids on Linux
+
+Use Python 3.11 or later with the standard library. Select the directory containing the extracted b13638 CPU binaries and shared libraries. The runner checks the [pinned hashes](large_inputs.json) of both models, the test file and the runtime before any inference. This reads about 28 GB from disk. It downloads nothing. The output directory must be new.
+
+```sh
+python3 tools/cache_study/large.py --glimmer "$GLIMMER" --qwen4 "$QWEN_FIRST" \
+  --runtime "$LLAMA_BIN" --text "$TEXT" --out ./cache-runs \
+  --min-free-gib 43 --min-ram-mib 1400
+python3 tools/cache_study/large.py --check --out ./cache-runs
+```
+
+The example keeps the workstation’s free disk reserve. Adjust the reserve for your machine. The runner saves small local logs and checks them against the context plans. It rejects a change of input files, an unexpected cache format or a missing chunk. The reported KV sizes are rounded to two decimals per buffer. The context column uses the planner’s exact byte count and includes rotation and recurrent state where applicable.
+
+The second command checks the saved logs and records without running the models. After an interruption between settings, add `--resume` to the first command. An unfinished log without an exit record needs inspection. The runner will leave that log intact and will not repeat the run. Keep the directory private since the logs include local paths.

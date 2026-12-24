@@ -1,0 +1,77 @@
+{
+  "protocol": "b8400062cbc73e08997939d8db1d9d5cbf2a5cf7",
+  "corpus": {
+    "name": "wiki.test.raw",
+    "bytes": 1290590,
+    "sha256": "173c87a53759e0201f33e0ccf978e510c2042d7f2cb78229d9a50d79b9e7dd08"
+  },
+  "runtime": {
+    "llama-perplexity": "f4f40882006859626e9b2b490dc0b23cb3f150e92a1b3e1feeb4e078669d6801",
+    "libllama-perplexity-impl.so": "d48a322670d45085581fe01c1dcc37c9bca8d926dcae5a51c7e5feb84f5527a5",
+    "libllama-common.so.1": "264c2e02f172d9564b8819268f168eec82e045177e8de0d8a249b58ff3452b26",
+    "libllama.so.1": "416ae1dd1c3fe31d4f9860a3c5507fefd4d8127c57793b331ac6ee3b1add552b",
+    "libggml-base.so.1": "f13ad3bc7c8a72c680c201ad41fd1dabf9fb5f3524dad4a3217905858bee3902",
+    "libggml.so.1": "82d16a3d9bb1e29b6d909d70741651369dc0b14d9663e5c4365b2d46387a3972",
+    "libggml-cpu-haswell.so": "88af35e5682bad35af8e39fbba22ac25e156f634c6a7ca848bdf27c1557689af"
+  },
+  "models": {
+    "glimmer": {
+      "repo_id": "magnitudedev/Muse-Glimmer-1.5-30B-GGUF",
+      "revision": "a0b873f58bfa56735dbf948ca50f84178e1c7754",
+      "quant": "IQ3_XXS",
+      "files": [
+        {
+          "name": "Muse-Glimmer-1.5-30B-IQ3_XXS.gguf",
+          "bytes": 11285113248,
+          "sha256": "f2e16f3fdda411b990fb04526c3515382f00a2fe6e30a0e3bfeeebdb2afc8f98"
+        }
+      ],
+      "header_sha256": [
+        "3b139055ee63710c5ae3a4309bb83df24f8771bbef919407826c6d4180a7d0c7"
+      ],
+      "context_bytes": {
+        "f16": 109051904,
+        "q8_0": 62193664,
+        "q4_0": 34930688,
+        "f16:q8_0": 84344832,
+        "f16:q4_0": 70713344,
+        "q8_0:f16": 86900736,
+        "q8_0:q4_0": 48562176,
+        "q4_0:f16": 73269248,
+        "q4_0:q8_0": 48562176
+      }
+    },
+    "qwen4": {
+      "repo_id": "paulccg/Qwen4-35B-A3B-Engram-GGUF",
+      "revision": "a20944f55e6a5371e9e8ba8584f52cdace9a4ae0",
+      "quant": "UD-IQ2_XXS",
+      "files": [
+        {
+          "name": "Qwen4-35B-A3B-Engram-UD-IQ2_XXS-00001-of-00002.gguf",
+          "bytes": 11876524128,
+          "sha256": "a3279790ac5ed52479275f9d7877f473f98261620541184d51a46d4414e2cc3b"
+        },
+        {
+          "name": "Qwen4-35B-A3B-Engram-UD-IQ2_XXS-00002-of-00002.gguf",
+          "bytes": 4480100544,
+          "sha256": "fc257e067629de876bbaa2c16ffc64de77b9eb09be0f6f7409970218ddbd46d8"
+        }
+      ],
+      "header_sha256": [
+        "76fdc6588ce54bb6d9a6856cbefe4d9221aa9ff1d98253ddc6072ab7797abab4",
+        "7095efef2c850ec6b43ccc37006a4e2e09ed1cd55e06e129b23f8a68296eac71"
+      ],
+      "context_bytes": {
+        "f16": 118587392,
+        "q8_0": 99418112,
+        "q4_0": 86310912,
+        "f16:q8_0": 108920832,
+        "f16:q4_0": 103677952,
+        "q8_0:f16": 109084672,
+        "q8_0:q4_0": 94175232,
+        "q4_0:f16": 101220352,
+        "q4_0:q8_0": 91553792
+      }
+    }
+  }
+}
