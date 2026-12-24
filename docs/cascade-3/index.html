@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#103c34">
+  <title>Nemotron Cascade 3 GGUF · Check the extra BOS token and compare RAM</title>
+  <meta name="description" content="Check a Cascade 3 GGUF locally for the extra &lt;s&gt; token. Get NVIDIA’s llama.cpp fix, compare 127 builds and see why Q6_K is only 32 MB smaller than Q8_0.">
+  <link rel="canonical" href="https://paul-cch.github.io/which-gguf/cascade-3/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Does your Cascade 3 GGUF add an extra token?">
+  <meta property="og:description" content="All 127 builds added a leading &lt;s&gt; in llama.cpp b13638. One launch option fixed all 4,572 prompt checks. Check your file locally.">
+  <meta property="og:image" content="https://paul-cch.github.io/which-gguf/cascade-3/preview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="data.js"></script>
+  <script defer src="check.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#check">Skip to the file check</a>
+  <header class="wrap top">
+    <a class="brand" href="../index.html"><img src="../icon.svg" width="36" height="36" alt="">Which GGUF?</a>
+    <nav aria-label="On this page">
+      <a href="#compare">Compare RAM</a>
+      <a href="#builds">All 127 builds</a>
+      <a href="#test">Test a server</a>
+    </nav>
+  </header>
+  <main class="wrap">
+    <section class="intro" id="check" aria-labelledby="question">
+      <div>
+        <p class="overline">Nemotron Labs Cascade 3 · 30B A3B</p>
+        <h1 id="question">Does your GGUF add an extra token?</h1>
+        <p class="lead">NVIDIA says chat prompts should start with <code>&lt;|im_start|&gt;</code>. All 127 Cascade 3 builds we tested inserted <code>&lt;s&gt;</code> first. You can fix this at launch and keep the file you have.</p>
+        <p class="links"><a href="#drop">Check your file</a><a href="https://huggingface.co/nvidia/Nemotron-Labs-Cascade-3-30B-A3B/discussions/17#6b2c487841bdb9e44b5883d4" target="_blank" rel="noopener noreferrer">NVIDIA’s confirmation ↗</a><a href="#results">See the tests</a></p>
+      </div>
+      <figure class="trace">
+        <figcaption><span>First tokens for “Hi”</span><span>llama.cpp b13638</span></figcaption>
+        <div class="tokens">
+          <div class="tokenTitle">Original GGUF <span>17 tokens</span></div>
+          <div class="sequence"><span class="extra"><code>&lt;s&gt;</code><small>ID 1</small></span><span><code>&lt;|im_start|&gt;</code><small>ID 10</small></span><span><code>system</code><small>ID 25708</small></span><b>…</b></div>
+          <div class="tokenTitle">With the override <span>16 tokens</span></div>
+          <div class="sequence"><span class="absent" aria-hidden="true">–</span><span><code>&lt;|im_start|&gt;</code><small>ID 10</small></span><span><code>system</code><small>ID 25708</small></span><b>…</b></div>
+        </div>
+        <p>All 16 tokens now match NVIDIA’s tokenizer.</p>
+      </figure>
+    </section>
+    <noscript><p class="box">Enable JavaScript to check a local file or compare builds. The launch option and server instructions below work without this page.</p></noscript>
+    <section class="box inspect" aria-labelledby="local">
+      <div id="drop">
+        <svg width="37" height="40" viewBox="0 0 37 40" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M27 21V10L19 2H5a3 3 0 0 0-3 3v26a3 3 0 0 0 3 3h10M18 2v10h9M9 17h10M9 23h5"/>
+          <circle cx="24" cy="27" r="7"/><path d="m29 32 6 6"/>
+        </svg>
+        <h2 id="local">Check a local GGUF</h2>
+        <p>Drop the file here or choose it below. For split models, use the first part.</p>
+        <input type="file" id="file" hidden>
+        <button id="choose" type="button" disabled>Choose a file</button>
+        <small>Reads up to 8 MiB. No upload or edits.</small>
+      </div>
+      <div class="fix">
+        <p class="overline">01 / llama-server · launch option</p>
+        <h2>For files that add <code>&lt;s&gt;</code></h2>
+        <p>Append this option once and restart the server. It turns off the automatic beginning-of-sequence (BOS) token for that run.</p>
+        <div class="command"><code id="flag">--override-kv tokenizer.ggml.add_bos_token=bool:false</code><button class="copy" data-copy="flag" disabled>Copy flag</button></div>
+        <p class="quiet">New conversions may already have the fix. <a href="#test">Verify the running server</a> if a launcher supplies its own settings.</p>
+      </div>
+      <div class="notice" id="result" hidden>
+        <div role="status"><h3 id="verdict"></h3><p id="reason"></p></div>
+        <ul id="candidates"></ul>
+        <button id="clear" class="secondary">Clear result</button>
+      </div>
+    </section>
+
+    <section class="section" id="compare" aria-labelledby="compareTitle">
+      <div class="sectionHead">
+        <div><p class="overline">02 / File size and CPU memory</p><h2 id="compareTitle" tabindex="-1">Why are Q6 and Q8 so close?</h2></div>
+        <button id="share" class="secondary" disabled>Copy comparison link</button>
+      </div>
+      <p class="lead">In bartowski’s builds, all 46 routed expert tensors use Q8_0 in both files. They take up 31.21 GB each time. Only 12 output tensors change format, saving <strong>31,997,952 bytes</strong> in Q6_K.</p>
+      <div id="comparator" hidden>
+        <div class="presets" role="group" aria-label="Example comparisons">
+          <button data-example="original">Q6 vs Q8</button>
+          <button data-example="small">Two Q4 formats</button>
+          <button data-example="padded">Padded experts</button>
+          <button data-example="pruned">Pruned experts</button>
+        </div>
+        <div class="box chooser">
+          <div class="pair">
+            <label>Build A<select id="a"></select></label>
+            <button type="button" id="swap" class="secondary" aria-label="Swap builds A and B">⇄ Swap</button>
+            <label>Build B<select id="b"></select></label>
+          </div>
+          <div class="settings">
+            <label>RAM (GiB)<input type="number" id="ram" min="1" max="2048" step="0.01" required></label>
+            <label>Keep free (GiB)<input type="number" id="reserve" min="0" max="2048" step="0.01" required></label>
+            <label>Context<select id="ctx"></select></label>
+            <label>Keys<select id="k"></select></label>
+            <label>Values<select id="v"></select></label>
+          </div>
+          <p id="invalid" class="error" role="alert" hidden>Enter 1–2,048 GiB of RAM and keep less than that free. Use up to two decimal places.</p>
+        </div>
+        <div id="comparison">
+          <div class="two" id="cards"></div>
+          <p class="quiet" id="caveat">These are planned buffers. Peak RAM also depends on the system, backend and workload. Keep room for the OS, model metadata and other processes. Cache precision can change answers.</p>
+          <details id="launch" class="box">
+            <summary>Start a local CPU server</summary>
+            <p>Set <code>MODEL</code> to the local path of the first GGUF file. Keep all parts together. Use the command for a build within budget. It applies the selected context, cache formats and NVIDIA’s override. To limit extra memory, it disables prompt caching across slots and context checkpoints.</p>
+            <div class="command"><code id="cmd"></code><button class="copy" data-copy="cmd">Copy command</button></div>
+          </details>
+        </div>
+        <div class="box breakdown">
+          <h3 id="gap" role="status"></h3>
+          <svg id="bars" width="100%" height="46" aria-hidden="true"></svg>
+          <p class="legend"><span>Routed expert tensors</span><span>Rest of the file</span></p>
+          <p id="summary"></p>
+          <p class="quiet" id="delta"></p>
+          <details id="changes">
+            <summary id="tensorTitle">Compare tensor layouts</summary>
+            <label>Find a tensor<input id="find" type="search" placeholder="ssm_out or blk.4"></label>
+            <div class="scroll" tabindex="0" role="region" aria-label="Tensor changes">
+              <table>
+                <thead><tr><th scope="col">Tensor</th><th scope="col">Change</th><th scope="col">A</th><th scope="col">B</th><th scope="col">B − A (bytes)</th></tr></thead>
+                <tbody id="tensors"></tbody>
+              </table>
+            </div>
+            <p id="tensorCount" class="quiet" role="status"></p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section id="builds" class="section" aria-labelledby="browseTitle">
+      <p class="overline">03 / 17 publishers · 18 repositories</p>
+      <h2 id="browseTitle">Browse all 127 builds</h2>
+      <p>All builds in this snapshot add a leading <code>&lt;s&gt;</code> by default. Choose A or B to compare files. Each model link opens the exact revision on Hugging Face.</p>
+      <div class="box listing" id="list" hidden>
+        <div class="options">
+          <label>Find a build<input type="search" id="filter" placeholder="Publisher, filename or layout"></label>
+          <label>Order by<select id="order"><option value="bytes">Smallest file</option><option value="ram">Lowest CPU RAM</option><option value="name">Publisher</option><option value="big">Largest file</option></select></label>
+          <label class="inline"><input type="checkbox" id="fits">Fits my budget</label>
+        </div>
+        <p class="quiet" id="count" role="status"></p>
+        <div class="scroll" role="region" aria-label="All Cascade 3 files" tabindex="0">
+          <table>
+            <thead><tr><th scope="col">Build</th><th scope="col">Compare</th><th scope="col">Download</th><th scope="col">CPU plan</th><th scope="col">Layout</th></tr></thead>
+            <tbody id="files"></tbody>
+          </table>
+        </div>
+      </div>
+      <p class="quiet">Standard layouts have 2,944 routed experts across 23 blocks. The five padded layouts use wider projections and extra tensors. One pruned build has half as many experts. This comparison does not rank model quality.</p>
+    </section>
+
+    <section class="section" id="test" aria-labelledby="testTitle">
+      <p class="overline">04 / Verify the fix</p>
+      <h2 id="testTitle">Does your server still add the token?</h2>
+      <p>Save <a href="https://github.com/paul-cch/which-gguf/releases/download/cascade-v1.0/cascade-check.pyz">cascade-check.pyz</a> and check its <a href="https://github.com/paul-cch/which-gguf/releases/download/cascade-v1.0/SHA256SUMS">SHA-256</a>. Run this in the same folder with Python 3.10 or later. Replace 8080 with your local llama-server port.</p>
+      <div class="command"><code id="quick">python3 cascade-check.pyz --port 8080 --quick</code><button class="copy" data-copy="quick" disabled>Copy test</button></div>
+      <p>The quick test sends five sample chats to 127.0.0.1. Remove <code>--quick</code> for all 36. It checks the rendered prompt’s token sequence and the server’s input count. It never requests a generated answer.</p>
+      <p>Seeing <code>extra_bos</code> on every case? Add the <a href="#flag">launch option</a> and test again. A different mismatch may involve the model, template or settings.</p>
+      <details class="box" id="results">
+        <summary>How we ran 4,572 prompt checks</summary>
+        <p>We used the GGUF headers and real vocabularies with llama.cpp b13638. Each build got 12 chat histories with thinking left at its default, enabled and disabled. Those 36 cases give 20 distinct reference token sequences. Some settings produce the same prompt.</p>
+        <p>All 4,572 original checks added one token, ID 1. With the override, all 4,572 rendered prompts and complete token sequences matched <a href="https://huggingface.co/nvidia/Nemotron-Labs-Cascade-3-30B-A3B/tree/382ac0c782af4bf77e1648df08cbfd219b99dcf1">NVIDIA’s corrected tokenizer</a>. This measures prompt formatting and tokenization. Answer quality, speed and GPU memory were outside the test.</p>
+        <p id="casesLabel">Reference token counts for one build. The original adds one to every cell.</p>
+        <div class="scroll" role="region" aria-label="Reference token counts" tabindex="0">
+          <table>
+            <thead><tr><th scope="col">Chat history</th><th scope="col">Default</th><th scope="col">On</th><th scope="col">Off</th></tr></thead>
+            <tbody id="cases"></tbody>
+          </table>
+        </div>
+        <p>We planned 11,430 CPU configurations with one slot, four threads, Flash Attention, 512/128 batches and weight repacking off. File sizes use decimal GB. RAM uses binary GiB. Headers can match more than one file. The local check does not verify weight contents or later parts.</p>
+        <p>Thanks to <a href="https://huggingface.co/nvidia/Nemotron-Labs-Cascade-3-30B-A3B/discussions/17">apollo-mg, aisysit and NVIDIA</a> for tracing the BOS issue, and to <a href="https://huggingface.co/bartowski/Nemotron-Labs-Cascade-3-30B-A3B-GGUF/discussions/1">kalle07 and hellork</a> for the discussion of quant sizes.</p>
+      </details>
+    </section>
+  </main>
+  <footer class="wrap">
+    <a class="brand" href="../index.html"><img src="../icon.svg" width="29" height="29" alt="">Which GGUF?</a>
+    <div class="links">
+      <a href="https://github.com/paul-cch/which-gguf/releases/download/cascade-v1.0/cascade-3.html">Save the offline checker</a>
+      <a href="https://github.com/paul-cch/which-gguf/releases/tag/cascade-v1.0">Download data</a>
+      <a href="https://github.com/paul-cch/which-gguf/tree/main/tools/cascade">Method and source</a>
+      <a href="https://huggingface.co/spaces/paulccg/which-gguf">Hugging Face</a>
+    </div>
+  </footer>
+  <div id="copied" role="status"></div>
+  <dialog id="manual" aria-labelledby="manualTitle">
+    <h2 id="manualTitle">Copy this text</h2>
+    <textarea id="clip" readonly aria-label="Text to copy" rows="5"></textarea>
+    <button id="close">Close</button>
+  </dialog>
+</body>
+</html>

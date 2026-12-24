@@ -170,6 +170,12 @@ const Fit = (() => {
     const root = 'https://paul-cch.github.io/which-gguf/';
     const {ctx, kv} = s;
     const budget = s.device === 'cpu' ? {ram:s.memory, reserve:s.reserve} : {};
+    if (/^(?:nvidia)?(?:nemotron)?(?:labs)?cascade3(?:30b)?(?:a3b)?(?:gguf)?$/.test(name)) {
+      return [{
+        text:'Cascade 3 · Check the extra BOS token and compare RAM',
+        href:root + 'cascade-3/?' + new URLSearchParams({ctx,k:kv,v:kv,...budget})
+      }];
+    }
     if (/^(?:nvidia)?(?:nemotron)?(?:labs)?dory(?:2(?:0)?)?(?:4b)?(?:gguf)?$/.test(name)) {
       return [{
         text:'Dory 2.0 · Compare loops and cache on CPU',

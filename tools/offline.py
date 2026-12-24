@@ -93,8 +93,10 @@ def build(source, *, kit=False):
                 page = page.replace('href="kv-cache/index.html"', 'href="kv-cache.html"')
             # Other guides are separate from the offline calculators.
             page = re.sub(
-                r'href="([a-z0-9-]+)/index.html([#a-z0-9-]*)"',
-                r'href="https://paul-cch.github.io/which-gguf/\1/\2"',
+                r'href="([a-z0-9-]+/)(index\.html|[a-z0-9-]+\.html)(?=[?#"])',
+                lambda m: 'href="https://paul-cch.github.io/which-gguf/'
+                + m[1]
+                + ("" if m[2] == "index.html" else m[2]),
                 page,
             )
             types = read("tensor-types.json").replace("<", "\\u003c")

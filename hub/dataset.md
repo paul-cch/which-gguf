@@ -89,6 +89,22 @@ configs:
     data_files:
       - split: test
         path: data/cache_quality.parquet
+  - config_name: cascade_files
+    data_files:
+      - split: train
+        path: data/cascade-3-files.parquet
+  - config_name: cascade_prompts
+    data_files:
+      - split: test
+        path: data/cascade-3-prompts.parquet
+  - config_name: cascade_plans
+    data_files:
+      - split: train
+        path: data/cascade-3-plans.parquet
+  - config_name: cascade_tensors
+    data_files:
+      - split: train
+        path: data/cascade-3-tensors.parquet
   - config_name: nemo_prompts
     data_files:
       - split: test
@@ -141,6 +157,8 @@ hf gguf unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M -m 16 -c 128K --kv q8_0 --jso
 ```
 
 ## Choose a table
+
+**[Does your Cascade 3 GGUF add an extra token?](https://paul-cch.github.io/which-gguf/cascade-3/)** All 127 builds we checked put `<s>` before the first message. With [NVIDIA’s launch option](https://huggingface.co/nvidia/Nemotron-Labs-Cascade-3-30B-A3B/discussions/17#6b2c487841bdb9e44b5883d4), all 4,572 prompt checks matched. [Check your file offline](https://github.com/paul-cch/which-gguf/releases/tag/cascade-v1.0) or [see why Q6_K saves only 32 MB over Q8_0](https://paul-cch.github.io/which-gguf/cascade-3/#compare).
 
 **[Q8 keys or Q8 values?](https://paul-cch.github.io/which-gguf/kv-cache/)** On Qwen2.5 0.5B Instruct, Q8 keys and Q4 values gave a perplexity of 12.53. Swapping them raised it to 114.87. Both used 10.50 MiB of context memory. [See the six models](https://paul-cch.github.io/which-gguf/kv-cache/#six) or [check the memory cost for your own GGUF](https://paul-cch.github.io/which-gguf/kv-cache/#budget).
 
@@ -290,6 +308,21 @@ for row in plans:
 A zero draft limit gives the baseline, repeated for each draft file. `overhead_bytes` subtracts this baseline from `total_bytes`. These plans use one slot, four CPU threads, no repacking, Flash Attention, 512 batch tokens and 128 microbatch tokens. This differs from the default CLI table. Count embedded weights once. Add the separate draft weights if present, both context allocations and the larger of the two compute reservations. The target and draft share compute space. Check the model’s terms and allow additional memory for the runtime.
 
 The [verification record](https://huggingface.co/datasets/paulccg/which-gguf/blob/main/verification/mtp-checks.json) identifies the full-file comparisons. [Reproduce the plans](https://github.com/paul-cch/which-gguf/tree/main/tools/mtp) with the two sizing archives under `geometry/`, or [test generation on your CPU](https://github.com/paul-cch/which-gguf/blob/main/tools/mtp/benchmark.md). A memory estimate cannot predict throughput or confirm output quality.
+
+## Nemotron Labs Cascade 3 30B A3B
+
+All 127 [pinned builds](https://github.com/paul-cch/which-gguf/blob/main/tools/cascade/sources.json) inserted one extra token, ID 1, before the first message in llama.cpp b13638. NVIDIA [fixed the upstream tokenizer](https://huggingface.co/nvidia/Nemotron-Labs-Cascade-3-30B-A3B/discussions/17#6b2c487841bdb9e44b5883d4). Adding `--override-kv tokenizer.ggml.add_bos_token=bool:false` at launch made every rendered prompt and token sequence match the corrected reference. Newer files may already have the fix.
+
+Join the following tables on `first_sha256`, the publisher’s SHA-256 for the first GGUF file. [Check a file or compare two builds](https://paul-cch.github.io/which-gguf/cascade-3/) without downloading weights.
+
+| Table | Rows | Each row |
+| --- | ---: | --- |
+| [cascade_files](https://huggingface.co/datasets/paulccg/which-gguf/viewer/cascade_files/train) | 127 | One build, its source, file size, expert layout, header hash and prompt totals. |
+| [cascade_prompts](https://huggingface.co/datasets/paulccg/which-gguf/viewer/cascade_prompts/test) | 9,144 | One chat history, thinking setting and build before or after the override. Includes token counts, status and token-sequence hashes. |
+| [cascade_plans](https://huggingface.co/datasets/paulccg/which-gguf/viewer/cascade_plans/train) | 11,430 | One CPU plan. Sum `weights`, `state` and `compute` for planned bytes. |
+| [cascade_tensors](https://huggingface.co/datasets/paulccg/which-gguf/viewer/cascade_tensors/train) | 51,157 | One tensor, its type, dimensions, part, absolute byte offset within that part and storage size. |
+
+The 36 cases per build yield 20 distinct reference token sequences. The test uses real tokenizer metadata and no inference. These results cannot establish answer quality or peak memory. See the [method, source and replay instructions](https://github.com/paul-cch/which-gguf/tree/main/tools/cascade).
 
 ## Mistral 5 Nano Preview
 

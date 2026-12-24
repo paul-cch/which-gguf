@@ -17,6 +17,10 @@ It reads your RAM locally and downloads a small index. Use `hf gguf --cached` to
 
 ## Check a file before you download it
 
+**[Do I have the same model twice?](https://github.com/paul-cch/hf-gguf#do-i-have-the-same-gguf-twice)** Run `hf gguf scan --hub --ollama` to check both caches. Add `--verify` to compare matching sizes by SHA-256. Hard links count once. The scan never deletes or uploads files.
+
+**[Does your Cascade 3 GGUF add an extra token?](https://paul-cch.github.io/which-gguf/cascade-3/)** All 127 builds we checked put `<s>` before the first message. With [NVIDIA’s launch option](https://huggingface.co/nvidia/Nemotron-Labs-Cascade-3-30B-A3B/discussions/17#6b2c487841bdb9e44b5883d4), all 4,572 prompt checks matched. [Check your file offline](https://github.com/paul-cch/which-gguf/releases/tag/cascade-v1.0) or [see why Q6_K saves only 32 MB over Q8_0](https://paul-cch.github.io/which-gguf/cascade-3/#compare).
+
 **[What changes between two GGUFs?](https://paul-cch.github.io/which-gguf/gguf-diff/)** The Q8 download of Unsloth’s NemoChonk Nano adds 4.64 GB. All of it comes from 394 tensors switching from Q8_0 to BF16. The routed experts use MXFP4 in both files. Compare 2,185 builds, open a public Hugging Face URL or [check two files offline](https://github.com/paul-cch/which-gguf/releases/download/gguf-diff-v1.1/gguf-diff.html).
 
 Have the first build already? [Check which parts of the second you need](https://paul-cch.github.io/which-gguf/gguf-diff/#a=unsloth%2FDeepSeek-V4.1-Flash-1214-GGUF%3AUD-IQ1_S&b=unsloth%2FDeepSeek-V4.1-Flash-1214-GGUF%3AUD-IQ1_M) or use [hf gguf 1.3](https://github.com/paul-cch/hf-gguf#what-changed-between-these-two-ggufs). The last 110.60 GB file in these two DeepSeek builds has the same SHA-256 digest.
