@@ -8,7 +8,7 @@ const size = n => gib(n) + ' GiB';
 const score = n => n.toFixed(2).replace(/0$/, '');
 const short = name => name.replace(/-(Uncensored|Preview|Unbound|abliterated-UD|pi-adapted|super-adapter)$/, ' · $1');
 const settings = ['memory','reserve','ctx','kv','metric','coverage'];
-let catalog, scores, state, selected, reportTimer;
+let catalog, scores, state, selected, reportTimer, verified;
 
 function el(tag, label, cls) {
   const part = document.createElement(tag);
@@ -20,6 +20,7 @@ function el(tag, label, cls) {
 function read() {
   const params = new URLSearchParams(Coding.encode(state));
   for (const id of settings) params.set(id,$(id).value);
+  params.set('common',$('common').checked ? '1' : '0');
   state = Coding.decode(params.toString(),catalog);
   state.focus = '';
   state.showAll = $('showAll').checked;
@@ -28,15 +29,35 @@ function read() {
 }
 
 function controls() {
+  const missing = ['tb41','ple'].filter(metric =>
+    !verified || ![...verified.values()].some(row => Number.isFinite(row[metric])));
+  const incomplete = missing.includes(state.metric) || (state.common && missing.length);
+  scores = incomplete ? null : verified;
   for (const id of settings) $(id).value = state[id];
+  const engineering = state.metric === 'ple', terminal = state.metric === 'tb41';
+  const [complete,finished,all] = $('coverage').options;
+  complete.textContent = terminal ? 'All 50 tasks' : engineering ? 'All 29 tasks' : 'Complete Pi runs';
+  finished.hidden = finished.disabled = engineering;
+  finished.textContent = terminal ? 'Finished runs' : 'All final runs';
+  all.textContent = terminal || engineering ? 'All scored runs' : 'Include provisional';
+  $('coverage').disabled = state.common;
+  if (state.common) $('coverage').value = 'complete';
   $('reserve').max = state.memory - .25;
   $('query').value = state.query;
-  for (const id of ['showAll','frontier']) $(id).checked = state[id];
+  for (const id of ['showAll','frontier','common']) $(id).checked = state[id];
   for (const button of document.querySelectorAll('[data-gib]'))
     button.setAttribute('aria-pressed', Number(button.dataset.gib) === state.memory);
-  for (const label of document.querySelectorAll('.scoreField')) label.hidden = !scores;
-  $('app').classList.toggle('memoryOnly',!scores);
-  show('fallback',!scores);
+  for (const label of document.querySelectorAll('.scoreField')) label.hidden = !verified;
+  $('app').classList.toggle('memoryOnly',!verified);
+  show('fallback',!verified || missing.length);
+  text('problem',(!verified ? 'Couldn’t verify the OpenEvals snapshot.' :
+    'Couldn’t verify ' + missing.map(k => Coding.labels[k]).join(' or ') + '.') +
+    (scores ? ' Other scores are still available.' : ' Showing CPU memory only, smallest first.'));
+  show('shared',verified);
+  show('scope',scores && (state.common || terminal || engineering));
+  text('scope',state.common ? 'Only builds with complete results on every benchmark are included. Change “Rank by” to compare the same files.' :
+    terminal ? 'Terminal-Bench 4.1 covers 50 terminal tasks. Each task counts once, averaging up to two attempts. Missing tasks count as zero.' :
+    'Physical Engineering’s Last Exam uses 29 development tasks. Scores average the tasks with results. Missing scores stay out.');
   show('efficient',scores);
   show('gainHelp',scores && state.frontier);
   text('legend',scores ? 'Each line shows the reported 95% interval on a 0–100 scale. Select a row for the command.' :
@@ -68,8 +89,18 @@ function renderRows(list) {
     button.dataset.key = key;
     const identity = el('span',undefined,'identity');
     identity.append(el('strong',short(source.name)),el('small',build.quant+' · '+source.repo.split('/')[0]));
-    if (row && (row.status !== 'official' || row.tb21_scored < 88))
-      identity.append(el('small',row.status !== 'official' ? 'Provisional' : '87 of 88 terminal tasks','labelNote'));
+    let caution = '';
+    if (row) {
+      if (state.metric === 'tb41') {
+        if (row.running) caution = 'Second attempt in progress';
+        else if (row.tb41_scored < 50) caution = row.tb41_scored + ' of 50 terminal tasks';
+      } else if (state.metric === 'ple') {
+        if (row.ple_scored < 29) caution = row.ple_scored + ' of 29 engineering tasks';
+      } else if (row.status !== 'official' || row.tb21_scored < 88) {
+        caution = row.status !== 'official' ? 'Provisional' : '87 of 88 terminal tasks';
+      }
+    }
+    if (caution) identity.append(el('small',caution,'labelNote'));
     const metric = el('span',undefined,'metric');
     if (row) metric.append(interval(row),el('b',score(points)));
     else metric.append(el('b',gib(Fit.size(build))));
@@ -79,7 +110,7 @@ function renderRows(list) {
     button.append(identity,metric,ram);
     const description = row ? Coding.labels[state.metric] + ' ' + score(points) +
       ', 95% interval ' + row[state.metric+'_ci_low'] + ' to ' + row[state.metric+'_ci_high'] : size(Fit.size(build)) + ' on disk';
-    button.setAttribute('aria-label', [source.repo,build.quant,description,size(total)+' RAM',spare < 0 ? 'over budget':'fits'].join(', '));
+    button.setAttribute('aria-description', [source.repo,description,size(total)+' RAM',spare < 0 ? 'over budget':'fits'].join(', '));
     fragment.append(button);
   }
   $('rows').replaceChildren(fragment);
@@ -91,7 +122,7 @@ function renderRows(list) {
     text('clear',found ? 'Show over-budget files' : 'Clear filters');
     $('clear').onclick = () => {
       if (found) state.showAll = true;
-      else { state.query=''; state.coverage='complete'; }
+      else { state.query=''; state.coverage='complete'; state.common=false; }
       state.focus = '';
       render();
     };
@@ -110,8 +141,10 @@ function renderPick(list) {
   if (!selected) return;
   const {source,build,row,points,state:context,work,spare,total} = selected;
   const over = spare < 0;
+  const tied = row && !over && list.maximum?.points === points &&
+    list.fits.filter(x => x.points === points);
   $('selection').classList.toggle('over',over);
-  text('category',over ? 'Over budget' : selected === list.maximum ?
+  text('category',over ? 'Over budget' : tied?.length > 1 ? 'Tied for highest score' : selected === list.maximum ?
     (scores ? 'Highest score that fits' : 'Smallest file by RAM') : 'Selected file');
   const repo = 'https://huggingface.co/' + source.repo;
   $('open').href = repo + '/tree/' + source.revision;
@@ -135,8 +168,23 @@ function renderPick(list) {
     text('range','95% CI '+score(row[state.metric+'_ci_low'])+'–'+score(row[state.metric+'_ci_high']));
     text('deep',row.deepswe_passed + ' / ' + row.deepswe_total + ' · ' + score(row.deepswe) + '%');
     text('terminal',score(row.tb21) + ' / 100');
+    for (const [id,metric] of [['newTerminal','tb41'],['engineering','ple']]) {
+      text(id,Number.isFinite(row[metric]) ?
+        score(row[metric]) + ' · ' + row[metric+'_scored'] + '/' + row[metric+'_total'] + ' tasks' : 'No verified score');
+    }
     const notes = [];
-    if (row.tb21_scored < 88) notes.push('One missing terminal task counts as zero.');
+    if (tied?.length > 1) {
+      const gap = total - list.maximum.total;
+      notes.push(tied.length + ' files share this reported score. ' +
+        (gap > 0 ? 'The smallest plan saves ' + size(gap) + '.' : 'This one uses the least RAM.'));
+    }
+    if (state.metric === 'tb41') {
+      notes.push('The first attempt scored ' + row.first + ' of 50 tasks. ' +
+        (row.second ? 'The second scored ' + row.second + '.' : 'No second attempt contributed.'));
+      if (row.tb41_scored < 50) notes.push((50-row.tb41_scored) + ' missing out of 50. Each counts as zero.');
+    }
+    if (row.running) notes.push('The second 4.1 attempt was still running at this snapshot.');
+    if (row.tb21_scored < 88) notes.push('One missing 2.1 task counts as zero.');
     if (row.status !== 'official') notes.push('Provisional DeepSWE run using '+row.deepswe_harness+'.');
     if (notes.length) { show('coverageNote',true); text('coverageNote',notes.join(' ')); }
   }
@@ -156,7 +204,8 @@ function renderPick(list) {
   const target = selected !== list.maximum ? list.maximum : smaller;
   show('swap',scores && target);
   if (scores && target) {
-    text('swap',selected !== list.maximum ? 'Back to the highest score that fits →' :
+    text('swap',selected !== list.maximum ?
+      (tied?.length > 1 ? 'See the smallest plan at this score →' : 'Back to the highest score that fits →') :
       'Use ' + size(total - target.total) + ' less RAM for ' + score(points - target.points) + ' fewer points →');
     $('swap').onclick = () => select(target.key);
   }
@@ -215,8 +264,8 @@ async function loadScores() {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(),10000);
   $('retry').disabled = true;
-  try { scores = await Coding.retrieve(catalog,controller.signal); }
-  catch { scores = null; }
+  try { verified = await Coding.retrieve(catalog,controller.signal); }
+  catch { verified = null; }
   finally { clearTimeout(timeout); $('retry').disabled = false; }
   render();
 }
@@ -226,7 +275,7 @@ async function main() {
   if (!result.ok) throw Error('Memory data unavailable');
   catalog = Fit.catalog(await result.json());
   state = Coding.decode(location.hash,catalog);
-  for (const id of [...settings,'frontier','showAll']) $(id).onchange = () => { read();render(); };
+  for (const id of [...settings,'frontier','showAll','common']) $(id).onchange = () => { read();render(); };
   $('query').oninput = () => { state.query = $('query').value; state.focus = ''; render(); };
   $('presets').onclick = event => {
     const value = Number(event.target.dataset.gib);

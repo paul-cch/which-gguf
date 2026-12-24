@@ -23,7 +23,7 @@ It reads your RAM locally and downloads a small index. Use `hf gguf --cached` to
 
 [Download 1,320 CPU plans for 11 builds and five tables](https://huggingface.co/spaces/paulccg/deepseek-v4-1-flash-gguf/resolve/v1.0/deepseek-1214.csv) · [Reproduce the measurements](https://github.com/paul-cch/which-gguf/blob/main/tools/deepseek/replay.md)
 
-**[Which coding model fits my RAM?](https://paul-cch.github.io/which-gguf/coding-models/)** Compare 55 GGUF builds by [OpenEvals](https://huggingface.co/spaces/OpenEvals/local-llm-leaderboard) scores and CPU memory. With 3 GiB kept free at 32K and F16, [five builds with complete scores fit in 16 GiB](https://paul-cch.github.io/which-gguf/coding-models/#memory=16) and [18 fit on a 32 GiB machine](https://paul-cch.github.io/which-gguf/coding-models/#memory=32). The scores come from GPU tests at 256K.
+**[Which coding model fits my RAM?](https://paul-cch.github.io/which-gguf/coding-models/)** Compare 55 GGUF builds by [OpenEvals](https://huggingface.co/spaces/OpenEvals/local-llm-leaderboard) scores and CPU memory. With 3 GiB kept free at 32K and F16, [five builds with complete scores fit in 16 GiB](https://paul-cch.github.io/which-gguf/coding-models/#memory=16) and [18 fit on a 32 GiB machine](https://paul-cch.github.io/which-gguf/coding-models/#memory=32). [Compare builds on the 50-task Terminal-Bench 4.1 subset](https://paul-cch.github.io/which-gguf/coding-models/#memory=32&metric=tb41) or [rank the same 20 builds across tests](https://paul-cch.github.io/which-gguf/coding-models/#memory=32&metric=ple&common=1). Scores come from separate OpenEvals runs.
 
 **[Does this GGUF include MTP?](https://paul-cch.github.io/which-gguf/mtp/)** Check a file before trying speculative decoding. Of 2,185 builds, 169 include prediction weights and 199 more pair with a separate draft. [Qwen3.5 0.8B Q8_0](https://paul-cch.github.io/which-gguf/mtp/#repo=ggml-org/Qwen3.5-0.8B-GGUF&quant=Q8_0) has the block, while [Q4_0](https://paul-cch.github.io/which-gguf/mtp/#repo=ggml-org/Qwen3.5-0.8B-GGUF&quant=Q4_0) leaves it out. Get the exact llama-server command and [test the speed on your own CPU](https://github.com/paul-cch/which-gguf/blob/main/tools/mtp/benchmark.md).
 
@@ -393,11 +393,17 @@ python3 tools/coding.py
 node --test tests/coding.test.js
 ```
 
-This rebuilds [1,320 memory plans](docs/coding-models/plans.json) for the 55 llama.cpp combinations listed in the [23 December OpenEvals snapshot](https://huggingface.co/spaces/OpenEvals/local-llm-leaderboard/tree/8e9371e312382681a3401d87a8d16c730db8fb92). The memory test checks each build at 32K F16 against [llama-fit-params b13638](data/coding-fit-print.csv). That tool reports whole MiB and omits the CPU repacking buffer from its model column. The plan includes that buffer.
+This rebuilds [1,320 memory plans](docs/coding-models/plans.json) for the 55 llama.cpp combinations listed in the [23 December OpenEvals snapshot](https://huggingface.co/spaces/OpenEvals/local-llm-leaderboard/tree/14e1cde3c9543cfb0d2be61bc378939a9a8b7964). The memory test checks each build at 32K F16 against [llama-fit-params b13638](data/coding-fit-print.csv). That tool reports whole MiB and omits the CPU repacking buffer from its model column. The plan includes that buffer.
 
 [OpenEvals' launcher](https://github.com/NielsRogge/harbor-hf-jobs/blob/d6dac6759e9f3acd0f46a48ee8db04caea0e8269/scripts/gpu_queue.py#L59-L60) selects a separate BF16 n-gram table for GSQ-RCO. The planner uses its expected second-shard filename. The command passes the original path explicitly with `--ple`. Inkling's four root GGUFs have the same SHA-256 values as the mainline copies used in the launcher.
 
-The browser fetches `tb21.json` and `index.json` directly from the pinned Space and [checks both digests](docs/coding-models/ranking.js). It joins the score files by model label and matches our plans by repository and quantization. This matches the labels only. The public board does not establish that each benchmark ran on the exact file revision pinned here. There are no benchmark scores in the memory index. [OpenEvals explains its hardware, scoring and intervals](https://openevals-local-llm-leaderboard.static.hf.space/methodology.html).
+The browser fetches `tb21.json`, `index.json`, `tb41.json` and `ple.json` directly from the pinned Space and [checks all four digests](docs/coding-models/ranking.js). It matches our plans by repository and quantization. The combined index uses only DeepSWE and Terminal-Bench 2.1.
+
+The [4.1 comparison](https://paul-cch.github.io/which-gguf/coding-models/#metric=tb41) keeps 47 published scores for the same model labels, repositories, quantizations and Pi harness. Extra runs with a different reasoning setting stay separate. The default requires at least one result on each of 50 tasks and no second attempt in progress. That leaves 29 builds. A zero score still counts as a result.
+
+For [Physical Engineering’s Last Exam](https://paul-cch.github.io/which-gguf/coding-models/#metric=ple), 36 scores match the exact model label and the repository and quantization in the run name. Of these, 34 cover all 29 development tasks. [Twenty builds](https://paul-cch.github.io/which-gguf/coding-models/#metric=ple&common=1&all=1) have complete results across all four tests. Use that filter to hold the candidate list constant while changing the ranking.
+
+These matches establish labels only. The public board does not establish that each benchmark ran on the exact file revision pinned here. There are no benchmark scores in the memory index. [OpenEvals explains its hardware, scoring and intervals](https://openevals-local-llm-leaderboard.static.hf.space/methodology.html).
 
 ## Contributing and reuse
 

@@ -100,7 +100,7 @@ For another example, open [gpt-oss-120b Q8_0](https://paulccg-which-gguf.static.
 
 ## Compare CPU memory and answers
 
-**[Which coding model fits my RAM?](https://paulccg-which-gguf.static.hf.space/coding-models/index.html)** Compare 55 GGUF builds by [OpenEvals](https://huggingface.co/spaces/OpenEvals/local-llm-leaderboard) scores and CPU memory. With 3 GiB kept free at 32K and F16, [five builds with complete scores fit in 16 GiB](https://paulccg-which-gguf.static.hf.space/coding-models/index.html#memory=16) and [18 fit on a 32 GiB machine](https://paulccg-which-gguf.static.hf.space/coding-models/index.html#memory=32). The scores come from GPU tests at 256K.
+**[Which coding model fits my RAM?](https://paulccg-which-gguf.static.hf.space/coding-models/index.html)** Compare 55 GGUF builds by [OpenEvals](https://huggingface.co/spaces/OpenEvals/local-llm-leaderboard) scores and CPU memory. With 3 GiB kept free at 32K and F16, [five builds with complete scores fit in 16 GiB](https://paulccg-which-gguf.static.hf.space/coding-models/index.html#memory=16) and [18 fit on a 32 GiB machine](https://paulccg-which-gguf.static.hf.space/coding-models/index.html#memory=32). [Compare builds on the 50-task Terminal-Bench 4.1 subset](https://paulccg-which-gguf.static.hf.space/coding-models/index.html#memory=32&metric=tb41) or [rank the same 20 builds across tests](https://paulccg-which-gguf.static.hf.space/coding-models/index.html#memory=32&metric=ple&common=1). Scores come from separate OpenEvals runs.
 
 **[Q8 cache or Q3 weights?](https://paul-cch.github.io/which-gguf/cache-vs-weights/)** Changing the cache saved more memory in 7 of 56 matched model pairs at 8K tokens and 42 at 128K. Check your model in the interactive guide.
 

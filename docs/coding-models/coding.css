@@ -21,6 +21,9 @@ h1{font-size:clamp(34px,4.4vw,54px);line-height:1.04;letter-spacing:-.052em}
 #presets button[aria-pressed=true]{background:var(--dark);color:white;border-color:var(--dark)}
 #summary{font-size:14px;font-weight:570;color:#244a42}
 .notice{margin:12px 0}
+#scope{font-size:14px;line-height:1.55;color:#38584f;max-width:100ch;margin:-4px 0 17px}
+#subscores dd{overflow-wrap:anywhere}
+.controls select:disabled{opacity:.7;cursor:default}
 #retry,#reset,.result a,.limits a,.notes a{text-decoration:underline;text-underline-offset:3px}
 #retry{font-weight:680}
 .columns{display:grid;grid-template-columns:minmax(0, .79fr) minmax(0,1.21fr);gap:20px;align-items:start}

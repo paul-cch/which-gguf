@@ -42,7 +42,7 @@ test('all CPU plans and file references line up with the independent 32K CLI che
 });
 
 function sample() {
-  // Synthetic scores only. The site fetches the two original score files at run time.
+  // Synthetic scores only. The site fetches the original score files at run time.
   const terminal = [], combined = [];
   let i = 0;
   for (const {source,build} of catalog.keys.values()) {
@@ -105,4 +105,47 @@ test('memory eligibility, coverage, score gains, fallback and link parsing', () 
   assert.equal(bad.kv,'f16');
   assert.equal(bad.focus,'');
   assert.equal(bad.memory,32);
+});
+
+test('match the exact run, distinguish missing scores from zero and keep distinct denominators', () => {
+  const {terminal,combined} = sample();
+  const base = Coding.match(catalog,terminal,combined);
+  const tb = (i,value,scored=50,running=false) => ({
+    ...terminal[i], tb41_score:value, tb41_total:50, tb41_scored:scored,
+    tb41_status:value == null ? 'running':'done', tb41_scored_r1:scored,
+    tb41_scored_r2:12, tb41_attempts:2, tb41_r2_running:running,
+    tb41_ci_low:0, tb41_ci_high:45
+  });
+  const a = tb(1,0), other = {...tb(1,33),model:'fixture-1, max'};
+  const latest = [other,a,tb(2,null),tb(3,30,49),tb(4,23,50,true)];
+  const scores = Coding.extend(base,'tb41',latest);
+  const state = Coding.decode('#metric=tb41&all=1',catalog);
+  const count = coverage => Coding.rank(catalog,scores,{...state,coverage}).options.length;
+  assert.equal(count('all'),3);
+  assert.equal(count('official'),2);
+  assert.equal(count('complete'),1);
+  assert.equal(Coding.rank(catalog,scores,state).pick.points,0);
+  assert.throws(() => Coding.extend(base,'tb41',[a,a]));
+  assert.throws(() => Coding.extend(base,'tb41',[{...a,repo:'other/name'}]));
+  assert.throws(() => Coding.extend(base,'tb41',[{...a,tb41_total:49}]));
+  assert.throws(() => Coding.extend(base,'tb41',[{...a,tb41_ci_low:1}]));
+  assert.throws(() => Coding.extend(base,'tb41',[{...a,tb41_scored_r2:51}]));
+  const engineering = (i,n) => ({
+    model:terminal[i].model,ple_score:15,ple_scored:n,ple_total:29,ple_ci_low:8,ple_ci_high:22,
+    ple_run:'ple-'+terminal[i].repo.replace('/','-')+'-'+terminal[i].quant
+  });
+  const first = engineering(1,29);
+  assert.throws(() => Coding.extend(base,'ple',[{...first,ple_run:'wrong-build'}]));
+  assert.throws(() => Coding.extend(base,'ple',[{...first,ple_scored:26}]));
+  const both = Coding.extend(scores,'ple',[first,engineering(3,28),engineering(4,29)]);
+  const ple = Coding.decode('#metric=ple&all=1',catalog);
+  assert.equal(Coding.rank(catalog,both,ple).options.length,2);
+  assert.equal(Coding.rank(catalog,both,{...ple,coverage:'all'}).options.length,3);
+  for (const metric of Object.keys(Coding.labels)) {
+    const common = Coding.decode('#metric='+metric+'&common=1&all=1',catalog);
+    const list = Coding.rank(catalog,both,common);
+    assert.deepEqual(list.options.map(x => x.row.model),['fixture-1']);
+    assert.equal(Coding.decode('#'+Coding.encode(common),catalog).common,true);
+  }
+  assert.equal(Coding.rank(catalog,null,{...ple,common:true}).options.length,55);
 });
