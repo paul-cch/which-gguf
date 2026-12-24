@@ -1,0 +1,102 @@
+{
+  "bytes_per_position": 13312,
+  "cases": [
+    {
+      "config_sha256": "31b40c168a3f00c9ad4c4c480733b3329a11223fdd50b95d286350b3098cb30e",
+      "max_positions": 1048576,
+      "model": "LoyalAI/Loyal-Puli-1.5-30B",
+      "prompt_tokens": 157,
+      "release": "1.5",
+      "results": [
+        {
+          "first_block_sliding_bytes": 6269952,
+          "full_kv_bytes": 5497856,
+          "full_tensors": 26,
+          "reply_cap": 256,
+          "total_positions": 413
+        },
+        {
+          "first_block_sliding_bytes": 6269952,
+          "full_kv_bytes": 8905728,
+          "full_tensors": 26,
+          "reply_cap": 512,
+          "total_positions": 669
+        },
+        {
+          "first_block_sliding_bytes": 6269952,
+          "full_kv_bytes": 29352960,
+          "full_tensors": 26,
+          "reply_cap": 2048,
+          "total_positions": 2205
+        },
+        {
+          "first_block_sliding_bytes": 6269952,
+          "full_kv_bytes": 1744830464,
+          "full_tensors": 26,
+          "reply_cap": 130915,
+          "total_positions": 131072
+        },
+        {
+          "first_block_sliding_bytes": 6269952,
+          "full_kv_bytes": 13958643712,
+          "full_tensors": 26,
+          "reply_cap": null,
+          "total_positions": 1048576
+        }
+      ],
+      "revision": "a3a0fa4d2e87904e685058327d790f532a07efcf"
+    },
+    {
+      "config_sha256": "5a9df2d8a385b3d361ab6ae68d73586f4e775033933bd0cd863fb7f3820e6a14",
+      "max_positions": 131072,
+      "model": "LoyalAI/Loyal-Puli-30B",
+      "prompt_tokens": 61,
+      "release": "1.0",
+      "results": [
+        {
+          "first_block_sliding_bytes": 2436096,
+          "full_kv_bytes": 4219904,
+          "full_tensors": 26,
+          "reply_cap": 256,
+          "total_positions": 317
+        },
+        {
+          "first_block_sliding_bytes": 2436096,
+          "full_kv_bytes": 7627776,
+          "full_tensors": 26,
+          "reply_cap": 512,
+          "total_positions": 573
+        },
+        {
+          "first_block_sliding_bytes": 2436096,
+          "full_kv_bytes": 28075008,
+          "full_tensors": 26,
+          "reply_cap": 2048,
+          "total_positions": 2109
+        },
+        {
+          "first_block_sliding_bytes": 2436096,
+          "full_kv_bytes": 1744830464,
+          "full_tensors": 26,
+          "reply_cap": 131011,
+          "total_positions": 131072
+        },
+        {
+          "first_block_sliding_bytes": 2436096,
+          "full_kv_bytes": 1744830464,
+          "full_tensors": 26,
+          "reply_cap": null,
+          "total_positions": 131072
+        }
+      ],
+      "revision": "c3f0671a235f6a97c7be62a547ed7cb2117b607a"
+    }
+  ],
+  "credit": "Powered by Loyal Puli 1.5 by Loyal (https://loyal.ai). Powered by Loyal Puli 30B by Loyal (https://loyal.ai).",
+  "date": "2026-12-24",
+  "mode": "PyTorch meta tensors, no CUDA device or model weights",
+  "prompt": "Why does ice float?",
+  "strength": "low",
+  "torch": "2.16.0+cpu",
+  "transformers": "5.27.1"
+}

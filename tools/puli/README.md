@@ -2,6 +2,8 @@
 
 ## Puli 1.5
 
+**Using the packed CUDA runner?** [Why Puli 1.5 says 131K and how a reply cap changes cache memory](context/). The original runner can reserve 13 GiB for full attention alone on a short question.
+
 **Based on Loyal Puli 1.5 by [Loyal](https://loyal.ai).** Which GGUF? undoes the rotation of the packed projections and quantizes the restored weights to mixed Q4_K_M. This independent conversion runs the text model in stock llama.cpp. The [Linux CPU runner](../../puli-cpu/) can read the original packing directly.
 
 [Download the 19.25 GB GGUF](https://huggingface.co/paulccg/Loyal-Puli-1.5-30B-GGUF) · [Check the memory plan](../../data/puli-1.5-memory.csv) · [See the eight answers scored](../../data/puli-1.5-batch.json)
