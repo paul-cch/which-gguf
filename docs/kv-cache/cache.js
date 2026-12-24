@@ -99,7 +99,7 @@
     $('replay').textContent = 'llama-perplexity --offline -m ./' + m.path + ' -f "$CORPUS" --fit off' +
       flags + ' --verbosity 4 --chunks 8';
     $('download-label').textContent = 'Get the exact test file (' + (m.bytes/1e6).toFixed(1) + ' MB)';
-    $('download').textContent = 'MODEL="$(hf download ' + m.repo + ' ' + m.path +
+    $('download').textContent = 'MODEL="$(hf download --quiet ' + m.repo + ' ' + m.path +
       ' --revision ' + m.revision + ')" &&\nllama-cli --offline -m "$MODEL"' + flags;
     $('digest').textContent = m.sha256;
     $('manual').hidden = true;
