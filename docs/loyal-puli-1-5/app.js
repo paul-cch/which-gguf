@@ -270,7 +270,14 @@
     restore();
     $('loading').hidden = true;
     $('interactive').hidden = false;
-    if (location.hash === '#cuda') $('cuda').scrollIntoView();
+    if (location.hash === '#cuda') {
+      // WebKit can restore an old scroll position while the fonts finish loading.
+      // Let the calculator take up its final space before following the fragment.
+      await document.fonts.ready;
+      requestAnimationFrame(() => {
+        if (location.hash === '#cuda') $('cuda').scrollIntoView();
+      });
+    }
   }
   setupCuda();
   init().catch(()=>{
