@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "templates_sha256": "7eb29190219f2be2aa27cfb6976ec1dc8e5278cc007bda00060ea804d9fe1799",
+  "assets": {
+    "worker.js": "58c7c89d0f0702a607b07648c54cf5adb097e3816ca0f828d81462764f3b31df",
+    "reader.wasm": "25cb0a26a8e60fa05a76bf7747873a174b729374d22e4282c5bfb6e6fb426a7d",
+    "reader.js": "cff8fcaafb81d8cb5bab8ae937258d65896a06d774f05f1036e9610db0a656c7",
+    "layouts.bin": "8d7bd768cff9be9f0cbee0d46cc9726dd02c0a3d38214420d3c7ad0b6d95f567",
+    "diff.js": "fd101163f411115c523e65744de556e41da3b61f70d5f9f9f0e0678c3987f9f8"
+  },
+  "builds": 2185,
+  "tensors": 1209147,
+  "totals_sha256": "4b7005ffc8af58ea7183e38f2c4a1b033c4c9340663914a65e90c1f582d8f228",
+  "browsers": {
+    "chromium": "161.0.8219.4",
+    "firefox": "162.0.1",
+    "webkit": "27.2"
+  }
+}

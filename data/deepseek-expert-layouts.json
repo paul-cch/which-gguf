@@ -1,0 +1,127 @@
+{
+  "source": "unsloth/DeepSeek-V4.1-Flash-1214-GGUF",
+  "revision": "d84dcdef7b153330554f89c54070152486b12b8f",
+  "builds": {
+    "UD-Q2_K_XL": {
+      "projections": {
+        "down": {
+          "IQ2_XXS": 3,
+          "IQ3_S": 10,
+          "IQ3_XXS": 20,
+          "MXFP4": 7
+        },
+        "gate_up": {
+          "IQ2_S": 20,
+          "IQ2_XS": 4,
+          "IQ2_XXS": 26,
+          "IQ3_XXS": 30
+        }
+      },
+      "other_tensors": {
+        "BF16": 27,
+        "F32": 571,
+        "Q5_K": 1,
+        "Q6_K": 107,
+        "Q8_0": 217
+      },
+      "expert_bytes": 191138365440,
+      "iq3_xxs": [
+        "blk.10.ffn_down_exps.weight",
+        "blk.11.ffn_down_exps.weight",
+        "blk.12.ffn_down_exps.weight",
+        "blk.13.ffn_down_exps.weight",
+        "blk.14.ffn_down_exps.weight",
+        "blk.25.ffn_gate_exps.weight",
+        "blk.25.ffn_up_exps.weight",
+        "blk.26.ffn_gate_exps.weight",
+        "blk.26.ffn_up_exps.weight",
+        "blk.27.ffn_gate_exps.weight",
+        "blk.27.ffn_up_exps.weight",
+        "blk.28.ffn_gate_exps.weight",
+        "blk.28.ffn_up_exps.weight",
+        "blk.29.ffn_gate_exps.weight",
+        "blk.29.ffn_up_exps.weight",
+        "blk.30.ffn_down_exps.weight",
+        "blk.30.ffn_gate_exps.weight",
+        "blk.30.ffn_up_exps.weight",
+        "blk.31.ffn_down_exps.weight",
+        "blk.31.ffn_gate_exps.weight",
+        "blk.31.ffn_up_exps.weight",
+        "blk.32.ffn_down_exps.weight",
+        "blk.32.ffn_gate_exps.weight",
+        "blk.32.ffn_up_exps.weight",
+        "blk.33.ffn_down_exps.weight",
+        "blk.33.ffn_gate_exps.weight",
+        "blk.33.ffn_up_exps.weight",
+        "blk.34.ffn_down_exps.weight",
+        "blk.34.ffn_gate_exps.weight",
+        "blk.34.ffn_up_exps.weight",
+        "blk.35.ffn_down_exps.weight",
+        "blk.35.ffn_gate_exps.weight",
+        "blk.35.ffn_up_exps.weight",
+        "blk.36.ffn_down_exps.weight",
+        "blk.36.ffn_gate_exps.weight",
+        "blk.36.ffn_up_exps.weight",
+        "blk.37.ffn_down_exps.weight",
+        "blk.37.ffn_gate_exps.weight",
+        "blk.37.ffn_up_exps.weight",
+        "blk.38.ffn_down_exps.weight",
+        "blk.38.ffn_gate_exps.weight",
+        "blk.38.ffn_up_exps.weight",
+        "blk.39.ffn_down_exps.weight",
+        "blk.39.ffn_gate_exps.weight",
+        "blk.39.ffn_up_exps.weight",
+        "blk.5.ffn_down_exps.weight",
+        "blk.6.ffn_down_exps.weight",
+        "blk.7.ffn_down_exps.weight",
+        "blk.8.ffn_down_exps.weight",
+        "blk.9.ffn_down_exps.weight"
+      ]
+    },
+    "UD-Q3_K_XL": {
+      "projections": {
+        "down": {
+          "IQ3_S": 1,
+          "MXFP4": 33,
+          "Q3_K": 6
+        },
+        "gate_up": {
+          "IQ2_S": 6,
+          "IQ3_S": 10,
+          "IQ3_XXS": 4,
+          "MXFP4": 58,
+          "Q3_K": 2
+        }
+      },
+      "other_tensors": {
+        "BF16": 92,
+        "F32": 571,
+        "Q6_K": 2,
+        "Q8_0": 258
+      },
+      "expert_bytes": 271613952000,
+      "iq3_xxs": [
+        "blk.0.ffn_gate_exps.weight",
+        "blk.0.ffn_up_exps.weight",
+        "blk.39.ffn_gate_exps.weight",
+        "blk.39.ffn_up_exps.weight"
+      ]
+    },
+    "UD-Q4_K_XL": {
+      "projections": {
+        "gate_up": {
+          "MXFP4": 80
+        },
+        "down": {
+          "MXFP4": 40
+        }
+      },
+      "other_tensors": {
+        "F32": 571,
+        "Q8_0": 352
+      },
+      "expert_bytes": 288777830400,
+      "iq3_xxs": []
+    }
+  }
+}

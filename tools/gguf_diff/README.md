@@ -23,7 +23,7 @@ One Qwen4 tensor accounts for 3.84 GB of the 6.96 GB change. Search for `per_lay
 
 ### Which DeepSeek expert tensors use K quants?
 
-We counted [the 1214 release](https://huggingface.co/unsloth/DeepSeek-V4.1-Flash-1214-GGUF/tree/d84dcdef7b153330554f89c54070152486b12b8f) one matrix at a time. Each build has 120 routed expert matrices, with 4,529,848,320 elements apiece. The table excludes the shared experts, attention, the Engram lookup table and other tensors.
+We counted [the 1214 release](https://huggingface.co/unsloth/DeepSeek-V4.1-Flash-1214-GGUF/tree/d84dcdef7b153330554f89c54070152486b12b8f) one tensor at a time. Each build has 120 routed expert tensors, with 384 matrices and 4,529,848,320 elements per tensor. The table excludes the shared experts, attention, the Engram lookup table and other tensors.
 
 | GGUF label | IQ formats | Q3_K | MXFP4 |
 | --- | ---: | ---: | ---: |
@@ -31,7 +31,21 @@ We counted [the 1214 release](https://huggingface.co/unsloth/DeepSeek-V4.1-Flash
 | [UD-Q3_K_XL](https://paul-cch.github.io/which-gguf/gguf-diff/#a=unsloth%2FDeepSeek-V4.1-Flash-1214-GGUF%3AUD-Q3_K_XL&b=unsloth%2FDeepSeek-V4.1-Flash-1214-GGUF%3AUD-Q4_K_XL&group=experts) | 21 | 8 | 91 |
 | [UD-Q4_K_XL](https://paul-cch.github.io/which-gguf/gguf-diff/#a=unsloth%2FDeepSeek-V4.1-Flash-1214-GGUF%3AUD-Q3_K_XL&b=unsloth%2FDeepSeek-V4.1-Flash-1214-GGUF%3AUD-Q4_K_XL&group=experts) | 0 | 0 | 120 |
 
-UD-Q4_K_XL has no IQ expert matrices here. All 120 are MXFP4. CPU speed depends on the kernels available for your processor and on the rest of the model. The directory cannot tell us how fast the model runs or how well it answers.
+In UD-Q3_K_XL, the gate and up tensors in blocks 0 and 39 use IQ3_XXS. All 120 routed tensors in UD-Q4_K_XL use MXFP4. [See the counts by projection](../../data/deepseek-expert-layouts.json).
+
+### How much CPU time do these formats take?
+
+We timed six active expert matrices on one AVX2 thread with synthetic inputs. IQ3_S and Q3_K both occupied 30,412,800 bytes. IQ3_S took 2.39 to 3.12 times as much process CPU time across two runs and two shapes. The model’s overall speed and output quality remain unmeasured.
+
+[Compare nine formats](https://paul-cch.github.io/which-gguf/expert-cpu/) · [Methods and runner](expert-cpu.md) · [All 20,736 calls](../../data/expert_timings.parquet)
+
+To check the results, run these commands from the repository root with PyArrow and Node.js installed. The last command builds the offline viewer in a new file.
+
+```sh
+python3 tools/gguf_diff/expert_export.py
+node --test tests/expert-cpu.test.js
+python3 tools/gguf_diff/expert_offline.py expert-cpu.html
+```
 
 [Exact totals, revisions and type changes](../../data/gguf-diff-examples.json) · [Independent calculation from Parquet](examples.py)
 
@@ -79,3 +93,5 @@ To rebuild the browser reader, first build [the browser planner](../build-browse
 ```sh
 python3 tools/gguf_diff/check_web.py --out "$WORKDIR/diff-web.json" --engine chromium
 ```
+
+[Chromium, Firefox and WebKit](../../data/gguf-diff-checks.json) each reproduced all 1,209,147 tensor records for 2,185 builds. The report lists the engine versions, asset digests and shared result digest.

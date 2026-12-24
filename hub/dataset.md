@@ -33,6 +33,10 @@ configs:
     data_files:
       - split: train
         path: data/tensor_layouts.parquet
+  - config_name: expert_timings
+    data_files:
+      - split: test
+        path: data/expert_timings.parquet
   - config_name: tensor_types
     data_files:
       - split: train
@@ -346,7 +350,7 @@ experts = re.compile(r"blk[.]\d+[.]ffn_(gate_up|gate|up|down)_exps[.]weight")
 print(Counter(r["storage_type"] for r in rows.to_pylist() if experts.fullmatch(r["tensor_name"])))
 ```
 
-Of 120 routed expert matrices, 91 use MXFP4, 8 use Q3_K and 21 use IQ formats. [Compare the Q4 build](https://paul-cch.github.io/which-gguf/gguf-diff/#a=unsloth%2FDeepSeek-V4.1-Flash-1214-GGUF%3AUD-Q3_K_XL&b=unsloth%2FDeepSeek-V4.1-Flash-1214-GGUF%3AUD-Q4_K_XL&group=experts) to see all 120 in MXFP4.
+Of 120 routed expert tensors, 91 use MXFP4, 8 use Q3_K and 21 use IQ formats. [Compare the Q4 build](https://paul-cch.github.io/which-gguf/gguf-diff/#a=unsloth%2FDeepSeek-V4.1-Flash-1214-GGUF%3AUD-Q3_K_XL&b=unsloth%2FDeepSeek-V4.1-Flash-1214-GGUF%3AUD-Q4_K_XL&group=experts) to see all 120 in MXFP4.
 
 Within a build, `tensor_name` is unique. The `ne0` to `ne3` dimensions follow GGML order with ones for omitted dimensions. `part` starts at one. `file_offset` starts at zero in the named file. `tensor_bytes` includes block scales and excludes padding. If two builds share a file, its tensors occur in each build. Use `file_sha256` and `file_offset` to identify a stored tensor across builds. Equal types and shapes do not imply equal weights or similar output quality. [Reproduce the index](https://github.com/paul-cch/which-gguf/tree/main/tools/gguf_diff).
 
@@ -422,6 +426,12 @@ The 23 December 2026 snapshot covers 115 model names, 157 public GGUF repositori
 The collector reads bounded prefixes at pinned revisions, checks tensor extents against published file lengths, then builds temporary sparse files with the original metadata. It calls [llama.cpp at 5c9cd37](https://github.com/ggml-org/llama.cpp/tree/5c9cd370bbf6c9fa4aaf4a73fd28c89df47d6098) with `no_alloc` on Linux x86-64. Identical sets of SHA-256 values reuse the same result. It sums all buffer types, including CPU repacking. The [exclusion log](https://github.com/paul-cch/which-gguf/blob/main/data/exclusions.tsv) explains rejected builds.
 
 Each default plan uses one text sequence, Flash Attention, 512 batch tokens and 128 microbatch tokens. Windows double from 2K to 256K and stop at the model’s declared limit. Unsupported combinations have no row. The default table excludes vision projectors, draft models and adapters.
+
+## How long does one expert projection take?
+
+The [expert_timings table](https://huggingface.co/datasets/paulccg/which-gguf/viewer/expert_timings/test) contains 20,736 calls to ggml’s MUL_MAT_ID with synthetic DeepSeek V4.1 Flash 1214 shapes. On one AVX2 thread, six active expert matrices in IQ3_S and Q3_K both occupied 30.41 MB. The median paired CPU time ratios ranged from 2.39 to 3.12 across two runs and two shapes. [Compare all nine formats](https://paul-cch.github.io/which-gguf/expert-cpu/) or [run the test yourself](https://github.com/paul-cch/which-gguf/blob/main/tools/gguf_diff/expert-cpu.md).
+
+Each row records one call. Group by `run`, `shape`, `round` and `storage_type`, average the 16 repetitions, then divide by the reference format’s mean for the same run, shape and round. Take the median of those ratios across the 36 rounds. The `cpu_ns` and `wall_ns` columns measure process and elapsed time in nanoseconds. The first run kept 64 zero CPU readings in Q2_K. The second had none. Both runs used one shared VM with different background loads. The results describe this operator and cannot predict whole-model throughput.
 
 ## What the estimates can tell you
 

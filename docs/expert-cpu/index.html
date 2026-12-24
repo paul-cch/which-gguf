@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IQ3_S vs Q3_K on CPU · Nine DeepSeek expert formats in llama.cpp</title>
+  <meta name="description" content="Compare nine GGML formats on one AVX2 thread. See two runs of 10,368 synthetic CPU timings with DeepSeek V4.1 Flash 1214 expert shapes or run the test locally.">
+  <meta name="theme-color" content="#153834">
+  <meta name="referrer" content="no-referrer">
+  <link rel="canonical" href="https://paul-cch.github.io/which-gguf/expert-cpu/">
+  <meta property="og:url" content="https://paul-cch.github.io/which-gguf/expert-cpu/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="IQ3_S and Q3_K use the same space. Do they take the same CPU time?">
+  <meta property="og:description" content="Same weight size, different CPU time. In two synthetic tests IQ3_S took 2.39 to 3.12 times as much CPU time as Q3_K on one AVX2 thread. Compare nine formats or run the test offline.">
+  <meta property="og:image" content="https://paul-cch.github.io/which-gguf/expert-cpu/preview.png">
+  <meta property="og:image:alt" content="With 30.41 MB of weights, IQ3_S took 3.12 and 2.43 times as much CPU time as Q3_K in two synthetic gate projection tests.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="bench.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+<header><nav class="wrap" aria-label="Project">
+  <a class="brand" href="../"><svg width="30" height="30" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 42 42" fill="none">
+ <rect width="42" height="42" rx="12" fill="#133b37"/>
+ <path d="m8 25 13 7 13-7v4l-13 7-13-7z" fill="#78d3bc"/>
+ <path d="m8 18 13 7 13-7v4l-13 7-13-7z" fill="#f3f8e9"/>
+ <path d="M7.5 14.5 21 7l13.5 7.5L21 22z" fill="#d0f675"/>
+</svg>Which GGUF?</a>
+  <a href="../gguf-diff/">Compare GGUFs</a>
+  <a href="https://huggingface.co/spaces/paulccg/which-gguf" class="hub">Hugging Face ↗</a>
+</nav></header>
+<main class="wrap">
+  <div class="intro">
+    <div class="kicker">llama.cpp · CPU benchmark</div>
+    <h1>How fast are quantized experts?</h1>
+    <p>One token, six active experts, nine storage formats. We used synthetic weights with the shapes of <a href="#files">DeepSeek V4.1 Flash 1214</a>. These timings cover one matrix operation.</p>
+  </div>
+  <p id="loading" role="status">Reading the timing table…</p>
+  <noscript><p>Turn on JavaScript for the interactive comparison or <a href="https://github.com/paul-cch/which-gguf/blob/main/tools/gguf_diff/expert-cpu.md">read all results</a>.</p></noscript>
+  <section id="workspace" aria-label="Interactive timing comparison" hidden>
+    <div class="source"><span id="source-name">Linux x86-64 VM · AVX2 · 1 thread</span><button id="reset" hidden>Restore published run</button><a href="#run">Try your CPU ↓</a></div>
+    <div class="controls">
+      <label id="sample-label">Run<select id="sample"><option value="pinned">CPU pinned</option><option value="runner">OS scheduled</option></select></label>
+      <label>Projection<select id="shape"><option value="gate_up">Gate or up</option><option value="down">Down</option></select></label>
+      <label>Measure<select id="clock"><option value="cpu">CPU time</option><option value="wall">Elapsed time</option></select></label>
+      <label>Compare<select id="focus"></select></label>
+      <label>Against<select id="reference"></select></label>
+    </div>
+    <div class="headline" aria-live="polite">
+      <div class="report"><b id="ratio"></b><span id="sentence"></span></div>
+      <div id="pair"></div>
+    </div>
+    <div class="card">
+      <div class="spread">
+        <h2>Time per call</h2>
+        <span class="sub">Median and middle 50% · 36 rounds</span>
+      </div>
+      <p class="instruction">Choose a format in the chart to compare it with <span id="base"></span>.</p>
+      <div class="row heading" aria-hidden="true"><span>Format</span><span>Weights</span><span id="scale"></span><span>Median</span><span>Paired</span></div>
+      <div id="chart" role="group" aria-label="Storage formats by median time"></div>
+      <p class="sub" id="rounds"></p>
+    </div>
+    <div class="evidence">
+      <p id="warning"></p>
+      <div class="buttons"><button id="copy">Copy link</button><a href="timings.csv" id="download" download>Timing CSV</a></div>
+    </div>
+    <p id="notice" role="status"></p>
+  </section>
+  <article>
+    <section id="files">
+      <h2>Which formats are in the files?</h2>
+      <p>The numbers below come from the headers of <a href="https://huggingface.co/unsloth/DeepSeek-V4.1-Flash-1214-GGUF/tree/d84dcdef7b153330554f89c54070152486b12b8f">Unsloth’s 1214 release</a>. Each build has 120 routed expert tensors, three per block. Each tensor holds 384 expert matrices with 4,529,848,320 values in total. The shared experts and the lookup table are separate.</p>
+      <table>
+        <caption>Routed expert tensors by storage format</caption>
+        <thead><tr><th scope="col">File label</th><th scope="col">IQ types</th><th scope="col">Q3_K</th><th scope="col">MXFP4</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">UD-Q2_K_XL</th><td>113</td><td>0</td><td>7</td></tr>
+          <tr><th scope="row">UD-Q3_K_XL</th><td>21</td><td>8</td><td>91</td></tr>
+          <tr><th scope="row">UD-Q4_K_XL</th><td>0</td><td>0</td><td>120</td></tr>
+        </tbody>
+      </table>
+      <p>The Q3 build uses IQ3_S for 11 tensors, IQ2_S for six and IQ3_XXS for four. Those four are the gate and up tensors in blocks 0 and 39. <a href="../gguf-diff/#a=unsloth%2FDeepSeek-V4.1-Flash-1214-GGUF%3AUD-Q3_K_XL&amp;b=unsloth%2FDeepSeek-V4.1-Flash-1214-GGUF%3AUD-Q4_K_XL&amp;group=experts">Inspect the tensors in GGUF Diff →</a></p>
+      <p>We didn’t run the full model. Don’t multiply these counts by the timings to predict tokens per second. Routing, thread count, memory bandwidth, repacking, the rest of the model and the prompt all matter.</p>
+    </section>
+    <section id="run">
+      <h2>Test your own CPU</h2>
+      <p>The Linux test runs offline, uses one thread and needs no model download. It used about 255 MiB of RAM here. You need an x86-64 CPU with AVX2, FMA, F16C and BMI2, plus Bash, glibc, libstdc++ and libgomp.</p>
+      <p><a class="download" href="https://github.com/paul-cch/which-gguf/releases/download/expert-cpu-v1.0/expert-cpu-linux-x64.tar.gz">Linux x86-64 test · 953 kB ↓</a> <a href="https://github.com/paul-cch/which-gguf/releases/tag/expert-cpu-v1.0">Source and checksums</a></p>
+      <p>Check the archive against the published SHA-256 sum. Extract it into a fresh folder. The download includes the source and two libraries from llama.cpp b13638.</p>
+      <pre><code>tar -xzf expert-cpu-linux-x64.tar.gz
+cd expert-cpu
+bash run-experts.sh --check
+bash run-experts.sh --run</code></pre>
+      <div class="local">
+        <label for="open">Open your timings.csv</label>
+        <input type="file" id="open" accept=".csv,text/csv">
+        <p>Your browser checks the full grid of 10,368 calls. The file stays on this device.</p>
+        <p role="status" id="message"></p>
+      </div>
+    </section>
+    <section id="method">
+      <h2>How to read the chart</h2>
+      <p>Each row shows 36 rounds. We average 16 calls per round. The dot marks the median. The line shows the middle half of the 36 averages. The paired column compares each round with the same round of the reference format, then takes the median of those ratios.</p>
+      <p>CPU time measures time charged to the process. Elapsed time also includes waiting. In the first run, pinned to one logical CPU on a shared Linux VM, 64 of 10,368 individual CPU readings were zero, all in Q2_K. We kept them in the averages. A down projection in Q3_K incurred a major page fault. See the <a href="https://github.com/paul-cch/which-gguf/blob/880591a9ff17d3f445e594e8a4bed5aebd57ff2e/tools/gguf_diff/expert-protocol.md">timing amendment</a> after two incomplete attempts.</p>
+      <p>We repeated the test with the downloadable runner on the same VM and let Linux choose the CPU. All 10,368 process readings were positive. IQ3_S took 2.43 times the CPU time of Q3_K on gate or up, versus 3.12 times in the first run. The two runs also saw different background loads. The difference can’t be attributed to pinning alone.</p>
+      <p>Every call multiplies 70,778,880 stored weight values. Gate and up take a common vector with 5,120 entries. Down takes six vectors with 2,304 entries each. The benchmark keeps only six active slots and uses repeated synthetic row banks in distinct memory. The published run used llama.cpp b13638’s Haswell backend without repacking. We checked 3,456 output cells against a separate dot product.</p>
+      <p><a href="https://github.com/paul-cch/which-gguf/blob/main/tools/gguf_diff/expert-cpu.md">Methods and all results</a> · <a href="https://github.com/paul-cch/which-gguf/releases/download/expert-cpu-v1.0/expert-cpu.html">Offline viewer</a> · <a href="https://github.com/paul-cch/which-gguf/tree/main/tools/gguf_diff">Source code</a></p>
+    </section>
+  </article>
+</main>
+<footer class="wrap"><a href="../">Which GGUF?</a><a href="https://huggingface.co/datasets/paulccg/which-gguf">Dataset</a><a href="../gguf-diff/">GGUF Diff</a></footer>
+</body>
+</html>

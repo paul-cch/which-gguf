@@ -1,0 +1,19 @@
+gate_up mxfp4 37601280 bytes, 192 checked rows, relative RMS 0.003894076
+gate_up iq2_xxs 18247680 bytes, 192 checked rows, relative RMS 0.004023147
+gate_up iq2_xs 20459520 bytes, 192 checked rows, relative RMS 0.004439916
+gate_up iq2_s 22671360 bytes, 192 checked rows, relative RMS 0.004006557
+gate_up iq3_xxs 27095040 bytes, 192 checked rows, relative RMS 0.004228704
+gate_up iq3_s 30412800 bytes, 192 checked rows, relative RMS 0.004045905
+gate_up q2_K 23224320 bytes, 192 checked rows, relative RMS 0.003973200
+gate_up q3_K 30412800 bytes, 192 checked rows, relative RMS 0.004131229
+gate_up q4_K 39813120 bytes, 192 checked rows, relative RMS 0.004029102
+down mxfp4 37601280 bytes, 192 checked rows, relative RMS 0.003497798
+down iq2_xxs 18247680 bytes, 192 checked rows, relative RMS 0.003294639
+down iq2_xs 20459520 bytes, 192 checked rows, relative RMS 0.003484772
+down iq2_s 22671360 bytes, 192 checked rows, relative RMS 0.003552311
+down iq3_xxs 27095040 bytes, 192 checked rows, relative RMS 0.003438426
+down iq3_s 30412800 bytes, 192 checked rows, relative RMS 0.003476019
+down q2_K 23224320 bytes, 192 checked rows, relative RMS 0.003542334
+down q3_K 30412800 bytes, 192 checked rows, relative RMS 0.003412291
+down q4_K 39813120 bytes, 192 checked rows, relative RMS 0.003391570
+Peak RSS (Linux KiB) 260272
