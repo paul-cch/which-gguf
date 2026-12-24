@@ -108,3 +108,25 @@ test('share links round-trip known values and reject unlisted files or settings'
     assert.deepEqual(api.parse(builds,hash),{settings:api.defaults,invalid:true});
   assert.throws(()=>api.command({...demo,quant:'unsafe; token'}));
 });
+
+test('the 120 locations per build reproduce all 41 model allocations on the reference driver',()=>{
+  const text=fs.readFileSync(path.join(__dirname,'../docs/moe/layers/locations.js'),'utf8');
+  const locations=JSON.parse(text.match(/^const VulkanLocations = (.+);\n$/)[1]);
+  assert.equal(Object.keys(locations.masks).length,55);
+  let onDevice=0,onHost=0;
+  for (const b of builds) {
+    const series=api.series(b.vulkan);
+    for (const block of api.blocks(b).main) {
+      const row=api.location(b,block,locations);
+      assert.equal(row.device.length+row.host.length,3);
+      onDevice+=row.device.length;
+      onHost+=row.host.length;
+      const start=series.get(block.index),end=series.get(block.index+1);
+      assert.equal(row.mib,start.deviceModel-end.deviceModel);
+      assert.equal(row.mib,end.hostModel-start.hostModel);
+    }
+  }
+  assert.equal(onDevice,2270);
+  assert.equal(onHost,4330);
+  assert.throws(()=>api.location(demo,api.blocks(demo).main[0],{...locations,masks:{}}));
+});

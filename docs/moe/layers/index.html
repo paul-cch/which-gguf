@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="../moe.css">
   <link rel="stylesheet" href="layers.css">
   <script defer src="plans.js"></script>
+  <script defer src="locations.js"></script>
   <script defer src="../../device/report.js"></script>
   <script defer src="layers.js"></script>
   <script defer src="app.js"></script>
@@ -28,7 +29,7 @@
   <a class="brand" href="../../"><img src="../../icon.svg" alt="" width="34" height="34">Which GGUF?</a>
   <nav aria-label="Project">
     <a class="home" href="../index.html">MoE calculator</a>
-    <a class="home" id="offline" href="https://github.com/paul-cch/which-gguf/releases/download/moe-v0.2.0/qwen4-experts.html">Save offline</a>
+    <a class="home" id="offline" href="https://github.com/paul-cch/which-gguf/releases/download/v1.8.0/qwen4-experts.html">Save offline</a>
     <a href="#local">Check my GPU</a>
     <a class="home" href="https://github.com/paul-cch/which-gguf">Star on GitHub ↗</a>
   </nav>
@@ -60,10 +61,12 @@
           <div class="axes"><span>Expert weights per block</span><span id="max"></span></div>
           <div id="chart">
             <div id="bars" aria-hidden="true"></div>
-            <input id="inspect" type="range" min="0" max="39" step="1" value="14" aria-label="Inspect a block from 0 to 39" aria-describedby="types">
+            <input id="inspect" type="range" min="0" max="39" step="1" value="14" aria-label="Inspect a block from 0 to 39" aria-describedby="types placement">
           </div>
           <div class="ticks" aria-hidden="true"><span>0</span><span>10</span><span>20</span><span>30</span><span>39</span></div>
           <div class="readout"><label for="inspect">Block <output for="inspect" id="block">14</output></label><div id="types"></div></div>
+          <div class="placement"><strong>Software Vulkan · b13638 · before CPU overrides</strong>
+            <p id="placement"></p></div>
           <p class="hint">Tap or drag across the bars to inspect a block. Use the arrow keys to step through the 40 layers.</p>
         </div>
         <div class="lookup">
@@ -143,6 +146,7 @@
     </div>
     <div>
       <h2>What did we test?</h2>
+      <p>The block readout comes from a second check with llama.cpp b13638. The planner put all 2,270 tensors up to 110 MiB on the software device and all 4,330 tensors of 136 MiB or more on the host. This sample has no tensor between those sizes. <a href="https://huggingface.co/datasets/paulccg/which-gguf/viewer/qwen4_expert_layers/train">Inspect the 47,355 plans ↗</a></p>
       <p>The reference runs used <a href="https://github.com/ggml-org/llama.cpp/tree/7b923e60af99239b876f33c192b736623ab573cf">one llama.cpp commit</a> on an Apple M3 and on Linux with software Vulkan. Both requested all GPU layers, Flash Attention, one sequence, a batch of 512 and a microbatch of 128. Repacking and the GPU expert cache were off.</p>
       <p>We counted main-model experts only. No draft model, MTP or image projector was active. <code>llama-fit-params</code> rounds each field down to whole MiB. Keep a margin for the runtime, driver and other applications.</p>
       <p><a href="https://github.com/paul-cch/which-gguf/blob/main/tools/moe/experts.md">Method and commands ↗</a> · <a href="https://github.com/paul-cch/which-gguf/blob/main/data/qwen4_expert_windows.parquet">All reference plans ↗</a> · <a href="../ram-or-vram/index.html">RAM or VRAM?</a></p>

@@ -16,6 +16,7 @@ def main():
         "scripts/docs/moe/plans.json.gz": ROOT / "docs/moe/plans.json.gz",
         "scripts/which_gguf_context.py": ROOT / "which_gguf_context.py",
         "scripts/docs/context-length/plans.json": ROOT / "docs/context-length/plans.json",
+        "scripts/docs/apple-metal.json.gz": ROOT / "docs/apple-metal.json.gz",
         "scripts/docs/catalog.json": ROOT / "docs/catalog.json",
         "scripts/docs/vision.json": ROOT / "docs/vision.json",
         "scripts/docs/mtp/plans.json": ROOT / "docs/mtp/plans.json",

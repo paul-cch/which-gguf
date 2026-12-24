@@ -34,6 +34,10 @@ Find out how much llama.cpp puts in system RAM and how much goes to each GPU. Co
 2. **If you’re choosing a file**, select **Plan a GGUF**. The command uses your own `llama-fit-params` and a small set of sizing templates. It needs no model weights. Paste the resulting JSON into **Read a log**.
 3. **If you want to try an example**, change the GPU layer count and watch the two bars move. This example used a software Vulkan driver. Switch to **CPU example** to see a buffer that’s easy to miss.
 
+## Which models fit my Mac?
+
+[Compare two amounts of unified memory](https://paul-cch.github.io/which-gguf/mac/) using 46,032 Apple M3 plans. The comparison lets you see what changes if you use a smaller KV cache. To check a specific file, run the local helper with `--device MTL0 --gpu-layers all`, import the result here and select shared memory. Keep room for macOS and other apps.
+
 ## How many expert layers should I move?
 
 [Try 41 settings on Qwen4 35B](https://paulccg-llama-cpp-gguf-vram-calculator.static.hf.space/#repo=unsloth/Qwen4-35B-A3B-GGUF&quant=UD-IQ4_XS&ctx=32768&kv=q8_0&ncmoe=1). In our Apple Metal plan, increasing `-ncmoe` from 14 to 16 moved 832 MiB from device to host. The Mac uses one pool, and the total stayed at 30,653 MiB. On software Vulkan, those weights were already on the host.
@@ -68,7 +72,7 @@ Install a recent [llama.cpp](https://github.com/ggml-org/llama.cpp/releases/tag/
 python3 which-gguf-device.pyz unsloth/Qwen3.5-9B-GGUF --quant Q4_K_M --context 32k --gpu-layers 0,8,16,all --offline --json
 ```
 
-To compare every CPU expert count, save [the Qwen4 comparison](https://github.com/paul-cch/which-gguf/releases/download/moe-v0.2.0/qwen4-experts.html) alongside the helper. Open it in your browser and choose the same publisher and weights as the command below. It works offline.
+To compare every CPU expert count, save [the Qwen4 comparison](https://github.com/paul-cch/which-gguf/releases/download/v1.8.0/qwen4-experts.html) alongside the helper. Open it in your browser and choose the same publisher and weights as the command below. It works offline.
 
 ```sh
 python3 which-gguf-device.pyz unsloth/Qwen4-35B-A3B-GGUF --quant UD-IQ4_XS -c 32k --kv q8_0 --n-cpu-moe 0..40 --offline --json

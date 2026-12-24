@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Which local LLM fits my Mac? Compare 16, 24 and 32 GB on Apple silicon</title>
+  <meta name="description" content="Compare 2,185 GGUF builds on Apple silicon. See which local LLMs fit your Mac, change the KV cache and find out what more unified memory would buy you.">
+  <meta name="theme-color" content="#10382f">
+  <link rel="canonical" href="https://paul-cch.github.io/which-gguf/mac/">
+  <meta property="og:title" content="Which local models fit my Mac?">
+  <meta property="og:description" content="Try different amounts of unified memory, context lengths and cache settings on 2,185 GGUF builds. Based on Apple M3 Metal plans.">
+  <meta property="og:image" content="https://paul-cch.github.io/which-gguf/mac/preview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="mac.css">
+  <script defer src="../engine.js"></script>
+  <script defer src="plan.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header>
+    <a class="brand" id="home" href="../"><img src="../icon.svg" width="34" height="34" alt="">Which GGUF?</a>
+    <nav aria-label="Project">
+      <a href="#method" id="jump">Method</a>
+      <a href="https://github.com/paul-cch/which-gguf" class="source" rel="noopener" target="_blank">GitHub ↗</a>
+      <button type="button" class="outline" id="share" disabled>Copy link</button>
+    </nav>
+  </header>
+  <main>
+    <div id="status" role="status">Loading the Metal plans…</div>
+    <noscript>Turn on JavaScript or <a href="https://huggingface.co/datasets/paulccg/which-gguf">open the data</a>.</noscript>
+    <div id="main" hidden>
+      <section class="intro" aria-labelledby="question">
+        <div class="inputs">
+          <p class="kicker"><i></i> Apple silicon <span>·</span> llama.cpp</p>
+          <h1 id="question">Which local models<br>fit my Mac?</h1>
+          <p class="lede">Choose two memory sizes to see which models you gain. Try a smaller cache before you spend more.</p>
+          <div class="inputs-grid">
+            <label for="memory">Your Mac
+              <span class="number"><input id="memory" type="number" step="0.25" min="1" max="2048" value="16" inputmode="decimal"><span>GiB</span></span>
+            </label>
+            <label for="compare">Compare with
+              <span class="number"><input id="compare" type="number" step="0.25" min="1" max="2048" value="24" inputmode="decimal"><span>GiB</span></span>
+            </label>
+            <label for="reserve">Keep free
+              <span class="number"><input id="reserve" type="number" step="0.25" min="0" max="2047.75" value="4" inputmode="decimal"><span>GiB</span></span>
+            </label>
+            <label for="ctx">Context<select id="ctx"></select></label>
+            <label for="kv">KV cache<select id="kv"><option value="f16">F16</option><option value="q8_0">Q8_0</option><option value="q4_0">Q4_0</option></select></label>
+            <label for="bits">File labels<select id="bits"><option value="0">All</option><option value="4">4-bit+</option><option value="5">5-bit+</option><option value="6">6-bit+</option><option value="8">8-bit+</option></select></label>
+          </div>
+          <p class="hint">Keep space for macOS, other apps and the runtime. These are text memory plans. Peak use can be higher.</p>
+        </div>
+        <div class="chart">
+          <h2>Models within budget</h2>
+          <p id="subtitle"></p>
+          <div id="bars" role="group" aria-label="Choose a memory size to compare with your Mac"></div>
+          <p class="key"><span><i></i>Your Mac</span><span><i></i>Comparison</span><span>Choose a bar to compare</span></p>
+        </div>
+      </section>
+      <div class="summary" aria-live="polite">
+        <div><h2 id="movement"></h2><p id="balance"></p></div>
+        <button id="review" type="button"></button>
+      </div>
+      <section class="results" aria-labelledby="title">
+        <div class="heading">
+          <h2 id="title">Find a model</h2>
+          <div class="actions">
+            <input id="query" type="search" aria-label="Filter by model or publisher" placeholder="Search models or publishers" autocomplete="off" maxlength="160">
+            <button type="button" id="csv" class="outline">Save CSV</button>
+          </div>
+        </div>
+        <div id="tabs" role="group" aria-label="Filter displayed models">
+          <button type="button" data-tab="fits"></button>
+          <button type="button" data-tab="change"></button>
+          <button type="button" data-tab="cache"></button>
+          <button type="button" data-tab="all"></button>
+        </div>
+        <p id="caption"></p>
+        <div id="head" class="row" aria-hidden="true"></div>
+        <div id="list"></div>
+      </section>
+    </div>
+    <section class="details" id="method" tabindex="-1">
+      <h2>How to read these numbers</h2>
+      <div>
+        <h3>One pool of memory</h3>
+        <p>Apple silicon shares memory between the CPU and GPU. We add the Metal and host totals reported by llama.cpp and allow 2 MiB for rounding. Your reserve comes out of the budget first. For example, 16 GiB with 4 GiB kept free leaves 12 GiB.</p>
+        <p>Memory sizes use powers of two. Use the number shown for memory in About This Mac. Disk file sizes can differ from memory needs.</p>
+      </div>
+      <div>
+        <h3>One row per model name</h3>
+        <p>Each model counts once if any indexed file meets the label filter and fits at your chosen context. We show the lowest planned memory for that name. Open it to compare other publishers, quantizations and contexts.</p>
+        <p>“4-bit+” looks at the file label. A file can mix tensor types. Smaller files and compressed caches can reduce quality. We haven’t scored the files or measured speed here.</p>
+      </div>
+      <div>
+        <h3>One text conversation</h3>
+        <p>We ran llama.cpp’s memory planner on an Apple M3 using GGUF headers. We requested all eligible layers on Metal, Flash Attention, a batch of 512, a microbatch of 128 and two threads. We used b13368 for 2,177 builds and b13638 for eight NemoChonk builds.</p>
+        <p>These 46,032 plans cover 2,185 builds. We ran 42,966 distinct settings and reused rows only when all sizing headers and tensor payload lengths matched. This survey used headers alone. Vision, draft models and operating system overhead need additional space.</p>
+        <p>The chart uses the standard plan. For a single chat, llama-server can reserve less space for outputs. On nine loads of SmolLM2 135M, the standard plan exceeded the server’s reported buffer totals by 18–24 MiB. With one output, the gap fell to 1–3 MiB. Open any row or save the CSV to compare both plans.</p>
+        <p>Mapped weights can load on demand. A smaller peak is possible. Model support, GPU limits and macOS memory pressure can still prevent a run.</p>
+      </div>
+      <div>
+        <h3>Check before downloading</h3>
+        <p>The <a id="local" href="../device/index.html">device checker</a> uses your copy of llama.cpp. Run it on the target Mac with <code>--device MTL0 --gpu-layers all</code> and check the shared total. The <a href="https://github.com/paul-cch/which-gguf/tree/main/tools/metal">method and commands</a> cover the reference machine and replay steps.</p>
+        <p><a href="https://huggingface.co/datasets/paulccg/which-gguf/viewer/apple_metal">Explore the data</a> · <a href="https://huggingface.co/spaces/paulccg/which-gguf">Save the Space</a> · <a href="https://github.com/paul-cch/which-gguf/releases/download/v1.8.0/mac.html" id="offline">Download the offline comparison</a></p>
+      </div>
+    </section>
+  </main>
+  <footer><span>Which GGUF? · Apple M3</span><a href="https://github.com/paul-cch/which-gguf">Star on GitHub ↗</a></footer>
+  <dialog id="manual"><form method="dialog"><label for="link">Copy this link</label><textarea readonly id="link" rows="4"></textarea><button>Close</button></form></dialog>
+</body>
+</html>

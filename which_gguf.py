@@ -20,6 +20,8 @@ from zipfile import ZipFile
 from zipimport import zipimporter
 
 DATA_VERSION = "v1.0.0"
+METAL_VERSION = "v1.8.0"
+METAL_SHA = "07874f2770741099f34a461149a4797d193e58a732f153b47bbdfaeaea2fa24e"
 VISION_VERSION = "v1.4.0"
 MTP_VERSION = "v1.5.1"
 MTP_SHA = "455b7ca776ffb3a244d71402537d00d5bd9a0f8b5e10b743bedd3902179580f5"
@@ -262,7 +264,16 @@ def select_link(index, args, link):
         args.check = True
 
 
+def metal_index(index, offline):
+    name = "apple-metal.json.gz"
+    pack = load_verified(name, METAL_SHA, f"{HUB}/{METAL_VERSION}/{name}", offline)
+    if pack["catalog_sha256"] != INDEX_SHA or pack["snapshot"] != index["snapshot"]:
+        raise ValueError("Metal and catalog snapshots differ.")
+    return pack
+
+
 def candidates(index, args, *, defer_budget=False):
+    metal = metal_index(index, args.offline) if args.device == "mac" else None
     terms = [normalized(t) for t in args.model.split()]
     for source in index["sources"]:
         if getattr(args, "link_repo", None) and args.link_repo not in (
@@ -284,11 +295,43 @@ def candidates(index, args, *, defer_budget=False):
             bits = int(re.search(r"(?:[IT]?Q|FP|BF|F)(\d+)", q)[1])
             if not args.quant and bits < args.min_bits:
                 continue
-            profile = index["profiles"][b["profile"]]
-            pair = profile[args.kv].get(str(args.context))
-            if not pair:
+            info = {}
+            cpu = index["profiles"][b["profile"]]
+            size = str(args.context)
+            if size not in cpu[args.kv]:
                 continue
-            total = b["model_bytes"] + sum(pair)
+            if metal:
+                version, i = metal["builds"][source["repo"] + ":" + q]
+                profile = metal["profiles"][i]
+                d, dc, dw, dt, h, hc, hw, ht, plan_bytes, chat_bytes = profile[args.kv][size]
+                mib = 2**20
+                model, state, work = (d + h) * mib, (dc + hc) * mib, (dw + hw) * mib
+                # Both the Metal and host self totals truncate to whole MiB.
+                totals = {
+                    kv: {n: (v[3] + v[7] + 2) * mib for n, v in rows.items()}
+                    for kv, rows in profile.items()
+                }
+                info = {
+                    "reference": "Apple M3",
+                    "plan_bytes": plan_bytes,
+                    "chat_bytes": chat_bytes,
+                    "plan_minus_chat_bytes": plan_bytes - chat_bytes,
+                    "llama_build": version,
+                    "metal_bytes": dt * mib,
+                    "host_bytes": ht * mib,
+                    "rounding_bytes": totals[args.kv][size] - model - state - work,
+                    "cpu_total_bytes": b["model_bytes"] + sum(cpu[args.kv][size]),
+                }
+                commit = metal["versions"][str(version)]
+            else:
+                model = b["model_bytes"]
+                state, work = cpu[args.kv][size]
+                totals = {
+                    kv: {n: model + sum(v) for n, v in rows.items()}
+                    for kv, rows in cpu.items()
+                }
+                commit = index["llama_cpp"]
+            total = totals[args.kv][size]
             budget = round((args.memory - args.reserve) * GIB)
             spare = budget - total
             if spare < 0 and not args.check and not defer_budget:
@@ -312,7 +355,7 @@ def candidates(index, args, *, defer_budget=False):
                 run = f"llama-cli -hf {repo} -hff {file} --no-mmproj"
             run += (
                 f" -c {args.context} -fa on -ctk {args.kv} -ctv {args.kv} -b 512 -ub 128"
-                f" -ngl {'0' if args.device == 'cpu' else 'auto'}"
+                f" -ngl {'all -dev MTL0 -t 2' if metal else '0' if args.device == 'cpu' else 'auto'}"
             )
             setup = {
                 "repo": repo,
@@ -333,27 +376,22 @@ def candidates(index, args, *, defer_budget=False):
                 else "fits",
                 "available_bytes": budget,
                 "file_bytes": sum(f["bytes"] for f in b["files"]),
-                "model_bytes": b["model_bytes"],
-                "context_bytes": pair[0],
-                "compute_bytes": pair[1],
+                "model_bytes": model,
+                "context_bytes": state,
+                "compute_bytes": work,
+                **info,
                 "total_bytes": total,
                 "spare_bytes": spare,
                 "context_limit": b["context_limit"],
                 "longest_fit_tokens": max(
-                    (
-                        int(n)
-                        for n, buffers in profile[args.kv].items()
-                        if b["model_bytes"] + sum(buffers) <= budget
-                    ),
+                    (int(n) for n, value in totals[args.kv].items() if value <= budget),
                     default=None,
                 ),
                 "total_bytes_by_cache": {
-                    cache: b["model_bytes"] + sum(windows[str(args.context)])
-                    for cache, windows in profile.items()
-                    if str(args.context) in windows
+                    cache: windows[size] for cache, windows in totals.items() if size in windows
                 },
                 "snapshot": index["snapshot"],
-                "llama_cpp": index["llama_cpp"],
+                "llama_cpp": commit,
                 "revision": rev,
                 "files": b["files"],
                 "command": run if spare >= 0 else None,
@@ -762,7 +800,7 @@ def main(argv=None):
         "--device",
         choices=["cpu", "gpu", "mac"],
         default="cpu",
-        help="GPU and Mac are rough estimates",
+        help="Use CPU, Apple M3 Metal, or a rough GPU estimate based on CPU buffers",
     )
     cli.add_argument(
         "--reserve",
@@ -872,6 +910,8 @@ def main(argv=None):
     note = (
         "CPU plan"
         if args.device == "cpu"
+        else "Apple M3 Metal + host + 2 MiB for rounding. Allow for runtime overhead"
+        if args.device == "mac"
         else "Approximation from CPU buffers, GPU allocations vary"
     )
     print(
@@ -905,6 +945,12 @@ def main(argv=None):
         print(
             f"{r['total_bytes'] / GIB:7.2f} {r['spare_bytes'] / GIB:7.2f}  {r['quant']:<14}  {r['repo']}"
         )
+        if args.device == "mac":
+            print(
+                f"                 b{r['llama_build']} · Metal {r['metal_bytes'] // 2**20} MiB"
+                f" + host {r['host_bytes'] // 2**20} MiB"
+                f" + 2 MiB for rounding · single-output chat {r['chat_bytes'] / GIB:.2f} GiB"
+            )
         if args.mtp:
             print("                 " + describe_mtp(r))
         if args.vision:

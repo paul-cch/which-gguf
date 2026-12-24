@@ -1,6 +1,7 @@
 """Bundle the browser tools and their data for offline use."""
 
 import base64
+import gzip
 import hashlib
 import html
 import json
@@ -20,11 +21,20 @@ def uri(name, mime):
 
 
 def read(name):
+    if name.endswith(".gz"):
+        return gzip.decompress((DOCS / name).read_bytes()).decode("utf-8")
     return (DOCS / name).read_text(encoding="utf-8")
 
 
 def build(source, *, kit=False):
     page = read(source)
+    if source == "mac/index.html":
+        home = "https://paul-cch.github.io/which-gguf/"
+        page = (page.replace('"../icon.svg"', '"icon.svg"')
+                .replace('href="../"', 'href="' + ('which-gguf.html' if kit else home) + '"')
+                .replace('href="../device/index.html"', 'href="' + ('llama-memory.html' if kit else home + 'device/') + '"')
+                .replace('src="../engine.js"', 'src="engine.js"')
+                .replace('href="mac.css"', 'href="mac/mac.css"'))
     if source == "moe/layers/index.html":
         home = "https://paul-cch.github.io/which-gguf/"
         page = (page.replace('"../../icon.svg"', '"icon.svg"')
@@ -38,6 +48,8 @@ def build(source, *, kit=False):
                 .replace('href="layers.css"', 'href="moe/layers/layers.css"'))
     if source == "moe/index.html":
         home = "https://paul-cch.github.io/which-gguf/"
+        if kit:
+            page = page.replace('href="' + home + 'moe/layers/"', 'href="qwen4-experts.html"')
         page = (page.replace('"../icon.svg"', '"icon.svg"')
                 .replace('<script defer src="../inspect-core.js"', '<script defer src="inspect-core.js"')
                 .replace('href="../"', 'href="' + ('which-gguf.html' if kit else home) + '"')
@@ -98,7 +110,12 @@ def build(source, *, kit=False):
             raise ValueError("Unexpected inline closing tag")
         page = page.replace(f'<link rel="stylesheet" href="{sheet}">', f"<style>{css}</style>")
     licenses = [ROOT / "LICENSE", ROOT / "data/LICENSE.md", *sorted((DOCS / "fonts").glob("*.txt"))]
-    if source == "moe/layers/index.html":
+    if source == "mac/index.html":
+        scripts = [name if name == "engine.js" else "mac/" + name for name in scripts]
+        catalog = read("catalog.json").replace("<", "\\u003c")
+        metal = read("apple-metal.json.gz").replace("<", "\\u003c")
+        script = f"window.OFFLINE_MAC=[{catalog},{metal}];\n"
+    elif source == "moe/layers/index.html":
         scripts = ["device/report.js" if n == "report.js" else "moe/layers/" + n for n in scripts]
         script = "window.OFFLINE_EXPERTS=true;\n"
     elif source == "moe/index.html":
@@ -138,8 +155,11 @@ def build(source, *, kit=False):
         vision = read("vision.json").replace("<", "\\u003c")
         script = f"window.OFFLINE_INDEX={catalog};\nwindow.OFFLINE_VISION={vision};\n"
         if source == "index.html":
+            metal = read("apple-metal.json.gz").replace("<", "\\u003c")
+            script += f"window.OFFLINE_METAL={metal};\n"
             page = page.replace('href="mtp/index.html"', 'href="mtp.html"')
             if kit:
+                page = page.replace('href="mac/index.html"', 'href="mac.html"')
                 page = page.replace('href="moe/index.html', 'href="moe.html')
                 page = page.replace('href="context-length/index.html"', 'href="context-length.html"')
                 page = page.replace('href="kv-cache/index.html"', 'href="kv-cache.html"')
@@ -177,6 +197,7 @@ if __name__ == "__main__":
         ("check-gguf.html", "inspect.html"),
         ("kv-cache.html", "kv-cache/index.html"),
         ("context-length.html", "context-length/index.html"),
+        ("mac.html", "mac/index.html"),
         ("moe.html", "moe/index.html"),
         ("qwen4-experts.html", "moe/layers/index.html"),
         ("mtp.html", "mtp/index.html"),

@@ -10,7 +10,7 @@ from offline import ROOT, build
 README = """Which GGUF? Offline browser tools
 
 Extract the whole folder, then open which-gguf.html in a current desktop
-browser. Keep the eight HTML files together. No installation or server is
+browser. Keep the ten HTML files together. No installation or server is
 required.
 
 1. which-gguf.html finds a model for your memory budget.
@@ -22,6 +22,8 @@ required.
 6. kv-cache.html compares key and value formats and their memory costs.
 7. context-length.html finds the longest planned window for chat or scoring.
 8. moe.html compares RAM and VRAM with the expert weights on the CPU.
+9. mac.html compares different amounts of unified memory on Apple silicon.
+10. qwen4-experts.html compares CPU expert layers on two reference devices.
 
 The calculators use a saved snapshot. Local files and logs stay on your
 device. Choose the inspector's public URL option only when online. Model
@@ -43,7 +45,11 @@ def pages():
     yield "kv-cache.html", build("kv-cache/index.html", kit=True)
     yield "context-length.html", build("context-length/index.html", kit=True)
     yield "moe.html", build("moe/index.html", kit=True)
+    yield "mac.html", build("mac/index.html", kit=True)
+    yield "qwen4-experts.html", build("moe/layers/index.html", kit=True)
     yield "llama-memory.html", device.replace(
+        'https://paul-cch.github.io/which-gguf/moe/layers/', 'qwen4-experts.html'
+    ).replace(
         'https://paul-cch.github.io/which-gguf/moe/', 'moe.html'
     ).replace(
         'href="https://paulccg-which-gguf.static.hf.space/"', 'href="which-gguf.html"'

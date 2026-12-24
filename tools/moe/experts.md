@@ -29,7 +29,7 @@ At 256K with 14 layers of CPU experts, the sum on the Mac was 36,810 MiB with F1
 
 ## Check your own GPU
 
-For an offline check, save the [Python bundle](https://github.com/paul-cch/which-gguf/releases/download/moe-v0.2.0/which-gguf-device.pyz), [Qwen4 comparison](https://github.com/paul-cch/which-gguf/releases/download/moe-v0.2.0/qwen4-experts.html) and [device viewer](https://github.com/paul-cch/which-gguf/releases/download/moe-v0.2.0/llama-memory.html). Open the comparison, select a build and copy its command. Run it beside the Python bundle and paste the resulting JSON back into the comparison. The page checks the file revision and settings and leaves your local device totals out of shared links. You can also use the standalone script below.
+For an offline check, save the [Python bundle](https://github.com/paul-cch/which-gguf/releases/download/moe-v0.2.0/which-gguf-device.pyz), [Qwen4 comparison](https://github.com/paul-cch/which-gguf/releases/download/v1.8.0/qwen4-experts.html) and [device viewer](https://github.com/paul-cch/which-gguf/releases/download/moe-v0.2.0/llama-memory.html). Open the comparison, select a build and copy its command. Run it beside the Python bundle and paste the resulting JSON back into the comparison. The page checks the file revision and settings and leaves your local device totals out of shared links. You can also use the standalone script below.
 
 1. Put `llama-fit-params` from a compatible llama.cpp build on your PATH. We used builds 13368 and 13638. Run `llama-fit-params --list-devices` to check that it sees your GPU.
 2. Save [which_gguf_device.py](../../which_gguf_device.py) from this revision. It uses Python 3.10 or later and the standard library. The v1.7.0 Python bundle predates the layer option.
@@ -104,6 +104,16 @@ python3 tools/moe/expert_export.py --metal metal --vulkan vulkan
 
 To generate files without changing this checkout, append `--write --root /path/to/empty/output`. The planner records memory in whole MiB. The exported totals come directly from the CLI, which rounds each field down independently. The [local viewer](https://paul-cch.github.io/which-gguf/device/) reserves another MiB per reported buffer row before recommending the lowest fitting setting.
 
+## Where did the 6,600 expert tensors start?
+
+We checked the actual buffer type assigned by llama.cpp b13638 on the same software Vulkan driver. Before any CPU override, 2,270 tensors started on the device and 4,330 on the host. Every device tensor was 110 MiB or smaller. Every host tensor was 136 MiB or larger. That split agrees with the 128 MiB storage buffer range on this driver. There are no examples in the gap to test the exact boundary.
+
+Ten builds started with all 120 main expert tensors on the device. Twelve had a mix. The other 33 already had all 120 on the host. Check the [live block readout](https://paul-cch.github.io/which-gguf/moe/layers/) before treating the size of a layer as a VRAM saving. Your GPU can have a different allocation.
+
+In the [byte table](../../data/qwen4_expert_layers.parquet), `device_mask` has three digits per block, in gate, up, down order. A `1` is a device tensor. The first three digits describe block 0. `requested_expert_bytes` gives the size of all routed tensors under the CPU override. `moved_expert_bytes` counts only tensors that started on the device. The device model allocation fell by precisely this amount and the host model allocation grew by it in every plan.
+
+There are 2,255 model placements, each with 21 context plans. We read the placement once before creating those contexts. The 47,355 rows cover 55 builds, counts 0–40, three KV types and powers of two from 2K to 128K. We also ran 495 settings with the official b13638 command. The model allocations match the b13368 software Vulkan run at 32K with Q8_0 after truncating each to whole MiB. Compute buffers can differ between versions. We make no prediction about throughput.
+
 ## Reproduce the 614 checks
 
 Follow the [Linux reference environment](README.md#reproduce-the-plans-on-linux) through the exported Vulkan settings. Run from the project root with a new output directory. Reports use the device `Vulkan0`.
@@ -126,3 +136,13 @@ python3 tools/moe/layers_cli.py --binary "$work/bin/llama-fit-params" --out "$wo
 ```
 
 Omit `--build "$model"` on both commands to measure all 55 Qwen4 35B builds. The byte planner checks 41 placements, three KV types and seven window sizes per build. Use a fresh directory per backend and library version. The scripts skip existing per-build records.
+
+With the complete Linux outputs, add the two b13368 directories above and run both checks. The first checks the byte table, 495 controls and both backend tables. The second reconstructs the browser’s initial locations from the published byte table and checks each override against the tensor sizes.
+
+```sh
+python3 tools/moe/expert_export.py --metal metal --vulkan vulkan \
+  --byte-plans "$work/placements" --cli "$work/cli"
+python3 tools/moe/placements.py
+```
+
+Use `--write` with `placements.py` to regenerate `docs/moe/layers/locations.js`.

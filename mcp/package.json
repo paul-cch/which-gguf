@@ -1,7 +1,7 @@
 {
   "name": "which-gguf-mcp",
   "description": "Check local LLM memory and compare GGUF builds from an offline index",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "private": true,
   "license": "MIT",
   "engines": { "node": ">=20" },

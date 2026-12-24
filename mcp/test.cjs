@@ -3,6 +3,7 @@
 const {test,before,after}=require('node:test');
 const assert=require('node:assert/strict');
 const path=require('node:path');
+const fs=require('node:fs');
 const {Client}=require('@modelcontextprotocol/sdk/client/index.js');
 const {StdioClientTransport}=require('@modelcontextprotocol/sdk/client/stdio.js');
 const manifest=require('./manifest.json');
@@ -24,6 +25,17 @@ const result=async (name,args) => {
 
 before(async () => {await client.connect(transport);});
 after(async () => {await client.close();});
+test('the offline bundle includes notices for each embedded package', () => {
+  const bundle=fs.readFileSync(entry,'utf8');
+  const imports=new Set([...bundle.matchAll(/^\/\/ (?:.*\/)?node_modules\/((?:@[^/]+\/)?[^/]+)\//gm)].map(m=>m[1]));
+  for (const n of Object.keys(require('./package.json').dependencies)) assert.ok(imports.has(n),n);
+  for (const name of imports) {
+    const dir=path.join(__dirname,'node_modules',name);
+    const pkg=JSON.parse(fs.readFileSync(path.join(dir,'package.json'),'utf8'));
+    const license=fs.readFileSync(path.join(dir,'LICENSE'),'utf8');
+    assert.ok(bundle.includes((name+'@'+pkg.version+'\n'+license).replace(/^/gm,'// ')),name);
+  }
+});
 test('the offline bundle registers the same read-only tools as the manifest',async () => {
   assert.equal(client.getServerVersion().version,manifest.version);
   const {tools}=await client.listTools();
@@ -267,4 +279,28 @@ test('expert search rejects non-MoE files, ambiguous requests and unsupported se
   assert.ok(search.results.every(r=>r.selected.within_budgets && !r.requests));
   const other=await result('gguf_moe_split',{vram:7,ram:20,query:'Inkling 2 IQ4_XS'});
   assert.ok(other.results.some(r=>r.quant===ink.quant));
+});
+test('the Mac comparison adds both pools and handles both reference versions offline',async () => {
+  const target={repo:'ggml-org/NemoChonk-Nano-95B-A7B-Preview-GGUF',quant:'MXFP4'};
+  const s={memory:54,reserve:4,ctx:32768,kv:'q8_0',device:'mac'};
+  const r=await result('compare_gguf',{...s,builds:[target,first]});
+  assert.equal(r.llama_cpp,null);
+  assert.match(r.estimate,/Apple M3/);
+  const [big,small]=r.results;
+  assert.equal(big.llama_build,13638);
+  assert.equal(small.llama_build,13368);
+  assert.equal(big.total_bytes,51290*2**20);
+  assert.equal(big.status,'over');
+  assert.equal(big.command,null);
+  for (const p of r.results) {
+    assert.equal(p.total_bytes,p.model_bytes+p.context_bytes+p.compute_bytes+p.rounding_bytes);
+    assert.equal(p.total_bytes,p.metal_bytes+p.host_bytes+2*2**20);
+    assert.ok(p.total_bytes > p.plan_bytes && p.total_bytes - p.plan_bytes <= 2*2**20);
+    assert.equal(p.plan_minus_chat_bytes,p.plan_bytes-p.chat_bytes);
+    assert.equal(p.spare_bytes,50*2**30-p.total_bytes);
+    assert.ok(p.llama_cpp.length===40 && p.cpu_total_bytes>0);
+  }
+  const fine=await result('compare_gguf',{...s,memory:54.25,builds:[target]});
+  assert.equal(fine.results[0].status,'tight');
+  assert.ok(fine.results[0].command.endsWith('-ngl all -dev MTL0 -t 2'));
 });

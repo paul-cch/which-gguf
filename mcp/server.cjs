@@ -6,6 +6,9 @@ const { StdioServerTransport } = require('@modelcontextprotocol/sdk/server/stdio
 const { z } = require('zod');
 const Fit = require('../docs/engine.js');
 const index = Fit.catalog(require('../docs/catalog.json'));
+const metal = typeof METAL_ARCHIVE === 'string' ? Buffer.from(METAL_ARCHIVE,'base64') :
+  require('node:fs').readFileSync(__dirname+'/../docs/apple-metal.json.gz');
+index.attachMetal(JSON.parse(require('node:zlib').gunzipSync(metal)));
 const types = require('../docs/tensor-types.json');
 const { version } = require('./package.json');
 const server = new McpServer({name:'which-gguf',version});
@@ -18,7 +21,7 @@ const budget = {
   reserve: z.number().min(0).max(2047.75).multipleOf(0.25).describe('GiB reserved for OS, other apps and overhead.'),
   ctx: z.union(Fit.contexts.map(n => z.literal(n))).describe('Context tokens, e.g. 32768 for 32K.'),
   kv: z.enum(Fit.caches).default('f16').describe('K and V cache encoding. Compression can affect quality.'),
-  device: z.enum(Fit.devices).default('cpu').describe('Memory pool. Mac and GPU values are rough CPU-based estimates.'),
+  device: z.enum(Fit.devices).default('cpu').describe('Memory pool. Mac uses an Apple M3 Metal plan. GPU estimates use CPU buffers.'),
 };
 const normalize = s => s.toLowerCase().replace(/[-_ /.:]/g,'');
 const byRepo = new Map([...index.repos].map(([name,s]) => [name.toLowerCase(),s]));
@@ -49,15 +52,21 @@ function setup(source,build,s) {
   };
   if (plan) Object.assign(result,{
     planned:gib(plan.total), total_bytes:plan.total, spare_bytes:plan.spare,
-    model_bytes:build.model_bytes, context_bytes:plan.state, compute_bytes:plan.work,
+    model_bytes:plan.model ?? build.model_bytes, context_bytes:plan.state, compute_bytes:plan.work,
+  });
+  if (plan?.version) Object.assign(result,{
+    reference:'Apple M3', llama_build:plan.version, llama_cpp:plan.commit, metal_bytes:plan.metal,
+    plan_bytes:plan.planBytes, chat_bytes:plan.chatBytes, plan_minus_chat_bytes:plan.planBytes-plan.chatBytes,
+    host_bytes:plan.host, rounding_bytes:plan.rounding, cpu_total_bytes:index.plan(build,{...s,device:'cpu'}).total,
   });
   return result;
 }
 function meta(s) {
   return {
-    snapshot:index.data.snapshot, llama_cpp:index.data.llama_cpp, ...s,
+    snapshot:index.data.snapshot, llama_cpp:s.device === 'mac' ? null : index.data.llama_cpp, ...s,
     available_bytes:Fit.available(s),
     estimate:s.device==='cpu' ? 'Planned CPU buffers. Peak RSS can differ.' :
+      s.device==='mac' ? 'Apple M3. Add Metal and host totals plus 2 MiB for rounding. Check the llama.cpp revision on each row. Peak use can differ.' :
       'Rough estimate using CPU buffers. Check the actual offload backend and peak use separately.',
     limits:'One text sequence. No adapters, vision or draft models. The index does not score quality or speed.',
   };

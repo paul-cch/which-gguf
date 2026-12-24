@@ -47,6 +47,20 @@ const ExpertLayers = (() => {
     }
     return {main:groups.slice(0,40),draft:groups[40]};
   }
+  function location(build,block,locations) {
+    const mask = locations?.masks?.[id(build)];
+    need(locations?.commit === 'cbe12fcefd4a7380bc3fafce8b91f6309e0f79f4' &&
+      typeof mask === 'string' && /^[01]{120}$/.test(mask) && counts.includes(block.index) && block.index < 40);
+    const device = [], host = [];
+    let mib = 0;
+    for (const [j,w] of block.weights.entries()) {
+      if (mask[3*block.index+j]==='1') {
+        device.push(w.part);
+        mib += w.bytes / MiB;
+      } else host.push(w.part);
+    }
+    return {device,host,mib};
+  }
   function span(main,from,to) {
     need(counts.includes(from) && counts.includes(to) && main.length===40);
     const low=Math.min(from,to),high=Math.max(from,to);
@@ -131,6 +145,6 @@ const ExpertLayers = (() => {
     return table.join('\n')+'\n';
   }
   return {MiB,defaults,gains,windows,counts,formats,snapshots,id,owner,parse,encode,
-    blocks,span,series,compare,first,apple,local,command,csv};
+    blocks,location,span,series,compare,first,apple,local,command,csv};
 })();
 if (typeof module!=='undefined') module.exports=ExpertLayers;

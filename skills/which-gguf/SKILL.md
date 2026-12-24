@@ -12,7 +12,7 @@ Use the user's target device and context. If the target is this computer and har
 Use the installed `which-gguf` command, or run the tagged CLI with [uv](https://docs.astral.sh/uv/). In the offline bundle, use `python3 scripts/which_gguf.py --offline` from the skill folder. The online CLI downloads a checksum-verified public index on first use. The query stays local.
 
 ```sh
-uvx --from git+https://github.com/paul-cch/which-gguf.git@v1.7.0 which-gguf Qwen3.5 --memory 16 --reserve 3 --context 32k --pinned --limit 4 --json
+uvx --from git+https://github.com/paul-cch/which-gguf.git@v1.8.0 which-gguf Qwen3.5 --memory 16 --reserve 3 --context 32k --pinned --limit 4 --json
 ```
 
 Set `--device cpu`, `--device mac` or `--device gpu`. Values for memory and reserve are in 0.25 GiB steps. A 16 GiB device with 3 GiB kept free leaves 13 GiB for inference buffers. Adjust the reserve for current usage. Context windows double from 2K through 256K. For an intermediate length, check the next larger window and state the rounding.
@@ -22,6 +22,16 @@ For one exact publisher and label, use `--check`. This also returns an over-budg
 ```sh
 which-gguf unsloth/Qwen3-4B-Instruct-2507-GGUF --check --quant Q4_K_M --memory 16 --reserve 3 --context 128k --kv f16 --pinned --json
 ```
+
+## Check Apple silicon
+
+Add `--device mac` to a text query. Give the total unified memory and a reserve in GiB. Keep the CPU and GPU in a single pool. The first run outside an offline bundle downloads an additional public index.
+
+```sh
+which-gguf ggml-org/NemoChonk-Nano-95B-A7B-Preview-GGUF --quant MXFP4 --check --device mac --memory 64 --reserve 4 --context 32k --kv q8_0 --json
+```
+
+Report the reference chip and `llama_build` with the result. `total_bytes` includes both `metal_bytes` and `host_bytes` plus 2 MiB to cover truncated totals. Summing the individual model, context and compute fields instead also requires `rounding_bytes`. Use just one method. `plan_bytes` and `chat_bytes` give the unrounded standard and single-output totals. A chat estimate inside the budget can still fail, so keep the main `status` and report a close result. These are Apple M3 planner results. Check the user’s actual backend if it matters. A plan cannot establish speed, peak memory or model support on a different Mac.
 
 ## Split a mixture-of-experts model across CPU and GPU
 
@@ -65,17 +75,17 @@ which-gguf unsloth/Qwen4-35B-A3B-GGUF --check --quant UD-Q3_K_XL --memory 32 --r
 
 ## Check an installed backend
 
-If the user wants a device-specific check and has a recent local `llama-fit-params` with `--log-jsonl`, use the device command. The first run downloads public sizing templates. An [offline Python bundle](https://github.com/paul-cch/which-gguf/releases/download/v1.7.0/which-gguf-device.pyz) is available separately. It requires sparse temporary files. Neither route downloads the actual weights.
+If the user wants a device-specific check and has a recent local `llama-fit-params` with `--log-jsonl`, use the device command. The first run downloads public sizing templates. An [offline Python bundle](https://github.com/paul-cch/which-gguf/releases/download/v1.8.0/which-gguf-device.pyz) is available separately. It requires sparse temporary files. Neither route downloads the actual weights.
 
 ```sh
-uvx --from git+https://github.com/paul-cch/which-gguf.git@v1.7.0 which-gguf-device unsloth/Qwen3.5-9B-GGUF --quant Q4_K_M --context 32k --kv f16 --gpu-layers 0,8,16,all --json
+uvx --from git+https://github.com/paul-cch/which-gguf.git@v1.8.0 which-gguf-device unsloth/Qwen3.5-9B-GGUF --quant Q4_K_M --context 32k --kv f16 --gpu-layers 0,8,16,all --json
 ```
 
 Within each setting, use the `self` MiB total for each row. Count `CPU_REPACK` alongside Host for RAM. Compare each discrete GPU with its own VRAM budget. For unified memory, add the reported CPU and device allocations and flag possible shared mappings. Separate different layer settings. Treat unrecognized extra buffers as unresolved. Keep names and logs private. [View the rows locally](https://paul-cch.github.io/which-gguf/device/).
 
 ## Interpret
 
-- Check `repo`, `quant`, `revision` and every entry in `files`. Use `total_bytes`, `spare_bytes` and `status` for the fit decision. `file_bytes` covers disk space. Divide bytes by 2³⁰ for GiB. Keep CPU estimates separate from peak process memory. GPU and Mac modes approximate with CPU buffers.
+- Check `repo`, `quant`, `revision` and every entry in `files`. Use `total_bytes`, `spare_bytes` and `status` for the fit decision. `file_bytes` covers disk space. Divide bytes by 2³⁰ for GiB. Keep CPU estimates separate from peak process memory. GPU mode compares CPU buffers against VRAM. Mac mode checks Metal and host buffers together.
 - Use `total_bytes_by_cache` to compare the same weights across cache settings. Recheck a proposed alternative with `--kv q8_0` or `--kv q4_0` before returning its command. Compressed caches can affect quality and require backend support.
 - An empty `--check` result means that exact plan is missing. Point to the [browser inspector](https://paulccg-which-gguf.static.hf.space/inspect.html) for a public link or a local file. Keep private model names, paths and credentials out of public URLs.
 - Include the returned setup `url` and the remaining margin. Label a margin below 0.5 GiB as tight. The ordering reflects availability and memory use, without benchmarking response quality or speed.

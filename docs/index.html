@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Which GGUF? Find a local LLM that fits your RAM or VRAM</title>
-  <meta name="description" content="Check real GGUF files at 2K to 256K context. Compare quantizations, see what the KV cache costs, and copy a llama.cpp command before downloading weights.">
+  <meta name="description" content="Check 2,185 GGUF files on CPU or Apple silicon at 2K to 256K context. Compare quantizations and KV cache sizes before downloading a local LLM.">
   <meta name="theme-color" content="#f5f6f3">
   <link rel="canonical" href="https://paul-cch.github.io/which-gguf/">
   <meta property="og:title" content="Which GGUF?">
@@ -59,7 +59,7 @@
     <section class="setup card" aria-label="Your setup">
       <div class="field device"><label for="device">Memory pool</label>
         <div class="select"><svg><use href="#i-chip"/></svg><select id="device">
-          <option value="cpu">CPU · RAM</option><option value="mac">Mac · unified</option><option value="gpu">GPU · VRAM</option>
+          <option value="cpu">CPU · RAM</option><option value="mac">Mac · Metal</option><option value="gpu">GPU · VRAM</option>
         </select><svg><use href="#i-down"/></svg></div>
       </div>
       <div class="field memory"><label for="memory">Total memory</label>
@@ -130,6 +130,7 @@
         </section>
         <section>
           <h3>RAM and KV cache</h3>
+          <p data-terms="apple silicon macbook mac mini studio metal unified memory m1 m2 m3 m4 m5"><a href="mac/index.html">Which models fit a 16, 24 or 32 GiB Mac?</a></p>
           <p data-terms="vram gpu ram offload split memory moe cache cpu experts mixture calculator llama.cpp"><a href="moe/index.html">Which MoE models fit across my GPU and RAM?</a></p>
           <p data-terms="vram gpu split memory moe cache experts inkling llama.cpp"><a href="device/index.html#inkling">Can an 8 GiB GPU run a 15.73 GB model?</a></p>
           <p data-terms="vram split memory"><a href="device/index.html">Plan GPU offload and check a llama.cpp memory log</a></p>

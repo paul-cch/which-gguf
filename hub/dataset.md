@@ -8,6 +8,9 @@ tags:
   - context-length
   - llama-cpp
   - gpu-offload
+  - apple-silicon
+  - metal
+  - unified-memory
   - mixture-of-experts
   - local-llm
   - quantization
@@ -32,6 +35,18 @@ configs:
     data_files:
       - split: train
         path: data/gguf.parquet
+  - config_name: apple_metal
+    data_files:
+      - split: train
+        path: data/apple_metal.parquet
+  - config_name: qwen4_expert_windows
+    data_files:
+      - split: train
+        path: data/qwen4_expert_windows.parquet
+  - config_name: qwen4_expert_layers
+    data_files:
+      - split: train
+        path: data/qwen4_expert_layers.parquet
   - config_name: moe_plans
     data_files:
       - split: train
@@ -172,7 +187,7 @@ configs:
 
 # Which GGUF?
 
-**Which model file fits in memory at the context length you need?** Look up 46,032 llama.cpp CPU memory plans for 2,185 GGUF builds. Each row links a real file or shard set to a context length and cache type.
+**Which model file fits in memory at the context length you need?** Look up 46,032 llama.cpp CPU plans and 46,032 Apple M3 Metal plans for 2,185 GGUF builds. Each row links a real file or shard set to a context length and cache type.
 
 [Try the interactive picker](https://huggingface.co/spaces/paulccg/which-gguf) · [Check a GGUF outside this dataset](https://paulccg-which-gguf.static.hf.space/inspect.html) · [Download Parquet](https://huggingface.co/datasets/paulccg/which-gguf/resolve/main/data/gguf.parquet) · [Source and reproduction](https://github.com/paul-cch/which-gguf)
 
@@ -184,6 +199,10 @@ hf gguf unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M -m 16 -c 128K --kv q8_0 --jso
 ```
 
 ## Choose a table
+
+**[Which GGUFs fit on my Mac?](https://paul-cch.github.io/which-gguf/mac/)** Compare different amounts of unified memory or [filter the Apple M3 table](https://huggingface.co/datasets/paulccg/which-gguf/viewer/apple_metal/train). At 32K context with 4 GiB kept free and files labelled 4-bit or higher, 59 of 115 names fit a 16 GiB budget with F16. With Q8_0 the count rises to 63. For example, Unsloth’s Qwen3-14B IQ4_XS falls from 13,002 to 10,685 MiB on the same file.
+
+**[How much VRAM does `-ncmoe` save?](https://paul-cch.github.io/which-gguf/moe/layers/)** Inspect expert placement by block. In 33 of 55 Qwen4 builds, all 120 routed main-model tensors started on the host with software Vulkan. [Compare two backends](#cpu-expert-layers).
 
 **[Which MoE models fit across RAM and VRAM?](https://paul-cch.github.io/which-gguf/moe/)** In the software Vulkan plans, 296 of 614 builds fit 7 GiB of VRAM and 20 GiB of RAM at 32K context with F16 keys and values. [Query both budgets](#split-a-model-across-gpu-and-ram) or [compare the two context lengths](https://github.com/paul-cch/which-gguf/tree/main/tools/moe).
 
@@ -219,6 +238,27 @@ The DeepSeek sweep is a separate CSV in the calculator Space. [Download 1,584 CP
 
 **Do smaller vision files change the answers?** [Explore the 300 ChartQA scores](https://paul-cch.github.io/which-gguf/qwen4-vision/#answers). The 469 and 586 MiB Q8 projectors agreed on 94 of 100 questions. Six answers changed.
 
+## Apple silicon
+
+[`apple_metal`](https://huggingface.co/datasets/paulccg/which-gguf/viewer/apple_metal/train) uses the same files, contexts and three KV formats as the default CPU table. Join on `repo_id`, `quant`, `revision`, `context_tokens` and `kv_type`. We ran the llama.cpp memory planner on Apple M3 with `-ngl all -dev MTL0 -fa on -b 512 -ub 128 -t 2`. It used the default repacking policy. No weights or inference were needed.
+
+* `upper_mib` equals `metal_self_mib + host_self_mib + 2`. The two totals share one memory pool and each truncates to a whole MiB. The extra 2 MiB bounds that rounding error. It leaves out runtime overhead. Allow space for macOS and your other apps.
+* `metal_*` and `host_*` give each row’s model, context, compute and overall allocations in whole MiB. The individual fields round down separately. Compare the overall allocations when deciding whether a file fits.
+* `plan_bytes` sums the standard plan’s six allocations before rounding. `chat_bytes` limits the planner to one output per batch. `plan_minus_chat_bytes` gives the difference. Compare `metal_compute_bytes` and `host_compute_bytes` with `chat_metal_compute_bytes` and `chat_host_compute_bytes` to see where it comes from. The model and context buffers stayed the same.
+* `cpu_total_bytes` is the Linux CPU plan. `upper_minus_cpu_bytes` subtracts it from the Metal upper estimate after converting to bytes. Hardware, runtime and compiler differ.
+* `llama_build` and `llama_cpp` identify the Metal executable. We used b13368 for 2,177 builds and b13638 for the eight NemoChonk builds. `cpu_llama_cpp` identifies the separate CPU planner revision.
+* The 46,032 rows represent 42,966 direct planner runs on 2,034 distinct layouts. `layout_sha256` identifies matching sizing headers and tensor payload lengths across all parts. `measured_as` gives the build we ran. Identical layouts can have different underlying weights.
+
+The [offline table](https://huggingface.co/datasets/paulccg/which-gguf/resolve/main/apple-metal.json.gz) contains the eight whole-MiB fields followed by `plan_bytes` and `chat_bytes`. In [nine SmolLM2 server runs](https://huggingface.co/datasets/paulccg/which-gguf/blob/main/verification/apple-metal-loaded.json), the standard plan exceeded the server’s reported buffer totals by 18–24 MiB. The one-output plan reduced the gap to 1–3 MiB. This checks one small model, without vision or a speculative draft.
+
+[Replay instructions](https://github.com/paul-cch/which-gguf/tree/main/tools/metal) · [261 version comparisons](https://huggingface.co/datasets/paulccg/which-gguf/blob/main/verification/apple-metal-controls.csv)
+
+## CPU expert layers
+
+[`qwen4_expert_windows`](https://huggingface.co/datasets/paulccg/which-gguf/viewer/qwen4_expert_windows/train) has 6,693 plans on Apple M3 and Mesa lavapipe with llama.cpp b13368. Both cover CPU expert counts 0 through 40 at 32K with Q8_0. Other windows cover selected settings. The 256K rows are Metal only. The driver and operating system matter.
+
+[`qwen4_expert_layers`](https://huggingface.co/datasets/paulccg/which-gguf/viewer/qwen4_expert_layers/train) has 47,355 software Vulkan plans with llama.cpp b13638. It covers 55 builds, 41 placements, three KV types and seven windows from 2K to 128K. `device_mask` records three digits per block in gate, up, down order. A `1` is on the device. We checked placement before creating the 21 contexts for each build and count. The first `n_cpu_moe` blocks have a CPU expert override. `requested_expert_bytes` sums their routed weights. `moved_expert_bytes` gives the actual change in planned model memory compared with count zero. [Method, limitations and reproduction](https://github.com/paul-cch/which-gguf/blob/main/tools/moe/experts.md)
+
 ## Split a model across GPU and RAM
 
 [`moe_plans`](https://huggingface.co/datasets/paulccg/which-gguf/viewer/moe_plans/train) has **102,789 rows** for 614 GGUF builds from 46 repositories. Each row gives the device and host buffers for one build, context, KV type and expert cache request. The [smaller archive](https://huggingface.co/datasets/paulccg/which-gguf/resolve/main/moe/plans.json.gz) stores 100,539 plans, one per shared `plan_group` and setting. See [the file list](https://huggingface.co/datasets/paulccg/which-gguf/blob/main/verification/moe-builds.csv) and [414 CLI checks](https://huggingface.co/datasets/paulccg/which-gguf/blob/main/verification/moe-cli.csv).
@@ -230,7 +270,7 @@ To find the largest tested request within both budgets, skip any row with a `war
 ```python
 from datasets import load_dataset
 
-rows = load_dataset("paulccg/which-gguf", "moe_plans", revision="v1.7.0", split="train", streaming=True)
+rows = load_dataset("paulccg/which-gguf", "moe_plans", revision="v1.8.0", split="train", streaming=True)
 best = {}
 for r in rows:
     if r["context_tokens"] != 32768 or r["kv"] != "f16" or r["warning"]:
@@ -244,7 +284,7 @@ print(len(best))  # 296 builds
 print(best["unsloth/Inkling-2-Mini-GGUF", "UD-IQ4_XS"])  # 4096 MiB
 ```
 
-[Download Parquet](https://huggingface.co/datasets/paulccg/which-gguf/resolve/main/data/moe_plans.parquet) · [Reproduce the plans](https://github.com/paul-cch/which-gguf/tree/v1.7.0/tools/moe) · [Check a physical GPU](https://huggingface.co/spaces/paulccg/llama-cpp-gguf-vram-calculator)
+[Download Parquet](https://huggingface.co/datasets/paulccg/which-gguf/resolve/main/data/moe_plans.parquet) · [Reproduce the plans](https://github.com/paul-cch/which-gguf/tree/v1.8.0/tools/moe) · [Check a physical GPU](https://huggingface.co/spaces/paulccg/llama-cpp-gguf-vram-calculator)
 
 ## Context length and peak memory
 
@@ -610,7 +650,7 @@ Each row records one call. Group by `run`, `shape`, `round` and `storage_type`, 
 
 In [six checks with full weights](https://github.com/paul-cch/which-gguf/blob/main/data/runtime-checks.json), the three planned buffer sizes matched the loaded buffers byte for byte. Those checks cover small CPU models. The separate CLI runs reached peak resident memory from 33 MiB below to 473 MiB above the planned totals. Keep room for the runtime, operating system and other applications.
 
-These are CPU allocation estimates. GPU offloading, Metal, CUDA, runtime versions and paging can all change what fits. This table measures neither speed nor output quality.
+The default table estimates CPU allocations. See `apple_metal` for the separate Apple M3 plans. GPU offloading, CUDA, runtime versions and paging can all change what fits. This table measures neither speed nor output quality.
 
 ## Reuse
 

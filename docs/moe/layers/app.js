@@ -8,7 +8,7 @@
     if (cls) node.className=cls;
     return node;
   };
-  if (typeof ExpertData === 'undefined' || typeof ExpertLayers === 'undefined' ||
+  if (typeof VulkanLocations === 'undefined' || typeof ExpertData === 'undefined' || typeof ExpertLayers === 'undefined' ||
       typeof DeviceReport === 'undefined' || ExpertData.schema!=='which-gguf-experts/1') {
     $('unavailable').textContent='The measurements did not load. Use the example and data links below.';
     return;
@@ -69,6 +69,11 @@
     $('block').textContent=n;
     $('inspect').setAttribute('aria-valuetext',label);
     [...$('bars').children].forEach((bar,i)=>bar.classList.toggle('selected',i===n));
+    const loc=api.location(build,b,VulkanLocations);
+    const where = loc.device.length === 0 ? 'All three tensors start on the host.' :
+      loc.host.length === 0 ? 'All three tensors start on the device.' :
+      'On device · '+loc.device.join(' + ')+'. On host · '+loc.host.join(' + ')+'.';
+    $('placement').textContent=where+' Moving block '+n+' to CPU shifts '+size(loc.mib)+' of expert weights.';
     $('types').replaceChildren(...b.weights.map(w=>{
       const part=el('span',w.part+' ');
       part.append(el('b',w.name),document.createTextNode(' · '+size(w.bytes/api.MiB)));

@@ -7,11 +7,14 @@ sdk: static
 app_file: index.html
 license: mit
 pinned: true
-short_description: Check GGUF memory, GPU offload and context length
+short_description: GGUF calculator for RAM, Mac, GPU and context length
 thumbnail: https://huggingface.co/spaces/paulccg/which-gguf/resolve/main/cover.png
 tags:
   - gguf
   - gguf-calculator
+  - apple-silicon
+  - metal
+  - unified-memory
   - context-length
   - coding-agents
   - benchmarks
@@ -82,6 +85,10 @@ models:
 
 Choose your memory and context window to see which of 2,185 GGUF builds fit. Paste a Hugging Face model link, compare up to four files and copy a llama.cpp command. The picker reads a small index and leaves the weights on the Hub.
 
+**[Which models fit a 16, 24 or 32 GiB Mac?](https://paulccg-which-gguf.static.hf.space/mac/index.html)** At 32K with F16, our Apple M3 plans put **59 model names within budget at 16 GiB, 85 at 24 GiB and 95 at 32 GiB**. We kept 4 GiB free and chose files labelled 4-bit or higher. [Changing only the cache](https://paulccg-which-gguf.static.hf.space/mac/index.html#memory=16&reserve=4&ctx=32768&kv=f16&bits=4&tab=cache) brings four more names within the 16 GiB budget. [Check an example on a 32 GiB Mac](https://paulccg-which-gguf.static.hf.space/#device=mac&memory=32&reserve=4&ctx=32768&kv=q8_0&repo=unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF&quant=UD-IQ2_XXS).
+
+**[Why can two CPU expert layers save zero VRAM?](https://paulccg-which-gguf.static.hf.space/moe/layers/index.html)** Check all 40 blocks of each Qwen4 build. In 33 of 55 builds all routed experts started on the host with the software Vulkan driver. Check your own GPU before choosing a setting.
+
 **[Can an 8 GiB GPU run a 15.73 GB model?](https://paulccg-which-gguf.static.hf.space/moe/index.html)** For Inkling 2 Mini UD-IQ4_XS at 32K, a 4 GiB expert cache request uses 6.01 GiB of VRAM and 14.08 GiB of RAM. A 5 GiB request goes 5.23 MiB over a 7 GiB VRAM budget. Compare your two budgets across 614 builds or paste a Hugging Face file link. These are software Vulkan plans with a separate [check for your hardware](https://paulccg-which-gguf.static.hf.space/device/index.html#inkling).
 
 **Already picked a GGUF?** [Find your longest context](https://paulccg-which-gguf.static.hf.space/context-length/index.html). On a 16 GiB laptop with 3 GiB kept free, Glimmer 1.5 UD-IQ3_XXS fits a planned chat window of 51,968 tokens with F16. With Q8 keys and Q4 values, the estimate rises to 133,376 tokens. Both figures include the reply. A smaller cache can change the answers.
@@ -96,7 +103,7 @@ Choose your memory and context window to see which of 2,185 GGUF builds fit. Pas
 
 [Try SmolLM2-360M outside the index](https://paulccg-which-gguf.static.hf.space/inspect.html#url=https://huggingface.co/bartowski/SmolLM2-360M-Instruct-GGUF/blob/7be6f65f1db715fe5dc5a4634c0d459b4eed42ec/SmolLM2-360M-Instruct-Q4_K_M.gguf&ctx=8192&kv=f16). Select **Find files**, then **Check memory**. The download is 258 MiB. The 8K F16 plan needs 605 MiB. Select another cache to see how much that changes, or save the complete table as a CSV.
 
-**Prefer the terminal?** The [hf gguf extension](https://github.com/paul-cch/hf-gguf) reads your RAM locally and checks the same CPU plans without downloading weights. Use `hf gguf --cached` to look for models already on your machine or `hf gguf --keep-free 20` to check which downloads leave 20 GiB free on the cache drive.
+**Prefer the terminal?** The [hf gguf extension](https://github.com/paul-cch/hf-gguf) reads your RAM locally. Add `--device mac` to use Metal plans or [download the offline Python picker](https://github.com/paul-cch/which-gguf/releases/download/v1.8.0/which-gguf.pyz) with the indexes included. Use `hf gguf --cached` to look for models already on your machine or `hf gguf --keep-free 20` to check which downloads leave 20 GiB free on the cache drive.
 
 ```sh
 hf extensions install paul-cch/hf-gguf
@@ -190,14 +197,14 @@ Powered by Loyal Puli 30B by [Loyal](https://loyal.ai) with the original files. 
 3. Pick a cell in the memory map. **Files & details** shows the exact files, hashes and a command pinned to the original revision.
 4. Choose **Compare** to keep a build on screen. **Share** copies a link or saves an image.
 
-The [dataset](https://huggingface.co/datasets/paulccg/which-gguf) contains 46,032 native llama.cpp CPU plans for 2,185 builds. The picker uses the real file sizes and accounts for split downloads. Its default example uses Qwen3.5-9B. Other useful cases include Qwen4-35B-A3B for multi-file downloads, Qwen3.8-27B for long contexts and Gemma 4 12B for sliding-window attention.
+The [dataset](https://huggingface.co/datasets/paulccg/which-gguf) contains 46,032 CPU plans and 46,032 Apple M3 plans for 2,185 builds. The picker uses the real file sizes and accounts for split downloads. Its default example uses Qwen3.5-9B. Other useful cases include Qwen4-35B-A3B for multi-file downloads, Qwen3.8-27B for long contexts and Gemma 4 12B for sliding-window attention.
 
-In GPU mode the grid compares all planned buffers with VRAM alone. A file over that budget can still work with partial offload. For 614 mixture-of-experts builds, the result links to a separate calculator and a hardware check. Both keep expert weights in RAM and vary the GPU cache. Mac and GPU estimates in the grid use CPU plans as an approximation. Actual device allocations and peak process memory vary. The main grid covers text. The separate vision calculator combines text and image buffers on CPU. No inference runs when you visit the Space.
+In GPU mode the grid compares all planned buffers with VRAM alone. A file over that budget can still work with partial offload. For 614 mixture-of-experts builds, the result links to a separate calculator and a hardware check. Both keep expert weights in RAM and vary the GPU cache. GPU estimates in the grid use CPU plans as an approximation. Mac mode adds the Metal and host allocations reported on Apple M3, plus 2 MiB for rounding. Open the Apple M3 details to see how much memory a single chat output can save. [Nine runs on SmolLM2](https://github.com/paul-cch/which-gguf/tree/main/tools/metal#check-the-server) show why this matters. Actual device allocations and peak process memory vary. The main grid covers text. The separate vision calculator combines text and image buffers on CPU. No inference runs when you visit the Space.
 
 The picker reads a public, versioned data file. Searches and settings stay in your tab unless you share them. Across [all 46,032 plans](https://github.com/paul-cch/which-gguf#how-close-are-the-two-planners), the browser and Linux planners agreed on context and compute buffers. Linux reserved more memory for weights in 58 builds. When the inspector recognises those headers, you can switch between both estimates.
 
 [Use the command line](https://github.com/paul-cch/which-gguf#command-line) to check one model or get a list in JSON. The [agent skill](https://github.com/paul-cch/which-gguf#agent-skill) and [offline MCP server](https://github.com/paul-cch/which-gguf#offline-mcp-server) use the same snapshot.
 
-[Four examples for 16 GiB](https://huggingface.co/collections/paulccg/which-gguf-local-llms-on-16-gib-of-ram-6b2b12e2f4cc786c141c8023) · [All eight tools offline (ZIP)](https://github.com/paul-cch/which-gguf/releases/latest/download/which-gguf-offline.zip) · [Source, CLI and runtime checks](https://github.com/paul-cch/which-gguf) · [Report a mismatch](https://github.com/paul-cch/which-gguf/issues/new)
+[Four examples for 16 GiB](https://huggingface.co/collections/paulccg/which-gguf-local-llms-on-16-gib-of-ram-6b2b12e2f4cc786c141c8023) · [All ten tools offline (ZIP)](https://github.com/paul-cch/which-gguf/releases/latest/download/which-gguf-offline.zip) · [Source, CLI and runtime checks](https://github.com/paul-cch/which-gguf) · [Report a mismatch](https://github.com/paul-cch/which-gguf/issues/new)
 
 Code is MIT licensed. The original memory index is CC0. Inter and IBM Plex Mono use the SIL Open Font License. Model terms remain with the original publishers.

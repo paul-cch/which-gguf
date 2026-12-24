@@ -10,7 +10,7 @@
   const ctxText = n => n / 1024 + 'K';
   const kb = type => type === 'f16' ? 'F16' : type === 'q8_0' ? 'Q8' : 'Q4';
   const statuses = {fits:'Fits', tight:'Tight', over:'Over budget', unavailable:'No plan'};
-  const colors = {weights:'#154c45', context:'#2db6a1', compute:'#ef9147', reserve:'#a4aeb1', free:'#e7eceb'};
+  const colors = {weights:'#154c45', context:'#2db6a1', compute:'#ef9147', rounding:'#8972b2', reserve:'#a4aeb1', free:'#e7eceb'};
   const base = 'https://huggingface.co';
   const dataset = base + '/datasets/paulccg/which-gguf';
   const space = base + '/spaces/paulccg/which-gguf';
@@ -23,6 +23,24 @@
   let types;
   const selection = () => index.keys.get(s.repo + ':' + s.quant);
   const deviceName = () => ({cpu:'CPU RAM', mac:'unified memory', gpu:'VRAM'})[s.device];
+  const macUrl = () => (window.OFFLINE_KIT ? 'mac.html' :
+    window.OFFLINE_INDEX ? 'https://paul-cch.github.io/which-gguf/mac/' : 'mac/index.html') +
+    '#' + new URLSearchParams({memory:s.memory,reserve:s.reserve,ctx:s.ctx,kv:s.kv});
+  let metalPromise, metalState = 'idle';
+  function loadMetal() {
+    if (metalPromise) return metalPromise;
+    metalState = 'loading';
+    metalPromise = (async () => {
+      try {
+        const data = window.OFFLINE_METAL || await getJSON(['./apple-metal.json.gz'],Fit.metalResponse, true);
+        index.attachMetal(data);
+        metalState = 'ready';
+      } catch {
+        metalState = 'failed';
+      }
+    })();
+    return metalPromise;
+  }
   const shareUrl = () => shareBase + '#' + Fit.encode(s);
   const deviceUrl = () => (window.OFFLINE_KIT ? 'llama-memory.html#' : 'https://paul-cch.github.io/which-gguf/device/#') +
     new URLSearchParams({repo:s.repo,quant:s.quant,ctx:s.ctx,kv:s.kv});
@@ -74,9 +92,10 @@
     $('reserve').max = s.memory - 0.25;
     document.querySelectorAll('[data-kv]').forEach(b => b.setAttribute('aria-pressed', b.dataset.kv === s.kv));
     const note = [];
-    if (s.device !== 'cpu') note.push('Rough ' + (s.device === 'mac' ? 'Mac' : 'GPU') +
-      ' estimate using CPU buffers. ' + (s.device === 'mac' ? 'Metal can allocate differently.' :
-      'The grid and filters compare all buffers with VRAM alone. Larger models can still run with some weights in system RAM.'));
+    if (s.device === 'gpu') note.push('Rough GPU estimate using CPU buffers. The grid and filters compare all buffers with VRAM alone. Larger models can still run with some weights in system RAM.');
+    if (s.device === 'mac') note.push(metalState === 'ready' ?
+      'Apple M3 · Metal and host allocations share one pool. Leave space for macOS and apps. Peak use can differ.' :
+      metalState === 'failed' ? 'Could not load Metal plans. Reload to try again.' : 'Loading Metal plans…');
     if (s.kv !== 'f16') note.push('Compressed caches may affect quality and require backend support.');
     if (s.reserve < 0.5) note.push('Leave room for the runtime and other apps.');
     $('backend-note').hidden = !note.length;
@@ -88,6 +107,12 @@
       a.rel = 'noopener';
       a.textContent = 'Check on your hardware';
       $('backend-note').append(' ',a);
+      if (s.device === 'mac') {
+        const tiers = a.cloneNode(false);
+        tiers.href = macUrl();
+        tiers.textContent = 'Compare Mac memory sizes';
+        $('backend-note').append(' · ',tiers);
+      }
       if (s.device === 'gpu' && s.ctx <= 65536) {
         const split = a.cloneNode(false);
         split.href = splitUrl(selection().source);
@@ -203,7 +228,8 @@
       const status = current ? selected?.status ?? 'unavailable' : pick?.status ?? 'unavailable';
       const source = pick?.source ?? sources[0];
       const hint = current ? `${esc(active.build.quant)} · ${selected ? unit(selected.total) : 'No plan'}` :
-        pick ? `${esc(pick.build.quant)} · ${gib(pick.total, 1)} GiB` : 'Shorter context needed';
+        pick ? `${esc(pick.build.quant)} · ${gib(pick.total, 1)} GiB` :
+          s.device === 'mac' && metalState !== 'ready' ? 'No Metal plan' : 'Shorter context needed';
       const count = sources.reduce((n, r) => n + r.variants.length, 0);
       return `<button class="model" data-repo="${esc(source.repo)}" aria-current="${current}" title="${esc(item.name)} · ${stats.count} of ${count} builds fit${s.device === 'gpu' ? ' in VRAM alone' : ''} · select for a suggested build">
         <span class="model-name">${esc(item.name)}</span><span class="model-desc"><span class="dot ${status}"></span><span class="sr">${statuses[status]} </span>${hint}</span>
@@ -214,8 +240,10 @@
   function budgetSegments(build, plan) {
     const free = Math.max(plan.spare, 0);
     const segments = [
-      ['weights','Weights',build.model_bytes], ['context','Context',plan.state],
-      ['compute','Compute',plan.work], ['reserve','Kept free',Math.round(s.reserve * Fit.GiB)],
+      ['weights','Weights',plan.model ?? build.model_bytes], ['context','Context',plan.state],
+      ['compute','Compute',plan.work],
+      ...(plan.rounding ? [['rounding','Rounding',plan.rounding]] : []),
+      ['reserve','Kept free',Math.round(s.reserve * Fit.GiB)],
       ['free','Spare',free]
     ];
     const scale = segments.reduce((t, v) => t + v[2], 0);
@@ -228,6 +256,34 @@
       `<i style="width:${100 * amount / scale}%;background:${colors[key]}" title="${label} · ${unit(amount)}"></i>`).join('')}${marker}</div>
       <div class="legend">${segments.filter(([, , n]) => n > 0).map(([key,label,n]) =>
         `<span><i style="background:${colors[key]}"></i>${label} <strong>${unit(n)}</strong></span>`).join('')}</div>`;
+  }
+  function metalDetails(build, p) {
+    if (!p?.version) return '';
+    const cpu = index.plan(build,{...s,device:'cpu'});
+    const delta = p.total - cpu.total;
+    const chatFits = p.chatBytes <= Fit.available(s);
+    const cpuBoundary = (p.spare < 0) !== (cpu.spare < 0);
+    const boundary = cpuBoundary || (p.spare >= 0) !== chatFits;
+    const saved = (p.planBytes - p.chatBytes) / 2**20;
+    const direction = saved > 0 ? 'less' : 'more';
+    const deltaText = Math.abs(saved) < 1 ? 'within 1 MiB of the standard plan' :
+      Math.abs(saved).toFixed(1)+' MiB '+direction+' than the standard plan';
+    const diff = Math.abs(delta) < 2 ** 21 ? 'Within 2 MiB of the CPU plan.' :
+      unit(Math.abs(delta)) + (delta < 0 ? ' below' : ' above') + ' the CPU plan.';
+    return `<details class="metal-breakdown" ${boundary ? 'open' : ''}>
+      <summary>Apple M3 · b${p.version} · ${diff}</summary>
+      <p>Metal and host memory share one pool. llama.cpp rounds both totals down, so we add 2 MiB.
+      The individual bars also round down. The rounding bar covers both differences.</p>
+      <p>${(p.metal / 2**20).toLocaleString('en-US')} MiB on Metal + ${(p.host / 2**20).toLocaleString('en-US')} MiB on the host
+      + 2 MiB = ${(p.total / 2**20).toLocaleString('en-US')} MiB.</p>
+      <p>For one chat without a draft, the single-output plan uses <strong>${unit(p.chatBytes)}</strong>,
+      ${deltaText} before rounding. The main figure allows for output at every position in a microbatch.
+      ${p.spare < 0 && chatFits ? 'Only the chat estimate fits here. Check the runtime on your machine.' : ''}</p>
+      <p>The CPU plan uses ${unit(cpu.total)}. ${cpuBoundary ?
+        (p.spare < 0 ? 'Only the CPU plan falls within this budget.' : 'Only the Metal plan falls within this budget.') : ''}
+      The hardware and llama.cpp versions differ. These figures describe planned text buffers.
+      ${link(github + '/tree/main/tools/metal', 'How we checked')}</p>
+    </details>`;
   }
   function visionLink() {
     const a = $('add-vision');
@@ -268,7 +324,10 @@
     const display = status === 'fits' && s.device !== 'cpu' ? 'Likely fits' :
       status === 'over' ? (s.device === 'gpu' ? 'VRAM alone' : 'Too large') : statuses[status];
     const compare = s.pins.includes(key);
-    const res = p ? `<div class="numbers">
+    const res = s.device === 'mac' && metalState !== 'ready' ?
+      `<div class="no-plan"><b>${metalState === 'loading' ? 'Loading Metal plans…' : 'Metal plans unavailable'}</b>
+      <span>${metalState === 'failed' ? 'Reload or choose another memory pool.' : 'Checking the Apple M3 table.'}</span></div>` :
+      p ? `<div class="numbers">
         <div><strong>${gib(p.total)}</strong> <b>GiB</b><span> / ${s.memory - s.reserve} GiB available</span></div>
         <span class="status ${status}">${icon(status === 'fits' ? 'check' : 'info')}${display} · ${rest}</span></div>
         ${bar(build,p)}` : `<div class="no-plan"><b>No ${ctxText(s.ctx)} plan for this build.</b>
@@ -285,6 +344,7 @@
         <span>${ctxText(s.ctx)} context</span><i></i><span>${kb(s.kv)} cache</span><i class="disk-divider"></i><span>${unit(size)} on disk${build.files.length > 1 ? ' · ' + build.files.length + ' parts' : ''}</span>
       </div>
       ${res}
+      ${metalDetails(build,p)}
       ${splitPlan(source)}
       <div class="result-actions">
         <button class="primary" data-action="copy" ${p ? '' : 'disabled'}>${icon('copy')}${s.device === 'gpu' && Fit.hasExperts(source) ? 'Copy auto offload' : 'Copy run command'}</button>
@@ -337,7 +397,7 @@
       <div class="map-key">
         <span><i class="swatch ok"></i>Fits</span><span><i class="swatch tight"></i>Under 0.5 GiB spare</span>
         <span><i class="swatch over"></i>Over budget</span>
-        <span class="method-note">CPU plan · text only</span>
+        <span class="method-note">${s.device === 'mac' ? 'Apple M3 · Metal' : 'CPU plan'} · text only</span>
       </div>`;
     const wrap = $('grid-wrap');
     wrap.scrollLeft = previousX;
@@ -459,7 +519,9 @@
       'The estimate exceeds VRAM alone. You may be able to split the model across RAM and VRAM.' :
       'This exceeds your budget. A smaller file or context may fit.');
     if (build.files.length > 1) warnings.push('The command needs all ' + build.files.length + ' parts. llama.cpp resolves the other parts from the first filename.');
-    if (s.device !== 'cpu') warnings.push('Automatic GPU offload can use system RAM. Check the startup report on your hardware.');
+    if (s.device === 'mac' && p) warnings.push('The reference used Apple M3 with llama.cpp b' + p.version +
+      ' and two CPU threads. Check for MTL0 with llama-cli --list-devices. Allow room for macOS and runtime overhead.');
+    if (s.device === 'gpu') warnings.push('Automatic GPU offload can use system RAM. Check the startup report on your hardware.');
     openDialog('Files & command', `<p>${link(repoUrl, source.repo)} · ${esc(build.quant)}</p>
       ${warnings.map(t => `<p class="notice">${esc(t)}</p>`).join('')}
       ${p ? `<div class="toggle command-type"><button data-pinned="0" aria-pressed="${!pinned}">Latest file</button><button data-pinned="1" aria-pressed="${pinned}">Pinned revision</button></div>
@@ -478,7 +540,8 @@
       <h3>Source</h3>
       <p>Revision ${link(repoUrl + '/tree/' + source.revision, source.revision.slice(0,10))} · License tag ${esc(source.license || 'missing')}. Check the publisher’s terms before use.</p>
       <p>${esc(build.architecture)} · ${build.layers} layers · up to ${build.context_limit.toLocaleString('en-US')} tokens declared. Text only. Vision projector and draft weights are excluded.</p>
-      ${p ? `<p>The plan includes ${unit(build.repacked_bytes)} in CPU repacking buffers and ${unit(build.lazy_bytes)} of weights eligible for on-demand reads. These amounts are already in the weight total.</p>` : ''}`);
+      ${p?.version ? `<p>Apple M3 · ${unit(p.metal)} Metal + ${unit(p.host)} host + 2 MiB rounding allowance.
+      ${unit(p.total)} planned for one sequence.</p>` : p ? `<p>The plan includes ${unit(build.repacked_bytes)} in CPU repacking buffers and ${unit(build.lazy_bytes)} of weights eligible for on-demand reads. These amounts are already in the weight total.</p>` : ''}`);
     $('mix').ontoggle = event => tensorDetails(event, source, build);
   }
   function methodDialog() {
@@ -486,8 +549,9 @@
     <h3>Why disk size is different</h3><p>Weights are only one part of the footprint. A longer conversation grows the context buffers. The runner also needs working space for computations. One GiB is 1,073,741,824 bytes and 1K tokens here means 1,024 tokens.</p>
     <p>We add the model, context and compute allocations for one text sequence. The amount kept free comes out of your budget. “Tight” means less than 0.5 GiB is left after that deduction.</p>
     <p>For images, use the <a href="vision.html">vision calculator</a>. It includes the matching image encoder and any change in text buffers needed for image input.</p>
-    <h3>What runs on your machine</h3><p>Every row comes from the llama.cpp CPU planner using the published GGUF headers. Batch size is 512, microbatch 128, and Flash Attention is on. The tool counts repacked buffers and weights that the operating system can page in on demand.</p>
-    <p><b>Peak memory varies.</b> The planner excludes runtime overhead and other apps. Mac and GPU modes use the same CPU plans as rough estimates. They change the reserve and use automatic GPU offloading. Metal, CUDA, and other backends can allocate memory differently.</p>
+    <h3>What runs on your machine</h3><p>Each row comes from llama.cpp using the GGUF headers. Batch size is 512, microbatch 128, and Flash Attention is on. The plans count buffers for one text sequence. The operating system can read some weights on demand.</p>
+    <p><b>Apple silicon.</b> We requested all eligible layers on Metal with an Apple M3. We add the two whole-MiB totals for Metal and host, then allow 2 MiB for rounding. We used llama.cpp b13368 for 2,177 builds and b13638 for eight NemoChonk builds. ${link(github + '/tree/main/tools/metal', 'See the method')}</p>
+    <p><b>Peak memory varies.</b> The planner excludes runtime overhead and other apps. GPU mode compares CPU plans with VRAM as a rough estimate. CUDA and partial offload can allocate memory differently.</p>
     <h3>Choosing a quantization</h3><p>The picker looks for a common four-bit file within budget. If none fits, it considers other options. Files under four bits can lose quality. The grid compares memory, without scoring speed or accuracy.</p>
     <p>The model list groups matching names across publishers. Popular order uses the most downloaded indexed repository for each name at snapshot time. The index is curated and incomplete.</p>
     <h3>Reproduce a result</h3><p>Open <b>Files &amp; details</b> for exact revisions and file hashes. ${link(dataset, 'Download the table')} or ${link(github + '#method', 'inspect the method and six CPU runs')}.</p>
@@ -525,7 +589,7 @@
     $('copy-search').onclick = () => copy(target+'%s','Site search URL copied');
   }
 
-  function fromAddress() {
+  async function fromAddress() {
     const hash = location.hash;
     if (hash==='#shortcut') {
       if (!s) s = index.decode('');
@@ -534,6 +598,10 @@
       return;
     }
     const params = new URLSearchParams(hash.slice(1));
+    if (new URLSearchParams((hash || location.search).slice(1)).get('device') === 'mac') {
+      await loadMetal();
+      if (location.hash !== hash) return;
+    }
     s = index.decode(hash || location.search);
     if ($('dialog').open) $('dialog').close();
     if (!params.has('open')) { render(true); return; }
@@ -623,7 +691,7 @@
       g.fillStyle = '#fff'; g.fillRect(520 + 397 * available / scale - 2,y-25,3,46);
       label(plan ? unit(plan.total) : 'No plan',1140,y+10,'700 34px Inter, sans-serif',shade,203,'right');
     });
-    label((s.device === 'cpu' ? 'CPU plan' : 'Rough ' + deviceName() + ' estimate from CPU plans') + ' · ' + index.data.snapshot,
+    label((s.device === 'cpu' ? 'CPU plan' : s.device === 'mac' ? 'Apple M3 · Metal' : 'Rough VRAM estimate from CPU plans') + ' · ' + index.data.snapshot,
       60,581,'500 22px Inter, sans-serif','#bcdbd2',525);
     label('huggingface.co/spaces/paulccg/which-gguf',1140,581,'500 21px Plex, monospace','#bcdbd2',546,'right');
   }
@@ -636,7 +704,7 @@
     g.fillStyle = '#113a36'; g.fillRect(0,0,1200,630);
     text('Which GGUF?', 64,82,'750 39px Inter, sans-serif','#d0f675');
     g.textAlign = 'right';
-    text('CPU memory plan   /   ' + index.data.snapshot,1136,80,'500 23px Plex, monospace','#bcdbd2');
+    text((p.version ? 'Apple M3 · b' + p.version : 'CPU memory plan') + '   /   ' + index.data.snapshot,1136,80,'500 23px Plex, monospace','#bcdbd2');
     g.textAlign = 'left';
     text(source.name,64,181,'720 64px Inter, sans-serif','#fff');
     text(source.repo.split('/')[0] + '   /   ' + build.quant + '   /   ' + ctxText(s.ctx) + ' context   /   ' + kb(s.kv) + ' cache',
@@ -647,17 +715,18 @@
       p.spare < 0 ? '#ffc682' : '#d0f675',540);
     g.textAlign = 'left';
     const {segments,scale} = budgetSegments(build,p);
-    const palette = ['#d0f675','#37d6b3','#ffc17e','#91a3ae','#315550'];
+    const palette = ['#d0f675','#37d6b3','#ffc17e',...(p.rounding ? ['#d4bbff'] : []),'#91a3ae','#315550'];
+    const step = 1070 / segments.length;
     let x = 64;
     segments.forEach(([key,label,amount],i) => {
       const w = amount/scale * 1072;
       if (w > 0) { g.fillStyle = palette[i]; g.fillRect(x,392,Math.max(w - 3, 1),42); }
       x += w;
-      g.fillStyle = palette[i]; g.fillRect(65 + i*217,468,14,14);
-      text(label,87 + i*217,483,'500 21px Inter, sans-serif','#cbe3dc');
-      text(unit(amount),65 + i*217,522,'600 24px Inter, sans-serif','#fbfffe');
+      g.fillStyle = palette[i]; g.fillRect(65 + i*step,468,14,14);
+      text(label,87 + i*step,483,'500 21px Inter, sans-serif','#cbe3dc');
+      text(unit(amount),65 + i*step,522,'600 24px Inter, sans-serif','#fbfffe');
     });
-    text(s.memory + ' GiB ' + deviceName() + (s.device === 'cpu' ? ' · estimate' : ' · rough estimate'),64,590,'500 23px Inter, sans-serif','#bcdbd2',470);
+    text(s.memory + ' GiB ' + deviceName() + (s.device === 'gpu' ? ' · rough estimate' : ' · estimate'),64,590,'500 23px Inter, sans-serif','#bcdbd2',470);
     g.textAlign = 'right';
     text('huggingface.co/spaces/paulccg/which-gguf',1136,590,'500 21px Plex, monospace','#bcdbd2',575);
   }
@@ -753,7 +822,11 @@
     if (!index) return;
     switch (id) {
       case 'device':
-        s.device = value; s.reserve = Fit.reserveFor(value,s.memory); render(); break;
+        s.device = value; s.reserve = Fit.reserveFor(value,s.memory);
+        if (value === 'mac' && metalState !== 'ready') {
+          loadMetal().then(() => { if (s.device === 'mac') render(true); });
+        }
+        render(); break;
       case 'ctx': s.ctx = Number(value); render(true); break;
       case 'quant': s.quant = value; render(true); break;
       case 'publisher': chooseRepository(value,s.quant); break;
@@ -804,14 +877,14 @@
   window.matchMedia('(max-width: 860px)').addEventListener('change', () => showBrowser(false));
   window.addEventListener('hashchange', () => { if (index) fromAddress(); });
 
-  async function getJSON(urls, read = x => x) {
+  async function getJSON(urls, read = x => x, binary = false) {
     for (const url of urls) {
       try {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 6500);
         try {
           const r = await fetch(url, {signal: controller.signal, credentials:'omit', cache:'force-cache'});
-          if (r.ok) return read(await r.json());
+          if (r.ok) return await read(binary ? r : await r.json());
         } finally { clearTimeout(timer); }
       } catch { /* Continue to the static copy. */ }
     }
@@ -834,10 +907,11 @@
       $('result').scrollIntoView({block:'start'});
     });
     $('ctx').innerHTML = Fit.contexts.map(n => `<option value="${n}">${ctxText(n)} tokens</option>`).join('');
+    if (new URLSearchParams((location.hash || location.search).slice(1)).get('device') === 'mac') await loadMetal();
     $('loading').hidden = true; $('tool').hidden = false; $('share').disabled = false;
     const c = index.data.counts;
     $('snapshot').textContent = `${c.builds.toLocaleString('en-US')} GGUF builds · ${c.plans.toLocaleString('en-US')} plans · ${index.data.snapshot}`;
-    fromAddress();
+    await fromAddress();
     loadProjectors().catch(() => { /* The text picker works without the vision index. */ });
   }
   boot().catch(() => {

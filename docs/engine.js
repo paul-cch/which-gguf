@@ -1,4 +1,4 @@
-/* Memory arithmetic uses integer bytes. Only the rendering layer rounds. */
+/* CPU plans use integer bytes. Metal reports use whole MiB with an allowance for truncation. */
 const Fit = (() => {
   const GiB = 2 ** 30;
   const contexts = Array.from({length: 8}, (_, i) => 2048 << i);
@@ -81,7 +81,62 @@ const Fit = (() => {
         keys.set(choiceKey(source, build), {source, build});
       }
     }
+    // A Mac uses one pool. Each planner row truncates its total once, so the
+    // sum of the two totals plus 2 MiB bounds the reported allocations.
+    let metal;
+    function attachMetal(pack) {
+      const expected = ['model','context','compute','self'];
+      const columns = ['metal','host'].flatMap(pool => expected.map(k => pool + '_' + k + '_mib'));
+      columns.push('plan_bytes','chat_bytes');
+      if (pack?.schema !== 1 || pack.device !== 'Apple M3' ||
+          pack.catalog_sha256 !== '305815088bd9d4238961e9e04bcb4b797db9a8fbd60a016f5d90638f853e7be8' ||
+          pack.snapshot !== data.snapshot || pack.rows !== data.counts.plans ||
+          JSON.stringify(pack.columns) !== JSON.stringify(columns) ||
+          Object.keys(pack.builds).length !== keys.size) throw Error('Wrong Metal snapshot');
+      const map = new WeakMap();
+      let count = 0;
+      for (const [name,{build}] of keys) {
+        const [version, id] = pack.builds[name] || [];
+        const profile = pack.profiles[id];
+        if (!Number.isInteger(id) || !profile || version !== (build.architecture === 'nemochonk' ? 13638 : 13368)) {
+          throw Error('Missing Metal build');
+        }
+        for (const kv of caches) {
+          const base = data.profiles[build.profile][kv];
+          if (Object.keys(profile[kv]).length !== Object.keys(base).length) throw Error('Missing Metal context');
+          for (const size of Object.keys(base)) {
+            const row = profile[kv][size];
+            if (!Array.isArray(row) || row.length !== columns.length || !row[0] ||
+                !row.every(v => Number.isSafeInteger(v) && v >= 0) ||
+                !row.slice(0,8).every(v => v < 2 ** 25) ||
+                row[8] < (row[3] + row[7]) * 2**20 || row[8] >= (row[3] + row[7] + 2) * 2**20 ||
+                row[9] < (row[0] + row[1] + row[4] + row[5]) * 2**20 ||
+                ![0,4].every(i => [0,1,2].includes(row[i+3] - row[i] - row[i+1] - row[i+2]))) {
+              throw Error('Invalid Metal memory report');
+            }
+            count++;
+          }
+        }
+        const commit = pack.versions[version];
+        if (!/^[a-f0-9]{40}$/.test(commit)) throw Error('Missing Metal revision');
+        map.set(build,{profile,version,commit});
+      }
+      if (count !== pack.rows) throw Error('Incomplete Metal snapshot');
+      metal = map;
+    }
     function plan(build, s, ctx = s.ctx) {
+      if (s.device === 'mac') {
+        const match = metal?.get(build);
+        const row = match?.profile[s.kv]?.[ctx];
+        if (!row) return null;
+        const mib = 2 ** 20;
+        const model = (row[0] + row[4]) * mib;
+        const state = (row[1] + row[5]) * mib;
+        const work = (row[2] + row[6]) * mib;
+        const total = (row[3] + row[7] + 2) * mib;
+        return {model, state, work, total, rounding:total-model-state-work, metal:row[3]*mib, host:row[7]*mib,
+          planBytes:row[8], chatBytes:row[9], version:match.version, commit:match.commit, status:memoryState(total,s), spare:available(s) - total};
+      }
       const pair = data.profiles[build.profile][s.kv]?.[ctx];
       if (!pair) return null;
       const [state, work] = pair;
@@ -126,7 +181,7 @@ const Fit = (() => {
       s.pins = [...new Set(params.getAll('pin').filter(k => keys.has(k)))].slice(0,4);
       return s;
     }
-    return {data, repos, models: [...models.values()], keys, plan, summary, choose, decode};
+    return {data, repos, models:[...models.values()], keys, plan, summary, choose, decode, attachMetal};
   }
   function encode(s) {
     const p = new URLSearchParams();
@@ -171,7 +226,7 @@ const Fit = (() => {
         ' --local-dir ' + dir + ' && llama-cli -m ' + dir + '/' + build.files[0].path;
     }
     return start + ' -c ' + s.ctx + ' -fa on -ctk ' + key + ' -ctv ' + value +
-      ' -b 512 -ub 128 -ngl ' + (s.device === 'cpu' ? '0' : 'auto');
+      ' -b 512 -ub 128 -ngl ' + (s.device === 'cpu' ? '0' : s.device === 'mac' ? 'all -dev MTL0 -t 2' : 'auto');
   }
   function guide(source, build, s) {
     const base = 'https://paul-cch.github.io/which-gguf/';
@@ -275,7 +330,16 @@ const Fit = (() => {
         new Set(rows.map(r => r[0])).size !== rows.length) throw Error('Inconsistent totals');
     return {rows,bytes,elements,count,overhead:size(build)-bytes};
   }
-  return {GiB, contexts, caches, cachePair, devices, defaults, size, pathOK, bitDepth, available, reserveFor, hasExperts, choiceKey,
+  async function metalResponse(response) {
+    // A server can either deliver the gzip file itself or decode it in transit.
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    if (bytes[0] === 31 && bytes[1] === 139) {
+      const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+      return new Response(stream).json();
+    }
+    return JSON.parse(new TextDecoder().decode(bytes));
+  }
+  return {GiB, metalResponse, contexts, caches, cachePair, devices, defaults, size, pathOK, bitDepth, available, reserveFor, hasExperts, choiceKey,
     memoryState, parseNum, catalog, encode, command, hfCheck, guide, familyGuides, compactRows, badge, tensorSummary};
 })();
 if (typeof module !== 'undefined') module.exports = Fit;

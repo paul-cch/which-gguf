@@ -1,0 +1,278 @@
+{
+  "model": "unsloth/SmolLM2-135M-Instruct-GGUF:Q4_K_M",
+  "revision": "9e6855bc4be717fca1ef21360a1db4b29d5c559a",
+  "sha256": "ed5fa30c487b282ec156c29062f1222e5c20875a944ac98289dbd242e947f747",
+  "device": "Apple M3",
+  "request": {
+    "prompt": "The capital of France is",
+    "n_predict": 8,
+    "temperature": 0.0,
+    "seed": 42,
+    "ignore_eos": true
+  },
+  "columns": [
+    "metal_model_mib",
+    "metal_context_mib",
+    "metal_compute_mib",
+    "metal_self_mib",
+    "host_model_mib",
+    "host_context_mib",
+    "host_compute_mib",
+    "host_self_mib"
+  ],
+  "llama_cpp": "7b923e60af99239b876f33c192b736623ab573cf",
+  "tests": [
+    {
+      "context": 2048,
+      "generated_tokens": 8,
+      "kv": "f16",
+      "loaded_mib": [
+        98,
+        45,
+        4,
+        148,
+        28,
+        0,
+        1,
+        30
+      ],
+      "prompt_tokens": 5,
+      "planned_mib": [
+        98,
+        45,
+        25,
+        169,
+        28,
+        0,
+        3,
+        31
+      ],
+      "reference_build": 13368,
+      "match": false
+    },
+    {
+      "context": 4096,
+      "generated_tokens": 8,
+      "kv": "f16",
+      "loaded_mib": [
+        98,
+        90,
+        4,
+        193,
+        28,
+        0,
+        2,
+        30
+      ],
+      "prompt_tokens": 5,
+      "planned_mib": [
+        98,
+        90,
+        26,
+        214,
+        28,
+        0,
+        4,
+        32
+      ],
+      "reference_build": 13368,
+      "match": false
+    },
+    {
+      "context": 8192,
+      "generated_tokens": 8,
+      "kv": "f16",
+      "loaded_mib": [
+        98,
+        180,
+        5,
+        284,
+        28,
+        0,
+        3,
+        31
+      ],
+      "prompt_tokens": 5,
+      "planned_mib": [
+        98,
+        180,
+        27,
+        305,
+        28,
+        0,
+        6,
+        34
+      ],
+      "reference_build": 13368,
+      "match": false
+    },
+    {
+      "context": 2048,
+      "generated_tokens": 8,
+      "kv": "q8_0",
+      "loaded_mib": [
+        98,
+        24,
+        6,
+        129,
+        28,
+        0,
+        1,
+        30
+      ],
+      "prompt_tokens": 5,
+      "planned_mib": [
+        98,
+        24,
+        25,
+        149,
+        28,
+        0,
+        3,
+        31
+      ],
+      "reference_build": 13368,
+      "match": false
+    },
+    {
+      "context": 4096,
+      "generated_tokens": 8,
+      "kv": "q8_0",
+      "loaded_mib": [
+        98,
+        48,
+        8,
+        155,
+        28,
+        0,
+        2,
+        30
+      ],
+      "prompt_tokens": 5,
+      "planned_mib": [
+        98,
+        48,
+        26,
+        173,
+        28,
+        0,
+        4,
+        32
+      ],
+      "reference_build": 13368,
+      "match": false
+    },
+    {
+      "context": 8192,
+      "generated_tokens": 8,
+      "kv": "q8_0",
+      "loaded_mib": [
+        98,
+        96,
+        12,
+        207,
+        28,
+        0,
+        3,
+        31
+      ],
+      "prompt_tokens": 5,
+      "planned_mib": [
+        98,
+        96,
+        27,
+        222,
+        28,
+        0,
+        6,
+        34
+      ],
+      "reference_build": 13368,
+      "match": false
+    },
+    {
+      "context": 2048,
+      "generated_tokens": 8,
+      "kv": "q4_0",
+      "loaded_mib": [
+        98,
+        13,
+        6,
+        118,
+        28,
+        0,
+        1,
+        30
+      ],
+      "prompt_tokens": 5,
+      "planned_mib": [
+        98,
+        13,
+        25,
+        138,
+        28,
+        0,
+        3,
+        31
+      ],
+      "reference_build": 13368,
+      "match": false
+    },
+    {
+      "context": 4096,
+      "generated_tokens": 8,
+      "kv": "q4_0",
+      "loaded_mib": [
+        98,
+        26,
+        8,
+        133,
+        28,
+        0,
+        2,
+        30
+      ],
+      "prompt_tokens": 5,
+      "planned_mib": [
+        98,
+        26,
+        26,
+        151,
+        28,
+        0,
+        4,
+        32
+      ],
+      "reference_build": 13368,
+      "match": false
+    },
+    {
+      "context": 8192,
+      "generated_tokens": 8,
+      "kv": "q4_0",
+      "loaded_mib": [
+        98,
+        51,
+        12,
+        162,
+        28,
+        0,
+        3,
+        31
+      ],
+      "prompt_tokens": 5,
+      "planned_mib": [
+        98,
+        51,
+        27,
+        177,
+        28,
+        0,
+        6,
+        34
+      ],
+      "reference_build": 13368,
+      "match": false
+    }
+  ]
+}

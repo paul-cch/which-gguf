@@ -6,11 +6,15 @@
 
 [![Which GGUF showing a 6.47 GiB CPU plan for Qwen3.5-9B and a grid of file sizes and context windows](media/preview.png)](https://huggingface.co/spaces/paulccg/which-gguf)
 
+**[What fits on a 16, 24 or 32 GiB Mac?](https://paul-cch.github.io/which-gguf/mac/)** At 32K with an F16 cache, **59 model names fit the 16 GiB budget, 85 fit 24 GiB and 95 fit 32 GiB**. These Apple M3 plans leave 4 GiB free and use files labelled 4-bit or higher. At 16 GiB, [switching to Q8_0](https://paul-cch.github.io/which-gguf/mac/#memory=16&reserve=4&ctx=32768&kv=f16&bits=4&tab=cache) brings four more models within budget, including Qwen3-14B. [Method and commands](tools/metal/) · [Offline comparison](https://github.com/paul-cch/which-gguf/releases/download/v1.8.0/mac.html)
+
+**[How much VRAM does `-ncmoe` save?](https://paul-cch.github.io/which-gguf/moe/layers/)** In 33 of 55 Qwen4 builds, every routed expert was already on the host with our software Vulkan driver. Select a block to see where each tensor starts. [Compare your GPU](tools/moe/experts.md) · [47,355 plans](data/qwen4_expert_layers.parquet)
+
 Browse 2,185 GGUF builds, paste a Hugging Face file link or open a local GGUF. The picker downloads a small index. Your files stay on your machine.
 
 | What are you trying to do? | Where to start |
 | --- | --- |
-| Find a model for your computer | [CPU and RAM](#find-a-file) · [GPU offload](#device-check) · [Split RAM and VRAM](https://paul-cch.github.io/which-gguf/moe/) · [Coding scores](https://paul-cch.github.io/which-gguf/coding-models/) |
+| Find a model for your computer | [CPU and RAM](#find-a-file) · [Mac memory](https://paul-cch.github.io/which-gguf/mac/) · [GPU offload](#device-check) · [Split RAM and VRAM](https://paul-cch.github.io/which-gguf/moe/) · [Coding scores](https://paul-cch.github.io/which-gguf/coding-models/) |
 | Check a big download | [Compare two files](https://paul-cch.github.io/which-gguf/gguf-diff/) · [Find duplicates](https://github.com/paul-cch/hf-gguf#do-i-have-the-same-gguf-twice) · [Reuse shards](https://paul-cch.github.io/which-gguf/identify/#reuse) |
 | Fit more tokens | [Context length calculator](https://paul-cch.github.io/which-gguf/context-length/) · [Cache or weights](#why-check-the-context-window) · [Q8 keys or Q8 values](https://paul-cch.github.io/which-gguf/kv-cache/) |
 | Try an image or a draft model | [Vision](#add-image-input) · [Multi-token prediction](#add-multi-token-prediction) · [Measure speed](https://paul-cch.github.io/which-gguf/mtp-speed/) |
@@ -36,9 +40,9 @@ hf gguf moe --vram 7 --ram 20 -c 32k
 hf gguf moe unsloth/Inkling-2-Mini-GGUF:UD-IQ4_XS --vram 7 --ram 20 -c 32k --json
 ```
 
-Enter available memory after reserves. Paste a public link to any shard or search by name. Use `--cache 5120` to check a 5 GiB request. Auto picks the largest tested request that fits without a cache warning. The same arguments work with `which-gguf-moe` and the [offline Python bundle](https://github.com/paul-cch/which-gguf/releases/download/v1.7.0/which-gguf-moe.pyz).
+Enter available memory after reserves. Paste a public link to any shard or search by name. Use `--cache 5120` to check a 5 GiB request. Auto picks the largest tested request that fits without a cache warning. The same arguments work with `which-gguf-moe` and the [offline Python bundle](https://github.com/paul-cch/which-gguf/releases/download/v1.8.0/which-gguf-moe.pyz).
 
-[Compare 32K and 64K on three models](tools/moe/) · [Get the offline HTML](https://github.com/paul-cch/which-gguf/releases/download/v1.7.0/moe.html) · [Query the Parquet table](https://huggingface.co/datasets/paulccg/which-gguf/viewer/moe_plans/train)
+[Compare 32K and 64K on three models](tools/moe/) · [Get the offline HTML](https://github.com/paul-cch/which-gguf/releases/download/v1.8.0/moe.html) · [Query the Parquet table](https://huggingface.co/datasets/paulccg/which-gguf/viewer/moe_plans/train)
 
 ## How many tokens fit in RAM?
 
@@ -52,7 +56,7 @@ On that 16 GiB budget, switching from F16 to Q8 keys and Q4 values lifts the lon
 
 The stock llama.cpp b13638 scorer exceeds the same budget even at 2,048 tokens. It keeps a copy of the scores for half a window. On a much smaller model, SmolLM2-135M at 8,192 tokens, we tested a change that scores each batch as it arrives. Median peak RAM fell from 1,222 MiB to 467 MiB. Both builds reported 22.3733 perplexity on one chunk. [Compare the 45 readings](https://paul-cch.github.io/which-gguf/context-length/#measured-scoring) · [Reproduce the experiment](tools/cache_study/scoring.md).
 
-**[Download the offline Python calculator](https://github.com/paul-cch/which-gguf/releases/download/v1.7.0/which-gguf-context.pyz)** and run it with Python 3.10 or later. The single file includes both indexes and needs no packages. The [source](which_gguf_context.py) and [build script](tools/context_bundle.py) are in this repository.
+**[Download the offline Python calculator](https://github.com/paul-cch/which-gguf/releases/download/v1.8.0/which-gguf-context.pyz)** and run it with Python 3.10 or later. The single file includes both indexes and needs no packages. The [source](which_gguf_context.py) and [build script](tools/context_bundle.py) are in this repository.
 
 ```sh
 model=unsloth/Muse-Glimmer-1.5-30B-GGUF:UD-IQ3_XXS
@@ -206,9 +210,9 @@ A successful plan checks buffer sizes. Speed depends on how many proposals the m
 
 [Browse 84,720 CPU plans](https://huggingface.co/datasets/paulccg/which-gguf/viewer/mtp_plans/train) · [Save the offline calculator](https://github.com/paul-cch/which-gguf/releases/latest/download/mtp.html) · [Reproduce a plan without downloading weights](tools/mtp/)
 
-## Use the eight tools offline
+## Use the ten tools offline
 
-[Download the offline ZIP](https://github.com/paul-cch/which-gguf/releases/download/v1.7.0/which-gguf-offline.zip), extract the whole folder and open `which-gguf.html`. The picker links to the file inspector, vision calculator, MTP finder, KV cache calculator, context length calculator, MoE calculator and memory log viewer. Keep the eight HTML files together. No installation or local server is needed.
+[Download the offline ZIP](https://github.com/paul-cch/which-gguf/releases/download/v1.8.0/which-gguf-offline.zip), extract the whole folder and open `which-gguf.html`. The picker links to the file inspector, vision calculator, MTP finder, KV cache calculator, context length calculator, MoE calculator, Mac comparison, Qwen4 layer comparison and memory log viewer. Keep the ten HTML files together. No installation or local server is needed.
 
 You can check local GGUFs, paste memory reports and compare the saved plans without a network connection. Public file lookups, downloads and links to external guides need internet access. Local files and logs stay on your machine.
 
@@ -216,7 +220,7 @@ You can check local GGUFs, paste memory reports and compare the saved plans with
 
 ## Find a file
 
-1. Set the memory of one device and how much to keep free. Use the actual space left after the OS, other apps and runtime overhead. Mac and GPU modes give rough estimates based on CPU plans.
+1. Set the memory of one device and how much to keep free. Use the actual space left after the OS, other apps and runtime overhead. Mac mode uses Apple M3 Metal plans. GPU mode compares CPU plans against VRAM as a rough estimate.
 2. Select your context length. Search for a model, paste an indexed Hugging Face file URL or press `/` to focus the search box. **Fits 4-bit+** filters out models that require heavier compression.
 3. Pick a cell in the grid. **Files & details** lists the parts, storage types, revision, SHA-256 values and a command for the exact snapshot. The quick command uses the publisher’s current file.
 4. **Compare** keeps up to four files side by side. **Share** saves a PNG or copies a link with the setup and comparison. Searches stay in the tab.
@@ -263,19 +267,19 @@ Use **Share → Copy Markdown badge** for an indexed setup or **Copy Markdown ba
 
 The grid in GPU mode checks whether all planned buffers fit in VRAM alone. A model over that budget may still work with some weights in system RAM. For mixture-of-experts models, [compare both budgets](https://paul-cch.github.io/which-gguf/moe/) or [inspect the original Inkling header checks](tools/moe/inkling.md). Running the device check below lets you compare settings on your own backend.
 
-**[Open the llama.cpp memory viewer](https://huggingface.co/spaces/paulccg/llama-cpp-gguf-vram-calculator)** to see what goes into RAM and what goes into each GPU. Paste the complete `memory breakdown [MiB]` table from a verbose llama.cpp log, or open a JSON report. The viewer processes the data in the tab. The [downloadable HTML file](https://github.com/paul-cch/which-gguf/releases/download/v1.7.0/llama-memory.html) also works offline.
+**[Open the llama.cpp memory viewer](https://huggingface.co/spaces/paulccg/llama-cpp-gguf-vram-calculator)** to see what goes into RAM and what goes into each GPU. Paste the complete `memory breakdown [MiB]` table from a verbose llama.cpp log, or open a JSON report. The viewer processes the data in the tab. The [downloadable HTML file](https://github.com/paul-cch/which-gguf/releases/download/v1.8.0/llama-memory.html) also works offline.
 
 ### Before you download a model
 
 Choose **Plan a GGUF** in the viewer or use the following command. You need [uv](https://docs.astral.sh/uv/), Git and a recent [llama.cpp build](https://github.com/ggml-org/llama.cpp/releases/tag/b13638) with `llama-fit-params` and `--log-jsonl`. Put the binary on PATH or pass `--binary` with its path.
 
 ```sh
-uvx --from git+https://github.com/paul-cch/which-gguf.git@v1.7.0 which-gguf-device unsloth/Qwen3.5-9B-GGUF --quant Q4_K_M --context 32k --kv f16 --gpu-layers 0,8,16,all --json
+uvx --from git+https://github.com/paul-cch/which-gguf.git@v1.8.0 which-gguf-device unsloth/Qwen3.5-9B-GGUF --quant Q4_K_M --context 32k --kv f16 --gpu-layers 0,8,16,all --json
 ```
 
 The command asks your installed planner for each layer setting, using Flash Attention, 512 batch tokens, 128 microbatch tokens and two CPU threads. Paste the JSON into the viewer to compare settings. Omit `--json` for a terminal table. Use `--device none --gpu-layers 0` for the CPU, `--cpu-moe` to keep expert weights on the CPU, or `--no-kv-offload` to keep the KV cache there. Supported options depend on the backend, architecture and build.
 
-For a fully offline check, download the [Python bundle](https://github.com/paul-cch/which-gguf/releases/download/v1.7.0/which-gguf-device.pyz). It includes the sizing data. Run with Python 3.10+ and a local copy of `llama-fit-params`.
+For a fully offline check, download the [Python bundle](https://github.com/paul-cch/which-gguf/releases/download/v1.8.0/which-gguf-device.pyz). It includes the sizing data. Run with Python 3.10+ and a local copy of `llama-fit-params`.
 
 ```sh
 python3 which-gguf-device.pyz Qwen/Qwen2.5-1.5B-Instruct-GGUF --context 16k --device none --gpu-layers 0 --offline
@@ -300,7 +304,13 @@ The 4.6 MiB [checksum-verified archive](https://huggingface.co/datasets/paulccg/
 
 ## Command line
 
-The [hf gguf extension](https://github.com/paul-cch/hf-gguf) accepts the same CPU plans as the web picker. Open **Files & details → Check this plan in your terminal** or try these two versions of the same model.
+[Download the offline picker for Python](https://github.com/paul-cch/which-gguf/releases/download/v1.8.0/which-gguf.pyz). It includes the CPU, Apple Metal, vision and MTP indexes. You need Python 3.10 or later. These lookups work offline and leave the model files on the Hub.
+
+```sh
+python3 which-gguf.pyz Qwen3-14B --memory 16 --device mac --context 32k --kv q8_0
+```
+
+The [hf gguf extension](https://github.com/paul-cch/hf-gguf) uses the same CPU and Apple Metal plans as the web picker. Open **Files & details → Check this plan in your terminal** or try these two versions of the same model.
 
 ```sh
 hf gguf unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M -m 16 -c 128K
@@ -309,7 +319,7 @@ hf gguf unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M -m 16 -c 128K --kv q8_0
 
 Changing the KV cache saves 8.43 GiB in this example. Add `--json` for the individual buffer sizes. Add `--vision` to include a matching image encoder when one is available.
 
-The [standalone script](https://github.com/paul-cch/which-gguf/releases/latest/download/which_gguf.py) uses Python 3.10+ and the standard library. The first run downloads a checksum-verified index under 1 MB. A source checkout already includes it.
+The [standalone script](https://github.com/paul-cch/which-gguf/releases/latest/download/which_gguf.py) uses Python 3.10+ and the standard library. The first run downloads a checksum-verified text index under 1 MB. Mac mode also downloads the Metal index. A source checkout already includes both.
 
 ```sh
 python3 which_gguf.py Qwen3.5-9B --memory 12 --context 32k
@@ -323,7 +333,7 @@ The last command checks one exact build. It shows a 7.43 GiB shortfall, the memo
 To install the `which-gguf` command in a Python environment, run `python3 -m pip install .` in this repository. For a one-off run with [uv](https://docs.astral.sh/uv/), use the tagged source.
 
 ```sh
-uvx --from git+https://github.com/paul-cch/which-gguf.git@v1.7.0 which-gguf --memory 16 --context 32k
+uvx --from git+https://github.com/paul-cch/which-gguf.git@v1.8.0 which-gguf --memory 16 --context 32k
 ```
 
 The CLI prints a suggestion per model and defaults to files labelled four bits or above. Use `--all` for individual builds, `--quant Q4_K_M` for an exact label or `--offline` to require bundled or cached data. A common quantization gets priority over another file of the same model. Ordering makes no claim about model quality.
@@ -350,7 +360,7 @@ Only running the suggested command downloads weights. It requires a recent [llam
 
 Ask an assistant “Can I run Qwen3-4B-Instruct-2507 and Qwen3.5-4B with Q4_K_M weights at 128K on a 16 GiB laptop? Keep 3 GiB free and compare F16 with Q8 cache.”
 
-The [MCP bundle](https://github.com/paul-cch/which-gguf/releases/download/v1.7.0/which-gguf.mcpb) includes the text, tensor, MTP, context length, expert cache and vision indexes. Open it in a client that supports MCP bundles. For other stdio clients, download [which-gguf-mcp.cjs](https://github.com/paul-cch/which-gguf/releases/download/v1.7.0/which-gguf-mcp.cjs) and run it with Node.js 20+. Check the release [SHA-256 sums](https://github.com/paul-cch/which-gguf/releases/download/v1.7.0/SHA256SUMS) before installing.
+The [MCP bundle](https://github.com/paul-cch/which-gguf/releases/download/v1.8.0/which-gguf.mcpb) includes the CPU, Apple Metal, tensor, MTP, context length, expert cache and vision indexes. Open it in a client that supports MCP bundles. For other stdio clients, download [which-gguf-mcp.cjs](https://github.com/paul-cch/which-gguf/releases/download/v1.8.0/which-gguf-mcp.cjs) and run it with Node.js 20+. Check the release [SHA-256 sums](https://github.com/paul-cch/which-gguf/releases/download/v1.8.0/SHA256SUMS) before installing.
 
 For clients that use an `mcpServers` object, replace the example path with the location of your download.
 
@@ -389,7 +399,7 @@ For Codex, install in the current project with the [skills CLI](https://github.c
 npx skills add paul-cch/which-gguf --skill which-gguf --agent codex
 ```
 
-For offline use, [download the skill bundle](https://github.com/paul-cch/which-gguf/releases/latest/download/which-gguf-skill.zip). Extract its `which-gguf` folder into your assistant’s skills directory. It includes three Python commands, the verified text, MTP, context length, expert cache and vision indexes and licenses. Rebuild it with `python3 tools/skill_bundle.py`.
+For offline use, [download the skill bundle](https://github.com/paul-cch/which-gguf/releases/latest/download/which-gguf-skill.zip). Extract its `which-gguf` folder into your assistant’s skills directory. It includes three Python commands, the verified CPU, Apple Metal, MTP, context length, expert cache and vision indexes and licenses. Rebuild it with `python3 tools/skill_bundle.py`.
 
 ## Check the Hugging Face files
 
@@ -402,7 +412,11 @@ python3 tools/hub_files.py space
 
 ## Method
 
-The 23 December 2026 snapshot contains **46,032 plans for 2,185 GGUF builds** from 157 public repositories. It covers 115 model names, 33 architectures, 72 quantization labels and 199 split builds. This is a curated sample. Different publishers may distribute identical files.
+The 23 December 2026 snapshot contains **46,032 CPU plans and 46,032 Metal plans for 2,185 GGUF builds** from 157 public repositories. It covers 115 model names, 33 architectures, 72 quantization labels and 199 split builds. This is a curated sample. Different publishers may distribute identical files.
+
+[Mac mode](tools/metal/) uses Apple M3 and llama.cpp b13368, with b13638 for eight NemoChonk builds. It adds the Metal and host totals in whole MiB and allows another 2 MiB for rounding. The [Mac table](data/apple_metal.parquet) also gives byte counts for the standard plan and for a single chat output. We checked these plans against [nine real server runs](tools/metal/loaded.json) on one small model. The sum of the standard plan’s two reported totals exceeded the server’s by 18–24 MiB. Limiting the planner to one output narrowed the gap to 1–3 MiB. Both figures describe buffers. Peak process memory can differ.
+
+The counts below describe the CPU method.
 
 The [collector](tools/collect.py) reads bounded byte ranges from pinned GGUFs. It checks the metadata, tensor directory, expected length and shard order. Temporary sparse files let the [native planner](tools/planner.cpp) call [llama.cpp at 5c9cd37](https://github.com/ggml-org/llama.cpp/tree/5c9cd370bbf6c9fa4aaf4a73fd28c89df47d6098) with `no_alloc` on Linux x86-64. The planner runs once per distinct set of publisher hashes. See the [source manifest](data/sources.tsv), [exclusions](data/exclusions.tsv) and [column definitions](hub/dataset.md#what-one-row-means).
 
@@ -483,6 +497,7 @@ python3 -m unittest discover -s tests
 node --test tests/*.test.js
 python3 tools/offline.py
 python3 tools/offline_kit.py
+python3 tools/cli_bundle.py
 python3 tools/moe_bundle.py
 # Optional end-to-end checks with the network disabled
 python3 -m pip install playwright

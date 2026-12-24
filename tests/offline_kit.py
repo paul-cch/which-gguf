@@ -9,7 +9,10 @@ from urllib.parse import parse_qs, urlparse
 from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
-PAGES = {"which-gguf", "mtp", "vision", "llama-memory", "check-gguf", "kv-cache", "context-length", "moe"}
+PAGES = {
+    "which-gguf", "mtp", "vision", "llama-memory", "check-gguf", "kv-cache", "context-length", "moe",
+    "mac", "qwen4-experts",
+}
 
 
 def exercise(browser, folder, model):
@@ -23,6 +26,8 @@ def exercise(browser, folder, model):
     home = (folder / "which-gguf.html").as_uri()
     p.goto(home + "#repo=unsloth/Qwen4-35B-A3B-GGUF&quant=UD-Q4_K_M&ctx=16384&kv=q8_0")
     expect(p.locator("#tool")).to_be_visible()
+    mac = p.locator('#guides a[href="mac.html"]').evaluate("a=>a.href")
+    assert mac == (folder / "mac.html").as_uri()
     links = {}
     for key in ("vision", "mtp", "kv-cache", "context-length"):
         links[key] = p.locator("#add-" + key).evaluate("a=>a.href")
@@ -92,6 +97,21 @@ def exercise(browser, folder, model):
     expect(p.locator("#ram")).to_have_value("15.25")
     expect(p.locator("#steps [aria-pressed=true]")).to_have_text("5120")
     assert p.locator("#split-link").evaluate("a=>a.href").startswith((folder / "moe.html").as_uri() + "#")
+    experts = (folder / "qwen4-experts.html").as_uri()
+    assert p.locator('a[href="qwen4-experts.html"]').evaluate("a=>a.href") == experts
+    p.goto(experts)
+    expect(p.locator("#calculator")).to_be_visible()
+    expect(p.locator("#placement")).to_contain_text("host")
+    assert p.locator("#device").evaluate("a=>a.href").startswith((folder / "llama-memory.html").as_uri())
+    p.goto((folder / "moe.html").as_uri())
+    assert p.locator('a[href="qwen4-experts.html"]').evaluate("a=>a.href") == experts
+    p.goto(mac)
+    expect(p.locator("#main")).to_be_visible()
+    p.locator("#review").click()
+    p.locator("#list a.item").first.click()
+    expect(p.locator("#tool")).to_be_visible()
+    expect(p.locator("#backend-note")).to_contain_text("Apple M3")
+    assert p.url.startswith(home + "#") and "device=mac" in p.url
     p.goto(links["mtp"])
     p.locator("header a[href='check-gguf.html']").click()
     assert p.url == (folder / "check-gguf.html").as_uri()
