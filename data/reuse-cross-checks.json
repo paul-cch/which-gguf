@@ -1,0 +1,572 @@
+{
+  "t": "2026-12-24T06:10:38.569665+00:00",
+  "facts": {
+    "repos": 70,
+    "checked": 70,
+    "paths": 1882,
+    "target_paths": 130,
+    "target_repos": 18
+  },
+  "records": [
+    {
+      "repo": "Adolphsson/DeepSeek-V4.1-Flash-UNCENSORED-GGUF",
+      "revision": "5855a6c8509e8956ed0e7fdfb84e2f50ae13107b",
+      "paths": 23,
+      "focus": 0,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "AngelSlim/Hy4-flash-GGUF",
+      "revision": "c50d4dd30be42f2b91138e5731de0e2f32ad56b2",
+      "paths": 14,
+      "focus": 0,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "AtomicChat/DeepSeek-V4.1-Flash-1214-GGUF",
+      "revision": "6bd63aab3241e154d075c4a424cdecf292221de6",
+      "paths": 82,
+      "focus": 0,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "AtomicChat/DeepSeek-V4.1-Flash-1214-GSQ-RCO-GGUF",
+      "revision": "9186e7a54f02a25b8853b21ce8af438806eaf36f",
+      "paths": 44,
+      "focus": 0,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "AtomicChat/DeepSeek-V4.1-Flash-1214-Uncensored-GSQ-RCO-GGUF",
+      "revision": "53ad6e0c5b747e9e882e6855289c1d16af5b6812",
+      "paths": 52,
+      "focus": 0,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "AtomicChat/NemoChonk-Nano-95B-A7B-Uncensored-GGUF",
+      "revision": "2d97c7fa3125be8cd9be881d815518bfcdbe8d71",
+      "paths": 10,
+      "focus": 0,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "AtomicChat/Qwen4-35B-A3B-GGUF",
+      "revision": "a359e56acbb271e76242c9b88b5163a1bd132b31",
+      "paths": 52,
+      "focus": 0,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "AtomicChat/Qwen4-35B-A3B-Pi-LoRA",
+      "revision": "583dc980699a3b981e9e07844b97bc9cf90e97c2",
+      "paths": 8,
+      "focus": 0,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
+      "revision": "e2b8f44da7572a0aab765d53989773b6e73eac43",
+      "paths": 24,
+      "focus": 0,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "DavidAU/NemoChonk-Nano-95B-A7B-Heretic-Uncensored-Turbo-Brilliance-V2.0-200x-GGUF",
+      "revision": "955e348fa89c79206d9006a0ecef9105978d5d47",
+      "paths": 7,
+      "focus": 0,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "DavidAU/Qwen3.8-Flash-Next-Abliterated-Uncensored-Turbo-Brilliance-V2.0-50x-GSQ-RCO-GGUF",
+      "revision": "8dd9976e507dd2071eaeb09a27c0e1febcb5dcb7",
+      "paths": 7,
+      "focus": 0,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "DavidAU/Qwen3.8-Flash-Next-Turbo-Brilliance-2.0-50x-UnslothUD-GSQ-RCO-GGUF",
+      "revision": "ced0fbbe00313a1fd8fe23444f96fd09bd3dfab5",
+      "paths": 16,
+      "focus": 0,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "DavidAU/Qwen4-35B-A3B-Turbo-Brilliance-V2.0-200x-NEO-GGUF",
+      "revision": "0e113985b8f34901d8b06e87f8b8b9ab365e1aed",
+      "paths": 24,
+      "focus": 0,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "Doomertapes/Qwen4-35B-A3B-Disciplined",
+      "revision": "e2a9e0930fa76f50213d536d48dc7c73f5cd15c6",
+      "paths": 4,
+      "focus": 1,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "ISTA-DASLab/DeepSeek-V4.1-Flash-1214-GSQ-RCO-GGUF",
+      "revision": "02631ea947c2548e52b520d72a8fe63d43804bf5",
+      "paths": 19,
+      "focus": 0,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-Coder-GGUF",
+      "revision": "9f47b00b7e93105076cd26ec6bb67c5c2db96d04",
+      "paths": 3,
+      "focus": 0,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF",
+      "revision": "c3e6af47c7b11706ce9e81bf93044468c696c2aa",
+      "paths": 9,
+      "focus": 0,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "Kujirachan/Qwen4-35B-A3B-CHiPS-Abliterated-GGUF",
+      "revision": "f3137f2769ed04a32a8c895e8eafbbb18e7c350b",
+      "paths": 47,
+      "focus": 15,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF",
+      "revision": "a31d2884817f3a887bf3df014d9ac4106a287b18",
+      "paths": 46,
+      "focus": 13,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "OS-Software/Swift-Qwen4-35B-A3B-Uncensored-Heretic-GGUF",
+      "revision": "6e756eda6afacf513878395e435ba72364288f1d",
+      "paths": 22,
+      "focus": 8,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "QUASAR-QAT/Qwen4-35B-A3B-GGUF",
+      "revision": "894b53b57d89dbef6e6c16cd0c89986009a5aa9b",
+      "paths": 26,
+      "focus": 0,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "QUASAR-QAT/Swift-Qwen4-35B-A3B-GGUF",
+      "revision": "175f3e4f7a275f3e3ff558476875288f751535bb",
+      "paths": 26,
+      "focus": 0,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "Qwara/Qwen4-35B-A3B-Unsloth-abliterated-GGUF",
+      "revision": "987ba302abee8db97868336d394f06eb517776a1",
+      "paths": 12,
+      "focus": 5,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "SC117/Qwen3.8-Flash-Next-GSQ-RCO-abliterated-GGUF",
+      "revision": "ce215a14b122365549de2d69c5ea480ff32233d6",
+      "paths": 12,
+      "focus": 0,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "SC117/Qwen4-35B-A3B-abliterated-UD-GGUF",
+      "revision": "f0341d188c5a9b7b1189705216afc071a94646c7",
+      "paths": 20,
+      "focus": 6,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "Solstice-AI/DeepSeek-V4.1-Flash-UNCENSORED-Protium-GGUF",
+      "revision": "296465d47f6d61c9a67b2821aa5feb6cdb74a412",
+      "paths": 8,
+      "focus": 0,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "SolsticeAI/Qwen4-35B-A3B-GGUF",
+      "revision": "627f334a811b16a0e7aa1922b9a328bf98a0fba7",
+      "paths": 59,
+      "focus": 6,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "Xylolabs/Hy4-flash-GGUF",
+      "revision": "13eba5b08dc9f20e26fa40a6e6e2c615886ea84c",
+      "paths": 31,
+      "focus": 0,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "aimlapi/NemoChonk-Nano-95B-A7B-Uncensored-GGUF",
+      "revision": "3586e682bf4a1fc9d1f0c5cd4dbeb14efed72815",
+      "paths": 4,
+      "focus": 0,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "alesha-pro/Hy4-flash-Uncensored-GGUF",
+      "revision": "239e9f9b7edf36c96eebe3d17ccdb83302bf228d",
+      "paths": 5,
+      "focus": 0,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "alesha-pro/Qwen3.8-Flash-Next-abliterated-GSQ-RCO-Strata-GGUF",
+      "revision": "81ffc3aea411ba07c69e77c4a1e292161404ea99",
+      "paths": 10,
+      "focus": 0,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "alesha-pro/Qwen4-35B-A3B-GSQ-RCO-Uncensored-GGUF",
+      "revision": "cccb1cf3b6fb0aee5f138f0886cb258fae910608",
+      "paths": 5,
+      "focus": 1,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "bartowski/Gryphe_Qwen4-35B-A3B-StyleTune-GGUF",
+      "revision": "c8aff7a46392e5c2bf4512918e7e05535b26269c",
+      "paths": 31,
+      "focus": 0,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "bartowski/OpenUncensored_Qwen4-35B-A3B-Uncensored-GGUF",
+      "revision": "e5f9144f581c49e996fcd679039991ca77d894e1",
+      "paths": 33,
+      "focus": 0,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "bartowski/Qwen4-35B-A3B-GGUF",
+      "revision": "beca70cfdea28322e3ed11e224848936fb0ccfc6",
+      "paths": 33,
+      "focus": 0,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "bartowski/j4n4_Flux-35B-A3B-CyberAgent-GGUF",
+      "revision": "06689ba27c5fb3a787d5b7ab51a2883200fa59b2",
+      "paths": 31,
+      "focus": 0,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "bartowski/kitaniai_Qwen4-35B-A3B-Uncensored-GGUF",
+      "revision": "e881d9599d7c0f606376538438087ace29051789",
+      "paths": 33,
+      "focus": 0,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "bartowski/nokeepai_Qwen4-35B-A3B-Unbound-GGUF",
+      "revision": "238e19d314d5602ecedd37dbed34f2ad5af5d447",
+      "paths": 31,
+      "focus": 0,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "bottlecapai/ThinkingCap-Qwen4-35B-A3B-GGUF",
+      "revision": "0b8f56d3bb7796c661cbe29604854466d40e9d9e",
+      "paths": 46,
+      "focus": 15,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "chenwainuo/Qwen4-35B-A3B-qwen4_fast",
+      "revision": "19470ce0e2f23c891123b288879d9396980a437e",
+      "paths": 1,
+      "focus": 1,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "dongfangshuo/Dongfangshuo-Qwen3.8-Flash-Next-NSFW",
+      "revision": "460c679b5efd4a75a318834884471f69595150ac",
+      "paths": 9,
+      "focus": 0,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "gbuzhf/Qwen4-35B-A3B-UD-Q4_K_XL-abliterated-GGUF",
+      "revision": "25b28d1db1dee872579b159b2768abfe34def778",
+      "paths": 9,
+      "focus": 2,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "ggml-org-dev/stories15M",
+      "revision": "7ab42450e893fb3e3e2831676418ebf062aa5be6",
+      "paths": 12,
+      "focus": 0,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "ggml-org/Qwen4-35B-A3B-GGUF",
+      "revision": "3491e7cd686ae33d406931faf76db98fc6cb9c06",
+      "paths": 16,
+      "focus": 0,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "ggml-org/models-moved",
+      "revision": "499bc8821c6b12b4e53c5bffcb21ec206f212d81",
+      "paths": 23,
+      "focus": 0,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "hletrd/Hy4-flash-Uncensored-GGUF",
+      "revision": "bbe02495aa0349427c6cc90142648d19fab7617f",
+      "paths": 18,
+      "focus": 0,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "huihui-ai/Huihui-DeepSeek-V4.1-Flash-1017-abliterated-GGUF",
+      "revision": "73fa239749dfc09e847ea5e1149626d064224d92",
+      "paths": 27,
+      "focus": 0,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "huihui-ai/Huihui-DeepSeek-V4.1-Flash-1214-GGUF",
+      "revision": "7b26e8940a3041b479f1d328ab4450b42e79fd92",
+      "paths": 74,
+      "focus": 0,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "huihui-ai/Huihui-GLM-5.3-Flash-abliterated-GGUF",
+      "revision": "c43a994637c10f5c376b7a471b3afc7663f80b9b",
+      "paths": 47,
+      "focus": 0,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "huihui-ai/Huihui-Qwen3.8-Flash-Next-abliterated-GGUF",
+      "revision": "06a318de4011598a142ee54bcfec47c6921c958e",
+      "paths": 28,
+      "focus": 0,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "huihui-ai/Huihui-Qwen3.8-Flash-Next-abliterated-v2-GGUF",
+      "revision": "cbc7fba13f1939ac3fa42b18d77ccf43847d74ef",
+      "paths": 39,
+      "focus": 0,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "huihui-ai/Huihui-Qwen4-35B-A3B-abliterated-GGUF",
+      "revision": "cd4a6a66a2fa23be677e1fca1a415361aa894ecb",
+      "paths": 67,
+      "focus": 15,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "master-is-six/Qwen4-35B-A3B-RP-Uncensored-GGUF",
+      "revision": "55b4d3a42a636db479e9949de69cf441049bc06a",
+      "paths": 19,
+      "focus": 0,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "master-is-six/Qwen4-35B-A3B-Uncensored-GGUF",
+      "revision": "56025d60bac78d5a66b0f921810b207fa11ff982",
+      "paths": 12,
+      "focus": 0,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "miaomiao1233/Qwen4-35B-A3B-Uncensored-Q8-GGUF",
+      "revision": "4fb6b3f5e37e4d804670c962e52830ef4caddfb0",
+      "paths": 6,
+      "focus": 1,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "mrfakename/Hy4-flash-abliterated-GGUF",
+      "revision": "c017c21c15c52871c3a3397ed780a806063a9ae8",
+      "paths": 11,
+      "focus": 0,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "nokeepai/Qwen4-35B-A3B-Unbound-GGUF",
+      "revision": "79bb72667c8003422afb3da0b9c465a890a9ad2a",
+      "paths": 43,
+      "focus": 9,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "oracomputing/Qwen4-35B-A3B-Ora-GGUF",
+      "revision": "9ec7eff2ded6ad0ed4b62ed43c0de63f1065e07b",
+      "paths": 5,
+      "focus": 2,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "peculiar-ragdoll/Nail-Qwen4-35B-A3B-GGUF",
+      "revision": "d171924fcb9db7f8aad650c4936dc40d3680afd6",
+      "paths": 9,
+      "focus": 4,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "sergiogmn/Qwen4-35B-A3B-Cyber-GGUF",
+      "revision": "4a7254bd60caa6093cab3ca59bed1d59dae09bb0",
+      "paths": 16,
+      "focus": 0,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "synthetic0x/NemoChonk-Nano-95B-A7B-Heretic-GGUF",
+      "revision": "94088afb2daffec819dabacb361a96c1e4bbcb08",
+      "paths": 10,
+      "focus": 0,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "ukisai/Swift-Qwen4-35B-A3B-GGUF",
+      "revision": "13978aa0c053a7fc10fd10b8e68daf6bb4627f10",
+      "paths": 41,
+      "focus": 11,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "ukisai/Swift-Qwen4-35B-A3B-GSQ-RCO-GGUF",
+      "revision": "1f20032ba72973b5c9d87926d2de50c83b406dd4",
+      "paths": 17,
+      "focus": 0,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "unifiedenergy11/CORTEX",
+      "revision": "aec03c6db8eba22e7ce469efff85631d91c39724",
+      "paths": 3,
+      "focus": 0,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "unsloth/DeepSeek-V4.1-Flash-1017-GGUF",
+      "revision": "dfcee0ec8d6b874c6663eca0fc55d90ab32534c8",
+      "paths": 68,
+      "focus": 0,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "unsloth/DeepSeek-V4.1-Flash-1214-GGUF",
+      "revision": "d84dcdef7b153330554f89c54070152486b12b8f",
+      "paths": 86,
+      "focus": 0,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "unsloth/GLM-5.3-Flash-GGUF",
+      "revision": "a38483c8cd5df544f53d70fb281afe97369d5ab6",
+      "paths": 70,
+      "focus": 0,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "unsloth/Qwen3.8-Flash-Next-GGUF",
+      "revision": "f5d175de2cf7f720d45d6064019a81fcf056e986",
+      "paths": 67,
+      "focus": 0,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "unsloth/Qwen4-35B-A3B-GGUF",
+      "revision": "3260a77d6f04ad2a5b227b1915b6a1d148140fad",
+      "paths": 57,
+      "focus": 15,
+      "status": 200,
+      "verified": true
+    },
+    {
+      "repo": "yasono-enpitsu/Qwen4-35B-A3B-Enpitsu-JA",
+      "revision": "2745f6800d2293dd7bd0fd868721a489c7ecbc20",
+      "paths": 3,
+      "focus": 0,
+      "status": 200,
+      "verified": true
+    }
+  ]
+}

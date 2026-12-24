@@ -43,6 +43,10 @@ python3 -I gguf-id.pyz ./renamed.blob
 
 ## Which parts can you keep?
 
+The [same 11.52 GB file](https://paul-cch.github.io/which-gguf/identify/#reuse?repo=nokeepai%2FQwen4-35B-A3B-Unbound-GGUF%4079bb72667c8003422afb3da0b9c465a890a9ad2a&have=IQ2_M-Paired%2FQwen4-35B-A3B-Unbound-IQ2_M-Paired-00001-of-00002.gguf&want=UD-Q4_K_M%2FQwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf&target=unsloth%2FQwen4-35B-A3B-GGUF%403260a77d6f04ad2a5b227b1915b6a1d148140fad) appears in two different Qwen4 repositories. If you have Nokeep’s IQ2_M-Paired and want Unsloth’s UD-Q4_K_M, part 2 matches. Check the SHA-256 of your copy before reusing it. Part 1 still costs 23.66 GB. In [this small example](https://paul-cch.github.io/which-gguf/identify/#reuse?repo=ggml-org-dev%2Fstories15M%407ab42450e893fb3e3e2831676418ebf062aa5be6&have=split%2Fstories15M-q8_0-00001-of-00003.gguf&want=tinyllamas%2Fsplit%2Fstories15M-q8_0-00001-of-00003.gguf&target=ggml-org%2Fmodels-moved%40499bc8821c6b12b4e53c5bffcb21ec206f212d81), all three files of a 26.7 MB stories15M download match under different paths.
+
+Choose **Current repository** and **Current download**. The list under **Downloads with matching parts** puts the smallest remaining downloads first. For a specific comparison, set the target repository and file yourself. Both revision links point to the exact snapshots used in the comparison.
+
 Changing quantization can leave several files untouched. Two examples from Unsloth’s published checksums illustrate the difference.
 
 | Already have → want | Matching parts | Shared files | Still needed |
@@ -52,13 +56,13 @@ Changing quantization can leave several files untouched. Two examples from Unslo
 
 **DeepSeek V4.1 Flash 1214 on stock llama.cpp.** If you have Q8_0, keep it. UD-Q8_K_XL changes just part 8 to an MXFP8 table that stock llama.cpp can’t read correctly. If you have UD-Q8_K_XL, [Unsloth explains how to load a Q8_0 or BF16 table with `--ple`](https://huggingface.co/unsloth/DeepSeek-V4.1-Flash-1214-GGUF/blob/d84dcdef7b153330554f89c54070152486b12b8f/engram/README.md#mxfp8-note).
 
-Open **Compare downloads** and choose a repository and two builds. Expand **Check individual files** to check your copies. On Linux and macOS, the [Python tool](https://github.com/paul-cch/which-gguf/tree/main/tools/identity#keep-the-parts-that-match) can create symbolic links to verified parts in a new directory. You choose whether to run the separate command for the rest.
+In the comparison, expand **Check individual files** to check your copies. On Linux and macOS, the [Python tool](https://github.com/paul-cch/which-gguf/tree/main/tools/identity#keep-the-parts-that-match) can create symbolic links to verified parts in a new directory. You choose whether to run the separate command for the rest.
 
 The comparison counts whole files with equal lengths and full SHA-256 values. A download client may also reuse smaller chunks. Matching weights can come with different settings, licenses or templates. Check the original publisher before opening any file.
 
 ## Coverage
 
-The 23 December 2026 snapshot includes [23,926 Hub paths](https://huggingface.co/datasets/paulccg/which-gguf/viewer/gguf_files/train), [216 Ollama tags](https://huggingface.co/datasets/paulccg/which-gguf/viewer/ollama_layers/train) and [10,657 comparisons](https://huggingface.co/datasets/paulccg/which-gguf/viewer/gguf_reuse/train). Tags can move. A missing result may simply mean this sample lacks your version. You can still compare a local file with a checksum you trust.
+The 23 December 2026 snapshot includes [23,926 Hub paths](https://huggingface.co/datasets/paulccg/which-gguf/viewer/gguf_files/train), [216 Ollama tags](https://huggingface.co/datasets/paulccg/which-gguf/viewer/ollama_layers/train) and [10,657 comparisons within repositories](https://huggingface.co/datasets/paulccg/which-gguf/viewer/gguf_reuse/train). Of 1,107,603 pairs across repositories, [9,193 share at least one file](https://github.com/paul-cch/which-gguf/tree/gguf-id-v1.1/tools/identity#what-the-tables-measure). Tags can move. A missing result may simply mean this sample lacks your version. You can still compare a local file with a checksum you trust.
 
 [Source and methods](https://github.com/paul-cch/which-gguf/tree/main/tools/identity) · [Check RAM before downloading](https://huggingface.co/spaces/paulccg/which-gguf) · [Check a GGUF header](https://paul-cch.github.io/which-gguf/inspect.html)
 

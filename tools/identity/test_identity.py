@@ -10,6 +10,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from cross import compare as compare_across
 from gguf_id import (
     MXFP8_SHARD,
     Catalog,
@@ -197,6 +198,56 @@ class IntegrityTests(unittest.TestCase):
         self.assertEqual(summary["pairs"], 1)
         self.assertEqual(pairs[0]["shared_bytes"], self.b.stat().st_size)
         self.assertEqual(pairs[0]["need_a_from_b"], self.a.stat().st_size)
+
+    def test_partial_and_complete_downloads_across_repositories(self):
+        self.data["refs"].append(["mirror/Model", "c" * 40])
+        first = self.first.replace("Q4/", "other/")
+        second = self.second.replace("Q4/", "other/")
+        self.data["digests"][self.one][1].extend([[2, second], [2, self.first]])
+        self.data["digests"][self.two][1].append([2, first])
+        self.data["digests"][sha(b"A" * 41)] = [41, [[2, self.second]]]
+        index = Catalog(self.data)
+        offers = index.alternatives(self.url)["targets"]
+        self.assertEqual([x["missing_bytes"] for x in offers], [0, 41])
+        self.assertEqual([x["matched"] for x in offers], [[1, 2], [1]])
+        self.assertEqual(offers[0]["repo_id"], "mirror/Model")
+        # A renamed part can move to a different position in another repository.
+        check = prepare(index, offers[0]["first_url"], [self.a, self.b])
+        self.assertEqual(check["missing_bytes"], 0)
+        self.assertEqual(check["matched"][1]["source"], str(self.a))
+        incomplete = next(g for g in index.split_sets({self.one}) if g["unlisted"])
+        self.assertIsNone(incomplete["missing_bytes"])
+        self.assertIsNone(incomplete["first_url"])
+        with self.assertRaises(ValueError):
+            index.alternatives(self.url.replace("a" * 40, "b" * 40))
+
+    def test_cross_table_rejects_conflicts_and_skips_partial_sets(self):
+        rows = []
+        for repo, digests in [("a", "AB"), ("b", "CA"), ("c", "A")]:
+            for i, key in enumerate(digests, 1):
+                rows.append(
+                    {
+                        "repo_id": repo + "/test",
+                        "revision": repo * 40,
+                        "path": f"file-{i:05d}-of-00002.gguf",
+                        "file_bytes": ord(key),
+                        "sha256": sha(key.encode()),
+                        "part_index": i,
+                        "part_count": 2,
+                        "all_parts_listed": len(digests) == 2,
+                    }
+                )
+        stats, pairs = compare_across(rows)
+        self.assertEqual(stats["cross_repo_pairs"], 1)
+        self.assertEqual(len(pairs), 1)
+        self.assertEqual(pairs[0]["shared_sha256"], [sha(b"A")])
+        self.assertEqual(pairs[0]["need_b_from_a"], ord("C"))
+        with self.assertRaises(ValueError):
+            compare_across(rows + [rows[0]])
+        with self.assertRaises(ValueError):
+            compare_across(rows[:-1] + [{**rows[-1], "file_bytes": 1}])
+        with self.assertRaises(ValueError):
+            compare_across(rows[:-1] + [{**rows[-1], "all_parts_listed": True}])
 
 
 class PublishedChecks(unittest.TestCase):

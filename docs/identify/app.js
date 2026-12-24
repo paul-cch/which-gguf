@@ -212,6 +212,23 @@
       link(line, repo + ' · ' + revision.slice(0, 10), 'https://huggingface.co/' + repo + '/tree/' + revision);
       if (present === total) add(section, 'p', 'All numbered parts have matching bytes. Use the original filenames in one folder to load them together.');
       if (unlisted) add(section, 'p', noun(unlisted, 'part is', 'parts are') + ' absent from this index. The set cannot be confirmed.');
+      if (!unlisted && missing.length) {
+        const remaining = missing.reduce((n, path) => n + group.parts.get(path.part).size, 0);
+        add(section, 'p', short(remaining) + ' still needed for this set.').title = bytes(remaining);
+      }
+      if (present === total && total > 1) {
+        const best = index.alternatives(group)[0];
+        if (best) {
+          const button = add(section, 'button', 'Find other downloads with matching parts', 'outline');
+          button.type = 'button';
+          button.onclick = () => {
+            const current = index.sets.get(group.parts.get(1).path.key);
+            compareDownloads(current, best.group);
+            $('matches').focus({preventScroll: true});
+            $('reuse').scrollIntoView();
+          };
+        }
+      }
       if (missing.length) {
         const extra = add(section, 'details');
         add(extra, 'summary', 'See the other parts in this revision');
@@ -337,55 +354,79 @@
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   }
+  let compareDownloads;
   function comparison() {
     const choices = index.choices();
-    const from = $('have'), to = $('want'), publisher = $('publisher');
+    const from = $('have'), to = $('want'), publisher = $('publisher'), target = $('target-publisher');
+    const matches = $('matches');
     const presets = [
       ['unsloth/Qwen4-35B-A3B-GGUF', 'UD-IQ2_XXS/', 'UD-Q4_K_M/'],
-      ['unsloth/DeepSeek-V4.1-Flash-1214-GGUF', 'Q8_0/', 'UD-Q8_K_XL/']
+      ['unsloth/DeepSeek-V4.1-Flash-1214-GGUF', 'Q8_0/', 'UD-Q8_K_XL/'],
+      ['nokeepai/Qwen4-35B-A3B-Unbound-GGUF', 'IQ2_M-Paired/', 'UD-Q4_K_M/', 'unsloth/Qwen4-35B-A3B-GGUF'],
+      ['ggml-org-dev/stories15M', 'split/stories15M-q8_0', 'tinyllamas/split/stories15M-q8_0', 'ggml-org/models-moved']
     ];
     const option = (parent, text, value) => parent.add(new Option(text, value));
-    for (const [key, groups] of choices) option(publisher, groups[0].repo, key);
-    const selected = el => choices.get(publisher.value)[el.selectedIndex];
+    const keyOf = group => group.repo + '@' + group.revision;
     const first = group => group.parts.get(1).path;
     const gigabytes = value => value === 0 ? '0 GB' : short(value);
-    function fill(key, a = 0, b = 1) {
-      publisher.value = key;
-      from.replaceChildren();
-      to.replaceChildren();
-      const items = choices.get(key);
-      // Put the distinguishing quantization first on narrow screens. Keep
-      // complete paths below the controls and as values in the share link.
-      const labels = items.map(({prefix}) => {
+    const selected = el => choices.get(el === from ? publisher.value : target.value)[el.selectedIndex];
+    const all = Array.from(choices.values()).flat();
+    const labels = new Map();
+    for (const [key, items] of choices) {
+      for (const field of [publisher, target]) option(field, items[0].repo, key);
+      const shortNames = items.map(({prefix}) => {
         const parts = prefix.split('/');
         const folder = parts.slice(0, -1).join('/');
-        return folder && parts.at(-1).endsWith('-' + folder) ? folder : prefix;
+        return folder && parts.at(-1).endsWith('-' + parts.at(-2)) ? folder : prefix;
       });
-      const unique = new Set(labels).size === labels.length;
-      for (const [i, item] of items.entries()) {
-        for (const field of [from, to]) option(field, unique ? labels[i] : item.prefix, first(item).name);
-      }
-      from.selectedIndex = a;
-      to.selectedIndex = b;
+      const unique = new Set(shortNames).size === items.length;
+      items.forEach((item, i) => labels.set(item, unique ? shortNames[i] : first(item).name));
+    }
+    function choose(field, group) {
+      const repo = field === from ? publisher : target;
+      repo.value = keyOf(group);
+      field.replaceChildren();
+      for (const item of choices.get(repo.value)) option(field, labels.get(item), first(item).name);
+      field.value = first(group).name;
+    }
+    function fill(a, b) {
+      choose(from, a);
+      choose(to, b);
       draw();
     }
+    compareDownloads = fill;
     function preset(n) {
-      const [repo, left, right] = presets[n];
-      for (const [key, groups] of choices) {
-        if (groups[0].repo !== repo) continue;
-        const a = groups.findIndex(g => g.prefix.startsWith(left));
-        const b = groups.findIndex(g => g.prefix.startsWith(right));
-        if (a >= 0 && b >= 0 && a !== b) {
-          fill(key, a, b);
-          return;
-        }
+      const [repo, left, right, other = repo] = presets[n];
+      const a = all.find(g => g.repo === repo && g.prefix.startsWith(left));
+      const b = all.find(g => g.repo === other && g.prefix.startsWith(right));
+      if (a && b && a !== b) fill(a, b);
+      else fill(all[0], all[1]);
+    }
+    let previous, alternatives;
+    function matching(have, want) {
+      if (previous !== have) {
+        previous = have;
+        alternatives = index.alternatives(have);
+        matches.replaceChildren();
+        const n = alternatives.length;
+        const elsewhere = alternatives.filter(x => x.group.repo !== have.repo).length;
+        matches.disabled = !n;
+        option(matches, n ? 'Choose a match by remaining download size' : 'No other complete sets share a file', '');
+        alternatives.forEach(({group, need}, i) => {
+          option(matches, gigabytes(need) + ' needed · ' + group.repo + ' · ' + labels.get(group), String(i));
+        });
+        $('match-summary').textContent = n
+          ? noun(n, 'matching set', 'matching sets') + ' in the index, including ' + number(elsewhere) + ' in other repositories. Sorted by how much you’d still need.'
+          : 'This snapshot has no other complete set with a matching part. You can still compare sizes.';
       }
-      fill(choices.keys().next().value);
+      const i = alternatives.findIndex(x => x.group === want);
+      matches.value = i < 0 ? '' : String(i);
     }
     function draw() {
       $('link-error').hidden = true;
       const have = selected(from), want = selected(to);
       const plan = GGUFIndex.compare(have, want);
+      matching(have, want);
       const warning = $('table-warning');
       warning.hidden = ![have, want].some(group => group.parts.get(8)?.sha === mxfp8);
       if (!warning.hidden) tableWarning(warning);
@@ -396,18 +437,26 @@
         $(id).title = bytes(cost[i]);
       });
       $('fill').style.width = 100 * plan.reuse / plan.total + '%';
-      $('build-note').textContent = have.prefix + ' → ' + want.prefix;
+      const cross = publisher.value !== target.value;
+      const describe = g => (cross ? g.repo + ' · ' : '') + g.prefix;
+      $('build-note').textContent = describe(have) + ' → ' + describe(want);
+      $('cross-note').hidden = !cross;
       $('switch-explain').textContent = !kept ? 'No whole files match. Every part in the second set has a different checksum.' :
-        kept + ' of ' + want.total + ' parts match. ' + (kept === want.total
-          ? 'The two sets contain the same file contents under different names.'
+        kept + ' of ' + want.total + ' target parts match. ' + (kept === want.total
+          ? 'You already have every target part if your local files pass verification.'
           : 'You can reuse ' + bytes(plan.reuse) + ' if your local copies match.');
+      $('source-revision').hidden = !cross;
+      $('source-revision').href = 'https://huggingface.co/' + have.repo + '/tree/' + have.revision;
       $('revision').href = 'https://huggingface.co/' + want.repo + '/tree/' + want.revision;
       $('part-list').replaceChildren();
       for (const {file, old} of plan.parts) {
         const row = add($('part-list'), 'div', undefined, 'part');
         const info = add(row, 'div');
         link(info, file.path.name, GGUFIndex.link(file.path));
-        add(info, 'p', (old ? 'Matches part ' + old.path.part + ' in the first set' : 'New download') + ' · ' + bytes(file.size));
+        const line = add(info, 'p');
+        if (old) link(line, 'Matches current part ' + old.path.part, GGUFIndex.link(old.path));
+        else line.append('New download');
+        line.append(' · ' + bytes(file.size));
         add(info, 'code', file.sha);
         const button = add(row, 'button', 'Check this file', 'outline');
         button.type = 'button';
@@ -426,30 +475,43 @@
         /^[a-zA-Z0-9_][a-zA-Z0-9_ .()+@-]*$/.test(part) && !/[. ]$/.test(part));
       $('local-reuse').hidden = !kept || !safe;
       $('dry-run').textContent = safe
-        ? "python3 gguf-id.pyz --target '" + GGUFIndex.link(first(want)) + "' ./current/*.gguf" : '';
+        ? "python3 -I gguf-id.pyz --target '" + GGUFIndex.link(first(want)) + "' ./current/*.gguf" : '';
       $('copy-link').textContent = 'Copy comparison link';
       $('switch-url')?.remove();
     }
-    function change(left) {
-      if (to.selectedIndex === from.selectedIndex) {
-        const other = left ? to : from;
-        other.selectedIndex = other.selectedIndex === 0 ? 1 : 0;
+    function change(field) {
+      if (selected(from) === selected(to)) {
+        const g = selected(field);
+        // Keep the user's choice and move the other side. A one-set
+        // repository can only be compared with a different repository.
+        const next = choices.get(keyOf(g)).find(x => x !== g) ||
+          index.alternatives(g)[0]?.group || all.find(x => x !== g);
+        choose(field === from ? to : from, next);
       }
       draw();
     }
-    publisher.onchange = () => fill(publisher.value);
-    from.onchange = () => change(true);
-    to.onchange = () => change(false);
-    $('swap').onclick = () => {
-      const a = from.selectedIndex;
-      from.selectedIndex = to.selectedIndex;
-      to.selectedIndex = a;
+    function changeRepo(field, repo) {
+      const keep = selected(field === from ? to : from);
+      const items = choices.get(repo.value);
+      choose(field, items.find(x => x !== keep) || items[0]);
+      change(field);
+    }
+    publisher.onchange = () => changeRepo(from, publisher);
+    target.onchange = () => changeRepo(to, target);
+    from.onchange = () => change(from);
+    to.onchange = () => change(to);
+    matches.onchange = () => {
+      if (matches.value !== '') choose(to, alternatives[Number(matches.value)].group);
       draw();
     };
+    $('swap').onclick = () => fill(selected(to), selected(from));
     $('example-qwen').onclick = () => preset(0);
     $('example-deep').onclick = () => preset(1);
+    $('example-cross').onclick = () => preset(2);
+    $('example-mirror').onclick = () => preset(3);
     $('copy-link').onclick = async () => {
       const params = new URLSearchParams({repo: publisher.value, have: from.value, want: to.value});
+      if (publisher.value !== target.value) params.set('target', target.value);
       const address = 'https://paul-cch.github.io/which-gguf/identify/#reuse?' + params;
       try {
         await navigator.clipboard.writeText(address);
@@ -470,12 +532,10 @@
     function restore() {
       const params = new URLSearchParams(location.hash.slice('#reuse?'.length));
       const key = params.get('repo');
-      const list = choices.get(key);
-      if (!list) return false;
-      const a = list.findIndex(g => first(g).name === params.get('have'));
-      const b = list.findIndex(g => first(g).name === params.get('want'));
-      if (a < 0 || b < 0 || a === b) return false;
-      fill(key, a, b);
+      const a = choices.get(key)?.find(g => first(g).name === params.get('have'));
+      const b = choices.get(params.get('target') ?? key)?.find(g => first(g).name === params.get('want'));
+      if (!a || !b || a === b) return false;
+      fill(a, b);
       return true;
     }
     if (!location.hash.startsWith('#reuse?')) preset(0);

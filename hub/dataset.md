@@ -49,6 +49,10 @@ configs:
     data_files:
       - split: train
         path: data/ollama_layers.parquet
+  - config_name: gguf_cross_reuse
+    data_files:
+      - split: train
+        path: data/gguf_cross_reuse.parquet
   - config_name: gguf_reuse
     data_files:
       - split: train
@@ -168,12 +172,13 @@ The DeepSeek sweep is a separate CSV in the calculator Space. [Download 1,320 CP
 
 ## Find the original file or compare split downloads
 
-The [offline checker](https://huggingface.co/spaces/paulccg/ollama-gguf-finder) reads local files in small chunks. The three tables behind it use public file metadata and registry manifests from 23 December 2026.
+The [offline checker](https://huggingface.co/spaces/paulccg/ollama-gguf-finder) reads local files in small chunks. The four tables behind it use public file metadata and registry manifests from 23 December 2026.
 
 | Subset | Rows | Each row describes |
 | --- | ---: | --- |
 | [gguf_files](https://huggingface.co/datasets/paulccg/which-gguf/viewer/gguf_files/train) | 23,926 | One path, pinned Hub revision, SHA-256, byte length and any split numbering |
 | [ollama_layers](https://huggingface.co/datasets/paulccg/which-gguf/viewer/ollama_layers/train) | 263 | A model, projector or draft layer for one of 216 Ollama tags |
+| [gguf_cross_reuse](https://huggingface.co/datasets/paulccg/which-gguf/viewer/gguf_cross_reuse/train) | 9,193 | Two complete sets in different repositories with at least one identical part |
 | [gguf_reuse](https://huggingface.co/datasets/paulccg/which-gguf/viewer/gguf_reuse/train) | 10,657 | Two complete numbered downloads at the same revision and the bytes they share |
 
 For example, find the GGUF behind `qwen3-embedding:0.6b` by joining on both the full layer checksum and the length. The 12-character ID from `ollama list` refers to the manifest. Each file inside has its own checksum.
@@ -192,6 +197,8 @@ for f in rows("gguf_files"):
 ```
 
 The result is [Qwen3-Embedding-0.6B-Q8_0.gguf](https://huggingface.co/Qwen/Qwen3-Embedding-0.6B-GGUF/blob/370f27d7550e0def9b39c1f16d3fbaa13aa67728/Qwen3-Embedding-0.6B-Q8_0.gguf). Of 190 distinct layers, 11 appear in this sample of 1,124 Hub repositories. Tags and repository contents can change.
+
+Across repositories, we found 9,193 matches out of 1,107,603 pairs. Nine pairs shared every file. The table stores matches only. For two complete sets in different repositories, look up the pinned first parts in either order. The `shared_sha256` list identifies the files to check locally. [Try the Qwen4 example](https://paul-cch.github.io/which-gguf/identify/#reuse?repo=nokeepai%2FQwen4-35B-A3B-Unbound-GGUF%4079bb72667c8003422afb3da0b9c465a890a9ad2a&have=IQ2_M-Paired%2FQwen4-35B-A3B-Unbound-IQ2_M-Paired-00001-of-00002.gguf&want=UD-Q4_K_M%2FQwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf&target=unsloth%2FQwen4-35B-A3B-GGUF%403260a77d6f04ad2a5b227b1915b6a1d148140fad) or read the [coverage notes](https://github.com/paul-cch/which-gguf/tree/gguf-id-v1.1/tools/identity#what-the-tables-measure).
 
 Of the 10,657 pairs, 1,195 share at least one complete file. To switch from A to B, `need_b_from_a` counts the bytes in B with no whole-file match in A. Download clients may reuse smaller chunks too. We excluded 72 sets with gaps in the numbering. Some publishers store a common part separately. [Selection rules, limits and reproduction](https://github.com/paul-cch/which-gguf/tree/gguf-id-v1.0/tools/identity).
 

@@ -3,6 +3,7 @@
 import argparse
 import base64
 import collections
+import functools
 import gzip
 import hashlib
 import json
@@ -154,20 +155,31 @@ class Catalog:
             "manifests": [self.manifest(item)] if item else [],
         }
 
-    def split_sets(self, checked):
-        groups = {}
+    @functools.cached_property
+    def numbered(self):
+        groups = collections.defaultdict(list)
         for sha, (_, paths) in self.files.items():
             for ref, name in paths:
                 part = SPLIT.fullmatch(name)
                 if part and 1 <= int(part[2]) <= int(part[3]):
                     key = ref, part[1], int(part[3]), part[4]
-                    groups.setdefault(key, []).append((int(part[2]), sha, name))
+                    groups[key].append((int(part[2]), sha, name))
+        return {key: sorted(parts) for key, parts in groups.items()}
+
+    def split_sets(self, checked):
         result = []
-        for (ref, prefix, total, _), parts in groups.items():
+        for (ref, prefix, total, _), parts in self.numbered.items():
             known = [i for i, sha, name in parts if sha in checked]
             if not known:
                 continue
             repo, rev = self.refs[ref]
+            listed = len(parts) == total and [i for i, _, _ in parts] == list(
+                range(1, total + 1)
+            )
+            if len({i for i, _, _ in parts}) != len(parts):
+                raise ValueError("Repeated part number")
+            if len({sha for _, sha, _ in parts}) != len(parts):
+                raise ValueError("Repeated part contents")
             result.append(
                 {
                     "repo_id": repo,
@@ -177,14 +189,43 @@ class Catalog:
                     "matched": sorted(known),
                     "complete": len(known) == total,
                     "unlisted": total - len(parts),
+                    "first_url": origin(self.refs[ref], parts[0][2])["url"]
+                    if listed
+                    else None,
+                    "reuse_bytes": sum(
+                        self.files[sha][0] for _, sha, _ in parts if sha in checked
+                    ),
+                    "missing_bytes": sum(
+                        self.files[sha][0] for _, sha, _ in parts if sha not in checked
+                    )
+                    if listed
+                    else None,
+                    "warning": MXFP8_WARNING
+                    if any(sha == MXFP8_SHARD for _, sha, _ in parts)
+                    else None,
                     "missing": [
                         origin(self.refs[ref], n)
-                        for i, sha, n in sorted(parts)
+                        for i, sha, n in parts
                         if sha not in checked
                     ],
                 }
             )
         return sorted(result, key=lambda group: -len(group["matched"]) / group["total"])
+
+    def alternatives(self, source):
+        """Find target sets from published checksums alone, without opening files."""
+        repo, revision, parts = target_files(self, source)
+        first = origin([repo, revision], parts[0]["path"])["url"]
+        digests = {item["sha256"] for item in parts}
+        targets = [
+            group
+            for group in self.split_sets(digests)
+            if group["total"] > 1 and group["first_url"] and group["first_url"] != first
+        ]
+        targets.sort(
+            key=lambda g: (g["missing_bytes"], -g["reuse_bytes"], g["first_url"])
+        )
+        return {"kind": "alternatives", "source": first, "targets": targets}
 
     def scan(self, paths, expected):
         checked, files = set(), []
@@ -350,6 +391,17 @@ def show(result):
     print("Index · " + result["snapshot_utc"])
     if result["kind"] != "local":
         print("Index lookup only. No local file was checked.")
+    if result["kind"] == "alternatives":
+        print("Current set · " + result["source"])
+        print(f"{len(result['targets'])} other complete sets share at least one file.")
+        for group in result["targets"]:
+            print(
+                f"{group['missing_bytes']:,} bytes needed · {group['reuse_bytes']:,} bytes in common"
+            )
+            print("  " + group["first_url"])
+            if group["warning"]:
+                print("  " + group["warning"])
+        return
     if result["kind"] == "prefix":
         print(
             "Possible matches by prefix. Compare all 64 characters to verify a digest."
@@ -386,6 +438,8 @@ def show(result):
             print("  Missing " + part["url"])
         if group["unlisted"]:
             print(f"  {group['unlisted']} parts absent from index")
+        else:
+            print(f"  {group['missing_bytes']:,} more bytes needed")
 
 
 def main():
@@ -408,6 +462,11 @@ def main():
         help="Check reusable parts for a pinned destination set",
     )
     parser.add_argument(
+        "--alternatives",
+        metavar="FIRST_PART_URL",
+        help="List other complete downloads with matching parts, smallest transfer first",
+    )
+    parser.add_argument(
         "--link-into",
         metavar="NEW_FOLDER",
         type=Path,
@@ -422,8 +481,11 @@ def main():
         parser.error(
             "--target requires local files and cannot be combined with --lookup or --expect"
         )
-    if (args.lookup is not None) == bool(args.files):
-        parser.error("Choose either local files or --lookup")
+    if (
+        sum((args.lookup is not None, args.alternatives is not None, bool(args.files)))
+        != 1
+    ):
+        parser.error("Choose local files, --lookup or --alternatives")
     expected = None
     if args.expect is not None:
         match = SHA.fullmatch(args.expect.strip())
@@ -432,7 +494,10 @@ def main():
         expected = match[1].lower()
     try:
         index = Catalog(load_index())
-        if args.target is not None:
+        if args.alternatives is not None:
+            result = index.alternatives(args.alternatives)
+            ok = bool(result["targets"])
+        elif args.target is not None:
             result = prepare(index, args.target, args.files, args.link_into)
             ok = bool(result["matched"])
         elif args.lookup is not None:

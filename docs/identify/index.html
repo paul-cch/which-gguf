@@ -7,7 +7,7 @@
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#f6f7f3">
   <title>GGUF ID · Find a renamed model, check a download or look up an Ollama ID</title>
-  <meta name="description" content="Identify a local GGUF or Ollama blob from its SHA-256. Find the Hugging Face revision, check split files and see which Ollama tags use identical weights. Works offline.">
+  <meta name="description" content="Identify a local GGUF or Ollama blob from its SHA-256. Compare split downloads across Hugging Face repositories and find the exact parts you can reuse. Works offline.">
   <meta property="og:title" content="Which model is this file?">
   <meta property="og:description" content="Find renamed GGUF files, verify downloads and trace Ollama IDs back to individual model files. Your data stays on your device.">
   <meta property="og:image" content="https://paul-cch.github.io/which-gguf/identify/preview.png">
@@ -28,7 +28,7 @@
       <a href="../inspect.html">Check RAM</a>
       <a href="#reuse">Compare downloads</a>
       <a href="#help">How it works</a>
-      <a href="https://github.com/paul-cch/which-gguf/releases/download/gguf-id-v1.0.1/gguf-id.html" class="offline">Save offline
+      <a href="https://github.com/paul-cch/which-gguf/releases/download/gguf-id-v1.1/gguf-id.html" class="offline">Save offline
         <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></a>
     </nav>
   </header>
@@ -45,7 +45,7 @@
         <p id="tag-count"></p>
       </div>
     </div>
-    <noscript>Enable JavaScript or download the <a href="https://github.com/paul-cch/which-gguf/releases/download/gguf-id-v1.0.1/gguf-id.pyz">offline Python tool</a>.</noscript>
+    <noscript>Enable JavaScript or download the <a href="https://github.com/paul-cch/which-gguf/releases/download/gguf-id-v1.1/gguf-id.pyz">offline Python tool</a>.</noscript>
     <p id="load-warning" role="alert" hidden></p>
     <div class="workspace" id="workspace">
       <section class="input-panel" id="drop" aria-labelledby="input-title">
@@ -133,16 +133,21 @@
         <div class="examples" role="group" aria-label="Comparison examples">
           <button type="button" id="example-qwen">Qwen4</button>
           <button type="button" id="example-deep">DeepSeek V4.1</button>
+          <button type="button" id="example-cross">Switch publishers</button>
+          <button type="button" id="example-mirror">Identical sets</button>
         </div>
       </div>
-      <p class="note">Changing quantization can leave some files untouched. Compare two sets from the same revision, then check your copies before reusing them.</p>
+      <p class="note">Choose the split GGUF you have. Find other downloads that share a whole file, or pick any two sets to compare. Check your copies before reusing them.</p>
       <p class="warning" id="link-error" role="alert" hidden></p>
       <div class="box switcher">
         <div class="options">
-          <label>Hugging Face repository<select id="publisher"></select></label>
-          <label>Already have<select id="have"></select></label>
-          <label>Want to download<select id="want"></select></label>
+          <label>Current repository<select id="publisher"></select></label>
+          <label>Current download<select id="have"></select></label>
+          <label>Target repository<select id="target-publisher"></select></label>
+          <label>Target download<select id="want"></select></label>
+          <label class="matches">Downloads with matching parts<select id="matches" aria-describedby="match-summary"></select></label>
         </div>
+        <p id="match-summary" class="switch-foot" role="status"></p>
         <p id="build-note"></p>
         <div class="spread cost" aria-live="polite">
           <div><small>Shared files</small><strong id="shared"></strong></div>
@@ -151,11 +156,13 @@
         </div>
         <div class="meter" aria-hidden="true"><div id="fill"></div></div>
         <p id="switch-explain"></p>
+        <p id="cross-note" class="switch-foot" hidden>These are different repositories. A matching file tells you nothing about the other weights, templates or licenses. Use the complete target set with its exact filenames.</p>
         <p id="table-warning" class="warning" role="status" hidden></p>
         <div class="actions">
           <button class="outline" type="button" id="swap">Reverse comparison</button>
           <button class="outline" type="button" id="copy-link">Copy comparison link</button>
-          <a id="revision" target="_blank" rel="noopener noreferrer">Pinned revision ↗</a>
+          <a id="source-revision" target="_blank" rel="noopener noreferrer">Current revision ↗</a>
+          <a id="revision" target="_blank" rel="noopener noreferrer">Target revision ↗</a>
         </div>
         <details id="parts">
           <summary>Check individual files</summary>
@@ -163,13 +170,13 @@
         </details>
         <details id="local-reuse">
           <summary>Verify and reuse files on Linux or macOS</summary>
-          <p>Save <a href="https://github.com/paul-cch/which-gguf/releases/download/gguf-id-v1.0.1/gguf-id.pyz">gguf-id.pyz</a> in your working folder. Replace <code>./current/*.gguf</code> with the files you have. Leave the URL unchanged. Use Python 3.9 or later.</p>
+          <p>Save <a href="https://github.com/paul-cch/which-gguf/releases/download/gguf-id-v1.1/gguf-id.pyz">gguf-id.pyz</a> in your working folder. Replace <code>./current/*.gguf</code> with the files you have. Leave the URL unchanged. Use Python 3.9 or later.</p>
           <pre tabindex="0" aria-label="Command to check existing files"><code id="dry-run"></code></pre>
           <p>That command only reads your files. To create symbolic links to the verified copies, add <code>--link-into ./switched</code> before the list of files. Choose a new folder. The tool will print a Hugging Face CLI command for any missing parts.</p>
           <p>Keep the original files in place. Changes made through a link also change the original. The tool never downloads weights or overwrites a folder.</p>
         </details>
       </div>
-      <p class="switch-foot">These totals count whole files with identical sizes and SHA-256 values. A download client may also reuse smaller chunks. The comparison omits 72 sets with missing numbered paths. Some publishers store a shared part under a separate name. <a href="https://huggingface.co/datasets/paulccg/which-gguf/viewer/gguf_reuse/train">See all 10,657 comparisons</a>.</p>
+      <p class="switch-foot">These totals count whole files with identical sizes and SHA-256 values. A download client may also reuse smaller chunks. The snapshot has 1,496 complete sets in 223 repositories. It omits 72 sets with missing numbered paths. Some publishers store a shared part under a separate name. <a href="https://github.com/paul-cch/which-gguf/tree/main/tools/identity#what-the-tables-measure">See the 9,193 matches across repositories</a> or <a href="https://huggingface.co/datasets/paulccg/which-gguf/viewer/gguf_reuse/train">all 10,657 comparisons within repositories</a>.</p>
     </section>
     <section id="help" class="help" aria-labelledby="help-title">
       <h2 id="help-title">About the check</h2>
@@ -196,7 +203,7 @@
         </details>
         <details>
           <summary>Can I use it offline?</summary>
-          <p>Save the <a href="https://github.com/paul-cch/which-gguf/releases/download/gguf-id-v1.0.1/gguf-id.html">single HTML file</a> and open it directly on your computer. The index and hashing library are included. You can also use the <a href="https://github.com/paul-cch/which-gguf/releases/download/gguf-id-v1.0.1/gguf-id.pyz">Python 3 tool</a> in a terminal.</p>
+          <p>Save the <a href="https://github.com/paul-cch/which-gguf/releases/download/gguf-id-v1.1/gguf-id.html">single HTML file</a> and open it directly on your computer. The index and hashing library are included. You can also use the <a href="https://github.com/paul-cch/which-gguf/releases/download/gguf-id-v1.1/gguf-id.pyz">Python 3 tool</a> in a terminal.</p>
           <p>The app doesn’t store your input. You choose whether to save a checksum list. Links to other sites need a connection and take you to public pages.</p>
         </details>
       </div>

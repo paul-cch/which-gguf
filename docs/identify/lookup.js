@@ -109,16 +109,17 @@ class GGUFIndex {
       if (!repos.has(key)) repos.set(key, []);
       repos.get(key).push(group);
     }
-    const offered = Array.from(repos.entries()).filter(([, groups]) => groups.length > 1);
+    // Even a repository with one complete set can share files with another.
+    const offered = Array.from(repos.entries());
     offered.sort(([a], [b]) => a.localeCompare(b, 'en'));
     for (const [, groups] of offered) groups.sort((a, b) => a.prefix.localeCompare(b.prefix, 'en'));
     return new Map(offered);
   }
 
   static compare(have, want) {
-    if (have.repo !== want.repo || have.revision !== want.revision || have === want ||
+    if (have.parts === want.parts || have.total < 2 || want.total < 2 ||
         have.total !== have.parts.size || want.total !== want.parts.size) {
-      throw new Error('Choose two complete sets in the same revision');
+      throw new Error('Choose two different complete sets');
     }
     const byDigest = new Map();
     for (const part of have.parts.values()) byDigest.set(part.sha, part);
@@ -134,6 +135,26 @@ class GGUFIndex {
     }
     if (!Number.isSafeInteger(total)) throw new Error('Unexpected file size');
     return {parts, reuse, total, need: total - reuse};
+  }
+
+  alternatives(have) {
+    // Follow exact checksums to candidate groups. The name, part number and
+    // publisher can all change. Never join parts to create a new target.
+    const candidates = new Set();
+    for (const {sha} of have.parts.values()) {
+      for (const path of this.files.get(sha).paths) {
+        const group = this.sets.get(path.key);
+        if (group && group.parts !== have.parts && group.total > 1 && group.total === group.parts.size) {
+          candidates.add(group);
+        }
+      }
+    }
+    const results = Array.from(candidates, group => {
+      const {need, reuse} = GGUFIndex.compare(have, group);
+      return {group, need, reuse};
+    });
+    return results.sort((a, b) => a.need - b.need || b.reuse - a.reuse ||
+      a.group.repo.localeCompare(b.group.repo, 'en') || a.group.prefix.localeCompare(b.group.prefix, 'en'));
   }
 
   groups(checked) {
