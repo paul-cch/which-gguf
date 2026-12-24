@@ -1,0 +1,19 @@
+Based on Loyal Puli 30B by Loyal (https://loyal.ai)
+Community conversion to a mixed Q4_K_M GGUF by Which GGUF?, 23 December 2026.
+
+LoyalAI/Loyal-Puli-30B, revision 4050012f91e3fb088446b4938b4fbb3553564bc0
+https://huggingface.co/LoyalAI/Loyal-Puli-30B/tree/4050012f91e3fb088446b4938b4fbb3553564bc0
+
+Loyal's modifications are licensed under the No Anthropic License v1.0.
+See LICENSE-NAL.txt, especially sections 10 (attribution) and 11 (restrictions).
+The underlying Muse Glimmer 30B model by Meta remains under Apache 2.0.
+See LICENSE and USAGE_POLICY.md. No endorsement by Loyal or Meta is implied.
+
+Changes in Loyal-Puli-30B-Q4_K_M.gguf:
+- Decode the packed ternary, 3-bit, 4-bit and int8 projections and restore
+  the original input basis, including the per-channel multipliers.
+- Round the reconstructed projections to BF16, then encode the feed-forward
+  matrices as Q4_K and the other projections as Q8_0.
+- Map the normalization weights, rotary attention layout, tokenizer and
+  text configuration to llama.cpp's Muse Glimmer GGUF format.
+- Keep Loyal's 131,072-token context limit and chat template. Text only.

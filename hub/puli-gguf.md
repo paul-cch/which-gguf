@@ -23,6 +23,8 @@ tags:
 
 **Based on Loyal Puli 30B by [Loyal](https://loyal.ai).** Which GGUF? restored the input basis of each packed projection and requantized the weights to mixed Q4_K_M. This independent conversion runs the 52-layer text model in an unmodified llama.cpp build.
 
+**This is the first Puli release.** Loyal built it on [Muse Glimmer 30B](https://huggingface.co/meta-models/Muse-Glimmer-30B). The newer [Loyal Puli 1.5](https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B) uses Muse Glimmer 1.5 30B. [Loyal explains the difference](https://huggingface.co/LoyalAI/Loyal-Puli-30B/blob/c3f0671a235f6a97c7be62a547ed7cb2117b607a/README.md).
+
 **Choose this 19.25 GB file if you use llama.cpp.** We measured 18.16 GiB peak process memory on eight short CPU prompts at a 2K context. Allow extra room for your OS and runtime. A 24 GiB machine is a reasonable starting point.
 
 **Want to send requests from Python?** [Start a local Chat Completions API with this file](https://paul-cch.github.io/which-gguf/loyal-puli-30b/#layout=gguf&run=api&files=folder&ram=24&reserve=3). The [Linux server and client](https://github.com/paul-cch/which-gguf/tree/main/tools/puli/server) use llama-server b13638 with a 2K context. [Three API checks](./puli-api.json) covered direct and streamed answers and a follow-up question with history.
@@ -58,6 +60,8 @@ The [optional launcher](./run.sh) prints the required credit on each run and use
 
 Eight prompts cannot establish general quality or equivalence. We did not test GPU inference, long conversations or tool use. The model supports text only.
 
+If this works on your machine, a like helps others find the model. [Star Which GGUF? on GitHub](https://github.com/paul-cch/which-gguf) to find the converter, memory calculator and test scripts again.
+
 ## Why is the GGUF larger?
 
 The source stores five ternary weights in a single byte for much of the model. Standard llama.cpp kernels expect conventional matrices. We undo the learned input transforms, round the restored rows to BF16 and quantize them again. This can change model behavior. Of 731 tensors, 156 use Q4_K, 262 use Q8_0 and 313 use F32.
@@ -68,6 +72,6 @@ The file is 19,246,215,936 bytes. Its [SHA-256](./SHA256SUMS) is `4bcd1814593ed0
 
 ## License and credit
 
-The [upstream release](https://huggingface.co/LoyalAI/Loyal-Puli-30B/tree/4050012f91e3fb088446b4938b4fbb3553564bc0) retains [Apache 2.0](./LICENSE) for the underlying Muse Glimmer 1.5 30B by Meta. Loyal’s modifications use the [No Anthropic License v1.0](./LICENSE-NAL.txt). The [usage policy](./USAGE_POLICY.md) says that the model is intended for adults. Read sections 10 and 11 of the model license before use, including the credit requirements for private use and the restrictions on integration with Anthropic products and use on Anthropic’s behalf.
+The [upstream release](https://huggingface.co/LoyalAI/Loyal-Puli-30B/tree/4050012f91e3fb088446b4938b4fbb3553564bc0) retains [Apache 2.0](./LICENSE) for the underlying Muse Glimmer 30B by Meta. Loyal’s modifications use the [No Anthropic License v1.0](./LICENSE-NAL.txt). The [usage policy](./USAGE_POLICY.md) says that the model is intended for adults. Read sections 10 and 11 of the model license before use, including the credit requirements for private use and the restrictions on integration with Anthropic products and use on Anthropic’s behalf.
 
 Preserve the [notice](./NOTICE), the licenses and the required attribution. The original weights are powered by Loyal Puli 30B by [Loyal](https://loyal.ai). The AVX2 and GGUF conversions are based on Loyal Puli 30B by [Loyal](https://loyal.ai). Which GGUF? repacked the former for AVX2 and converted the latter to mixed Q4_K_M. No endorsement by Loyal or Meta is implied.

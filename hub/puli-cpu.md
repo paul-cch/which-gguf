@@ -24,6 +24,8 @@ tags:
 
 **Based on Loyal Puli 30B by [Loyal](https://loyal.ai).** Which GGUF? repacked the ternary weights for memory mapping on AVX2 CPUs. The independent runner quantizes activations at runtime. The files preserve Loyal’s ternary codes. No additional training took place.
 
+**This is the first Puli release.** Loyal built it on [Muse Glimmer 30B](https://huggingface.co/meta-models/Muse-Glimmer-30B). The newer [Loyal Puli 1.5](https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B) uses Muse Glimmer 1.5 30B. [Loyal explains the difference](https://huggingface.co/LoyalAI/Loyal-Puli-30B/blob/c3f0671a235f6a97c7be62a547ed7cb2117b607a/README.md).
+
 [Open the CPU notebook in Colab](https://colab.research.google.com/github/paul-cch/which-gguf/blob/puli-cpu-v0.1.0/puli-cpu/quickstart.ipynb) · [Download the Linux runner](https://github.com/paul-cch/which-gguf/releases/tag/puli-cpu-v0.1.0) · [Source and tests](https://github.com/paul-cch/which-gguf/tree/main/puli-cpu) · [Original checkpoint](https://huggingface.co/LoyalAI/Loyal-Puli-30B)
 
 Run the full text model on an x86-64 Linux CPU without a GPU, PyTorch or a separate 56 GB checkpoint. **The 8.51 GB download is ready for the [puli-cpu runner](https://github.com/paul-cch/which-gguf/tree/main/puli-cpu).** It maps the 15 SafeTensors files directly. Generic Transformers and llama.cpp loaders cannot decode these arrays.
@@ -85,7 +87,9 @@ The runner supports one text prompt at a time and up to 8,192 total tokens, incl
 
 ## Credit and terms
 
-The [original weights](https://huggingface.co/LoyalAI/Loyal-Puli-30B/tree/4050012f91e3fb088446b4938b4fbb3553564bc0) use Meta’s Muse Glimmer 1.5 30B base. Meta’s underlying work retains [Apache 2.0](./LICENSE). Loyal’s modifications are under the [No Anthropic License v1.0](./LICENSE-NAL.txt). Keep the [change notice](./NOTICE) and all applicable credits. Neither Loyal nor Meta endorses this independent release. The [runner code](https://github.com/paul-cch/which-gguf/tree/main/puli-cpu) is MIT licensed.
+The [original weights](https://huggingface.co/LoyalAI/Loyal-Puli-30B/tree/4050012f91e3fb088446b4938b4fbb3553564bc0) use Meta’s Muse Glimmer 30B base. Meta’s underlying work retains [Apache 2.0](./LICENSE). Loyal’s modifications are under the [No Anthropic License v1.0](./LICENSE-NAL.txt). Keep the [change notice](./NOTICE) and all applicable credits. Neither Loyal nor Meta endorses this independent release. The [runner code](https://github.com/paul-cch/which-gguf/tree/main/puli-cpu) is MIT licensed.
+
+The archived [NOTICE](./NOTICE) names the wrong Glimmer version. The [source checkpoint](https://huggingface.co/LoyalAI/Loyal-Puli-30B/blob/4050012f91e3fb088446b4938b4fbb3553564bc0/pack.json) identifies the base as Muse Glimmer 30B. We kept the original notice byte for byte because the v0.1.0 runner verifies its checksum. Please include [this correction](./ATTRIBUTION.md) with the notice when redistributing.
 
 If this ran on your hardware, a like helps other people find the files. To [report a problem](https://github.com/paul-cch/which-gguf/issues/new), include the processor family, Linux distribution, Python version, layout and thread count. Omit private prompts, local paths and credentials.
 
