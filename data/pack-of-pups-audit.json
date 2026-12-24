@@ -1,0 +1,89 @@
+{
+  "experts": {
+    "checked_slices": 480,
+    "error_by_projection": {
+      "down": {
+        "squared_error_ratio": 0.06588244841195212,
+        "weighted_squared_error_ratio": 0.05953406301423683
+      },
+      "gate": {
+        "squared_error_ratio": 0.09521136292799218,
+        "weighted_squared_error_ratio": 0.08081169164927704
+      },
+      "up": {
+        "squared_error_ratio": 0.09455607248971193,
+        "weighted_squared_error_ratio": 0.0813078431258011
+      }
+    },
+    "experts_per_slice_sample": 3,
+    "max_dense_abs_difference": 2.2910535335540771e-07,
+    "sampled_rows": 4320,
+    "sampled_values": 6635520,
+    "sha256": "3864fbf5d98d664cbf785ff1a3d9c10058ad593f4cd77c9a616ed69153358430"
+  },
+  "ggml": "f13ad3bc7c8a72c680c201ad41fd1dabf9fb5f3524dad4a3217905858bee3902",
+  "kernel": "3a7378fafea27c5622ac347197d7d938ebadedfbf530433bbfa20e61a372c203",
+  "lookup": {
+    "matched_originals": 128,
+    "rows": 160003584,
+    "source_manifest_sha256": "ba793eeceadd148d380ef3508f729cffa56b3bbf9aac36b3d57ad579f739123e",
+    "split_sha256": "3caec7188527df2525232109787aea33e35a05459f95224706ba852499081850",
+    "values": 20480458752
+  },
+  "shared": {
+    "f32_tensors": 355,
+    "f32_values": 26702976,
+    "quantized_tensors": 406,
+    "sampled_rows": 3815,
+    "sampled_values": 10052864,
+    "sha256": "7cda74ed9aebe82ba9c27f8c5853df167b9406cb9e29bce22fdbc5427747a039",
+    "source_tensors": 891,
+    "token_ids": 248320
+  },
+  "shared_by_type": {
+    "F32": {
+      "bytes": 106811904,
+      "squared_error_ratio": 0.0,
+      "tensors": 355,
+      "values": 26702976,
+      "with_importance": 0
+    },
+    "Q4_K": {
+      "bytes": 1115652096,
+      "squared_error_ratio": 0.008462220496628984,
+      "tensors": 343,
+      "values": 1983381504,
+      "with_importance": 340
+    },
+    "Q5_K": {
+      "bytes": 173015040,
+      "squared_error_ratio": 0.0016647252708518851,
+      "tensors": 20,
+      "values": 251658240,
+      "with_importance": 20
+    },
+    "Q6_K": {
+      "bytes": 451584000,
+      "squared_error_ratio": 0.0003705126966460942,
+      "tensors": 23,
+      "values": 550502400,
+      "with_importance": 22
+    },
+    "Q8_0": {
+      "bytes": 13926400,
+      "squared_error_ratio": 2.365616460565948e-05,
+      "tensors": 20,
+      "values": 13107200,
+      "with_importance": 20
+    }
+  },
+  "source": {
+    "expert.cpp": "74aa50407d45e301bd2380a1eb39c275dc9594817d340cdb9f132d25d96f51b2",
+    "experts.py": "5dd812da4730e901cf43fc66816ba04e030f8f3c817f3753a6ca883331480966",
+    "layout.py": "766b6f4db25f81017fbac434847e5a46130773569b7115407e135d3f75fa0999",
+    "metadata.py": "f13c650fba2fcd8a663da20d056222caa2b89a9e170031c9bde215e741d3e529",
+    "table.py": "516dd3e17b54ee0694f3de8af7d09725355fba033835f27edb8c47a58736242c",
+    "trunk.py": "74f308241654723a3f291c52035e5f9ded572fd174615b5beec077d1521ac4cc",
+    "weights.py": "4667140361e373cdcc17646a843c755daed20d5844e322049768287f74638e82"
+  }
+}

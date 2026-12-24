@@ -1,0 +1,16 @@
+{
+  "unsloth": {
+    "repo": "unsloth/Qwen4-35B-A3B-GGUF",
+    "revision": "3260a77d6f04ad2a5b227b1915b6a1d148140fad",
+    "name": "imatrix_unsloth.gguf_file",
+    "bytes": 389173984,
+    "sha256": "47db5944ed3727c94f750061785bdb5949f34e77e8e5ecc715f313d9e5e96694"
+  },
+  "bartowski": {
+    "repo": "bartowski/Qwen4-35B-A3B-GGUF",
+    "revision": "beca70cfdea28322e3ed11e224848936fb0ccfc6",
+    "name": "Qwen4-35B-A3B-imatrix.gguf",
+    "bytes": 389436512,
+    "sha256": "af6d8100f32198a63bea804db12cf22634f15428d7346a8c9aaec23e2db50ad2"
+  }
+}

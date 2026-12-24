@@ -1,0 +1,118 @@
+{
+  "iq2_mix": {
+    "peak_kib": 12042148,
+    "results": [
+      {
+        "finish": "stop",
+        "generated": 3,
+        "matched": true,
+        "probe": "arithmetic",
+        "prompt_tokens": 39,
+        "response_sha256": "1209f78ff9375cca4bc8e9a197c892d956fa8042334b8f82c3e8fd21a2ae87b8"
+      },
+      {
+        "finish": "stop",
+        "generated": 7,
+        "matched": true,
+        "probe": "copy",
+        "prompt_tokens": 38,
+        "response_sha256": "cffdb4fdf626f181ab830c56d2d4018ce9b234e7c3dabbe1dc681111bb52f1a6"
+      },
+      {
+        "finish": "stop",
+        "generated": 3,
+        "matched": true,
+        "probe": "french",
+        "prompt_tokens": 38,
+        "response_sha256": "42812c666b12c66abeebe5a9e1bd7e80a2186bf19f97336b979cae7be6cbac02"
+      },
+      {
+        "finish": "stop",
+        "generated": 18,
+        "matched": true,
+        "probe": "json",
+        "prompt_tokens": 50,
+        "response_sha256": "df06a149c71396eefe0ddccfb423a37899744220ac3d5e3a5409f896e8a056d3"
+      },
+      {
+        "finish": "tool_calls",
+        "generated": 37,
+        "matched": true,
+        "probe": "weather",
+        "prompt_tokens": 238,
+        "response_sha256": "11e26010c69d890295b49884e1b5ef046fa1e1b63c819c83b6fd89413aa6319f"
+      },
+      {
+        "finish": "tool_calls",
+        "generated": 31,
+        "matched": true,
+        "probe": "inventory",
+        "prompt_tokens": 243,
+        "response_sha256": "a0a7446459240023e4389765a5526af9de4aa3f40c7e285a3c3727aa4fa843e5"
+      }
+    ],
+    "signature": {
+      "inputs": "041eac8de56730ae184d0e67daa94ad72a0b32124e2524941ae077a4ca63e471",
+      "server": "70ed81e32ded506c82d4a8681719333684382f4cc65d6d5c8a459663d8871357",
+      "source": "68279fd3b6a8cdd96db3daba013d757e962789b9284be024fc5bf6854ae49749"
+    }
+  },
+  "q2_k": {
+    "peak_kib": 14290580,
+    "results": [
+      {
+        "finish": "stop",
+        "generated": 3,
+        "matched": true,
+        "probe": "arithmetic",
+        "prompt_tokens": 39,
+        "response_sha256": "1209f78ff9375cca4bc8e9a197c892d956fa8042334b8f82c3e8fd21a2ae87b8"
+      },
+      {
+        "finish": "stop",
+        "generated": 7,
+        "matched": true,
+        "probe": "copy",
+        "prompt_tokens": 38,
+        "response_sha256": "cffdb4fdf626f181ab830c56d2d4018ce9b234e7c3dabbe1dc681111bb52f1a6"
+      },
+      {
+        "finish": "stop",
+        "generated": 3,
+        "matched": true,
+        "probe": "french",
+        "prompt_tokens": 38,
+        "response_sha256": "42812c666b12c66abeebe5a9e1bd7e80a2186bf19f97336b979cae7be6cbac02"
+      },
+      {
+        "finish": "stop",
+        "generated": 10,
+        "matched": true,
+        "probe": "json",
+        "prompt_tokens": 50,
+        "response_sha256": "5f0e0d42e5ff746d5e1c4c5bcea4e0c24b578e7e94df3b4befbf836d1a2a402c"
+      },
+      {
+        "finish": "tool_calls",
+        "generated": 28,
+        "matched": true,
+        "probe": "weather",
+        "prompt_tokens": 238,
+        "response_sha256": "a34eed110a4c3b2c40c3c4aae44415f5e963dae2033ad581d9c0b6ecddac9a51"
+      },
+      {
+        "finish": "tool_calls",
+        "generated": 31,
+        "matched": true,
+        "probe": "inventory",
+        "prompt_tokens": 243,
+        "response_sha256": "a0a7446459240023e4389765a5526af9de4aa3f40c7e285a3c3727aa4fa843e5"
+      }
+    ],
+    "signature": {
+      "inputs": "041eac8de56730ae184d0e67daa94ad72a0b32124e2524941ae077a4ca63e471",
+      "server": "70ed81e32ded506c82d4a8681719333684382f4cc65d6d5c8a459663d8871357",
+      "source": "68279fd3b6a8cdd96db3daba013d757e962789b9284be024fc5bf6854ae49749"
+    }
+  }
+}

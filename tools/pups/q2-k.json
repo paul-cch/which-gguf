@@ -1,0 +1,27 @@
+{
+  "repo": "Hugme06/Pack-of-Pups-GGUF",
+  "revision": "364d0f8aa8e71092dfddc8c2fe13369fb9beda31",
+  "quant": "Q2_K",
+  "files": [
+    {
+      "path": "Pack-of-Pups-Q2_K-00001-of-00004.gguf",
+      "bytes": 4736949728,
+      "sha256": "beb0476471200ebfd1374f3430a2250b8596ae3da6582f535d8876f7d99da72a"
+    },
+    {
+      "path": "Pack-of-Pups-Q2_K-00002-of-00004.gguf",
+      "bytes": 4668264384,
+      "sha256": "cfcb4aff046f3d78397cc6274a4b9121025bd6ffda57d8e9c8230681736a86b6"
+    },
+    {
+      "path": "Pack-of-Pups-Q2_K-00003-of-00004.gguf",
+      "bytes": 4668264416,
+      "sha256": "987e40c8936138c910ae80f06d4b6ba22dc2c49d2787a549cbd503f6310fac60"
+    },
+    {
+      "path": "Pack-of-Pups-Q2_K-00004-of-00004.gguf",
+      "bytes": 4568180992,
+      "sha256": "cb48bcbe3d3e25d22da9de07dc1a0ae5ec04367b6d5431ad9a2f8b8ad94ff812"
+    }
+  ]
+}
