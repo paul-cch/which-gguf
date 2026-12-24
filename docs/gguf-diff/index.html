@@ -46,10 +46,15 @@
       <button data-example="deepseek">DeepSeek <span>Q3 → Q4</span></button>
     </div>
     <section class="panel choose" aria-label="Select files">
-      <div class="chooser-head">
-        <label for="model">Model</label><span id="catalog-note">2,185 builds</span>
+      <div class="model-choices">
+        <div class="pick">
+          <div class="chooser-head">
+            <label for="model">Model A</label><span id="catalog-note">2,185 builds</span>
+          </div>
+          <select id="model"></select>
+        </div>
+        <label class="pick">Model B<select id="second-model"></select></label>
       </div>
-      <select id="model"></select>
       <div class="choices">
         <div class="pick" id="a-pane">
           <div class="pick-top"><label for="a"><span class="tag">A</span> First file</label><button class="text-btn" data-open="a">Local file or Hub URL</button></div>
@@ -87,6 +92,16 @@
       <button id="all-csv" class="small filled">Download CSV</button>
     </div>
     <div role="status" id="notice"></div>
+    <details class="panel transfer" id="transfer" hidden>
+      <summary><span>Already have A?</span> <strong id="new-files"></strong></summary>
+      <p class="note" id="shared-files"></p>
+      <div id="parts"></div>
+      <p class="note">We compare whole files by SHA-256. The amount you transfer can differ if your cache reuses chunks or stores separate copies. Check available disk space before downloading.</p>
+      <h3>Compare in your terminal</h3>
+      <p class="note">Use the <a href="https://github.com/paul-cch/hf-gguf#install">Hugging Face CLI extension</a> with the same pair and tensor group. It fetches a 1.86 MB index on first use and skips model weights.</p>
+      <div class="terminal"><code id="cli"></code><button class="small" id="copy-cli">Copy command</button></div>
+      <p id="cli-notice" role="status"></p>
+    </details>
     <section class="detail">
       <div class="between"><h2>Where the bytes go</h2><a href="#tensors">View tensors ↓</a></div>
       <p class="note" id="coverage"></p>
@@ -134,8 +149,9 @@
     <p>A file label describes a build. Individual tensors can use different formats. In Unsloth’s <a href="https://huggingface.co/unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF/tree/230bd63684ec5070de38c6feecec8ce2767de429">NemoChonk Nano</a>, both UD-Q4_K_XL and UD-Q8_K_XL store 90.19 billion expert values in MXFP4. The extra 4.64 GB comes from 394 other tensors that switch from Q8_0 to BF16.</p>
     <p>In Unsloth’s <a id="deep-experts" href="#a=unsloth%2FDeepSeek-V4.1-Flash-1214-GGUF%3AUD-Q3_K_XL&amp;b=unsloth%2FDeepSeek-V4.1-Flash-1214-GGUF%3AUD-Q4_K_XL&amp;group=experts">DeepSeek V4.1 Flash 1214 expert tensors</a>, UD-Q3_K_XL uses Q3_K for 8 of 120 tensors. Another 21 use IQ formats and 91 use MXFP4. UD-Q4_K_XL uses MXFP4 for all 120.</p>
     <p>IQ3_S and Q3_K use the same space. How much CPU time do they take? <a href="https://paul-cch.github.io/which-gguf/expert-cpu/">Compare nine formats on one AVX2 thread</a> or run the synthetic test on your own CPU without downloading the model.</p>
+    <p>Switching from <a id="reuse-example" href="#a=unsloth%2FDeepSeek-V4.1-Flash-1214-GGUF%3AUD-IQ1_S&amp;b=unsloth%2FDeepSeek-V4.1-Flash-1214-GGUF%3AUD-IQ1_M">DeepSeek UD-IQ1_S to UD-IQ1_M</a> adds 17.42 GB to the total size. The two builds share one 110.60 GB file, leaving 139.81 GB of files unique to B. Open <strong>Already have A?</strong> to check each part.</p>
     <details><summary>What counts as a change?</summary><p>We match tensors by exact name and four GGML dimensions. A different shape, a new tensor or a missing tensor counts separately. Each tensor’s bytes include its block scales. File headers and alignment padding explain the remaining difference. GB means 1,000,000,000 bytes. These figures describe disk storage. <a href="../">Check runtime memory separately</a>.</p></details>
-    <details><summary>Can I compare my own files privately?</summary><p>Choose “Local file or Hub URL” under A or B. For split files, select every part together. Your browser reads up to 32 MiB from the first file and 1 MiB from each later file. The reader runs in an isolated WebAssembly worker. Local files stay on your machine. Links are available for catalog pairs only.</p><p>For public Hugging Face links the browser contacts the Hub when you ask it to open the repository or read file prefixes. The catalog itself works offline in the <a id="offline" href="https://github.com/paul-cch/which-gguf/releases/download/gguf-diff-v1.0/gguf-diff.html">stand-alone version</a>.</p></details>
+    <details><summary>Can I compare my own files privately?</summary><p>Choose “Local file or Hub URL” under A or B. For split files, select every part together. Your browser reads up to 32 MiB from the first file and 1 MiB from each later file. The reader runs in an isolated WebAssembly worker. Local files stay on your machine. Links are available for catalog pairs only.</p><p>For public Hugging Face links the browser contacts the Hub when you ask it to open the repository or read file prefixes. The catalog itself works offline in the <a id="offline" href="https://github.com/paul-cch/which-gguf/releases/download/gguf-diff-v1.1/gguf-diff.html">stand-alone version</a>.</p></details>
     <details><summary>Where did the data come from?</summary><p>The 23 December 2026 snapshot covers 115 model names. We read the GGUF headers with <a href="https://github.com/ggml-org/llama.cpp/tree/5c9cd370bbf6c9fa4aaf4a73fd28c89df47d6098">llama.cpp</a> and checked the results against the original tensor directories. Tensor names and shapes can differ between publishers. A shared file name or storage type gives no guarantee of identical weights. Group labels follow tensor names.</p><p><a href="https://github.com/paul-cch/which-gguf/tree/main/tools/gguf_diff/">Reproduce the index</a> · <a href="https://github.com/paul-cch/which-gguf/releases/download/gguf-diff-v1.0/tensor_layouts.parquet">Full tensor table · 6.28 MB</a> · <a href="../engine-licenses.txt">Reader licenses</a></p></details>
   </section>
 </main>

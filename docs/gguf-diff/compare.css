@@ -48,6 +48,7 @@ h3{font-size:16px;letter-spacing:-.019em}
 .choose{padding:21px 26px 19px}
 label,.chooser-head{display:block;color:#304c43;font-size:13px;font-weight:620}
 .chooser-head{display:flex;justify-content:space-between}
+.model-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:76px}
 #catalog-note,.meta,.note,figcaption{font-size:13px;color:var(--muted);font-weight:450}
 select,input:not([type=file]){height:43px;padding:0 11px;background:#fcfdfb;border:1px solid #c6d3ca;border-radius:8px;display:block;width:100%;font-size:15px;font-weight:540;letter-spacing:-.012em}
 select{text-overflow:ellipsis}
@@ -86,6 +87,20 @@ figcaption{min-height:19px;line-height:1.4;margin-top:4px}
 #notice,#load-status,#group-notice{font-size:14px;color:var(--green);overflow-wrap:anywhere}
 #notice:not(:empty){text-align:right;padding-top:10px}
 #notice a{word-break:break-all}
+.transfer{margin-top:20px;padding:0 23px;font-size:14px}
+.transfer summary{padding:16px 0;color:var(--green);font-weight:620;line-height:1.55}
+.transfer summary strong{margin-left:7px;color:var(--dark);font-weight:620}
+.transfer .note{margin:0 0 15px;max-width:760px;line-height:1.6}
+.transfer h3{margin:22px 0 5px}
+.terminal{display:flex;align-items:center;gap:12px;background:#eff5f1;border-radius:10px;padding:14px}
+.terminal code{flex:1;min-width:0;overflow-wrap:anywhere;user-select:all;font:500 13px/1.6 var(--mono)}
+.terminal button{flex:none}
+#cli-notice{margin:7px 0 17px;color:var(--green);overflow-wrap:anywhere}
+#parts{margin-bottom:13px;border-bottom:1px solid var(--line)}
+.file-item{display:grid;grid-template-columns:1fr 100px 150px;align-items:baseline;gap:10px;border-top:1px solid var(--line);padding:11px 0}
+.file-item a{font:500 12px/1.5 var(--mono);overflow-wrap:anywhere}
+.file-item span{text-align:right;font-size:13px}
+.file-item .reuse{font-weight:600;color:var(--green)}
 .detail{margin-top:42px;scroll-margin-top:16px}
 .detail>.note{margin:7px 0 14px;font-size:14px}
 .table-panel{overflow:hidden}
@@ -185,6 +200,13 @@ input::file-selector-button{background:#edf5ee;border-radius:8px;border:1px soli
   .presets{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}
   .presets button{padding:7px 6px;font-size:12px;gap:6px}.presets button span{font-size:11px}
   .choose{padding:15px}
+  .model-choices{grid-template-columns:1fr;gap:10px}
+  .transfer{margin-top:15px;padding-inline:14px}
+  .transfer summary strong{display:block;margin-left:0}
+  .terminal{align-items:flex-start;flex-direction:column}
+  .file-item{grid-template-columns:1fr 1fr;gap:6px}
+  .file-item a{grid-column:span 2}
+  .file-item span:first-of-type{text-align:left}
   .choices{grid-template-columns:1fr;gap:5px}
   .pick-top{margin-bottom:7px}
   .swap{transform:rotate(90deg);height:30px;width:30px;justify-self:end;margin-top:-3px}

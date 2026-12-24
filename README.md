@@ -17,7 +17,13 @@ It reads your RAM locally and downloads a small index. Use `hf gguf --cached` to
 
 ## Check a file before you download it
 
-**[What changes between two GGUFs?](https://paul-cch.github.io/which-gguf/gguf-diff/)** The Q8 download of Unsloth’s NemoChonk Nano adds 4.64 GB. All of it comes from 394 tensors switching from Q8_0 to BF16. The routed experts use MXFP4 in both files. Compare 2,185 builds, open a public Hugging Face URL or [check two files offline](https://github.com/paul-cch/which-gguf/releases/download/gguf-diff-v1.0/gguf-diff.html).
+**[What changes between two GGUFs?](https://paul-cch.github.io/which-gguf/gguf-diff/)** The Q8 download of Unsloth’s NemoChonk Nano adds 4.64 GB. All of it comes from 394 tensors switching from Q8_0 to BF16. The routed experts use MXFP4 in both files. Compare 2,185 builds, open a public Hugging Face URL or [check two files offline](https://github.com/paul-cch/which-gguf/releases/download/gguf-diff-v1.1/gguf-diff.html).
+
+Have the first build already? [Check which parts of the second you need](https://paul-cch.github.io/which-gguf/gguf-diff/#a=unsloth%2FDeepSeek-V4.1-Flash-1214-GGUF%3AUD-IQ1_S&b=unsloth%2FDeepSeek-V4.1-Flash-1214-GGUF%3AUD-IQ1_M) or use [hf gguf 1.3](https://github.com/paul-cch/hf-gguf#what-changed-between-these-two-ggufs). The last 110.60 GB file in these two DeepSeek builds has the same SHA-256 digest.
+
+```sh
+hf gguf diff unsloth/DeepSeek-V4.1-Flash-1214-GGUF:UD-IQ1_S UD-IQ1_M
+```
 
 **[How fast are quantized experts?](https://paul-cch.github.io/which-gguf/expert-cpu/)** Six active expert matrices used 30.41 MB in both IQ3_S and Q3_K. IQ3_S took 2.39 to 3.12 times as much CPU time in two synthetic tests on one AVX2 thread. Compare nine formats or [run the offline Linux test](https://github.com/paul-cch/which-gguf/releases/tag/expert-cpu-v1.0) without downloading any model weights.
 
@@ -119,7 +125,7 @@ A successful plan checks buffer sizes. Speed depends on how many proposals the m
 
 You can check local GGUFs, paste memory reports and compare the saved plans without a network connection. Public file lookups, downloads and links to external guides need internet access. Local files and logs stay on your machine.
 
-[GGUF Diff also runs offline](https://github.com/paul-cch/which-gguf/releases/download/gguf-diff-v1.0/gguf-diff.html) as a separate HTML file. It includes a tensor index for 115 model names. [See the method and all four comparisons](tools/gguf_diff/README.md).
+[GGUF Diff also runs offline](https://github.com/paul-cch/which-gguf/releases/download/gguf-diff-v1.1/gguf-diff.html) as a separate HTML file. It includes a tensor index for 115 model names. [See the method and all four comparisons](tools/gguf_diff/README.md).
 
 ## Find a file
 

@@ -13,7 +13,7 @@
   const labels={same:'Same format',changed:'Different format',shape:'Different shape',added:'Only in B',removed:'Only in A'};
   const defaultCaption='Select a band or a row below to see its tensors.';
   const itemCount=12;
-  let index, model, diff, palette, page=0, rows=[], mode='bytes', currentMap=[], block=0, entered;
+  let index, model, secondModel, diff, palette, page=0, rows=[], mode='bytes', currentMap=[], block=0, entered;
   const sides={a:null,b:null};
   const offline=Boolean(window.DIFF_BUNDLE);
   const element=(tag,text,cls)=>{
@@ -60,8 +60,9 @@
   }
   function pair(a,b,group='') {
     const first=index.builds.get(a), second=index.builds.get(b);
-    if (!first || !second || first.model!==second.model) return false;
+    if (!first || !second) return false;
     model=first.model;
+    secondModel=second.model;
     sides.a=index.open(a);sides.b=index.open(b);
     render(group);
     return true;
@@ -78,11 +79,23 @@
   function selectModel() {
     const group=index.models.get($('model').value);
     const first=group.find(b=>b.quant==='Q4_K_M') || group.find(b=>b.quant==='UD-Q4_K_XL') || group[0];
+    if($('second-model').value && $('second-model').value!==first.model) {
+      model=first.model;sides.a=index.open(first.key);render();return;
+    }
     const other=group.find(b=>b.quant==='Q8_0' && b.key!==first.key) || group.find(b=>b.bytes>first.bytes) || group[0];
     pair(first.key,other.key);
   }
+  function chooseSecond(){
+    secondModel=$('second-model').value||model;
+    const list=index.models.get(secondModel);
+    const best=list.find(b=>b.quant===sides.a.quant && b.key!==sides.a.key) ||
+      list.find(b=>b.quant==='Q4_K_M' && b.key!==sides.a.key) ||
+      list.find(b=>b.quant==='UD-Q4_K_XL' && b.key!==sides.a.key) ||
+      list.find(b=>b.key!==sides.a.key) || list[0];
+    sides.b=index.open(best.key);render();
+  }
   function displayChoice(side) {
-    const b=sides[side],list=index.models.get(model),sel=$(side),extra=$(side+'-extra');
+    const b=sides[side],list=index.models.get(side==='a'?model:secondModel),sel=$(side),extra=$(side+'-extra');
     const owners=new Set(list.map(f=>f.repo.split('/')[0]));
     const full=owners.size<new Set(list.map(f=>f.repo)).size;
     const options=list.map(f=>option((full?f.repo:f.repo.split('/')[0])+'  /  '+f.quant+'  ·  '+size(f.bytes),f.key));
@@ -100,10 +113,47 @@
     if (!d.changed) return 'Every matching tensor keeps its storage type.';
     return fraction+' of '+(d.full?'the':'matched')+' values change storage type.';
   }
+  function transfer(){
+    const {a,b}=sides, panel=$('transfer');
+    panel.hidden=!linkable();
+    $('parts').replaceChildren();
+    for (const id of ['shared-files','new-files','cli','cli-notice'])$(id).replaceChildren();
+    if(panel.hidden){panel.open=false;return;}
+    const known=new Map(a.files.map((file,i)=>[file.sha,i+1]));
+    let reused=0, matches=0;
+    for(const file of b.files){
+      const part=known.get(file.sha);
+      if(part){reused+=file.bytes;matches++;}
+      const line=element('div',undefined,'file-item');
+      const href=GGUFInput.publicURL({repo:b.repo,revision:b.revision,path:file.path});
+      const link=arrow(file.path.split('/').pop(),href);
+      link.title=file.path+' · SHA-256 '+file.sha;
+      const note=element('span',part?'Same as A part '+part:'Only in B',part?'reuse':'');
+      line.append(link,element('span',size(file.bytes)),note);
+      $('parts').append(line);
+    }
+    const added=b.bytes-reused;
+    $('new-files').textContent=added?size(added)+' in files unique to B':'All files in B match A';
+    $('new-files').title=count(added)+' bytes';
+    $('shared-files').textContent=matches?
+      matches+(matches===1?' file in B matches':' files in B match')+' A by SHA-256 ('+size(reused)+'). Identical files can have different names.':
+      'No complete files match by SHA-256. A small size difference can still mean a full download.';
+    $('shared-files').title=count(reused)+' bytes in identical files';
+  }
+  function terminal(group){
+    const {a,b}=sides;
+    $('cli-notice').replaceChildren();
+    if(!linkable())return;
+    const key=/^[A-Za-z0-9_][A-Za-z0-9_.-]*\/[A-Za-z0-9_.-]+:[A-Za-z0-9_][A-Za-z0-9_.-]*$/;
+    const safe=key.test(a.key)&&key.test(b.key)&&(!group||Delta.roles.some(([id])=>id===group));
+    $('cli').textContent=safe?'hf gguf diff '+a.key+' '+(a.repo===b.repo?b.quant:b.key)+(group?' --group '+group:''):'No CLI command for this pair.';
+    $('copy-cli').hidden=!safe;
+  }
   function render(group='') {
     const {a,b}=sides;
     diff=Delta.compare(a,b);palette=Chart.colors(diff);
     $('model').value=model;
+    $('second-model').value=secondModel===model?'':secondModel;
     const total=index.models.get(model).length;
     $('catalog-note').textContent=total+(total===1?' build · add a file to compare':' catalog builds');
     for (const k of ['a','b']) displayChoice(k);
@@ -113,6 +163,7 @@
     }
     const warnings=[];
     if(a.key && a.key===b.key) warnings.push('Both sides show the same build. Choose a different file on either side.');
+    if(linkable() && model!==secondModel) warnings.push('These are different models. Equal tensor shapes do not imply equal weights or functions.');
     if(a.arch && b.arch && a.arch!==b.arch) warnings.push('The architectures differ. Shared tensor names may have different meanings.');
     if(!diff.full) warnings.push('Some tensors have different shapes or appear on only one side. The percentage uses matching shapes only.');
     else if (!linkable()) warnings.push('Only names and shapes are matched. Confirm that these files represent the same model.');
@@ -129,7 +180,7 @@
     $('coverage').textContent=count(diff.counts.same)+' tensors keep their format. '+count(diff.counts.changed)+' change format. '+(diff.full?'All names and shapes match.':count(diff.counts.shape)+' change shape, '+count(diff.counts.removed)+' only in A, '+count(diff.counts.added)+' only in B.');
     $('tool').hidden=false;
     $('status').hidden=true;
-    chart();breakdown();mapChoices();filterChoices();
+    chart();breakdown();mapChoices();filterChoices(group);transfer();
     $('search').value='';
     if(group && [...$('category').options].some(opt=>opt.value===group))$('category').value=group;
     filter();
@@ -241,9 +292,10 @@
     $('block-readout').textContent='Block '+n+' · '+(r.left?.type||'Absent')+' → '+(r.right?.type||'Absent')+' · '+size(r.delta,true);
     $('prev-block').disabled=block===0;$('next-block').disabled=block===currentMap.length-1;
   }
-  function filterChoices() {
+  function filterChoices(requested) {
     const relevant=new Set(diff.rows.map(r=>r.category));
     $('experts').hidden=!relevant.has('experts');
+    if(requested)relevant.add(requested);
     $('category').replaceChildren(option('All tensors',''),...Delta.roles.filter(([key])=>relevant.has(key)).map(([key,title])=>option(title,key)));
     const main=Object.entries(labels).filter(([key])=>diff.counts[key]).map(([key,text])=>option(text,key));
     const group=element('optgroup');group.label='Storage types';
@@ -303,7 +355,7 @@
     $('matched').textContent=count(rows.length)+' of '+count(diff.rows.length)+' tensors';
     $('filtered-csv').disabled=!rows.length;
     $('notice').replaceChildren();$('group-notice').replaceChildren();
-    updateAddress();groupSummary();directory();
+    updateAddress();groupSummary();directory();terminal(group);
   }
   function clear(){
     for(const id of ['search','filter','category'])$(id).value='';
@@ -463,11 +515,15 @@
     for(const b of document.querySelectorAll('[data-example]')) b.onclick=()=>pair(...exampleKeys(b.dataset.example));
     for(const b of document.querySelectorAll('[data-open]')) b.onclick=()=>open(b.dataset.open);
     $('model').onchange=selectModel;
+    $('second-model').onchange=chooseSecond;
     for(const side of ['a','b'])$(side).onchange=()=>{
       const key=$(side).value;
       if(index.builds.has(key)){sides[side]=index.open(key);render($('category').value);}
     };
-    $('swap').onclick=()=>{[sides.a,sides.b]=[sides.b,sides.a];render($('category').value);};
+    $('swap').onclick=()=>{
+      [sides.a,sides.b]=[sides.b,sides.a];
+      [model,secondModel]=[secondModel,model];render($('category').value);
+    };
     $('experts').onclick=()=>{
       $('category').value='experts';$('search').value='';$('filter').value='';
       filter();showDirectory('category');
@@ -479,12 +535,23 @@
     $('prev').onclick=()=>changePage(-1);$('next').onclick=()=>changePage(1);
     $('prev-block').onclick=()=>selectBlock(block-1);$('next-block').onclick=()=>selectBlock(block+1);
     $('link').onclick=()=>copyLink($('notice'));
+    $('copy-cli').onclick=async()=>{
+      if(!linkable()||$('copy-cli').hidden)return;
+      const command=$('cli').textContent;
+      try{
+        await navigator.clipboard.writeText(command);
+        if(command===$('cli').textContent)$('cli-notice').textContent='Command copied.';
+      }catch{
+        if(command===$('cli').textContent)$('cli-notice').textContent='Select the command above to copy it.';
+      }
+    };
     $('picture').onclick=async()=>{
       if(!linkable())return;
       try{
         $('picture').disabled=true;
         const text=size(diff.delta,true)+'   ·   '+reading(diff);
-        const blob=await Chart.picture(diff,palette,model,text,'paul-cch.github.io/which-gguf/gguf-diff/');
+        const title=model===secondModel?model:model+' → '+secondModel;
+        const blob=await Chart.picture(diff,palette,title,text,'paul-cch.github.io/which-gguf/gguf-diff/');
         save(blob,'gguf-diff.png');
       }catch{$('notice').textContent='Image unavailable. You can still copy a link or save the CSV.';}
       finally{$('picture').disabled=false;}
@@ -505,6 +572,14 @@
       if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
       e.preventDefault();pair(...exampleKeys('deepseek'),'experts');showDirectory('category');
     };
+    $('reuse-example').onclick=e=>{
+      if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+      e.preventDefault();
+      const keys=new URLSearchParams($('reuse-example').hash.slice(1));
+      if(pair(keys.get('a'),keys.get('b'))){
+        $('transfer').open=true;$('transfer').scrollIntoView();$('transfer').querySelector('summary').focus({preventScroll:true});
+      }
+    };
     window.addEventListener('hashchange',()=>{
       if(!location.hash||location.hash.startsWith('#a=')||location.hash.startsWith('#b='))address();
     });
@@ -514,6 +589,7 @@
     try {
       index=await loadIndex();
       $('model').replaceChildren(...[...index.models.keys()].sort((a,b)=>a.localeCompare(b,'en',{numeric:true})).map(n=>option(n,n)));
+      $('second-model').replaceChildren(option('Same model as A',''),...[...$('model').options].map(o=>option(o.text,o.value)));
       actions();address();
     } catch {
       $('tool').hidden=true;$('status').hidden=false;

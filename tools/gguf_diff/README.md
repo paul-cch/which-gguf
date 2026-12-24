@@ -1,6 +1,6 @@
 # GGUF Diff
 
-[Compare two files in a browser](https://paul-cch.github.io/which-gguf/gguf-diff/) · [Get the offline HTML file](https://github.com/paul-cch/which-gguf/releases/download/gguf-diff-v1.0/gguf-diff.html) · [Download all 1,209,147 tensor records](https://github.com/paul-cch/which-gguf/releases/download/gguf-diff-v1.0/tensor_layouts.parquet)
+[Compare two files in a browser](https://paul-cch.github.io/which-gguf/gguf-diff/) · [Get the offline HTML file](https://github.com/paul-cch/which-gguf/releases/download/gguf-diff-v1.1/gguf-diff.html) · [Download all 1,209,147 tensor records](https://github.com/paul-cch/which-gguf/releases/download/gguf-diff-v1.0/tensor_layouts.parquet)
 
 Where do the extra bytes go when you move from Q4 to Q8? In Unsloth’s [Mistral Nano files](https://huggingface.co/unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF/tree/230bd63684ec5070de38c6feecec8ce2767de429) the 90,194,313,216 routed expert weights use MXFP4 in both downloads. Exactly 394 other tensors move from Q8_0 to BF16. Those 4,951,375,872 values account for the entire 4,641,914,880-byte difference.
 
@@ -48,6 +48,29 @@ python3 tools/gguf_diff/expert_offline.py expert-cpu.html
 ```
 
 [Exact totals, revisions and type changes](../../data/gguf-diff-examples.json) · [Independent calculation from Parquet](examples.py)
+
+## How much of the second download do I already have?
+
+[Compare DeepSeek UD-IQ1_S and UD-IQ1_M](https://paul-cch.github.io/which-gguf/gguf-diff/#a=unsloth%2FDeepSeek-V4.1-Flash-1214-GGUF%3AUD-IQ1_S&b=unsloth%2FDeepSeek-V4.1-Flash-1214-GGUF%3AUD-IQ1_M) and open **Already have A?**. The second download is 17.42 GB larger. The last part of each has a different name but the same SHA-256 digest. If you have the first set, 139.81 GB of the second consists of files you lack.
+
+| Both five-part builds | Bytes |
+| --- | ---: |
+| A · UD-IQ1_S | 232,979,612,925 |
+| B · UD-IQ1_M | 250,404,355,421 |
+| Identical final file | 110,595,290,592 |
+| Files unique to B | 139,809,064,829 |
+
+We checked 21,961 pairs of builds within the same repository in the December 23 snapshot. Of those, 168 pairs share at least one complete file. This measure assumes you have all of A and compares full-file digests. Network transfers and disk use also depend on chunk reuse, cache behavior and whether you keep separate copies. The browser only offers this calculation for catalog entries. A local header does not prove a file’s contents.
+
+The [Hugging Face CLI extension](https://github.com/paul-cch/hf-gguf#install) uses the same index. Run these commands to see shared files, then restrict the tensor counts to the routed experts. The first comparison fetches a 1.86 MB index.
+
+```sh
+hf extensions install paul-cch/hf-gguf
+hf gguf diff unsloth/DeepSeek-V4.1-Flash-1214-GGUF:UD-IQ1_S UD-IQ1_M
+hf gguf diff unsloth/DeepSeek-V4.1-Flash-1214-GGUF:UD-Q3_K_XL UD-Q4_K_XL --group experts --offline
+```
+
+For a comparison with another repository, give a full `OWNER/REPO:QUANT` for the second build too. The browser can reopen that exact pair. When comparing different models, tensor names may have different meanings. The percentage of values that change storage type only covers names whose shapes match.
 
 ## Use your own files
 

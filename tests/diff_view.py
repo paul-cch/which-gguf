@@ -62,6 +62,9 @@ def run(b, engine, width):
         page.locator("#search").fill("gate_exps")
         assert page.locator("#matched").text_content().startswith("40 of ")
         assert "gate_exps" not in page.url
+        assert page.locator("#cli").text_content() == (
+            f"hf gguf diff {pair[0]} UD-Q4_K_XL --group experts"
+        )
         page.reload()
         page.locator("#tool").wait_for()
         assert page.locator("#category").input_value() == "experts"
@@ -73,6 +76,30 @@ def run(b, engine, width):
         )
         page.locator("#clear").click()
         assert page.locator("#group-summary").is_hidden() and "group=" not in page.url
+        page.locator("#reuse-example").click()
+        assert page.locator("#transfer").evaluate("n => n.open")
+        assert (
+            page.locator("#new-files").get_attribute("title") == "139,809,064,829 bytes"
+        )
+        assert page.locator("#parts .reuse").text_content() == "Same as A part 5"
+        assert page.locator("#shared-files").get_attribute("title") == (
+            "110,595,290,592 bytes in identical files"
+        )
+        page.locator("#swap").click()
+        assert (
+            page.locator("#new-files").get_attribute("title") == "122,384,322,333 bytes"
+        )
+        page.locator("#second-model").select_option("Qwen4-35B-A3B")
+        before = page.url
+        assert "different models" in page.locator("#caution").text_content()
+        page.reload()
+        page.locator("#tool").wait_for()
+        assert page.url == before
+        assert page.locator("#second-model").input_value() == "Qwen4-35B-A3B"
+        assert page.locator("#model").input_value() == "DeepSeek-V4.1-Flash-1214"
+        page.locator("#swap").click()
+        assert page.locator("#model").input_value() == "Qwen4-35B-A3B"
+        assert page.locator("#second-model").input_value() == "DeepSeek-V4.1-Flash-1214"
         fits()
         assert not errors, errors
         print(engine, width, "links and results matched")

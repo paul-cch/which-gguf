@@ -36,9 +36,22 @@ What are you getting for that extra 4.64 GB? In Unsloth’s [NemoChonk Nano](htt
 2. [Compare two Muse Glimmer files just 7.51 MB apart](https://paul-cch.github.io/which-gguf/gguf-diff/#a=unsloth%2FMuse-Glimmer-1.5-30B-GGUF%3AUD-IQ4_XS&b=unsloth%2FMuse-Glimmer-1.5-30B-GGUF%3AUD-Q4_K_XL). Some tensors grow and others shrink. Select a band to see which layers changed.
 3. [Find the Qwen4 lookup table](https://paul-cch.github.io/which-gguf/gguf-diff/#a=unsloth%2FQwen4-35B-A3B-GGUF%3AUD-Q4_K_XL&b=unsloth%2FQwen4-35B-A3B-GGUF%3AUD-Q5_K_XL&group=lookup). One tensor accounts for 3.84 GB of the 6.96 GB increase. Open its row to see the shape, shard number and offset.
 
+## How much of the second download do you already have?
+
+Switching from [DeepSeek UD-IQ1_S to UD-IQ1_M](https://paul-cch.github.io/which-gguf/gguf-diff/#a=unsloth%2FDeepSeek-V4.1-Flash-1214-GGUF%3AUD-IQ1_S&b=unsloth%2FDeepSeek-V4.1-Flash-1214-GGUF%3AUD-IQ1_M) adds 17.42 GB to the total model size. Open **Already have A?** to see why you may still need 139.81 GB of new files. The last file in both sets has the same SHA-256 digest. The other four differ. Your cache may reuse additional chunks.
+
+To compare the same files in a terminal, install the [Hugging Face CLI extension](https://github.com/paul-cch/hf-gguf). It uses the same index and downloads no model weights.
+
+```sh
+hf extensions install paul-cch/hf-gguf
+hf gguf diff unsloth/DeepSeek-V4.1-Flash-1214-GGUF:UD-IQ1_S UD-IQ1_M
+```
+
+IQ3_S and Q3_K use the same space. [Compare their CPU time](https://paul-cch.github.io/which-gguf/expert-cpu/) in a synthetic benchmark of nine formats, or run the same test locally.
+
 ## Use your own files
 
-Choose **Local file or Hub URL** under A or B. For split files, select all parts together. The local reader opens up to 32 MiB at the start of the first file and 1 MiB from each later file. Your files stay on your machine. The [offline version](https://github.com/paul-cch/which-gguf/releases/download/gguf-diff-v1.0/gguf-diff.html) includes the catalog and reader.
+Choose **Local file or Hub URL** under A or B. For split files, select all parts together. The local reader opens up to 32 MiB at the start of the first file and 1 MiB from each later file. Your files stay on your machine. The [offline version](https://github.com/paul-cch/which-gguf/releases/download/gguf-diff-v1.1/gguf-diff.html) includes the catalog and reader.
 
 For a public Hub file, the browser requests a file listing first. Choose **Read headers** to request up to 20 MiB from the first file and 256 KiB from each later one. Small inputs may fit entirely within those limits. The reader needs a current browser with WebAssembly memory64 support.
 
