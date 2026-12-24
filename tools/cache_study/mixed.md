@@ -24,7 +24,7 @@ Follow the [input instructions](README.md#reproduce) for the existing verified c
 
 ```sh
 llama-perplexity --offline -m "$MODEL" -f "$CORPUS" --fit off -ngl 0 -fa on \
-  -t 2 -tb 2 -c 2048 -b 512 -ub 128 --chunks 8 -ctk q8_0 -ctv q4_0
+  -t 2 -tb 2 -c 2048 -b 512 -ub 128 --verbosity 4 --chunks 8 -ctk q8_0 -ctv q4_0
 ```
 
 Check the formats of the loaded cache in the startup log. If a browser or terminal shows a shortened number, use the four decimals from the final estimate for the comparison.
