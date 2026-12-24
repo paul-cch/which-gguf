@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#103d35">
+  <title>Pack of Pups GGUF RAM calculator · IQ2_XS and Q2_K on llama.cpp</title>
+  <meta name="description" content="Compare Loyal AI Pack of Pups in 16.00 GB and 18.64 GB GGUF files. See how the memory-mapped lookup table affects RAM, compare predictions and copy the llama-server command.">
+  <link rel="canonical" href="https://paul-cch.github.io/which-gguf/pack-of-pups/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Can a 16 GiB computer run Pack of Pups?">
+  <meta property="og:description" content="Two GGUFs, 144 CPU memory plans and a 4.17 GiB lookup table. Check what fits before downloading.">
+  <meta property="og:image" content="https://paul-cch.github.io/which-gguf/pack-of-pups/preview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="pups.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="wrap top">
+    <a class="brand" href="../index.html"><img src="../icon.svg" width="36" height="36" alt="">Which GGUF?</a>
+    <nav aria-label="Page links">
+      <a href="#answers">Test results</a>
+      <a href="#run">Run locally</a>
+      <a href="https://huggingface.co/paulccg/Pack-of-Pups-IQ2_XS-GGUF" rel="noopener" target="_blank">Model ↗</a>
+    </nav>
+  </header>
+  <main class="wrap">
+    <div class="intro">
+      <div>
+        <p class="label">Loyal AI · Qwen4 35B A3B · CPU</p>
+        <h1>How much RAM does Pack of Pups need?</h1>
+        <p>With the 16 GB download, llama.cpp peaked at <strong>11.48 GiB</strong> on six short requests at 2K. The full 4.17 GiB lookup table doesn’t have to stay in RAM. Longer chats can use more.</p>
+      </div>
+      <button id="share" type="button" class="outline" disabled>Copy setup link</button>
+    </div>
+    <p id="status" role="status">Loading 144 CPU server plans…</p>
+    <noscript>Enable JavaScript for the calculator. All 144 plans are in <a href="https://huggingface.co/paulccg/Pack-of-Pups-IQ2_XS-GGUF/blob/main/server-memory.csv">server-memory.csv</a>.</noscript>
+    <div id="interactive" hidden>
+      <section id="plan" class="plan" aria-label="CPU memory planner">
+        <div class="controls">
+          <label>Installed RAM
+            <select id="ram">
+              <option>8 GiB</option><option>12 GiB</option><option selected>16 GiB</option><option>18 GiB</option><option>20 GiB</option>
+              <option>24 GiB</option><option>32 GiB</option><option>36 GiB</option><option>48 GiB</option><option>64 GiB</option>
+            </select>
+          </label>
+          <label>Keep free
+            <select id="reserve">
+              <option>1 GiB</option><option selected>2 GiB</option><option>3 GiB</option><option>4 GiB</option><option>6 GiB</option><option>8 GiB</option>
+            </select>
+          </label>
+          <label>Context length
+            <select id="ctx">
+              <option>2K</option><option>4K</option><option selected>8K</option><option>16K</option><option>32K</option><option>64K</option><option>128K</option><option>256K</option>
+            </select>
+          </label>
+          <label>Keys
+            <select id="k"><option value="f16">F16</option><option value="q8_0">Q8_0</option><option value="q4_0">Q4_0</option></select>
+          </label>
+          <label>Values
+            <select id="v"><option value="f16">F16</option><option value="q8_0">Q8_0</option><option value="q4_0">Q4_0</option></select>
+          </label>
+        </div>
+        <div class="compare">
+          <div class="headline">
+            <h2 id="budget"></h2>
+            <p class="label">CPU server · GiB</p>
+          </div>
+          <p id="summary" aria-live="polite"></p>
+          <div class="bars">
+            <div class="model" id="iq2_mix">
+              <div class="headline"><h3>IQ2_XS Mix <small>16.00 GB download</small></h3><strong></strong></div>
+              <div class="bar" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
+              <p></p>
+            </div>
+            <div class="model" id="q2_k">
+              <div class="headline"><h3>Q2_K <small>18.64 GB download</small></h3><strong></strong></div>
+              <div class="bar" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
+              <p></p>
+            </div>
+          </div>
+          <div class="legend">
+            <span>Other weights</span><span id="buffers">Cache + compute</span><span>Lookup table</span><span>Available RAM</span>
+          </div>
+          <details>
+            <summary>Show the memory breakdown</summary>
+            <table>
+              <thead><tr><th scope="col">Allocation</th><th scope="col">IQ2_XS Mix</th><th scope="col">Q2_K</th></tr></thead>
+              <tbody id="breakdown"></tbody>
+            </table>
+            <p>The llama.cpp b13638 plan matches the command below. It includes the full lookup table, one output position, Flash Attention and four CPU threads. Weight repacking is off. Process overhead, the OS and other applications need additional RAM. One GiB equals 1,073,741,824 bytes.</p>
+          </details>
+        </div>
+        <aside>
+          <p class="label">IQ2_XS Mix · Room in RAM</p>
+          <h2 id="room"></h2>
+          <p id="reason"></p>
+          <hr>
+          <p id="cache-note"></p>
+          <p>The OS decides which pages stay in memory. Loading rows from a slow drive can stall generation. Leave room for the rest of the system.</p>
+          <a href="#answers">See peak RAM on six short requests ↓</a>
+        </aside>
+      </section>
+      <section class="section" id="run">
+        <div class="headline">
+          <h2>Run it with llama.cpp</h2>
+          <label class="version"><span class="sr">Select GGUF for commands</span><select id="variant">
+            <option value="iq2_mix">IQ2_XS Mix · 3 parts</option><option value="q2_k">Q2_K · 4 parts</option>
+          </select></label>
+        </div>
+        <p>Use the <a href="https://huggingface.co/docs/huggingface_hub/guides/cli" rel="noopener" target="_blank">Hugging Face CLI</a> and <a href="https://github.com/ggml-org/llama.cpp/releases/tag/b13638" rel="noopener" target="_blank">llama.cpp b13638</a> on Linux. Keep all parts in the same folder. The first file points llama.cpp to the others.</p>
+        <p id="warning"></p>
+        <div class="code">
+          <div class="headline"><h3 id="setup"></h3><button type="button" id="copy">Copy commands</button></div>
+          <pre tabindex="0" aria-label="Download and launch commands"><code id="commands"></code></pre>
+        </div>
+        <p>Open <a href="http://127.0.0.1:8080/" target="_blank" rel="noopener">127.0.0.1:8080</a> after loading. The server listens on your machine only. <a id="files" target="_blank" rel="noopener">View files and license ↗</a></p>
+        <p class="note">The test below used 2K context and F16. Changing the cache or the context can change the answers. These settings cover text only.</p>
+      </section>
+      <section class="section" id="answers">
+        <p class="label">Same text · 16 windows · 4,096 predictions each</p>
+        <h2>What changed in the smaller file?</h2>
+        <p id="comparison"></p>
+        <div id="study"></div>
+        <details id="windows">
+          <summary>How much did perplexity vary across the 16 passages?</summary>
+          <p>Each row compares 256 next-token predictions after the same 256-token lead-in. Left of zero, IQ2_XS Mix had lower perplexity. Right of zero, Q2_K did. The overall result uses the total loss across all predictions.</p>
+          <div class="directions" aria-hidden="true"><span>← IQ2_XS Mix</span><span>Q2_K →</span></div>
+          <ol id="passages" aria-label="Change in perplexity from Q2_K to IQ2_XS Mix"></ol>
+        </details>
+        <p id="chat"></p>
+        <p class="note">Both files are quantized. Lower perplexity means the model gave more probability to the actual next tokens in this WikiText-2 sample on average. The six chat checks cover three short answers, one JSON request and two tool calls. No tool ran. Peak RAM is the Linux server’s high-water mark at 2K with F16, mapping on and repacking off. These short tests say little about long chats, other languages, phones or GPUs.</p>
+        <div class="sources">
+          <a href="https://github.com/paul-cch/which-gguf/blob/98a25aec8479bafbc0ddf460f8d57c0d6c1fa9dc/tools/pups/evaluation.md" target="_blank" rel="noopener">Pre-test protocol</a>
+          <a href="https://huggingface.co/paulccg/Pack-of-Pups-IQ2_XS-GGUF/blob/main/predictions.csv" target="_blank" rel="noopener">Per-window results</a>
+          <a href="https://huggingface.co/paulccg/Pack-of-Pups-IQ2_XS-GGUF/blob/main/chat.json" target="_blank" rel="noopener">Chat checks</a>
+        </div>
+      </section>
+    </div>
+    <section class="section" id="method">
+      <h2>Why the file has three parts</h2>
+      <p>The first part contains the tokenizer, attention and shared weights. The second holds the routed experts. The third is a ternary lookup table with 160 million rows. We could reverse that part and recover all 128 source hashes. Converting the experts and shared weights introduced rounding error.</p>
+      <p>We started from <a target="_blank" rel="noopener" href="https://huggingface.co/LoyalAI/Pack-of-Pups">Loyal AI’s Pack of Pups</a>, based on Qwen4-35B-A3B. llama.cpp counts 55.52 billion values, including the 20.48 billion table entries. The <a target="_blank" rel="noopener" href="https://huggingface.co/Hugme06/Pack-of-Pups-GGUF">Hugme06 Q2_K build</a> uses a different conversion. We compare whole files, so we can’t isolate the effect of any one quantizer.</p>
+      <div class="sources">
+        <a href="https://github.com/paul-cch/which-gguf/tree/main/tools/pups" target="_blank" rel="noopener">Conversion and audit</a>
+        <a href="https://huggingface.co/paulccg/Pack-of-Pups-IQ2_XS-GGUF/blob/main/server-memory.csv" target="_blank" rel="noopener">All 144 server memory plans</a>
+        <a href="../inspect.html">Check your GGUF</a>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap"><a href="../index.html">Which GGUF?</a><a href="../loyal-6gb/index.html">Loyal 6GB</a><a href="../qwen4-engram/index.html">Qwen4 lookup tables</a></footer>
+  <p class="sr" id="notice" role="status"></p>
+</body>
+</html>

@@ -97,7 +97,7 @@ hf gguf diff unsloth/DeepSeek-V4.1-Flash-1214-GGUF:UD-IQ1_S UD-IQ1_M
 ## Run a specific model
 
 <details>
-<summary>Dory, Mistral, Glimmer, Qwen4, Loyal and Puli</summary>
+<summary>Dory, Mistral, Glimmer, Qwen4, Pack of Pups, Loyal 6GB and Puli</summary>
 
 **[How much RAM do four Nemotron Dory 2.0 loops need?](https://huggingface.co/spaces/paulccg/nemotron-dory2-gguf)** At 128K, the same Q4_K_M goes from 10.40 GiB to 5.90 GiB of planned CPU memory when you keep only the last loop’s F16 cache. This can change the answers. Compare 57 downloads, identify your file locally or [get the Linux CPU kit and offline calculator](https://github.com/paul-cch/which-gguf/releases/tag/dory-v1.1). [See the six server checks](tools/dory/#full-file-checks) or [compare the 2.49 GB Last Loop file on WikiText-2](tools/dory/last_loop/perplexity.md).
 
@@ -108,6 +108,8 @@ hf gguf diff unsloth/DeepSeek-V4.1-Flash-1214-GGUF:UD-IQ1_S UD-IQ1_M
 **[How much RAM does Muse Glimmer 1.5 need?](https://paul-cch.github.io/which-gguf/muse-glimmer/)** At 256K context, Glimmer’s KV cache takes 3.34 GiB in F16 and 1.36 GiB with Q8 keys and Q4 values. Compare 59 text files up to 1M context, add DFlash-2 or [plan GPU offload locally](tools/glimmer/memory.md#try-your-actual-gpu-backend).
 
 **[Does Q8 vision change Glimmer’s answers?](https://paul-cch.github.io/which-gguf/muse-glimmer/?a=q8&b=bf16#answers)** Switching from BF16 to Q8_0 saved 1.80 GB and changed six of 100 chart answers. Two correct answers became wrong. Q4_K_M changed ten answers and kept the same exact score as BF16. [Compare six vision files](tools/glimmer/unsloth.md), [get Compact or Wide](https://huggingface.co/paulccg/Muse-Glimmer-1.5-30B-mmproj-GGUF) or [save the calculator offline](https://github.com/paul-cch/which-gguf/releases/download/glimmer-v1.2/muse-glimmer.html).
+
+**[Can a 16 GiB computer run Pack of Pups?](https://paul-cch.github.io/which-gguf/pack-of-pups/)** On six short requests at 2K context, the [16.00 GB IQ2_XS Mix](https://huggingface.co/paulccg/Pack-of-Pups-IQ2_XS-GGUF) peaked at 11.48 GiB and Q2_K at 13.63 GiB. Longer chats can use more RAM. Compare 144 CPU plans and see where the two files disagreed on 4,096 predictions.
 
 **[Run Loyal 6GB without patching llama.cpp](https://paul-cch.github.io/which-gguf/loyal-6gb/)**. Download the [6.16 GB TQ1_0 GGUF](https://huggingface.co/paulccg/Loyal-6GB-TQ1_0-GGUF) or convert the original locally in your browser. A short chat used 6.30 GiB of RAM on a Linux CPU. The [experimental MTP version](https://huggingface.co/paulccg/Loyal-6GB-MTP-GGUF) shares vocabulary weights. [Add it with a 239 MB download](https://paul-cch.github.io/which-gguf/loyal-6gb/#mtp).
 
