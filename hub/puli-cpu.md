@@ -24,7 +24,9 @@ tags:
 
 **Based on Loyal Puli 30B by [Loyal](https://loyal.ai).** Which GGUF? repacked the ternary weights for memory mapping on AVX2 CPUs. The independent runner quantizes activations at runtime. The files preserve Loyal’s ternary codes. No additional training took place.
 
-**This is the first Puli release.** Loyal built it on [Muse Glimmer 30B](https://huggingface.co/meta-models/Muse-Glimmer-30B). The newer [Loyal Puli 1.5](https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B) uses Muse Glimmer 1.5 30B. [Loyal explains the difference](https://huggingface.co/LoyalAI/Loyal-Puli-30B/blob/c3f0671a235f6a97c7be62a547ed7cb2117b607a/README.md).
+**Looking for Puli 1.5?** Get the [Puli 1.5 GGUF for llama.cpp](https://huggingface.co/paulccg/Loyal-Puli-1.5-30B-GGUF) or [run the original 6.98 GB checkpoint on a Linux CPU](https://github.com/paul-cch/which-gguf/tree/puli-cpu-v0.2.0/puli-cpu). [Compare the two releases](https://huggingface.co/collections/paulccg/loyal-puli-30b-on-a-cpu-6b2b78a10ef3b914a535b43a).
+
+This page covers **Puli 1.0**. Loyal built it on [Muse Glimmer 30B](https://huggingface.co/meta-models/Muse-Glimmer-30B). The newer [Loyal Puli 1.5](https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B) uses Muse Glimmer 1.5 30B. [Loyal explains the difference](https://huggingface.co/LoyalAI/Loyal-Puli-30B/blob/c3f0671a235f6a97c7be62a547ed7cb2117b607a/README.md).
 
 [Open the CPU notebook in Colab](https://colab.research.google.com/github/paul-cch/which-gguf/blob/puli-cpu-v0.1.0/puli-cpu/quickstart.ipynb) · [Download the Linux runner](https://github.com/paul-cch/which-gguf/releases/tag/puli-cpu-v0.1.0) · [Source and tests](https://github.com/paul-cch/which-gguf/tree/main/puli-cpu) · [Original checkpoint](https://huggingface.co/LoyalAI/Loyal-Puli-30B)
 

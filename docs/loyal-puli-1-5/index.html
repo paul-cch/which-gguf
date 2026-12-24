@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Loyal Puli 1.5 on CPU · 6.98 GB packed or 19.25 GB GGUF?</title>
+  <meta name="description" content="Run Loyal Puli 1.5 on a Linux CPU. Identify a Puli checkpoint locally, compare RAM for llama.cpp and the packed AVX2 runner, then copy a tested setup.">
+  <meta name="theme-color" content="#113c36">
+  <link rel="canonical" href="https://paul-cch.github.io/which-gguf/loyal-puli-1-5/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Run Loyal Puli 1.5 on a CPU">
+  <meta property="og:description" content="Check your Puli version, compare the packed files and GGUF, then copy a Linux command. No model upload.">
+  <meta property="og:image" content="https://paul-cch.github.io/which-gguf/loyal-puli-1-5/cover.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="guide.css">
+  <script defer src="plan.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+<header class="wrap masthead">
+  <a class="brand" href="../"><img src="../icon.svg" width="38" height="38" alt="">Which GGUF?</a>
+  <nav aria-label="Project">
+    <a class="quiet" href="../loyal-puli-30b/">Puli 1.0</a>
+    <a class="outline" href="https://github.com/paul-cch/which-gguf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.5 2.9 6.1 6.7.9-4.9 4.7 1.2 6.8-5.9-3.2L6.1 21l1.2-6.8-4.9-4.7 6.7-.9z"/></svg>Star on GitHub</a>
+  </nav>
+</header>
+<main class="wrap">
+  <div class="intro">
+    <p class="eyebrow">Linux &nbsp; / &nbsp; Text only &nbsp; / &nbsp; 30B</p>
+    <h1>Run Loyal Puli 1.5 on a CPU</h1>
+    <p>Keep the original 6.98 GB download on Linux with AVX2 and FMA. For llama.cpp, use the 19.25 GB GGUF. Both run without a GPU.</p>
+  </div>
+  <p id="loading" role="status">Loading the CPU plans…</p>
+  <noscript><p>Use the <a href="https://github.com/paul-cch/which-gguf/tree/puli-cpu-v0.2.0/puli-cpu">packed runner instructions</a> or the <a href="https://huggingface.co/paulccg/Loyal-Puli-1.5-30B-GGUF">GGUF launcher</a> without JavaScript.</p></noscript>
+  <div id="interactive" hidden>
+    <section class="identify" aria-labelledby="check-title">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H5v20h7M14 2l5 5v4M14 2v6h5"/><circle cx="16" cy="16" r="4"/><path d="m19 19 3 3"/></svg>
+      <div>
+        <h2 id="check-title">Puli 1.0 or 1.5?</h2>
+        <p>Choose your GGUF, SHA256SUMS, config.json or chat template. This page reads up to 64 KiB on your device. Nothing gets uploaded.</p>
+      </div>
+      <button id="open" class="outline" type="button">Check my file</button>
+      <input id="local" type="file" aria-label="Choose a Puli file" hidden>
+      <div id="identified" hidden><p id="match" role="status"></p><a id="older" href="../loyal-puli-30b/" hidden>Open the Puli 1.0 guide →</a><button type="button" class="outline" id="select" hidden>Use this format</button></div>
+    </section>
+    <section class="picker card" aria-labelledby="choose">
+      <div class="top"><h2 id="choose">Choose a format</h2><span>Download size</span></div>
+      <div id="formats" role="group" aria-labelledby="choose">
+        <button type="button" data-layout="packed" aria-pressed="true"><span>Original packed</span><strong>6.98 GB</strong><i style="--width:36.28%"></i><small>AVX2 Linux runner</small></button>
+        <button type="button" data-layout="gguf" aria-pressed="false"><span>Q4_K_M GGUF</span><strong>19.25 GB</strong><i style="--width:100%"></i><small>llama.cpp b13638</small></button>
+      </div>
+      <p class="credit" id="credit"></p>
+      <div class="controls" id="budget">
+        <label>Installed RAM · GiB<input id="ram" type="number" step="any" min="1" max="4096" inputmode="decimal" value="16"></label>
+        <label>Keep free · GiB<input id="reserve" type="number" step="any" min="0" max="4096" inputmode="decimal" value="3"></label>
+        <label id="ctx-label" hidden>Context length<select id="ctx">
+          <option value="2048">2K</option><option value="4096">4K</option><option value="8192">8K</option><option value="16384">16K</option><option value="32768">32K</option><option value="65536">64K</option><option value="131072">128K</option>
+        </select></label>
+        <label id="kv-label" hidden>KV cache<select id="kv"><option value="f16">F16</option><option value="q8_0">Q8_0</option><option value="q4_0">Q4_0</option></select></label>
+      </div>
+      <p class="issue" id="issue" role="alert" hidden></p>
+      <div class="calculation" id="calculation">
+        <div class="totals">
+          <div><small id="metric">Suggested free RAM</small><strong id="target"></strong></div>
+          <div><small>After reserve</small><strong id="available"></strong></div>
+          <div><small id="margin-label">Remaining</small><strong id="margin"></strong></div>
+        </div>
+        <div id="breakdown" hidden>
+          <div id="meter" aria-hidden="true"><i></i><i></i><i></i></div>
+          <div id="key"><span></span><span></span><span></span></div>
+        </div>
+        <p id="advice" aria-live="polite"></p>
+        <button id="switch" hidden type="button">Switch to the smaller download →</button>
+      </div>
+      <div class="top launch"><h2>Run on Linux</h2><a id="files-link" href="https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B">Model files ↗</a></div>
+      <div class="controls">
+        <label>Where are the files?<select id="files">
+          <option value="download">Download them</option><option value="folder">In a local folder</option><option id="cache" value="cache">In the runner’s cache</option>
+        </select></label>
+        <label>What should it do?<select id="run"><option value="chat">Verify and chat</option><option value="check">Verify only</option></select></label>
+      </div>
+      <p id="requirements"></p>
+      <p class="terms">For adults. Read the <a href="https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B/blob/a3a0fa4d2e87904e685058327d790f532a07efcf/LICENSE-NAL.txt">license</a> and <a href="https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B/blob/a3a0fa4d2e87904e685058327d790f532a07efcf/USAGE_POLICY.md">usage policy</a> first. Keep the model credit visible. Section 11 restricts integration with Anthropic products and use of the weights and outputs.</p>
+      <pre id="command" aria-label="Linux command" tabindex="0"></pre>
+      <div class="buttons"><button class="primary" type="button" id="copy">Copy command</button><button class="outline" type="button" id="share">Copy settings link</button><a id="notebook" href="https://colab.research.google.com/github/paul-cch/which-gguf/blob/puli-cpu-v0.2.0/puli-cpu/quickstart-1.5.ipynb">Open notebook ↗</a></div>
+      <p id="feedback" role="status"></p>
+    </section>
+  </div>
+  <section class="evidence" aria-labelledby="proof">
+    <h2 id="proof">What ran on a CPU?</h2>
+    <p><strong>Packed weights.</strong> I asked the model to add 17 and 25 and name Japan’s capital. It got both right. Under a 2,100 MiB memory limit, checking files, loading and answering took <strong>341 seconds</strong>. Compact mode can keep working by rereading weights from disk. Leave enough RAM for the weights if you want to chat.</p>
+    <p><strong>GGUF.</strong> All eight short prompts produced answers in llama.cpp b13638. The model got seven right and missed a request to copy <code>K7Q9</code>. I used a 2K context, a shared prefix, greedy decoding and the direct answer channel. Those checks cover short answers on a Linux CPU. I haven’t tested a Mac or GPU.</p>
+    <ul class="checks" id="checks" aria-label="Eight GGUF prompt results" hidden></ul>
+    <details>
+      <summary>Why is the GGUF larger?</summary>
+      <p>Loyal packs five ternary weights into a byte for most projections. The AVX2 runner reads those codes directly. For llama.cpp I reversed the input rotation, restored the learned scales and quantized the matrices again. That makes the file larger and adds rounding error.</p>
+    </details>
+    <details>
+      <summary>How far can I increase the context?</summary>
+      <p>The packed runner supports 8,192 total tokens. The GGUF picker stops at the 131,072 tokens Loyal advertises. Its configuration lists 1,048,576 positions. A memory allocation cannot tell you how well the model will answer at that length. The GGUF figures cover one sequence with Flash Attention, a batch of 512, a microbatch of 128 and repacking off.</p>
+    </details>
+    <details>
+      <summary>What does the local file check prove?</summary>
+      <p>It checks the size and SHA-256 of up to 64 KiB against these two releases. The GGUFs differ in length by 6,400 bytes. A match can identify the header even if you renamed the file. The rest could still be incomplete or damaged. Use “Verify only” to check the full file on Linux. No filename or file data enters a shared link.</p>
+    </details>
+    <p class="sources"><a href="https://github.com/paul-cch/which-gguf/tree/puli-cpu-v0.2.0/puli-cpu">CPU source</a> · <a href="https://github.com/paul-cch/which-gguf/tree/puli-cpu-v0.2.0/tools/puli">Reproduce the checks</a> · <a href="https://huggingface.co/paulccg/Loyal-Puli-1.5-30B-GGUF/blob/main/memory.csv">24 memory plans</a> · <a href="https://github.com/paul-cch/which-gguf/blob/main/data/puli-signatures.csv">File signatures</a></p>
+  </section>
+  <footer>
+    <p>Powered by Loyal Puli 1.5 by <a href="https://loyal.ai">Loyal</a> using the original weights and quantized activations. The mixed Q4_K_M GGUF is based on Loyal Puli 1.5 by <a href="https://loyal.ai">Loyal</a>. Which GGUF? is independent.</p>
+    <a href="../">Find another model →</a>
+  </footer>
+</main>
+</body>
+</html>

@@ -23,7 +23,9 @@ tags:
 
 **Based on Loyal Puli 30B by [Loyal](https://loyal.ai).** Which GGUF? restored the input basis of each packed projection and requantized the weights to mixed Q4_K_M. This independent conversion runs the 52-layer text model in an unmodified llama.cpp build.
 
-**This is the first Puli release.** Loyal built it on [Muse Glimmer 30B](https://huggingface.co/meta-models/Muse-Glimmer-30B). The newer [Loyal Puli 1.5](https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B) uses Muse Glimmer 1.5 30B. [Loyal explains the difference](https://huggingface.co/LoyalAI/Loyal-Puli-30B/blob/c3f0671a235f6a97c7be62a547ed7cb2117b607a/README.md).
+**Looking for Puli 1.5?** Get the [Puli 1.5 GGUF for llama.cpp](https://huggingface.co/paulccg/Loyal-Puli-1.5-30B-GGUF) or [run the original 6.98 GB checkpoint on a Linux CPU](https://github.com/paul-cch/which-gguf/tree/puli-cpu-v0.2.0/puli-cpu). [Compare the two releases](https://huggingface.co/collections/paulccg/loyal-puli-30b-on-a-cpu-6b2b78a10ef3b914a535b43a).
+
+This page covers **Puli 1.0**. Loyal built it on [Muse Glimmer 30B](https://huggingface.co/meta-models/Muse-Glimmer-30B). The newer [Loyal Puli 1.5](https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B) uses Muse Glimmer 1.5 30B. [Loyal explains the difference](https://huggingface.co/LoyalAI/Loyal-Puli-30B/blob/c3f0671a235f6a97c7be62a547ed7cb2117b607a/README.md).
 
 **Choose this 19.25 GB file if you use llama.cpp.** We measured 18.16 GiB peak process memory on eight short CPU prompts at a 2K context. Allow extra room for your OS and runtime. A 24 GiB machine is a reasonable starting point.
 

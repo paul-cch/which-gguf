@@ -157,6 +157,10 @@ For another example, open [gpt-oss-120b Q8_0](https://paulccg-which-gguf.static.
 
 **[Qwen4-35B-A3B in 15.23 GiB on disk](https://paulccg-which-gguf.static.hf.space/qwen4-engram/index.html)** with a smaller lookup table. Compare 4,096 predictions per version, check CPU memory and get the command for [the smaller files](https://huggingface.co/paulccg/Qwen4-35B-A3B-Engram-GGUF). You can reuse Unsloth’s UD-IQ2_XXS or UD-Q3_K_XL first file.
 
+**[Run Loyal Puli 1.5 on a CPU](https://paulccg-which-gguf.static.hf.space/loyal-puli-1-5/index.html)**. Identify a file on your device, then choose the 6.98 GB packed download or 19.25 GB llama.cpp conversion. Get the Linux command for the files you have.
+
+Powered by Loyal Puli 1.5 by [Loyal](https://loyal.ai) with the original weights and quantized activations. The [mixed Q4_K_M GGUF](https://huggingface.co/paulccg/Loyal-Puli-1.5-30B-GGUF) is based on Loyal Puli 1.5 by [Loyal](https://loyal.ai).
+
 **[Can a 16 GiB laptop run Loyal Puli 30B?](https://paulccg-which-gguf.static.hf.space/loyal-puli-30b/index.html)** We measured 7.73 GiB peak process memory with the mapped Linux CPU files and 18.16 GiB with the llama.cpp GGUF on eight short prompts. Pick a layout and check the command for your machine.
 
 Already have the 7 GB download? [Start a local Puli API without vLLM](https://paulccg-which-gguf.static.hf.space/loyal-puli-30b/index.html#layout=original&run=api&files=folder). Reuse your folder and stream a reply from Python. [Server and client](https://github.com/paul-cch/which-gguf/tree/main/tools/puli/server)

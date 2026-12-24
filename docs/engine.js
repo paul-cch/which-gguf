@@ -202,6 +202,14 @@ const Fit = (() => {
         href:root + 'loyal-puli-30b/#' + new URLSearchParams({layout:'gguf',ctx:start,kv,...budget})
       });
     }
+    if (loyal || /^(?:loyal)?puli(?:15(?:30b)?)?(?:gguf)?$/.test(name)) {
+      const start = Math.min(ctx,131072);
+      const layout = name.endsWith('gguf') ? 'gguf' : 'packed';
+      links.push({
+        text:'Loyal Puli 1.5 · Check your file and run on CPU',
+        href:root + 'loyal-puli-1-5/#' + new URLSearchParams({layout,ctx:start,kv,...budget})
+      });
+    }
     return links;
   }
   function compactRows(source, selected) {
