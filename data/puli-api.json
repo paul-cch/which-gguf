@@ -1,0 +1,120 @@
+{
+  "platform": "Linux x86-64",
+  "python": "3.12.3",
+  "cpu_threads": 4,
+  "server_sha256": "a050ee468ce053b10ccd3bbd31bdb183347ec0ebe7d62f2355e6a6b17887dfca",
+  "check_sha256": "dc294e0aec9cd53f42ebe20729fb15749381f33fdb32f4c3bdb8540a71e4bff7",
+  "puli_cpu_cp312_wheel_sha256": "f5a32302c11a31ca2a816189f96e451082a3e4dc25b54ce0b7c6cf4e71bf1955",
+  "llama_server_build": "b13638",
+  "llama_server_sha256": "70ed81e32ded506c82d4a8681719333684382f4cc65d6d5c8a459663d8871357",
+  "gguf_sha256": "4bcd1814593ed03f02246c11462d9ab690b297b81ec052760779e97e6ae05ea4",
+  "mapped_sha256sums_sha256": "0420b1246511b95e479c09dc8e0499095b1f97d5e8be0827967e2c82c0c742d8",
+  "original_revision": "4050012f91e3fb088446b4938b4fbb3553564bc0",
+  "checks": [
+    {
+      "layout": "original",
+      "context": 8192,
+      "credit": "Powered by Loyal Puli 30B by Loyal (https://loyal.ai). Which GGUF? CPU runner, with AVX2 packing and activation quantization.",
+      "checked_auth": true,
+      "stream_matches_direct": true,
+      "results": [
+        {
+          "case": "addition",
+          "stream": false,
+          "prompt": 62,
+          "completion": 2,
+          "reason": "stop",
+          "matched": true
+        },
+        {
+          "case": "addition",
+          "stream": true,
+          "prompt": 62,
+          "completion": 2,
+          "reason": "stop",
+          "matched": true
+        },
+        {
+          "case": "history",
+          "stream": true,
+          "prompt": 57,
+          "completion": 2,
+          "reason": "stop",
+          "matched": true
+        }
+      ],
+      "startup_seconds": 52.022,
+      "elapsed_seconds": 82.442
+    },
+    {
+      "layout": "mapped",
+      "context": 8192,
+      "credit": "Based on Loyal Puli 30B by Loyal (https://loyal.ai). Which GGUF? repacked the weights for AVX2 and uses quantized activations.",
+      "checked_auth": true,
+      "stream_matches_direct": true,
+      "results": [
+        {
+          "case": "addition",
+          "stream": false,
+          "prompt": 62,
+          "completion": 2,
+          "reason": "stop",
+          "matched": true
+        },
+        {
+          "case": "addition",
+          "stream": true,
+          "prompt": 62,
+          "completion": 2,
+          "reason": "stop",
+          "matched": true
+        },
+        {
+          "case": "history",
+          "stream": true,
+          "prompt": 57,
+          "completion": 2,
+          "reason": "stop",
+          "matched": true
+        }
+      ],
+      "startup_seconds": 16.088,
+      "elapsed_seconds": 48.464
+    },
+    {
+      "layout": "gguf",
+      "context": 2048,
+      "credit": "Based on Loyal Puli 30B by Loyal (https://loyal.ai). Converted to mixed Q4_K_M GGUF by Which GGUF?",
+      "checked_auth": true,
+      "stream_matches_direct": true,
+      "results": [
+        {
+          "case": "addition",
+          "stream": false,
+          "prompt": 73,
+          "completion": 2,
+          "reason": "stop",
+          "matched": true
+        },
+        {
+          "case": "addition",
+          "stream": true,
+          "prompt": 73,
+          "completion": 2,
+          "reason": "stop",
+          "matched": true
+        },
+        {
+          "case": "history",
+          "stream": true,
+          "prompt": 57,
+          "completion": 2,
+          "reason": "stop",
+          "matched": true
+        }
+      ],
+      "startup_seconds": 80.921,
+      "elapsed_seconds": 117.085
+    }
+  ]
+}

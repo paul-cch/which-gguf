@@ -25,6 +25,8 @@ tags:
 
 **Choose this 19.25 GB file if you use llama.cpp.** We measured 18.16 GiB peak process memory on eight short CPU prompts at a 2K context. Allow extra room for your OS and runtime. A 24 GiB machine is a reasonable starting point.
 
+**Want to send requests from Python?** [Start a local Chat Completions API with this file](https://paul-cch.github.io/which-gguf/loyal-puli-30b/#layout=gguf&run=api&files=folder&ram=24&reserve=3). The [Linux server and client](https://github.com/paul-cch/which-gguf/tree/main/tools/puli/server) use llama-server b13638 with a 2K context. [Three API checks](./puli-api.json) covered direct and streamed answers and a follow-up question with history.
+
 **Have 16 GiB of RAM?** On Linux with AVX2 and FMA, try the [8.51 GB memory-mapped layout](https://huggingface.co/paulccg/Loyal-Puli-30B-AVX2) or [Loyal’s original 7.00 GB checkpoint](https://huggingface.co/LoyalAI/Loyal-Puli-30B) with the [CPU runner](https://github.com/paul-cch/which-gguf/tree/main/puli-cpu). Both stayed under 8 GiB on the same short tasks.
 
 [Check your RAM and copy a command](https://paul-cch.github.io/which-gguf/loyal-puli-30b/#layout=gguf&ram=24&reserve=3&ctx=2048&kv=f16) · [Conversion source](https://github.com/paul-cch/which-gguf/tree/main/tools/puli) · [Measurements](./inference.json)

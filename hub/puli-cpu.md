@@ -30,6 +30,8 @@ Run the full text model on an x86-64 Linux CPU without a GPU, PyTorch or a separ
 
 Already have Loyal’s 7 GB release? Keep it. The same runner can read those files and prepare the arrays in RAM on each launch. Both routes generated identical token IDs on eight short test prompts.
 
+**Need a local API without vLLM?** [Use the original files](https://paul-cch.github.io/which-gguf/loyal-puli-30b/#layout=original&run=api&files=folder) or [point to this mapped folder](https://paul-cch.github.io/which-gguf/loyal-puli-30b/#layout=mapped&run=api&files=folder). Both support 8,192 tokens in total. The [Linux server and Python client](https://github.com/paul-cch/which-gguf/tree/main/tools/puli/server) support text Chat Completions, streaming and history. We checked three requests per layout with a local access key. [Test results](./puli-api.json)
+
 ![Puli CPU mapped layout used 7.73 GiB peak RSS on a short four-thread test. All 27 token IDs matched the original layout on this runner.](./performance.png)
 
 **Need llama.cpp?** The [mixed Q4_K_M GGUF](https://huggingface.co/paulccg/Loyal-Puli-30B-GGUF) peaked at 18.16 GiB on those tasks. [Compare all three memory budgets](https://paul-cch.github.io/which-gguf/loyal-puli-30b/). Based on Loyal Puli 30B by [Loyal](https://loyal.ai). Which GGUF? restored each projection’s input basis before requantizing the weights.

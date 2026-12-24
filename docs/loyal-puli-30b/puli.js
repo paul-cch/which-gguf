@@ -3,6 +3,10 @@
   const $ = id => document.getElementById(id);
   const url = 'https://paul-cch.github.io/which-gguf/loyal-puli-30b/';
   const wheel = 'https://github.com/paul-cch/which-gguf/releases/download/puli-cpu-v0.1.0/which_gguf_puli_cpu-0.1.0-cp312-cp312-linux_x86_64.whl';
+  const apiUrl = 'https://github.com/paul-cch/which-gguf/releases/download/puli-api-v0.1.0/puli-server.pyz';
+  const sha = 'a050ee468ce053b10ccd3bbd31bdb183347ec0ebe7d62f2355e6a6b17887dfca';
+  const folders = {original:'./Puli',mapped:'./Puli-AVX2',gguf:'./Puli-GGUF'};
+  const model = folders.gguf + '/Loyal-Puli-30B-Q4_K_M.gguf';
   const repo = {
     original:'LoyalAI/Loyal-Puli-30B',
     mapped:'paulccg/Loyal-Puli-30B-AVX2',
@@ -16,33 +20,66 @@
     gguf:'Based on Loyal Puli 30B by <a href="https://loyal.ai">Loyal</a>. Which GGUF? restored the projections and converted them to mixed Q4_K_M.'
   };
   const intro = {
-    original:'The smallest download. The CPU runner unpacks the weights each time it starts. If you have the original files, replace <code>--download</code> with <code>--model-dir ./Puli</code>.',
+    original:'The smallest download. The CPU runner unpacks the weights each time it starts. Select “Use my folder” to keep an existing download.',
     mapped:'The same AVX2 calculation, with the weights already in the right order. The runner checks the files and maps them directly. Keep <code>--mapped</code> on later runs.',
-    gguf:'One file for an unmodified llama.cpp build. The example uses the CPU and keeps weight repacking off. Adjust the window to see how much memory the cache needs.'
+    gguf:'One file for an unmodified llama.cpp build. The example uses the CPU and keeps weight repacking off.'
   };
-  const cpu = 'Use <a href="https://docs.astral.sh/uv/">uv</a> on x86-64 Linux with AVX2, FMA, glibc 2.34 or later and GNU OpenMP. Leave at least 11 GiB of free disk space. Ask one question per line and type <code>/quit</code> to stop.';
-  const gguf = 'Use the <a href="https://huggingface.co/docs/huggingface_hub/guides/cli">Hugging Face CLI</a> and <a href="https://github.com/ggml-org/llama.cpp/releases/tag/b13638">llama.cpp b13638</a> on Linux. Start in an empty directory with at least 20 GiB of free disk. The command downloads and checks one GGUF.';
+  const cpu = 'Use <a href="https://docs.astral.sh/uv/">uv</a> on x86-64 Linux with AVX2, FMA, glibc 2.34 or later and GNU OpenMP.';
+  const gguf = 'Use <a href="https://github.com/ggml-org/llama.cpp/releases/tag/b13638">llama.cpp b13638</a> on Linux.';
+  const apiNotice = 'Use curl and a trusted directory. The server listens on <code>127.0.0.1:8123</code>. Any local process can connect by default. On a shared machine, <a href="https://github.com/paul-cch/which-gguf/tree/main/tools/puli/server#access-on-a-shared-computer">set a key first</a>.';
   const allowed = {context:[2048,4096,8192,16384,32768,65536,131072],kv:['f16','q8_0','q4_0']};
   const valid = (n,low,high) => Number.isFinite(n) && Number.isInteger(n * 4) && n >= low && n <= high;
   const gib = n => n.toFixed(2) + ' GiB';
   let data, mode = 'mapped', link;
-  function command(ctx,kv) {
-    if (mode !== 'gguf') return 'wheel=' + wheel + '\nuvx --python 3.12 --from "$wheel" puli-cpu ' +
-        (mode === 'mapped' ? '--mapped ' : '') + '--download -i';
+  function requirements(api,files) {
+    const isGguf = mode === 'gguf';
+    const parts = [isGguf ? gguf : cpu];
+    if (files === 'fetch') parts.push(isGguf ?
+      'Install the <a href="https://huggingface.co/docs/huggingface_hub/guides/cli">Hugging Face CLI</a>. Start in an empty directory with at least 20 GiB free.' :
+      'Leave 11 GiB of free disk for the first run. Choose “Use puli-cpu cache” next time.');
+    else if (files === 'folder') parts.push('Replace <code>' + folders[mode] + '</code> with your ' +
+      (isGguf ? 'GGUF folder' : 'checkpoint directory, including SHA256SUMS and the license') + '. The command skips the model download.');
+    else parts.push('This reads the default cache from a previous puli-cpu download. It skips the model download.');
+    if (api) {
+      parts.push(isGguf ? 'Use Python 3.11+ and put llama-server on PATH. The API uses a fixed 2K F16 context.' :
+        'The API allows 8,192 tokens including the template and reply.');
+      parts.push(apiNotice);
+    } else if (!isGguf) parts.push('Ask one question per line and type <code>/quit</code> to stop.');
+    return parts.join(' ');
+  }
+  function command(ctx,kv,api,files) {
     if (!allowed.context.includes(ctx) || !allowed.kv.includes(kv)) throw Error('Unsupported settings');
-    return [
-      'hf download ' + repo.gguf + ' Loyal-Puli-30B-Q4_K_M.gguf SHA256SUMS --revision v1.0 --local-dir ./Puli-GGUF',
-      'cd ./Puli-GGUF',
-      'sha256sum -c SHA256SUMS',
-      "echo 'Based on Loyal Puli 30B by Loyal (https://loyal.ai). Converted to mixed Q4_K_M GGUF by Which GGUF?' >&2",
-      'llama-cli -m Loyal-Puli-30B-Q4_K_M.gguf --offline --no-repack --fit off -ngl 0 -c ' + ctx +
-      ' -fa on -t 4 -tb 4 -b 512 -ub 128 -ctk ' + kv + ' -ctv ' + kv +
-      ' --temp 0 --seed 44 --chat-template-kwargs \'{"reasoning_strength":"low"}\''
-    ].join(' &&\n');
+    const steps = [];
+    if (api) steps.push(
+      '(test -e puli-server.pyz || curl -fsSL ' + apiUrl + ' -o puli-server.pyz)',
+      "echo '" + sha + "  puli-server.pyz' | sha256sum --check -"
+    );
+    if (mode !== 'gguf') {
+      const source = files === 'fetch' ? ' --download' : files === 'folder' ? ' --model-dir "' + folders[mode] + '"' : '';
+      steps.push('wheel=' + wheel, (api ?
+        'uv run --no-project --python 3.12 --with "$wheel" python3 -I puli-server.pyz' :
+        'uvx --python 3.12 --from "$wheel" puli-cpu') +
+        (mode === 'mapped' ? ' --mapped' : '') + source + (api ? '' : ' -i'));
+    } else {
+      if (files === 'fetch') steps.push('hf download ' + repo.gguf +
+        ' Loyal-Puli-30B-Q4_K_M.gguf --revision v1.0 --local-dir ' + folders.gguf);
+      if (api) steps.push('python3 -I puli-server.pyz --gguf "' + model + '"');
+      else steps.push(
+        'model="' + model + '"',
+        'echo "4bcd1814593ed03f02246c11462d9ab690b297b81ec052760779e97e6ae05ea4  $model" | sha256sum --check -',
+        "echo 'Based on Loyal Puli 30B by Loyal (https://loyal.ai). Converted to mixed Q4_K_M GGUF by Which GGUF?' >&2",
+        'llama-cli -m "$model" --offline --no-repack --fit off -ngl 0 -c ' + ctx +
+        ' -fa on -t 4 -tb 4 -b 512 -ub 128 -ctk ' + kv + ' -ctv ' + kv +
+        ' --temp 0 --seed 44 --chat-template-kwargs \'{"reasoning_strength":"low"}\''
+      );
+    }
+    return steps.join(' &&\n');
   }
   function parameters() {
     const p = new URLSearchParams(location.hash.slice(1));
     mode = Object.hasOwn(repo,p.get('layout')) ? p.get('layout') : 'mapped';
+    $('run').value = p.get('run') === 'api' ? 'api' : 'chat';
+    $('files').value = ['fetch','cache','folder'].includes(p.get('files')) ? p.get('files') : 'fetch';
     const ram = Number(p.get('ram'));
     $('ram').value = valid(ram,1,2048) ? ram : 16;
     const reserve = Number(p.get('reserve'));
@@ -55,17 +92,21 @@
   }
   function render() {
     const isGguf = mode === 'gguf';
-    const ctx = Number($('context').value), kv = $('kv').value;
+    const api = $('run').value === 'api';
+    $('cached').disabled = isGguf;
+    if (isGguf && $('files').value === 'cache') $('files').value = 'folder';
+    const files = $('files').value;
+    const ctx = api ? 2048 : Number($('context').value), kv = api ? 'f16' : $('kv').value;
     const ram = $('ram').valueAsNumber, reserve = $('reserve').valueAsNumber;
     const ready = valid(ram,1,2048) && valid(reserve,0,ram-.25);
     $('reserve').max = (valid(ram,1,2048) ? ram : 2048) - .25;
     for (const button of document.querySelectorAll('[data-layout]')) button.setAttribute('aria-pressed',mode===button.dataset.layout);
-    $('window').hidden = $('cache').hidden = !isGguf;
+    $('window').hidden = $('cache').hidden = !isGguf || api;
     $('credit').innerHTML = credit[mode];
     $('explain').innerHTML = intro[mode];
     $('get-model').href = $('weights').href = 'https://huggingface.co/' + repo[mode];
-    $('requirements').innerHTML = isGguf ? gguf : cpu;
-    $('feedback').textContent = '';
+    $('requirements').innerHTML = requirements(api,files);
+    $('feedback').textContent = $('client-status').textContent = '';
     const used = isGguf ? data.plans[kv][ctx]/2**30 : data.peak_rss_kib[mode]/2**20;
     $('metric').textContent = isGguf ? 'Planned buffers' : 'Measured short-run peak';
     $('used').textContent = gib(used);
@@ -76,15 +117,18 @@
     $('margin').textContent = ready ? gib(Math.abs(delta)) : '—';
     document.querySelector('.result').classList.toggle('warn',caution);
     $('command').hidden = $('copy').hidden = !ready || delta < 0;
-    $('command-title').textContent = $('command').hidden ? 'Linux requirements' : 'Run on Linux';
+    $('client').hidden = $('command').hidden || !api;
+    $('command-title').textContent = $('command').hidden ? 'Linux requirements' : api ? 'Start the local API' : 'Run on Linux';
     $('share').disabled = !ready;
-    $('command').textContent = $('command').hidden ? '' : command(ctx,kv);
+    $('command').textContent = $('command').hidden ? '' : command(ctx,kv,api,files);
     if (!ready) {
       $('advice').textContent = 'Enter 1 to 2,048 GiB of RAM in quarter-GiB steps. Keep less than the total free.';
       return;
     }
     const p = new URLSearchParams({layout:mode,ram,reserve});
-    if (isGguf) { p.set('ctx',ctx); p.set('kv',kv); }
+    if (api) p.set('run','api');
+    if (files !== 'fetch') p.set('files',files);
+    if (isGguf && !api) { p.set('ctx',ctx); p.set('kv',kv); }
     link = url + '#' + p;
     try { history.replaceState(null,'','#'+p); } catch { /* Restricted frame */ }
     if (delta < 0) {
@@ -92,10 +136,11 @@
         'This budget is below the measured peak. Use a larger machine for this run.';
     } else if (isGguf) {
       $('advice').textContent = (caution ? 'Very little room remains. ' : '') +
-        'The buffer plan excludes runtime overhead. The short answer check used 2K with F16. Longer windows and compressed caches can affect quality.';
+        (api ? 'This 2K F16 buffer plan excludes the server, OS and runtime overhead.' :
+        'The buffer plan excludes runtime overhead. The short answer check used 2K with F16. Longer windows and compressed caches can affect quality.');
     } else {
       $('advice').textContent = (caution ? 'This is close to the observed peak. ' : '') +
-        'Leave at least 10 GiB available for a first run. The peak covers eight short questions. Long prompts and other programs can use more.';
+        'Leave at least 10 GiB available for a first run. The peak covers eight short terminal questions. The API, longer prompts and other programs can use more.';
     }
   }
   function checks() {
@@ -121,17 +166,19 @@
     $('gguf-note').textContent = 'The GGUF matched ' + hits + ' of eight targets in llama-completion. Peak process memory was ' +
       gib(data.peak_rss_kib.gguf/2**20) + ' for the largest child process.';
   }
-  async function copy(share) {
-    const text = share ? link : $('command').textContent;
+  async function copy(target) {
+    const share = target === 'link';
+    const feedback = $(target === 'request' ? 'client-status' : 'feedback');
+    const text = share ? link : $(target).textContent;
     if (!text) return;
     try {
       await navigator.clipboard.writeText(text);
-      $('feedback').textContent = share ? 'Setup link copied' : 'Command copied';
+      feedback.textContent = share ? 'Setup link copied' : target === 'request' ? 'Request copied' : 'Command copied';
     } catch {
       if (share) return window.prompt('Copy this link',text);
       const selection = window.getSelection();
-      selection.selectAllChildren($('command'));
-      $('feedback').textContent = 'Selected. Use your browser’s copy action.';
+      selection.selectAllChildren($(target));
+      feedback.textContent = 'Selected. Use your browser’s copy action.';
     }
   }
   fetch('results.json').then(r => {
@@ -151,9 +198,10 @@
     for (const button of document.querySelectorAll('[data-layout]')) button.addEventListener('click',() => {
       mode = button.dataset.layout;render();
     });
-    for (const key of ['ram','reserve','context','kv']) $(key).addEventListener('input',render);
+    for (const key of ['ram','reserve','context','kv','run','files']) $(key).addEventListener('input',render);
     window.addEventListener('hashchange',parameters);
-    $('copy').onclick = () => copy(false);
-    $('share').onclick = () => copy(true);
+    $('copy').onclick = () => copy('command');
+    $('copy-request').onclick = () => copy('request');
+    $('share').onclick = () => copy('link');
   }).catch(() => { $('message').textContent = 'The measurements did not load. Use the linked CPU instructions below.'; });
 })();

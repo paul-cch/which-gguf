@@ -6,6 +6,8 @@ Use the original 7 GB download on an x86-64 Linux machine with AVX2 and FMA. The
 
 **Before you run it**, read [Loyal’s license](https://huggingface.co/LoyalAI/Loyal-Puli-30B/blob/4050012f91e3fb088446b4938b4fbb3553564bc0/LICENSE-NAL.txt) and the [usage policy](https://huggingface.co/LoyalAI/Loyal-Puli-30B/blob/4050012f91e3fb088446b4938b4fbb3553564bc0/USAGE_POLICY.md). The model is intended for adults. Section 10 requires attribution, including on private runs. Section 11 restricts integration with Anthropic products and use of the weights and outputs. The independent runner is MIT licensed. No endorsement by Loyal or Meta is implied.
 
+**[Run a local Chat Completions server](../tools/puli/server/)** with the original files, this runner’s cache or the mapped layout. The [command builder](https://paul-cch.github.io/which-gguf/loyal-puli-30b/#layout=original&run=api&files=folder) can reuse an existing download.
+
 ## Try it
 
 [Open the CPU notebook in Colab](https://colab.research.google.com/github/paul-cch/which-gguf/blob/puli-cpu-v0.1.0/puli-cpu/quickstart.ipynb) · [Read the notebook](quickstart.ipynb) · [Linux wheels for Python 3.11–3.14](https://github.com/paul-cch/which-gguf/releases/tag/puli-cpu-v0.1.0)

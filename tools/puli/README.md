@@ -2,6 +2,8 @@
 
 Based on Loyal Puli 30B by [Loyal](https://loyal.ai). Which GGUF? restores the input basis of each packed projection and quantizes the result to mixed Q4_K_M for llama.cpp. This independent conversion supports text only.
 
+**Already have the model?** [Serve the original files, the AVX2 layout or the GGUF](server/) with a local Chat Completions API on Linux. We tested history, direct replies and streaming on all three.
+
 The [original checkpoint](https://huggingface.co/LoyalAI/Loyal-Puli-30B/tree/4050012f91e3fb088446b4938b4fbb3553564bc0) uses its own ternary representation. A standard Muse Glimmer GGUF uses different operations. The 19.25 GB GGUF trades download size for compatibility and adds another round of quantization. To keep the 7 GB download on x86-64 Linux, use the [packed CPU runner](../../puli-cpu/) instead.
 
 Read the [source license](https://huggingface.co/LoyalAI/Loyal-Puli-30B/blob/4050012f91e3fb088446b4938b4fbb3553564bc0/LICENSE-NAL.txt) and [usage policy](https://huggingface.co/LoyalAI/Loyal-Puli-30B/blob/4050012f91e3fb088446b4938b4fbb3553564bc0/USAGE_POLICY.md) before downloading. Sections 10 and 11 cover model credit and restrictions involving Anthropic. Keep the credit and description of changes in any distribution. The MIT license covers the independent code here.

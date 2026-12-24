@@ -57,6 +57,8 @@ It reads your RAM locally and downloads a small index. Use `hf gguf --cached` to
 
 **[Run Loyal Puli 30B on a Linux CPU](puli-cpu/)** with the original 7.00 GB checkpoint or the [8.51 GB memory-mapped download](https://huggingface.co/paulccg/Loyal-Puli-30B-AVX2). The mapped layout peaked at 7.73 GiB on eight short prompts. The [standard llama.cpp GGUF](https://huggingface.co/paulccg/Loyal-Puli-30B-GGUF) peaked at 18.16 GiB. [Compare all three layouts on your machine’s memory budget](https://paul-cch.github.io/which-gguf/loyal-puli-30b/). [Open the CPU notebook](https://colab.research.google.com/github/paul-cch/which-gguf/blob/puli-cpu-v0.1.0/puli-cpu/quickstart.ipynb).
 
+**[Serve Puli without vLLM](tools/puli/server/)** using the files you have. The 63 KB server supports local text Chat Completions and streaming with any of the three layouts. [Choose a command](https://paul-cch.github.io/which-gguf/loyal-puli-30b/#layout=original&run=api&files=folder) · [Nine real requests](data/puli-api.json)
+
 Powered by Loyal Puli 30B by [Loyal](https://loyal.ai) with the original files. Based on Loyal Puli 30B by [Loyal](https://loyal.ai) in the AVX2 repack with runtime activation quantization and in the restored, requantized GGUF. Read the [model terms](puli-cpu/#run-loyal-puli-30b-on-a-linux-cpu).
 
 ## Why check the context window?

@@ -33,7 +33,11 @@
 .launch p{font-size:14px;color:#425f56}
 .launch pre{background:#e8efea;color:#102e27;font:500 13px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;border-radius:10px;padding:16px}
 .actions{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:12px}
-#feedback{font-size:13px;color:#30584f}
+#feedback,#client-status{font-size:13px;color:#30584f}
+#client{border-top:1px solid #c5d6cd;padding-top:20px;margin-top:22px}
+#client a{font-size:14px}
+.launch :is(button,pre,a):focus-visible{outline-color:#076351}
+.builder .setup label{min-width:min(100%,185px)}
 #checks{background:white;border:1px solid #dae2dc;border-radius:15px;padding:23px 25px;margin:20px 0}
 #checks h3{font-size:17px;letter-spacing:-.4px;margin:0 0 14px}
 #checks .outcome{display:grid;grid-template-columns:1.4fr repeat(3,minmax(0,1fr));align-items:center;padding:11px 0;border-bottom:1px solid #e6eae9;gap:8px;font-size:14px}
@@ -54,6 +58,7 @@
  .modes button{font-size:14px}
  .builder .options{gap:12px}
  .builder .options label{flex:1 0 42%;min-width:105px}
+ .builder .setup label{min-width:100%}
  .builder .options select,.builder .options input{padding:9px 7px;font-size:15px}
  .metrics{gap:12px 18px}
  .metrics b{font-size:19px}
