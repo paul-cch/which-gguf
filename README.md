@@ -13,9 +13,11 @@ hf extensions install paul-cch/hf-gguf
 hf gguf
 ```
 
-It reads your RAM locally and downloads a small index. Use `hf gguf --cached` to see which complete models you already have. A memory check never downloads weights.
+It reads your RAM locally and downloads a small index. Use `hf gguf --cached` to see which complete models you already have. Use `hf gguf --keep-free 20` to check which downloads would leave at least 20 GiB free on the Hugging Face cache drive. The check never downloads weights.
 
 ## Check a file before you download it
+
+**[What changes between two GGUFs?](https://paul-cch.github.io/which-gguf/gguf-diff/)** The Q8 download of Unsloth’s NemoChonk Nano adds 4.64 GB. All of it comes from 394 tensors switching from Q8_0 to BF16. The routed experts use MXFP4 in both files. Compare 2,185 builds, open a public Hugging Face URL or [check two files offline](https://github.com/paul-cch/which-gguf/releases/download/gguf-diff-v1.0/gguf-diff.html).
 
 **[Which GGUF is this file or Ollama ID?](https://huggingface.co/spaces/paulccg/ollama-gguf-finder)** Drop a file into GGUF ID or paste an ID from `ollama list`. The check runs locally. If you’re switching quantization, [compare the two downloads](https://paul-cch.github.io/which-gguf/identify/#reuse?repo=unsloth%2FDeepSeek-V4.1-Flash-1214-GGUF%40d84dcdef7b153330554f89c54070152486b12b8f&have=Q8_0%2FDeepSeek-V4.1-Flash-1214-Q8_0-00001-of-00009.gguf&want=UD-Q8_K_XL%2FDeepSeek-V4.1-Flash-1214-UD-Q8_K_XL-00001-of-00009.gguf) first. Two DeepSeek V4.1 Flash builds share eight of nine files, totalling 305.62 GB. The [MXFP8 table in UD-Q8_K_XL](https://huggingface.co/unsloth/DeepSeek-V4.1-Flash-1214-GGUF/blob/d84dcdef7b153330554f89c54070152486b12b8f/engram/README.md#mxfp8-note) needs a replacement for stock llama.cpp.
 
@@ -114,6 +116,8 @@ A successful plan checks buffer sizes. Speed depends on how many proposals the m
 [Download the offline ZIP](https://github.com/paul-cch/which-gguf/releases/latest/download/which-gguf-offline.zip), extract the whole folder and open `which-gguf.html`. The picker links to the file inspector, vision calculator, MTP finder and memory log viewer. Keep the five HTML files together. No installation or local server is needed.
 
 You can check local GGUFs, paste memory reports and compare the saved plans without a network connection. Public file lookups, downloads and links to external guides need internet access. Local files and logs stay on your machine.
+
+[GGUF Diff also runs offline](https://github.com/paul-cch/which-gguf/releases/download/gguf-diff-v1.0/gguf-diff.html) as a separate HTML file. It includes a tensor index for 115 model names. [See the method and all four comparisons](tools/gguf_diff/README.md).
 
 ## Find a file
 

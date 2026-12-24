@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GGUF Diff · Compare quantizations, tensor types and file sizes</title>
+  <meta name="description" content="See which layers and tensors change storage type between two GGUF files. Compare 2,185 builds, read public Hugging Face headers or check your own files locally.">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#123d36">
+  <link rel="canonical" href="https://paul-cch.github.io/which-gguf/gguf-diff/">
+  <meta property="og:url" content="https://paul-cch.github.io/which-gguf/gguf-diff/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="GGUF Diff · Where do the extra bytes go?">
+  <meta property="og:description" content="NemoChonk Nano’s Q8 download adds 4.64 GB. Just 5.2% of the values change storage type. See which tensors change in two GGUFs.">
+  <meta property="og:image" content="https://paul-cch.github.io/which-gguf/gguf-diff/preview.png">
+  <meta property="og:image:alt" content="The MXFP4 expert tensors in two NemoChonk Nano files take up the same amount of space. The Q8_0 to BF16 change adds 4.64 GB.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="preload" href="../fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="compare.css">
+  <script defer src="../inspect-core.js"></script>
+  <script defer src="diff.js"></script>
+  <script defer src="flow.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to comparison</a>
+<header><nav class="wrap" aria-label="Project">
+  <a class="brand" href="../"><svg width="29" height="29" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="8" fill="#103f36"/><path d="M7 10h17M7 16h12M7 22h7" stroke="#d3fa82" stroke-width="3.3" stroke-linecap="round"/></svg>Which GGUF?</a>
+  <span class="slash">/</span><strong>Diff</strong>
+  <a class="nav-tool" href="../">Memory picker</a>
+  <a class="hub" href="https://huggingface.co/spaces/paulccg/which-gguf">Hugging Face <span aria-hidden="true">↗</span></a>
+</nav></header>
+<main id="main" class="wrap">
+  <div class="intro">
+    <h1>Compare two GGUFs</h1>
+    <p>See which tensors change storage type and how much space each change takes.</p>
+  </div>
+  <div id="status" role="status">Opening the 1.86 MB tensor index…</div>
+  <noscript><p>Turn on JavaScript to compare files. You can also <a href="https://github.com/paul-cch/which-gguf/blob/main/tools/gguf_diff/">inspect the raw tables</a>.</p></noscript>
+  <div id="tool" hidden>
+    <div class="presets" role="group" aria-label="Example comparisons">
+      <button data-example="nano">Nano <span>Q4 → Q8</span></button>
+      <button data-example="qwen">Qwen4 <span>Q4 → Q5</span></button>
+      <button data-example="glimmer">Glimmer <span>IQ4 → Q4</span></button>
+      <button data-example="deepseek">DeepSeek <span>Q3 → Q4</span></button>
+    </div>
+    <section class="panel choose" aria-label="Select files">
+      <div class="chooser-head">
+        <label for="model">Model</label><span id="catalog-note">2,185 builds</span>
+      </div>
+      <select id="model"></select>
+      <div class="choices">
+        <div class="pick" id="a-pane">
+          <div class="pick-top"><label for="a"><span class="tag">A</span> First file</label><button class="text-btn" data-open="a">Local file or Hub URL</button></div>
+          <select id="a" aria-describedby="a-extra"></select>
+          <div class="meta" id="a-extra"></div>
+        </div>
+        <button id="swap" class="swap" aria-label="Swap files" title="Swap files"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h17m-5-5 5 5-5 5M21 17H4m5 5-5-5 5-5"/></svg></button>
+        <div class="pick" id="b-pane">
+          <div class="pick-top"><label for="b"><span class="tag">B</span> Second file</label><button class="text-btn" data-open="b">Local file or Hub URL</button></div>
+          <select id="b" aria-describedby="b-extra"></select>
+          <div class="meta" id="b-extra"></div>
+        </div>
+      </div>
+    </section>
+    <div class="hint" id="caution" role="status" hidden></div>
+    <section class="panel result" aria-label="File size comparison">
+      <div class="reading">
+        <div class="eyebrow">File B minus file A</div>
+        <h2 id="difference"></h2>
+        <p id="explanation" aria-live="polite"></p>
+        <p class="note" id="footing"></p>
+      </div>
+      <figure id="chart">
+        <div class="between"><h3>Storage formats</h3>
+          <div class="units" role="group" aria-label="Bar widths"><button aria-pressed="true" id="bytes">Bytes</button><button aria-pressed="false" id="values">Values</button></div>
+        </div>
+        <div id="flow"></div>
+        <figcaption id="flow-caption">Select a band or a row below to see its tensors.</figcaption>
+      </figure>
+    </section>
+    <div class="actions">
+      <span class="note" id="source-note"></span>
+      <button id="link" class="small">Copy link</button>
+      <button id="picture" class="small">Save image</button>
+      <button id="all-csv" class="small filled">Download CSV</button>
+    </div>
+    <div role="status" id="notice"></div>
+    <section class="detail">
+      <div class="between"><h2>Where the bytes go</h2><a href="#tensors">View tensors ↓</a></div>
+      <p class="note" id="coverage"></p>
+      <button class="text-btn" id="experts" hidden>Compare routed experts ↓</button>
+      <div class="panel table-panel">
+        <table class="breakdown">
+          <caption class="sr">Storage types in files A and B and the net change in bytes</caption>
+          <thead><tr><th scope="col">File A → File B</th><th scope="col">Tensors</th><th scope="col">Values</th><th scope="col">Change</th></tr></thead>
+          <tbody id="changes"></tbody><tfoot id="totals"></tfoot>
+        </table>
+      </div>
+      <p class="note rule">Matching names, shapes and formats can still hide different weights. Header data alone cannot tell you which file gives better answers or runs faster.</p>
+    </section>
+    <section id="blocks" class="detail">
+      <div class="between"><h2>Layer map</h2><label class="sr" for="matrix">Tensor within each block</label><select id="matrix"></select></div>
+      <p class="note">Each column is a numbered block. Select one to inspect both formats.</p>
+      <div class="panel map-panel">
+        <div id="strip"></div>
+        <div class="between"><button class="small" id="prev-block" aria-label="Previous block">←</button><output id="block-readout" aria-live="polite"></output><button class="small" id="next-block" aria-label="Next block">→</button></div>
+        <div id="key"></div>
+      </div>
+    </section>
+    <section id="tensors" class="detail">
+      <div class="between"><h2>Tensor directory</h2><button class="text-btn" id="clear">Clear filters</button></div>
+      <div class="filters">
+        <label>Tensor name<input id="search" type="search" spellcheck="false" autocomplete="off" placeholder="e.g. token_embd"></label>
+        <label>Group<select id="category"></select></label>
+        <label>Comparison<select id="filter"></select></label>
+      </div>
+      <div id="group-summary" class="panel" hidden></div>
+      <div id="group-notice" role="status"></div>
+      <div class="between count"><p id="matched" role="status"></p><button class="text-btn" id="filtered-csv">Save filtered CSV</button></div>
+      <div class="panel table-panel">
+        <table class="directory">
+          <caption class="sr">Individual tensors, storage formats, shapes and file offsets</caption>
+          <thead><tr><th scope="col">Tensor</th><th scope="col">A</th><th scope="col">B</th><th scope="col">Change</th></tr></thead>
+          <tbody id="directory"></tbody>
+        </table>
+        <div class="pages" id="pages"><button class="small" id="prev">Previous</button><span id="page"></span><button class="small" id="next">Next</button></div>
+      </div>
+    </section>
+  </div>
+  <section class="guide">
+    <h2>How to read a GGUF diff</h2>
+    <p>A file label describes a build. Individual tensors can use different formats. In Unsloth’s <a href="https://huggingface.co/unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF/tree/230bd63684ec5070de38c6feecec8ce2767de429">NemoChonk Nano</a>, both UD-Q4_K_XL and UD-Q8_K_XL store 90.19 billion expert values in MXFP4. The extra 4.64 GB comes from 394 other tensors that switch from Q8_0 to BF16.</p>
+    <p>In Unsloth’s <a id="deep-experts" href="#a=unsloth%2FDeepSeek-V4.1-Flash-1214-GGUF%3AUD-Q3_K_XL&amp;b=unsloth%2FDeepSeek-V4.1-Flash-1214-GGUF%3AUD-Q4_K_XL&amp;group=experts">DeepSeek V4.1 Flash 1214 expert matrices</a>, UD-Q3_K_XL uses Q3_K for 8 of 120 matrices. Another 21 use IQ formats and 91 use MXFP4. UD-Q4_K_XL uses MXFP4 for all 120.</p>
+    <details><summary>What counts as a change?</summary><p>We match tensors by exact name and four GGML dimensions. A different shape, a new tensor or a missing tensor counts separately. Each tensor’s bytes include its block scales. File headers and alignment padding explain the remaining difference. GB means 1,000,000,000 bytes. These figures describe disk storage. <a href="../">Check runtime memory separately</a>.</p></details>
+    <details><summary>Can I compare my own files privately?</summary><p>Choose “Local file or Hub URL” under A or B. For split files, select every part together. Your browser reads up to 32 MiB from the first file and 1 MiB from each later file. The reader runs in an isolated WebAssembly worker. Local files stay on your machine. Links are available for catalog pairs only.</p><p>For public Hugging Face links the browser contacts the Hub when you ask it to open the repository or read file prefixes. The catalog itself works offline in the <a id="offline" href="https://github.com/paul-cch/which-gguf/releases/download/gguf-diff-v1.0/gguf-diff.html">stand-alone version</a>.</p></details>
+    <details><summary>Where did the data come from?</summary><p>The 23 December 2026 snapshot covers 115 model names. We read the GGUF headers with <a href="https://github.com/ggml-org/llama.cpp/tree/5c9cd370bbf6c9fa4aaf4a73fd28c89df47d6098">llama.cpp</a> and checked the results against the original tensor directories. Tensor names and shapes can differ between publishers. A shared file name or storage type gives no guarantee of identical weights. Group labels follow tensor names.</p><p><a href="https://github.com/paul-cch/which-gguf/tree/main/tools/gguf_diff/">Reproduce the index</a> · <a href="https://github.com/paul-cch/which-gguf/releases/download/gguf-diff-v1.0/tensor_layouts.parquet">Full tensor table · 6.28 MB</a> · <a href="../engine-licenses.txt">Reader licenses</a></p></details>
+  </section>
+</main>
+<footer class="wrap"><a href="../">Which GGUF?</a><a href="https://huggingface.co/datasets/paulccg/which-gguf">Dataset</a><a href="https://github.com/paul-cch/which-gguf">Source</a></footer>
+<dialog id="open" aria-labelledby="modal-heading">
+  <div class="between"><h2 id="modal-heading">Open a GGUF</h2><button id="close" class="small" aria-label="Close dialog">✕</button></div>
+  <label for="files">Local file or numbered parts</label>
+  <input id="files" type="file" accept=".gguf" multiple>
+  <p class="note">Select all parts together. No uploads. The reader checks up to 32 MiB from the first part and 1 MiB from each later part.</p>
+  <div id="remote">
+    <form id="lookup">
+      <label for="url">Public Hugging Face model or file</label>
+      <div class="between"><input id="url" type="text" spellcheck="false" autocapitalize="off" autocomplete="off" maxlength="800" placeholder="owner/repo or https://huggingface.co/…"><button class="small" id="find">Find files</button></div>
+    </form>
+    <div id="found" hidden><label for="paths">Complete GGUF files</label><select id="paths"></select><button id="read" class="small filled">Read headers</button></div>
+    <p class="note">This option contacts Hugging Face. It reads up to 20 MiB from the first part and 256 KiB from each later part. Small files may fit within the limit.</p>
+  </div>
+  <p id="load-status" role="status"></p>
+</dialog>
+</body>
+</html>

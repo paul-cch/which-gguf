@@ -303,6 +303,20 @@
       if (bounds.left < x + 120 || bounds.right > x + width) wrap.scrollLeft += bounds.x - x - width / 2;
     }
   }
+  function diffLink(a, b, label) {
+    const page = window.OFFLINE_INDEX ? 'https://paul-cch.github.io/which-gguf/gguf-diff/' : 'gguf-diff/index.html';
+    return link(page + '#' + new URLSearchParams({a, b}), label);
+  }
+  function otherBuild(source, build) {
+    const a = Fit.choiceKey(source, build);
+    const pinned = s.pins.find(k => k !== a && index.keys.get(k)?.source.name === source.name);
+    if (pinned) return pinned;
+    const others = source.variants.filter(v => v !== build);
+    const choice = ['Q4_K_M','UD-Q4_K_XL','Q8_0','UD-Q8_K_XL'].map(q => others.find(v => v.quant === q)).find(Boolean) || others[0];
+    if (choice) return Fit.choiceKey(source, choice);
+    const sibling = index.models.find(m => m.name === source.name).sources.find(r => r !== source);
+    return sibling && Fit.choiceKey(sibling, sibling.variants.find(v => v.quant === build.quant) || sibling.variants[0]);
+  }
   function comparison() {
     $('comparison').hidden = !s.pins.length;
     if (!s.pins.length) return;
@@ -314,9 +328,12 @@
         <b class="measure ${p?.status || ''}">${p ? unit(p.total) : '—'}</b>
         <button class="icon" data-remove="${esc(key)}" aria-label="Remove ${esc(source.name)} ${build.quant}">${icon('close')}</button></div>`;
     }).join('');
+    const [a,b] = s.pins;
+    const canDiff = s.pins.length === 2 && index.keys.get(a).source.name === index.keys.get(b).source.name;
     $('comparison').innerHTML = `<div class="row"><h2>Compare <span>${s.pins.length}/4</span></h2>
       <button class="quiet" data-action="unpin-all">Clear</button></div>
-      <p>${ctxText(s.ctx)} context · ${kb(s.kv)} cache · ${s.memory - s.reserve} GiB available. ${s.pins.length === 1 ? 'Pick another model or file and add it here.' : 'Change the setup to compare all rows.'}</p>${rows}`;
+      <p>${ctxText(s.ctx)} context · ${kb(s.kv)} cache · ${s.memory - s.reserve} GiB available. ${s.pins.length === 1 ? 'Pick another model or file and add it here.' : 'Change the setup to compare all rows.'}</p>${rows}
+      ${canDiff ? `<p>${diffLink(a, b, 'Compare tensor formats and file sizes')}</p>` : ''}`;
   }
   function render(center = false) {
     const focus = document.activeElement;
@@ -384,6 +401,8 @@
   function fileDialog() {
     const {source,build} = selection();
     const p = index.plan(build, s);
+    const other = otherBuild(source, build);
+    const alternative = index.keys.get(other);
     const repoUrl = base + '/' + source.repo;
     const files = build.files.map(file => `<div class="download">
       ${link(repoUrl + '/blob/' + source.revision + '/' + file.path, file.path)}
@@ -402,10 +421,11 @@
         'Requires a recent llama.cpp. The publisher can replace a file on the main branch. Choose Pinned revision for the exact snapshot.'} ${link('https://github.com/ggml-org/llama.cpp/blob/master/docs/install.md', 'Installation')}</p>` : ''}
       <p>${link(deviceUrl(), 'Plan on your own hardware before downloading')}</p>
       ${p && s.device === 'cpu' ? `<details class="hf-check"><summary>Check this plan in your terminal</summary>
-      <p>Install the ${link('https://github.com/paul-cch/hf-gguf#install', 'hf gguf extension')} once. This command checks RAM without downloading weights. Add <code>--cached</code> to check for a complete local copy.</p>
+      <p>Install the ${link('https://github.com/paul-cch/hf-gguf#install', 'hf gguf extension')} once. This command checks RAM without downloading weights. Add <code>--cached</code> to check for a complete local copy or <code>--keep-free 20</code> to check that the download leaves 20 GiB free on the cache drive.</p>
       <code id="hf-plan">${esc(Fit.hfCheck(s))}</code>
       <button class="outline" data-action="copy-hf">Copy check command</button></details>` : ''}
       <h3>${build.files.length} file${build.files.length > 1 ? 's' : ''} · ${unit(Fit.size(build))} total</h3>${files}
+      ${alternative ? `<p>${diffLink(Fit.choiceKey(source, build), other, 'Compare tensors with ' + alternative.source.repo.split('/')[0] + ' / ' + alternative.build.quant)}</p>` : ''}
       <details id="mix"><summary>Which tensor types are in this build?</summary><div role="status"></div></details>
       <h3>Source</h3>
       <p>Revision ${link(repoUrl + '/tree/' + source.revision, source.revision.slice(0,10))} · License tag ${esc(source.license || 'missing')}. Check the publisher’s terms before use.</p>

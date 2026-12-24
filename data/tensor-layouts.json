@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "snapshot": "2026-12-23",
+  "llama_cpp": "5c9cd370bbf6c9fa4aaf4a73fd28c89df47d6098",
+  "catalog_sha256": "305815088bd9d4238961e9e04bcb4b797db9a8fbd60a016f5d90638f853e7be8",
+  "templates_sha256": "7eb29190219f2be2aa27cfb6976ec1dc8e5278cc007bda00060ea804d9fe1799",
+  "mixes_sha256": "6a1aa3f3990c6d937832c8330698cfd6dd236379a5ffced3ebc62aa010517ccd",
+  "uncompressed_index_sha256": "15bb9169b6227c6dd335848cdb7990bb214d660a06f372baf51709cf2a2f25fa",
+  "builds": 2185,
+  "model_names": 115,
+  "parts": 2640,
+  "unique_files": 2563,
+  "storage_types": 27,
+  "descriptors": 27998,
+  "tensor_rows": 1209147,
+  "elements_including_repeats": 70076039242206
+}

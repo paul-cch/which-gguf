@@ -2,7 +2,7 @@
 pretty_name: "Which GGUF? Local LLM memory plans"
 license: cc0-1.0
 size_categories:
-  - 100K<n<1M
+  - 1M<n<10M
 tags:
   - gguf
   - llama-cpp
@@ -29,6 +29,10 @@ configs:
     data_files:
       - split: train
         path: data/gguf.parquet
+  - config_name: tensor_layouts
+    data_files:
+      - split: train
+        path: data/tensor_layouts.parquet
   - config_name: tensor_types
     data_files:
       - split: train
@@ -121,6 +125,8 @@ hf gguf unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M -m 16 -c 128K --kv q8_0 --jso
 ```
 
 ## Choose a table
+
+**[What changes between two GGUFs?](https://paul-cch.github.io/which-gguf/gguf-diff/)** The Q8 download of Unsloth’s NemoChonk Nano adds 4.64 GB. All of it comes from 394 tensors switching from Q8_0 to BF16. The routed experts use MXFP4 in both files. Compare 2,185 builds, open a public Hugging Face URL or [check two files offline](https://github.com/paul-cch/which-gguf/releases/download/gguf-diff-v1.0/gguf-diff.html).
 
 **[Which GGUF is this file or Ollama ID?](https://huggingface.co/spaces/paulccg/ollama-gguf-finder)** Drop a file into GGUF ID or paste an ID from `ollama list`. The check runs locally. If you’re switching quantization, [compare the two downloads](https://paul-cch.github.io/which-gguf/identify/#reuse?repo=unsloth%2FDeepSeek-V4.1-Flash-1214-GGUF%40d84dcdef7b153330554f89c54070152486b12b8f&have=Q8_0%2FDeepSeek-V4.1-Flash-1214-Q8_0-00001-of-00009.gguf&want=UD-Q8_K_XL%2FDeepSeek-V4.1-Flash-1214-UD-Q8_K_XL-00001-of-00009.gguf) first. Two DeepSeek V4.1 Flash builds share eight of nine files, totalling 305.62 GB. The [MXFP8 table in UD-Q8_K_XL](https://huggingface.co/unsloth/DeepSeek-V4.1-Flash-1214-GGUF/blob/d84dcdef7b153330554f89c54070152486b12b8f/engram/README.md#mxfp8-note) needs a replacement for stock llama.cpp.
 
@@ -322,6 +328,27 @@ The pair key is `row`, the zero-based row in the [pinned ChartQA test file](http
 The [qwen4_features table](https://huggingface.co/datasets/paulccg/which-gguf/viewer/qwen4_features/test) compares five projector variants to the original BF16 encoder on 12 images. Each of the 60 rows describes one image and projector with digests, dimensions, file bytes and the number of image tokens. `mean_cosine`, `p05_cosine` and `min_cosine` summarize similarity at matching token positions. `relative_l2` divides the norm of the change by the original norm. `byte_identical` flags an exact match of the projected features. [Explore three image maps](https://paul-cch.github.io/which-gguf/qwen4-vision/).
 
 ## Inside a GGUF
+
+[GGUF Diff](https://paul-cch.github.io/which-gguf/gguf-diff/) compares the storage type, shape and byte count of each tensor across two builds. The [tensor_layouts table](https://huggingface.co/datasets/paulccg/which-gguf/viewer/tensor_layouts/train) has 1,209,147 rows. Each row describes one tensor in one build. To see which formats a publisher used for the routed expert weights, try this example with the [6.28 MB Parquet file](https://huggingface.co/datasets/paulccg/which-gguf/resolve/main/data/tensor_layouts.parquet).
+
+```python
+from collections import Counter
+import re
+import pyarrow.parquet as pq
+
+columns = ["tensor_name", "storage_type"]
+filters = [
+    ("repo_id", "=", "unsloth/DeepSeek-V4.1-Flash-1214-GGUF"),
+    ("quant", "=", "UD-Q3_K_XL"),
+]
+rows = pq.read_table("tensor_layouts.parquet", columns=columns, filters=filters)
+experts = re.compile(r"blk[.]\d+[.]ffn_(gate_up|gate|up|down)_exps[.]weight")
+print(Counter(r["storage_type"] for r in rows.to_pylist() if experts.fullmatch(r["tensor_name"])))
+```
+
+Of 120 routed expert matrices, 91 use MXFP4, 8 use Q3_K and 21 use IQ formats. [Compare the Q4 build](https://paul-cch.github.io/which-gguf/gguf-diff/#a=unsloth%2FDeepSeek-V4.1-Flash-1214-GGUF%3AUD-Q3_K_XL&b=unsloth%2FDeepSeek-V4.1-Flash-1214-GGUF%3AUD-Q4_K_XL&group=experts) to see all 120 in MXFP4.
+
+Within a build, `tensor_name` is unique. The `ne0` to `ne3` dimensions follow GGML order with ones for omitted dimensions. `part` starts at one. `file_offset` starts at zero in the named file. `tensor_bytes` includes block scales and excludes padding. If two builds share a file, its tensors occur in each build. Use `file_sha256` and `file_offset` to identify a stored tensor across builds. Equal types and shapes do not imply equal weights or similar output quality. [Reproduce the index](https://github.com/paul-cch/which-gguf/tree/main/tools/gguf_diff).
 
 Two Qwen4-35B-A3B releases labelled Q8_0 differ by 10.23 GiB on disk. A single embedding table accounts for 9.54 GiB of that difference. [Compare eight builds from four publishers](https://paul-cch.github.io/which-gguf/qwen4-gguf-sizes/).
 

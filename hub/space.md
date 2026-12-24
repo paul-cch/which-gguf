@@ -77,7 +77,7 @@ Set your memory and context window. Search for a local model, choose a file and 
 
 [Try SmolLM2-360M outside the index](https://paulccg-which-gguf.static.hf.space/inspect.html#url=https://huggingface.co/bartowski/SmolLM2-360M-Instruct-GGUF/blob/7be6f65f1db715fe5dc5a4634c0d459b4eed42ec/SmolLM2-360M-Instruct-Q4_K_M.gguf&ctx=8192&kv=f16). Select **Find files**, then **Check memory**. The download is 258 MiB. The 8K F16 plan needs 605 MiB. Select another cache to see how much that changes, or save the complete table as a CSV.
 
-**Prefer the terminal?** The [hf gguf extension](https://github.com/paul-cch/hf-gguf) reads your RAM locally and checks the same CPU plans without downloading weights. Use `hf gguf --cached` to look for models already on your machine.
+**Prefer the terminal?** The [hf gguf extension](https://github.com/paul-cch/hf-gguf) reads your RAM locally and checks the same CPU plans without downloading weights. Use `hf gguf --cached` to look for models already on your machine or `hf gguf --keep-free 20` to check which downloads leave 20 GiB free on the cache drive.
 
 ```sh
 hf extensions install paul-cch/hf-gguf
@@ -85,6 +85,8 @@ hf gguf
 ```
 
 ## Check the download
+
+**[What changes between two GGUFs?](https://paul-cch.github.io/which-gguf/gguf-diff/)** The Q8 download of Unsloth’s NemoChonk Nano adds 4.64 GB. All of it comes from 394 tensors switching from Q8_0 to BF16. The routed experts use MXFP4 in both files. Compare 2,185 builds, open a public Hugging Face URL or [check two files offline](https://github.com/paul-cch/which-gguf/releases/download/gguf-diff-v1.0/gguf-diff.html).
 
 **[Which GGUF is this file or Ollama ID?](https://huggingface.co/spaces/paulccg/ollama-gguf-finder)** Drop a file into GGUF ID or paste an ID from `ollama list`. The check runs locally. If you’re switching quantization, [compare the two downloads](https://paul-cch.github.io/which-gguf/identify/#reuse?repo=unsloth%2FDeepSeek-V4.1-Flash-1214-GGUF%40d84dcdef7b153330554f89c54070152486b12b8f&have=Q8_0%2FDeepSeek-V4.1-Flash-1214-Q8_0-00001-of-00009.gguf&want=UD-Q8_K_XL%2FDeepSeek-V4.1-Flash-1214-UD-Q8_K_XL-00001-of-00009.gguf) first. Two DeepSeek V4.1 Flash builds share eight of nine files, totalling 305.62 GB. The [MXFP8 table in UD-Q8_K_XL](https://huggingface.co/unsloth/DeepSeek-V4.1-Flash-1214-GGUF/blob/d84dcdef7b153330554f89c54070152486b12b8f/engram/README.md#mxfp8-note) needs a replacement for stock llama.cpp.
 

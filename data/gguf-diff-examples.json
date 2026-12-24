@@ -1,0 +1,311 @@
+{
+  "nano": {
+    "repo_id": "unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF",
+    "revision": "230bd63684ec5070de38c6feecec8ce2767de429",
+    "a": "UD-Q4_K_XL",
+    "b": "UD-Q8_K_XL",
+    "file_bytes": [
+      53382844864,
+      58024759744
+    ],
+    "net_change": 4641914880,
+    "tensors": 1048,
+    "values": 95192439439,
+    "changed_tensors": 394,
+    "changed_values": 4951375872,
+    "grown_bytes": 4641914880,
+    "shrunk_bytes": 0,
+    "header_padding_change": 0,
+    "largest_absolute_change": {
+      "tensor": "token_embd.weight",
+      "bytes": 754974720,
+      "a": "Q8_0",
+      "b": "BF16"
+    },
+    "formats": {
+      "F32 to F32": {
+        "tensors": 598,
+        "values": 46750351,
+        "change_bytes": 0
+      },
+      "MXFP4 to MXFP4": {
+        "tensors": 56,
+        "values": 90194313216,
+        "change_bytes": 0
+      },
+      "Q8_0 to BF16": {
+        "tensors": 394,
+        "values": 4951375872,
+        "change_bytes": 4641914880
+      }
+    }
+  },
+  "glimmer": {
+    "repo_id": "unsloth/Muse-Glimmer-1.5-30B-GGUF",
+    "revision": "3fd47b689ebdc2e160b537717cae869a85e1811a",
+    "a": "UD-IQ4_XS",
+    "b": "UD-Q4_K_XL",
+    "file_bytes": [
+      15678766368,
+      15686273120
+    ],
+    "net_change": 7506752,
+    "tensors": 731,
+    "values": 27854794240,
+    "changed_tensors": 221,
+    "changed_values": 6579322880,
+    "grown_bytes": 369714176,
+    "shrunk_bytes": 362192896,
+    "header_padding_change": -14528,
+    "largest_absolute_change": {
+      "tensor": "token_embd.weight",
+      "bytes": 42025984,
+      "a": "IQ4_XS",
+      "b": "Q4_K"
+    },
+    "formats": {
+      "F32 to F32": {
+        "tensors": 313,
+        "values": 1404416,
+        "change_bytes": 0
+      },
+      "IQ3_S to Q4_K": {
+        "tensors": 44,
+        "values": 2467299328,
+        "change_bytes": 327688192
+      },
+      "IQ4_XS to Q4_K": {
+        "tensors": 1,
+        "values": 1344831488,
+        "change_bytes": 42025984
+      },
+      "Q4_K to Q4_K": {
+        "tensors": 197,
+        "values": 21274066944,
+        "change_bytes": 0
+      },
+      "Q5_K to Q4_K": {
+        "tensors": 164,
+        "values": 2644508672,
+        "change_bytes": -330563584
+      },
+      "Q6_K to Q4_K": {
+        "tensors": 12,
+        "values": 122683392,
+        "change_bytes": -31629312
+      }
+    }
+  },
+  "qwen4": {
+    "repo_id": "unsloth/Qwen4-35B-A3B-GGUF",
+    "revision": "3260a77d6f04ad2a5b227b1915b6a1d148140fad",
+    "a": "UD-Q4_K_XL",
+    "b": "UD-Q5_K_XL",
+    "file_bytes": [
+      36239364384,
+      43198980896
+    ],
+    "net_change": 6959616512,
+    "tensors": 912,
+    "values": 56376690560,
+    "changed_tensors": 100,
+    "changed_values": 43829166080,
+    "grown_bytes": 6959616512,
+    "shrunk_bytes": 0,
+    "header_padding_change": 0,
+    "largest_absolute_change": {
+      "tensor": "per_layer_token_embd.weight",
+      "bytes": 3840086016,
+      "a": "IQ4_NL",
+      "b": "Q5_1"
+    },
+    "formats": {
+      "BF16 to BF16": {
+        "tensors": 24,
+        "values": 35389440,
+        "change_bytes": 0
+      },
+      "F16 to F16": {
+        "tensors": 1,
+        "values": 32768,
+        "change_bytes": 0
+      },
+      "F32 to F32": {
+        "tensors": 335,
+        "values": 23299968,
+        "change_bytes": 0
+      },
+      "IQ4_NL to Q5_1": {
+        "tensors": 1,
+        "values": 20480458752,
+        "change_bytes": 3840086016
+      },
+      "IQ4_NL to Q6_K": {
+        "tensors": 1,
+        "values": 508559360,
+        "change_bytes": 131112960
+      },
+      "Q4_K to Q5_K": {
+        "tensors": 48,
+        "values": 12884901888,
+        "change_bytes": 1610612736
+      },
+      "Q5_K to Q5_K": {
+        "tensors": 16,
+        "values": 4294967296,
+        "change_bytes": 0
+      },
+      "Q5_K to Q6_K": {
+        "tensors": 49,
+        "values": 9446686720,
+        "change_bytes": 1254638080
+      },
+      "Q6_K to Q6_K": {
+        "tensors": 24,
+        "values": 6442450944,
+        "change_bytes": 0
+      },
+      "Q6_K to Q8_0": {
+        "tensors": 1,
+        "values": 508559360,
+        "change_bytes": 123166720
+      },
+      "Q8_0 to Q8_0": {
+        "tensors": 412,
+        "values": 1751384064,
+        "change_bytes": 0
+      }
+    }
+  },
+  "deepseek": {
+    "repo_id": "unsloth/DeepSeek-V4.1-Flash-1214-GGUF",
+    "revision": "d84dcdef7b153330554f89c54070152486b12b8f",
+    "a": "UD-Q3_K_XL",
+    "b": "UD-Q4_K_XL",
+    "file_bytes": [
+      491212838333,
+      506851760870
+    ],
+    "net_change": 15638922537,
+    "tensors": 1043,
+    "values": 748494643824,
+    "changed_tensors": 123,
+    "changed_values": 133388042240,
+    "grown_bytes": 17240064000,
+    "shrunk_bytes": 1601126400,
+    "header_padding_change": -15063,
+    "largest_absolute_change": {
+      "tensor": "blk.4.ffn_up_exps.weight",
+      "bytes": 955514880,
+      "a": "IQ2_S",
+      "b": "MXFP4"
+    },
+    "formats": {
+      "BF16 to Q8_0": {
+        "tensors": 92,
+        "values": 1707868160,
+        "change_bytes": -1601126400
+      },
+      "F32 to F32": {
+        "tensors": 571,
+        "values": 118530160,
+        "change_bytes": 0
+      },
+      "IQ2_S to MXFP4": {
+        "tensors": 6,
+        "values": 27179089920,
+        "change_bytes": 5733089280
+      },
+      "IQ3_S to MXFP4": {
+        "tensors": 11,
+        "values": 49828331520,
+        "change_bytes": 5060689920
+      },
+      "IQ3_XXS to MXFP4": {
+        "tensors": 4,
+        "values": 18119393280,
+        "change_bytes": 2689597440
+      },
+      "MXFP4 to MXFP4": {
+        "tensors": 91,
+        "values": 412216197120,
+        "change_bytes": 0
+      },
+      "Q3_K to MXFP4": {
+        "tensors": 8,
+        "values": 36238786560,
+        "change_bytes": 3680501760
+      },
+      "Q6_K to Q8_0": {
+        "tensors": 2,
+        "values": 314572800,
+        "change_bytes": 76185600
+      },
+      "Q8_0 to Q8_0": {
+        "tensors": 258,
+        "values": 202771874304,
+        "change_bytes": 0
+      }
+    }
+  },
+  "routed_experts": {
+    "unsloth/DeepSeek-V4.1-Flash-1214-GGUF:UD-Q2_K_XL": {
+      "matrices": {
+        "IQ2_S": 20,
+        "IQ2_XS": 4,
+        "IQ2_XXS": 29,
+        "IQ3_S": 10,
+        "IQ3_XXS": 50,
+        "MXFP4": 7
+      },
+      "values": {
+        "IQ2_S": 90596966400,
+        "IQ2_XS": 18119393280,
+        "IQ2_XXS": 131365601280,
+        "IQ3_S": 45298483200,
+        "IQ3_XXS": 226492416000,
+        "MXFP4": 31708938240
+      }
+    },
+    "unsloth/DeepSeek-V4.1-Flash-1214-GGUF:UD-Q3_K_XL": {
+      "matrices": {
+        "IQ2_S": 6,
+        "IQ3_S": 11,
+        "IQ3_XXS": 4,
+        "MXFP4": 91,
+        "Q3_K": 8
+      },
+      "values": {
+        "IQ2_S": 27179089920,
+        "IQ3_S": 49828331520,
+        "IQ3_XXS": 18119393280,
+        "MXFP4": 412216197120,
+        "Q3_K": 36238786560
+      }
+    },
+    "unsloth/DeepSeek-V4.1-Flash-1214-GGUF:UD-Q4_K_XL": {
+      "matrices": {
+        "MXFP4": 120
+      },
+      "values": {
+        "MXFP4": 543581798400
+      }
+    },
+    "unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF:UD-Q4_K_XL": {
+      "matrices": {
+        "MXFP4": 56
+      },
+      "values": {
+        "MXFP4": 90194313216
+      }
+    },
+    "unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF:UD-Q8_K_XL": {
+      "matrices": {
+        "MXFP4": 56
+      },
+      "values": {
+        "MXFP4": 90194313216
+      }
+    }
+  }
+}
