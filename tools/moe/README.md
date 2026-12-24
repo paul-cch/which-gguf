@@ -2,7 +2,7 @@
 
 **Yes, on paper, if you also have enough free system RAM.** For [Inkling 2 Mini UD-IQ4_XS](inkling.md) with a 32K F16 context, a 4 GiB expert cache request gave **6.01 GiB of VRAM and 14.08 GiB of system RAM**. The next request we tested, 5 GiB, missed a 7 GiB VRAM budget by 5.23 MiB.
 
-Moving some expert layers to the CPU instead? [Check what `-ncmoe` changes on your own GPU](experts.md). On Qwen4 35B, the same two layers shifted 832 MiB on Metal and zero on software Vulkan.
+Moving some expert layers to the CPU instead? [Compare `-ncmoe` on 55 Qwen4 builds](https://paul-cch.github.io/which-gguf/moe/layers/) or [run the check on your own GPU](experts.md). On Qwen4 35B, the same two layers shifted 832 MiB on Metal and zero on software Vulkan.
 
 [Try your own budgets](https://paul-cch.github.io/which-gguf/moe/) · [Get the offline calculator](https://github.com/paul-cch/which-gguf/releases/download/v1.7.0/moe.html) · [Browse the data](https://huggingface.co/datasets/paulccg/which-gguf/viewer/moe_plans/train)
 

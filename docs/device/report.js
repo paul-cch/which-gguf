@@ -12,7 +12,7 @@ const DeviceReport = (() => {
         self > model+context+compute+2) reject();
     let name = kind === 'host' ? 'Host' : (kind === 'device' ? 'Device ' : 'Extra ') + (i+1);
     // Explicit allowlist for exports, including rows copied from untrusted logs.
-    if (kind === 'device' && /^(?:CUDA|Vulkan|ROCm|Metal|OpenCL|CANN|HIP|SYCL|MUSA|BLAS|WebGPU)\d{0,3}$/i.test(raw.name)) name = raw.name;
+    if (kind === 'device' && /^(?:CUDA|Vulkan|ROCm|Metal|MTL|OpenCL|CANN|HIP|SYCL|MUSA|BLAS|WebGPU)\d{0,3}$/i.test(raw.name)) name = raw.name;
     if (kind === 'buffer_type' && /^(?:CPU_REPACK|CPU_AMX|AMX|CPU_Mapped|CPU_HBM|CPU|Vulkan_Host|CUDA_Host)$/.test(raw.name)) name = raw.name;
     return {kind,name,model,context,compute,self};
   }
@@ -24,12 +24,20 @@ const DeviceReport = (() => {
   }
   function normalized(report) {
     if (report?.schema !== 'which-gguf-device/1' || report.unit !== 'MiB' ||
-        !Array.isArray(report.runs) || !report.runs.length || report.runs.length>32) reject();
+        !Array.isArray(report.runs) || !report.runs.length || report.runs.length>129) reject();
     const isCache = report.runs.some(r => r && Object.hasOwn(r,'moe_cache_mib'));
+    const split = report.runs.some(r => r && Object.hasOwn(r,'n_cpu_moe'));
+    if (!split && report.runs.length>32) reject();
+    if (split && (isCache || report.cpu_moe !== false || report.no_repack !== true)) reject();
     if (isCache && (report.cpu_moe !== true || report.no_repack !== true)) reject();
     const runs = report.runs.map(r => {
       if (!r) reject();
       const result = run(r.rows,r.gpu_layers);
+      if (split) {
+        if (result.layers !== 'all' || !count(r.n_cpu_moe) || r.n_cpu_moe>128 ||
+            !result.rows.some(x => x.kind === 'device' && x.self)) reject();
+        result.cpuExperts = r.n_cpu_moe;
+      }
       if (isCache) {
         if (result.layers !== 'all' || !count(r.moe_cache_mib) || r.moe_cache_mib > 131072 ||
             !result.rows.some(x => x.kind === 'device' && x.self)) reject();
@@ -37,7 +45,7 @@ const DeviceReport = (() => {
       }
       return result;
     });
-    if (new Set(runs.map(r => r.expertMiB ?? r.layers)).size !== runs.length) reject();
+    if (new Set(runs.map(r => r.cpuExperts ?? r.expertMiB ?? r.layers)).size !== runs.length) reject();
     return {
       format:'device',runs,
       ctx:count(report.context_tokens) ? report.context_tokens : null,
@@ -110,17 +118,42 @@ const DeviceReport = (() => {
       [...devices,named('System RAM','host',host)];
     return {budgets,extra};
   }
+  // llama-fit-params floors each total to MiB. Allow for the discarded fraction
+  // in every buffer row. This is separate from the user's reserve for runtime use.
+  function chooseExperts(report,ram,vram,shared=false) {
+    if (!report.runs.every(r => count(r.cpuExperts))) return null;
+    if (!(shared ? [ram] : [ram,vram]).every(x=>Number.isFinite(x) && x>=0 && x<=4096))
+      return {state:'invalid'};
+    let best=null, fits=0;
+    for (const r of report.runs) {
+      const {budgets,extra} = pools(r,shared);
+      if (extra.length) return {state:'unknown'};
+      const deviceCount = r.rows.filter(x=>x.kind==='device').length;
+      const inside = budgets.every(b => {
+        const rows = shared ? r.rows.length : b.kind === 'device' ? 1 : r.rows.length-deviceCount;
+        const limit = (b.kind === 'device' ? vram : ram) * 1024;
+        return b.self + rows <= limit;
+      });
+      if (inside) {
+        fits++;
+        if (!best || r.cpuExperts < best.cpuExperts) best=r;
+      }
+    }
+    return {state:fits ? 'fit' : 'none',best,fits};
+  }
   function csv(report) {
     const isCache = report.runs[0].expertMiB !== undefined;
-    const table=[(isCache ? 'moe_cache_mib,' : '') +
+    const split = report.runs[0].cpuExperts !== undefined;
+    const table=[(isCache ? 'moe_cache_mib,' : split ? 'n_cpu_moe,' : '') +
       'gpu_layers,kind,buffer,model_mib,context_mib,compute_mib,total_mib'];
     for (const r of report.runs) for (const x of r.rows) {
       const fields = [r.layers ?? '',x.kind,x.name,...keys.map(k=>x[k])];
       if (isCache) fields.unshift(r.expertMiB);
+      if (split) fields.unshift(r.cpuExperts);
       table.push(fields.join(','));
     }
     return table.join('\n')+'\n';
   }
-  return {parse,pools,csv,maxBytes};
+  return {parse,pools,csv,chooseExperts,maxBytes};
 })();
 if (typeof module !== 'undefined') module.exports=DeviceReport;

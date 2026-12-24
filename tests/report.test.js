@@ -63,3 +63,56 @@ test('expert cache comparisons distinguish repeated all-layer plans and retain o
     assert.throws(()=>Report.parse(JSON.stringify({...report,runs})));
   }
 });
+
+function split(choices) {
+  const buffer = (r,model) => ({...r,model,context:0,compute:0,self:model});
+  return {schema:'which-gguf-device/1',unit:'MiB',cpu_moe:false,no_repack:true,
+    runs:choices.map(([n_cpu_moe,g,h])=>({
+      gpu_layers:'all',n_cpu_moe,rows:[buffer(device,g),buffer(host,h)],
+    }))};
+}
+
+test('expert layer counts, cache sizes and whole layers stay distinct', () => {
+  const ok=split(Array.from({length:41},(_,i)=>[i,12000-i*200,6000+i*200]));
+  ok.runs[0].rows[0].name='MTL0';
+  const report=Report.parse(JSON.stringify(ok));
+  assert.equal(report.runs[0].rows[0].name,'MTL0');
+  assert.equal(report.runs[0].cpuExperts,0);
+  assert.equal(report.runs[40].cpuExperts,40);
+  assert.match(Report.csv(report),/^n_cpu_moe,gpu_layers,kind/);
+  assert.match(Report.csv(report),/0,all,device,MTL0,12000,0,0,12000/);
+  assert.ok(!JSON.stringify(report).includes('private'));
+  for (const bad of [{n_cpu_moe:-1},{n_cpu_moe:'14'},{n_cpu_moe:129},{n_cpu_moe:0},
+    {n_cpu_moe:undefined},{n_cpu_moe:2.1},{gpu_layers:'3'},{moe_cache_mib:1},{rows:[host]}]) {
+    const runs=ok.runs.map((r,i)=>i===1 ? {...r,...bad}:r);
+    assert.throws(()=>Report.parse(JSON.stringify({...ok,runs})));
+  }
+  for (const bad of [{cpu_moe:true},{no_repack:false},{runs:Array(130).fill(ok.runs[0])}])
+    assert.throws(()=>Report.parse(JSON.stringify({...ok,...bad})));
+});
+
+test('the smallest tested split must clear both budgets and rounding in every row', () => {
+  const x=Report.parse(JSON.stringify(split([[18,6000,13000],[0,9000,10000],[14,7000,12000],[16,6700,12300]])));
+  assert.equal(Report.chooseExperts(x,13,7).best.cpuExperts,14);
+  assert.equal(Report.chooseExperts(x,13,7).fits,3);
+  assert.equal(Report.chooseExperts(x,13,7000/1024).best.cpuExperts,16);
+  assert.equal(Report.chooseExperts(x,13,7001/1024).best.cpuExperts,14);
+  assert.equal(Report.chooseExperts(x,11,7).state,'none');
+  assert.equal(Report.chooseExperts(x,19001/1024,0,true).state,'none');
+  assert.equal(Report.chooseExperts(x,19002/1024,0,true).best.cpuExperts,0);
+  assert.equal(Report.chooseExperts(x,NaN,7).state,'invalid');
+  x.runs[1].rows.push({...host,kind:'buffer_type',name:'Extra 4'});
+  assert.equal(Report.chooseExperts(x,16,10).state,'unknown');
+});
+
+test('multiple devices each need room and CPU buffers count against the host', () => {
+  const data=split([[0,500,700]]);
+  data.runs[0].rows.push({...device,name:'CUDA1',model:450,compute:110,context:40,self:600});
+  data.runs[0].rows.push({...host,name:'CPU_Mapped',kind:'buffer_type',model:200,compute:0,context:0,self:200});
+  const x=Report.parse(JSON.stringify(data));
+  assert.equal(Report.chooseExperts(x,902/1024,600/1024).state,'none');
+  assert.equal(Report.chooseExperts(x,901/1024,601/1024).state,'none');
+  assert.equal(Report.chooseExperts(x,902/1024,601/1024).state,'fit');
+  assert.equal(Report.chooseExperts(x,2003/1024,0,true).state,'none');
+  assert.equal(Report.chooseExperts(x,2004/1024,0,true).state,'fit');
+});

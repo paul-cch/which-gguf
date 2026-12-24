@@ -149,6 +149,7 @@
   <section class="notes" aria-label="How the planner works">
     <div><h2>Why keep the experts in RAM?</h2>
       <p>A mixture-of-experts model selects a subset of its experts for each token. llama.cpp can keep the full set in RAM and cache frequently used experts on the GPU. The extra copies use VRAM even when your model file stays the same size.</p>
+      <p>You can also move experts a few layers at a time. <a href="https://paul-cch.github.io/which-gguf/moe/layers/">Compare <code>-ncmoe</code> settings for 55 Qwen4 builds</a> on Apple Metal, software Vulkan or your own GPU.</p>
       <p>The KV cache holds the conversation. Changing its precision can affect output quality. The expert cache holds weights. Both add to the context column.</p>
     </div>
     <div><h2>What did we check?</h2>

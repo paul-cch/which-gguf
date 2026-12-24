@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#113e38">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>llama.cpp -ncmoe calculator for Qwen4 35B · Which GGUF?</title>
+  <meta name="description" content="Compare GPU and host memory at every -ncmoe setting across 55 Qwen4-35B-A3B GGUF builds. Check Apple Metal, software Vulkan or your own GPU without the weights.">
+  <link rel="canonical" href="https://paul-cch.github.io/which-gguf/moe/layers/">
+  <link rel="icon" href="../../icon.svg" type="image/svg+xml">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="How much VRAM does -ncmoe save?">
+  <meta property="og:description" content="Two more CPU expert layers shift 832 MiB on one backend and zero on another. Compare 55 Qwen4 builds and check your own GPU.">
+  <meta property="og:image" content="https://paul-cch.github.io/which-gguf/moe/layers/preview.png">
+  <meta property="og:image:alt" content="Changing -ncmoe from 14 to 16 moves 832 MiB of weights on Apple Metal and 0 on software Vulkan. A Mac uses one memory pool.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="../moe.css">
+  <link rel="stylesheet" href="layers.css">
+  <script defer src="plans.js"></script>
+  <script defer src="../../device/report.js"></script>
+  <script defer src="layers.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+<header class="wrap top">
+  <a class="brand" href="../../"><img src="../../icon.svg" alt="" width="34" height="34">Which GGUF?</a>
+  <nav aria-label="Project">
+    <a class="home" href="../index.html">MoE calculator</a>
+    <a href="#local">Check my GPU</a>
+    <a class="home" href="https://github.com/paul-cch/which-gguf">Star on GitHub ↗</a>
+  </nav>
+</header>
+<main class="wrap">
+  <div class="lead">
+    <p class="eyebrow">Qwen4 35B <span>·</span> 55 GGUF builds <span>·</span> llama.cpp</p>
+    <h1>How much VRAM does <code>-ncmoe</code> save?</h1>
+    <p>Choose how many layers keep their experts on the CPU. Compare the GPU and host totals before and after the change.</p>
+  </div>
+  <p id="unavailable" class="notice" role="status">Loading the Qwen4 plans…</p>
+  <noscript><p>Enable JavaScript for the calculator. See the worked example and data below.</p></noscript>
+  <div id="calculator" hidden>
+    <p id="warning" class="notice" role="alert" hidden>We couldn’t read those settings. Showing the Unsloth example instead.</p>
+    <section class="card selector" aria-label="Compare CPU expert counts">
+      <label>Publisher<select id="repo"></select></label>
+      <label>Weights<select id="quant"></select></label>
+      <label>From <code>-ncmoe</code><select id="from"></select></label>
+      <label>To <code>-ncmoe</code><select id="to"></select></label>
+      <button id="share">Copy link</button>
+    </section>
+    <div class="focus-grid">
+      <section class="card outline" aria-labelledby="change">
+        <p id="which" class="eyebrow"></p>
+        <h2 id="change" aria-live="polite"></h2>
+        <p id="detail" class="hint"></p>
+        <div class="plot">
+          <div class="legend"><span><i class="both"></i>CPU in both</span><span><i class="shift"></i>Changed request</span><span><i class="other"></i>No override</span></div>
+          <div class="axes"><span>Expert weights per block</span><span id="max"></span></div>
+          <div id="chart">
+            <div id="bars" aria-hidden="true"></div>
+            <input id="inspect" type="range" min="0" max="39" step="1" value="14" aria-label="Inspect a block from 0 to 39" aria-describedby="types">
+          </div>
+          <div class="ticks" aria-hidden="true"><span>0</span><span>10</span><span>20</span><span>30</span><span>39</span></div>
+          <div class="readout"><label for="inspect">Block <output for="inspect" id="block">14</output></label><div id="types"></div></div>
+          <p class="hint">Tap or drag across the bars to inspect a block. Use the arrow keys to step through the 40 layers.</p>
+        </div>
+        <div class="lookup">
+          <label for="gain">Extra weight target<select id="gain"></select></label>
+          <div><p id="target"></p><button class="text-button" id="apply"></button></div>
+        </div>
+        <p class="hint" id="conditional">This counts weights in the file. Only experts already on the GPU can move off it. Compute buffers can also change.</p>
+      </section>
+      <section class="card real" aria-labelledby="impact">
+        <p class="eyebrow">32K context <span>·</span> Q8_0 keys and values</p>
+        <h2 id="impact" tabindex="-1">How memory changes</h2>
+        <p class="hint">The two reference plans use llama.cpp b13368. Each total includes weights, cache and compute buffers.</p>
+        <div id="results"></div>
+        <div class="actions">
+          <a class="primary-link" href="#local">Test my GPU ↓</a>
+          <button id="csv">Save 41 settings as CSV</button>
+        </div>
+        <p class="hint" id="caption">These are planned allocations. We didn’t load the weights, run inference or measure peak memory.</p>
+      </section>
+    </div>
+    <section class="card mac" aria-labelledby="unified">
+      <div>
+        <p class="eyebrow">Apple silicon <span>·</span> Shared memory</p>
+        <h2 id="unified">What lowers the Mac total?</h2>
+        <p class="copy" id="mac-note"></p>
+        <div class="pair">
+          <label>Context<select id="ctx"></select></label>
+          <label>CPU expert layers<select id="at"></select></label>
+        </div>
+        <p class="hint">The Mac comparison holds the layer count fixed across all three caches. Changing cache precision can affect output quality.</p>
+      </div>
+      <div>
+        <h3>Device and host allocations combined</h3>
+        <div id="caches"></div>
+        <p id="lazy" class="hint"></p>
+        <p class="hint"><a href="../../kv-cache/index.html">Compare KV cache sizes and quality →</a></p>
+      </div>
+    </section>
+    <section class="card local" id="local" aria-labelledby="yourgpu">
+      <div>
+        <p class="eyebrow">Local check <span>·</span> No model download</p>
+        <h2 id="yourgpu">Check your own GPU</h2>
+        <p class="copy">Run this in a terminal with <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a> and <a href="https://github.com/ggml-org/llama.cpp/releases/tag/b13638">llama-fit-params</a> on your PATH. It runs the planner 41 times at 32K with Q8_0.</p>
+        <label for="command" id="run-title">Command for this build</label>
+        <textarea id="command" spellcheck="false" readonly></textarea>
+        <div class="actions"><button id="copy" class="primary">Copy command</button>
+          <a href="https://github.com/paul-cch/which-gguf/blob/40228380b551e9e52b3d4609c6df6863775c4de5/which_gguf_device.py">Read the script ↗</a></div>
+        <p class="hint">The first run fetches a pinned Python script and 4.78 MB of sizing templates. It needs a filesystem with sparse files. <a id="device" href="../../device/index.html">Use offline Python or change the context</a>.</p>
+      </div>
+      <div>
+        <h3>Compare your result with both examples</h3>
+        <p class="copy">Paste the JSON or choose a saved report for the same file. The numbers stay in this tab. The share link leaves them out.</p>
+        <label for="json">Device report</label>
+        <textarea id="json" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Paste the JSON here…"></textarea>
+        <div class="actions">
+          <button id="read" class="primary">Add my plan</button>
+          <button id="load">Open file</button>
+          <input id="file" type="file" accept=".json,.txt" aria-label="Open report" hidden>
+          <button class="text-button" id="clear" hidden>Clear</button>
+        </div>
+        <p class="hint" id="status" role="status"></p>
+        <p class="hint">For a different context, several GPUs or a log from a running server, use the <a href="../../device/index.html">device viewer</a>.</p>
+      </div>
+    </section>
+    <div class="sources">
+      <a id="source" href="https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF">Source GGUF ↗</a>
+      <span id="file-size"></span>
+      <button class="text-button" id="reset">Reset example</button>
+    </div>
+  </div>
+  <section class="card explanation">
+    <div>
+      <h2>Why can two layers save zero?</h2>
+      <p>In Unsloth’s UD-IQ4_XS, each block has 136 MiB of gate weights, 136 MiB of up weights and 144 MiB of down weights. Raising <code>-ncmoe</code> from 14 to 16 requests another 832 MiB on the CPU.</p>
+      <p>On Apple Metal the device plan shrinks by 832 MiB and the host plan grows by the same amount. On Mesa lavapipe, the software Vulkan driver we used, each tensor exceeds a 128 MiB storage buffer range. All three are on the host from the start.</p>
+      <p>Across 55 builds, increasing the count from 0 to 40 moves the same amount of model memory on both backends in 10 cases. Software Vulkan moves less in 12 and none in 33. A physical GPU can behave differently.</p>
+    </div>
+    <div>
+      <h2>What did we test?</h2>
+      <p>The reference runs used <a href="https://github.com/ggml-org/llama.cpp/tree/7b923e60af99239b876f33c192b736623ab573cf">one llama.cpp commit</a> on an Apple M3 and on Linux with software Vulkan. Both requested all GPU layers, Flash Attention, one sequence, a batch of 512 and a microbatch of 128. Repacking and the GPU expert cache were off.</p>
+      <p>We counted main-model experts only. No draft model, MTP or image projector was active. <code>llama-fit-params</code> rounds each field down to whole MiB. Keep a margin for the runtime, driver and other applications.</p>
+      <p><a href="https://github.com/paul-cch/which-gguf/blob/main/tools/moe/experts.md">Method and commands ↗</a> · <a href="https://github.com/paul-cch/which-gguf/blob/main/data/qwen4_expert_windows.parquet">All reference plans ↗</a> · <a href="../ram-or-vram/index.html">RAM or VRAM?</a></p>
+    </div>
+  </section>
+</main>
+<footer class="wrap row"><a href="../../">Which GGUF?</a><a href="https://huggingface.co/spaces/paulccg/which-gguf">Hugging Face Space</a><a href="https://github.com/paul-cch/which-gguf">GitHub ↗</a></footer>
+<p id="toast" role="status" hidden></p>
+<dialog id="manual"><label for="address">Copy this link</label><textarea id="address" readonly></textarea><form method="dialog"><button>Close</button></form></dialog>
+</body>
+</html>

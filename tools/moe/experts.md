@@ -1,5 +1,7 @@
 # How much VRAM does `-ncmoe` save?
 
+**[Compare all 55 builds and check your own GPU](https://paul-cch.github.io/which-gguf/moe/layers/)** · [Planner reports](../../data/qwen4_expert_windows.parquet) · [Device viewer](https://paul-cch.github.io/which-gguf/device/)
+
 `-ncmoe 16` asks llama.cpp to keep the routed experts in layers 0 through 15 on the CPU. The change in GPU memory depends on where those tensors would have gone in the first place.
 
 On Unsloth’s [Qwen4 35B UD-IQ4_XS](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/tree/3260a77d6f04ad2a5b227b1915b6a1d148140fad/UD-IQ4_XS), changing `-ncmoe 14` to `16` covers **832 MiB** of additional weights. We saw that exact shift on Apple Metal and zero change on software Vulkan. Both used llama.cpp [b13368](https://github.com/ggml-org/llama.cpp/tree/7b923e60af99239b876f33c192b736623ab573cf), one 32K context, Q8_0 keys and values, Flash Attention, 512 batch tokens and 128 microbatch tokens.
@@ -14,6 +16,16 @@ On Unsloth’s [Qwen4 35B UD-IQ4_XS](https://huggingface.co/unsloth/Qwen4-35B-A3
 All columns use whole MiB from `llama-fit-params`. The planner read file geometry without loading the weights or generating text. These are logical allocations. **A Mac uses one physical memory pool.** Each Metal row above adds up to 30,653 MiB. Moving weights between columns didn’t reduce that sum. Memory mapping and lazy reads can reduce resident usage. The driver and runtime can also need extra space.
 
 The [paired CSV](../../data/qwen4-expert-backends.csv) covers 55 builds, five settings and two backends. At `-ncmoe 40`, all 55 Metal plans shifted weights away from the device compared with zero. On software Vulkan, 10 showed the same shift as Metal, 12 showed a smaller shift and 33 showed none. The controls hold the llama.cpp commit and options fixed. Platform, hardware, driver and compiler differ.
+
+## Why a fixed amount per layer can give the wrong answer
+
+Thirty-five of the 55 builds vary in expert weight size across the 40 main blocks. For example, [Unsloth UD-IQ2_XXS](https://paul-cch.github.io/which-gguf/moe/layers/#quant=UD-IQ2_XXS&from=20&to=36) goes from 206 MiB to 262 MiB per block. In [bartowski Q4_K_L](https://paul-cch.github.io/which-gguf/moe/layers/#repo=bartowski/Qwen4-35B-A3B-GGUF&quant=Q4_K_L&from=0&to=40), the smallest block holds 432 MiB and the largest 816 MiB.
+
+We matched all 6,600 routed tensors in the main blocks by name, shape, type and size. We also checked the source revision, shard, file digest and offset in the [tensor inventory](../../data/tensor_layouts.parquet) against the sizing archive and file list. Fifty-one builds also contain a block 40 for multi-token prediction. The sum for the main model excludes it. The calculator shows its routed weight size separately.
+
+The Metal planner moved exactly the requested amount of device model memory at all 2,200 one-layer steps. That tells us where the weights went. It does not tell us how much total memory the GPU saved. For UD-IQ4_XS at 32K with Q8_0, the first step moves 416 MiB of weights and shrinks the Metal device total by 383 MiB. The compute buffer grows by 33 MiB.
+
+At 256K with 14 layers of CPU experts, the sum on the Mac was 36,810 MiB with F16, 33,815 MiB with Q8_0 and 32,215 MiB with Q4_0. Those numbers include the entire memory-mapped n-gram table. The OS can fault in its pages on demand. Lower cache precision can affect output quality.
 
 ## Check your own GPU
 
@@ -66,6 +78,29 @@ python3 tools/moe/paired.py --device Vulkan0 --build unsloth/Qwen4-35B-A3B-GGUF:
 ```
 
 Omit `--build` and its argument to compare all 55. Each backend has 275 rows. We report the GPU and host columns separately so you can see which quantities changed.
+
+## Reproduce the full comparison
+
+The [6,693-row table](../../data/qwen4_expert_windows.parquet) uses the same eight memory columns and source identifiers as the smaller CSV. There are 3,613 Apple Metal plans and 3,080 software Vulkan plans.
+
+- At 32K with Q8_0, both backends cover every integer count from 0 to 40 for all 55 builds.
+- At 32K and 128K, both cover F16, Q8_0 and Q4_0 at 0, 14 and 40. Repeated settings count once.
+- At 256K, Metal covers those same three settings for all builds and every setting with Q8_0 for Unsloth UD-IQ4_XS. The software Vulkan executable aborted in the 256K checks with F16 and Q8_0. We left that window out of the Vulkan table. A missing row is not a zero.
+
+Use Python 3.10+ and the two b13368 builds listed above. Run the first command on the Mac and the second on the Linux reference system. Each command reads the pinned local templates. It skips existing reports, so use a new directory when changing binaries. Use `--build unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS` on either command for a single-file trial.
+
+```sh
+python3 tools/moe/expert_windows.py --device MTL0 --out metal
+python3 tools/moe/expert_windows.py --device Vulkan0 --out vulkan
+```
+
+Bring the two complete report folders together on a machine with PyArrow. This compares the published browser data, the offline example and every row in the table. The reference checks expect the same measurements. With different hardware, use the device viewer to explore your own totals.
+
+```sh
+python3 tools/moe/expert_export.py --metal metal --vulkan vulkan
+```
+
+To generate files without changing this checkout, append `--write --root /path/to/empty/output`. The planner records memory in whole MiB. The exported totals come directly from the CLI, which rounds each field down independently. The [local viewer](https://paul-cch.github.io/which-gguf/device/) reserves another MiB per reported buffer row before recommending the lowest fitting setting.
 
 ## Reproduce the 614 checks
 

@@ -31,6 +31,7 @@ def render():
     }
     assert set(examples) == {"release", "software"}
     examples["inkling"] = json.loads((ROOT / "data/inkling-moe.json").read_text())
+    examples["metal"] = json.loads((ROOT / "data/qwen4-metal.json").read_text())
     with (ROOT / "data/moe-builds.csv").open(newline="", encoding="utf-8") as file:
         keys = {(r["repo"], r["quant"]) for r in csv.DictReader(file)}
     if not keys or any(q not in models[repo] for repo, q in keys):

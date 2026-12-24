@@ -164,3 +164,18 @@ footer span{margin-right:auto}
 #steps{max-width:100%}
 #steps button{font-variant-numeric:tabular-nums}
 .heading h2{overflow-wrap:anywhere}
+
+#expert-range{margin:18px 0}
+#expert-range label{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#expert-range code{font-size:14px;color:var(--green)}
+#expert-range>div{display:flex;gap:12px;align-items:center;margin-top:8px}
+#expert-range button{min-width:38px;min-height:38px;padding:4px 10px;font-size:18px}
+#expert-range button:disabled{opacity:.55;cursor:default}
+#expert-index{accent-color:var(--green);height:32px;flex:1;cursor:pointer}
+#range-label{margin-top:5px;font-size:12px;text-align:center}
+#pick{padding:14px 16px;border:1px solid #d5e6dc;border-radius:12px;background:#f4f9f6;display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;margin-top:14px}
+#best{font-weight:620;font-size:13px;flex:1 1 200px}
+#pick .note{font-size:12px;flex-basis:100%}
+#use-best{font-size:12px;padding:8px 11px}
+#requirements{overflow-wrap:anywhere}
+.learn h2 code{font-size:.84em}

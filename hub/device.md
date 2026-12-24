@@ -34,6 +34,14 @@ Find out how much llama.cpp puts in system RAM and how much goes to each GPU. Co
 2. **If you’re choosing a file**, select **Plan a GGUF**. The command uses your own `llama-fit-params` and a small set of sizing templates. It needs no model weights. Paste the resulting JSON into **Read a log**.
 3. **If you want to try an example**, change the GPU layer count and watch the two bars move. This example used a software Vulkan driver. Switch to **CPU example** to see a buffer that’s easy to miss.
 
+## How many expert layers should I move?
+
+[Try 41 settings on Qwen4 35B](https://paulccg-llama-cpp-gguf-vram-calculator.static.hf.space/#repo=unsloth/Qwen4-35B-A3B-GGUF&quant=UD-IQ4_XS&ctx=32768&kv=q8_0&ncmoe=1). In our Apple Metal plan, increasing `-ncmoe` from 14 to 16 moved 832 MiB from device to host. The Mac uses one pool, and the total stayed at 30,653 MiB. On software Vulkan, those weights were already on the host.
+
+Choose **Plan a GGUF → Offload → CPU expert layers** for any of the 614 indexed builds with routed experts. Run the command, paste the JSON and enter the memory you can spare. The viewer finds the lowest tested count that fits each budget. For other contexts or GPU configurations, check the plan on your own hardware.
+
+[Compare 55 Qwen4 builds on both backends](https://paul-cch.github.io/which-gguf/moe/layers/) · [Methods and reproducible commands](https://github.com/paul-cch/which-gguf/blob/main/tools/moe/experts.md)
+
 ## Which mixture-of-experts models fit?
 
 [Enter your available VRAM and system RAM](https://paulccg-which-gguf.static.hf.space/moe/index.html). With 7 GiB of VRAM and 20 GiB of RAM available, 296 of 614 builds fit both budgets at 32K with an F16 KV cache. Choose a file to compare cache requests. Use **Copy GPU check** to check it on your own hardware, then paste the JSON here.
@@ -52,7 +60,7 @@ For [Qwen2.5 1.5B](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF) at 16
 
 Across [2,185 GGUF builds](https://huggingface.co/datasets/paulccg/which-gguf/blob/main/verification/fit-print.csv), 597 had a CPU_REPACK buffer of at least 1 GiB on the Linux x86-64 machine used for these checks. Repacking depends on the processor and build. Logical allocations can differ from peak resident memory.
 
-## Run locally
+## Check whole layers offline
 
 Install a recent [llama.cpp](https://github.com/ggml-org/llama.cpp/releases/tag/b13638) with `llama-fit-params` and `--log-jsonl`. Download the [offline helper](https://github.com/paul-cch/which-gguf/releases/download/v1.7.0/which-gguf-device.pyz) and run it with Python 3.10+.
 
@@ -60,8 +68,10 @@ Install a recent [llama.cpp](https://github.com/ggml-org/llama.cpp/releases/tag/
 python3 which-gguf-device.pyz unsloth/Qwen3.5-9B-GGUF --quant Q4_K_M --context 32k --gpu-layers 0,8,16,all --offline --json
 ```
 
+This v1.7.0 bundle handles whole layers and the expert cache. For `-ncmoe`, choose **Use offline Python files** in the viewer and save the two files it links.
+
 The templates describe the tensor shapes, storage types and offsets of the indexed builds. The helper creates temporary sparse files, calls the local planner in offline mode and removes the files. Use a temporary drive that supports sparse files. The helper also accepts a local GGUF with `--file`. Neither check runs inference.
 
-[Offline viewer](https://github.com/paul-cch/which-gguf/releases/download/v1.7.0/llama-memory.html) · [Pick a GGUF for your RAM budget](https://huggingface.co/spaces/paulccg/which-gguf) · [Source and validation](https://github.com/paul-cch/which-gguf#device-check) · [Report a mismatch](https://github.com/paul-cch/which-gguf/issues/new)
+[Offline viewer](https://huggingface.co/spaces/paulccg/llama-cpp-gguf-vram-calculator/resolve/main/index.html?download=true) · [Pick a GGUF for your RAM budget](https://huggingface.co/spaces/paulccg/which-gguf) · [Source and validation](https://github.com/paul-cch/which-gguf#device-check) · [Report a mismatch](https://github.com/paul-cch/which-gguf/issues/new)
 
 Part of Which GGUF? Code is MIT licensed. The original measurements are CC0. The embedded Inter and IBM Plex Mono fonts use the SIL Open Font License.

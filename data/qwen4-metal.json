@@ -1,0 +1,917 @@
+{
+  "schema": "which-gguf-device/1",
+  "unit": "MiB",
+  "context_tokens": 32768,
+  "kv_type": "q8_0",
+  "cpu_moe": false,
+  "kv_offload": true,
+  "source": "template",
+  "repo": "unsloth/Qwen4-35B-A3B-GGUF",
+  "revision": "3260a77d6f04ad2a5b227b1915b6a1d148140fad",
+  "quant": "UD-IQ4_XS",
+  "no_repack": true,
+  "runs": [
+    {
+      "gpu_layers": "all",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "MTL0",
+          "model": 18655,
+          "context": 493,
+          "compute": 134,
+          "self": 19282
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 11320,
+          "context": 0,
+          "compute": 15,
+          "self": 11335
+        }
+      ],
+      "n_cpu_moe": 0
+    },
+    {
+      "gpu_layers": "all",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "MTL0",
+          "model": 18239,
+          "context": 493,
+          "compute": 166,
+          "self": 18899
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 11736,
+          "context": 0,
+          "compute": 15,
+          "self": 11751
+        }
+      ],
+      "n_cpu_moe": 1
+    },
+    {
+      "gpu_layers": "all",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "MTL0",
+          "model": 17823,
+          "context": 493,
+          "compute": 169,
+          "self": 18486
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 12152,
+          "context": 0,
+          "compute": 15,
+          "self": 12167
+        }
+      ],
+      "n_cpu_moe": 2
+    },
+    {
+      "gpu_layers": "all",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "MTL0",
+          "model": 17407,
+          "context": 493,
+          "compute": 169,
+          "self": 18070
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 12568,
+          "context": 0,
+          "compute": 15,
+          "self": 12583
+        }
+      ],
+      "n_cpu_moe": 3
+    },
+    {
+      "gpu_layers": "all",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "MTL0",
+          "model": 16991,
+          "context": 493,
+          "compute": 169,
+          "self": 17654
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 12984,
+          "context": 0,
+          "compute": 15,
+          "self": 12999
+        }
+      ],
+      "n_cpu_moe": 4
+    },
+    {
+      "gpu_layers": "all",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "MTL0",
+          "model": 16575,
+          "context": 493,
+          "compute": 169,
+          "self": 17238
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 13400,
+          "context": 0,
+          "compute": 15,
+          "self": 13415
+        }
+      ],
+      "n_cpu_moe": 5
+    },
+    {
+      "gpu_layers": "all",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "MTL0",
+          "model": 16159,
+          "context": 493,
+          "compute": 169,
+          "self": 16822
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 13816,
+          "context": 0,
+          "compute": 15,
+          "self": 13831
+        }
+      ],
+      "n_cpu_moe": 6
+    },
+    {
+      "gpu_layers": "all",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "MTL0",
+          "model": 15743,
+          "context": 493,
+          "compute": 169,
+          "self": 16406
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 14232,
+          "context": 0,
+          "compute": 15,
+          "self": 14247
+        }
+      ],
+      "n_cpu_moe": 7
+    },
+    {
+      "gpu_layers": "all",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "MTL0",
+          "model": 15327,
+          "context": 493,
+          "compute": 169,
+          "self": 15990
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 14648,
+          "context": 0,
+          "compute": 15,
+          "self": 14663
+        }
+      ],
+      "n_cpu_moe": 8
+    },
+    {
+      "gpu_layers": "all",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "MTL0",
+          "model": 14911,
+          "context": 493,
+          "compute": 169,
+          "self": 15574
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 15064,
+          "context": 0,
+          "compute": 15,
+          "self": 15079
+        }
+      ],
+      "n_cpu_moe": 9
+    },
+    {
+      "gpu_layers": "all",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "MTL0",
+          "model": 14495,
+          "context": 493,
+          "compute": 169,
+          "self": 15158
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 15480,
+          "context": 0,
+          "compute": 15,
+          "self": 15495
+        }
+      ],
+      "n_cpu_moe": 10
+    },
+    {
+      "gpu_layers": "all",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "MTL0",
+          "model": 14079,
+          "context": 493,
+          "compute": 169,
+          "self": 14742
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 15896,
+          "context": 0,
+          "compute": 15,
+          "self": 15911
+        }
+      ],
+      "n_cpu_moe": 11
+    },
+    {
+      "gpu_layers": "all",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "MTL0",
+          "model": 13663,
+          "context": 493,
+          "compute": 169,
+          "self": 14326
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 16312,
+          "context": 0,
+          "compute": 15,
+          "self": 16327
+        }
+      ],
+      "n_cpu_moe": 12
+    },
+    {
+      "gpu_layers": "all",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "MTL0",
+          "model": 13247,
+          "context": 493,
+          "compute": 169,
+          "self": 13910
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 16728,
+          "context": 0,
+          "compute": 15,
+          "self": 16743
+        }
+      ],
+      "n_cpu_moe": 13
+    },
+    {
+      "gpu_layers": "all",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "MTL0",
+          "model": 12831,
+          "context": 493,
+          "compute": 169,
+          "self": 13494
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 17144,
+          "context": 0,
+          "compute": 15,
+          "self": 17159
+        }
+      ],
+      "n_cpu_moe": 14
+    },
+    {
+      "gpu_layers": "all",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "MTL0",
+          "model": 12415,
+          "context": 493,
+          "compute": 169,
+          "self": 13078
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 17560,
+          "context": 0,
+          "compute": 15,
+          "self": 17575
+        }
+      ],
+      "n_cpu_moe": 15
+    },
+    {
+      "gpu_layers": "all",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "MTL0",
+          "model": 11999,
+          "context": 493,
+          "compute": 169,
+          "self": 12662
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 17976,
+          "context": 0,
+          "compute": 15,
+          "self": 17991
+        }
+      ],
+      "n_cpu_moe": 16
+    },
+    {
+      "gpu_layers": "all",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "MTL0",
+          "model": 11583,
+          "context": 493,
+          "compute": 169,
+          "self": 12246
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 18392,
+          "context": 0,
+          "compute": 15,
+          "self": 18407
+        }
+      ],
+      "n_cpu_moe": 17
+    },
+    {
+      "gpu_layers": "all",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "MTL0",
+          "model": 11167,
+          "context": 493,
+          "compute": 169,
+          "self": 11830
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 18808,
+          "context": 0,
+          "compute": 15,
+          "self": 18823
+        }
+      ],
+      "n_cpu_moe": 18
+    },
+    {
+      "gpu_layers": "all",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "MTL0",
+          "model": 10751,
+          "context": 493,
+          "compute": 169,
+          "self": 11414
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 19224,
+          "context": 0,
+          "compute": 15,
+          "self": 19239
+        }
+      ],
+      "n_cpu_moe": 19
+    },
+    {
+      "gpu_layers": "all",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "MTL0",
+          "model": 10335,
+          "context": 493,
+          "compute": 169,
+          "self": 10998
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 19640,
+          "context": 0,
+          "compute": 15,
+          "self": 19655
+        }
+      ],
+      "n_cpu_moe": 20
+    },
+    {
+      "gpu_layers": "all",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "MTL0",
+          "model": 9919,
+          "context": 493,
+          "compute": 169,
+          "self": 10582
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 20056,
+          "context": 0,
+          "compute": 15,
+          "self": 20071
+        }
+      ],
+      "n_cpu_moe": 21
+    },
+    {
+      "gpu_layers": "all",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "MTL0",
+          "model": 9503,
+          "context": 493,
+          "compute": 169,
+          "self": 10166
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 20472,
+          "context": 0,
+          "compute": 15,
+          "self": 20487
+        }
+      ],
+      "n_cpu_moe": 22
+    },
+    {
+      "gpu_layers": "all",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "MTL0",
+          "model": 9087,
+          "context": 493,
+          "compute": 169,
+          "self": 9750
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 20888,
+          "context": 0,
+          "compute": 15,
+          "self": 20903
+        }
+      ],
+      "n_cpu_moe": 23
+    },
+    {
+      "gpu_layers": "all",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "MTL0",
+          "model": 8671,
+          "context": 493,
+          "compute": 169,
+          "self": 9334
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 21304,
+          "context": 0,
+          "compute": 15,
+          "self": 21319
+        }
+      ],
+      "n_cpu_moe": 24
+    },
+    {
+      "gpu_layers": "all",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "MTL0",
+          "model": 8255,
+          "context": 493,
+          "compute": 169,
+          "self": 8918
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 21720,
+          "context": 0,
+          "compute": 15,
+          "self": 21735
+        }
+      ],
+      "n_cpu_moe": 25
+    },
+    {
+      "gpu_layers": "all",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "MTL0",
+          "model": 7839,
+          "context": 493,
+          "compute": 169,
+          "self": 8502
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 22136,
+          "context": 0,
+          "compute": 15,
+          "self": 22151
+        }
+      ],
+      "n_cpu_moe": 26
+    },
+    {
+      "gpu_layers": "all",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "MTL0",
+          "model": 7423,
+          "context": 493,
+          "compute": 169,
+          "self": 8086
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 22552,
+          "context": 0,
+          "compute": 15,
+          "self": 22567
+        }
+      ],
+      "n_cpu_moe": 27
+    },
+    {
+      "gpu_layers": "all",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "MTL0",
+          "model": 7007,
+          "context": 493,
+          "compute": 169,
+          "self": 7670
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 22968,
+          "context": 0,
+          "compute": 15,
+          "self": 22983
+        }
+      ],
+      "n_cpu_moe": 28
+    },
+    {
+      "gpu_layers": "all",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "MTL0",
+          "model": 6591,
+          "context": 493,
+          "compute": 169,
+          "self": 7254
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 23384,
+          "context": 0,
+          "compute": 15,
+          "self": 23399
+        }
+      ],
+      "n_cpu_moe": 29
+    },
+    {
+      "gpu_layers": "all",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "MTL0",
+          "model": 6175,
+          "context": 493,
+          "compute": 169,
+          "self": 6838
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 23800,
+          "context": 0,
+          "compute": 15,
+          "self": 23815
+        }
+      ],
+      "n_cpu_moe": 30
+    },
+    {
+      "gpu_layers": "all",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "MTL0",
+          "model": 5759,
+          "context": 493,
+          "compute": 169,
+          "self": 6422
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 24216,
+          "context": 0,
+          "compute": 15,
+          "self": 24231
+        }
+      ],
+      "n_cpu_moe": 31
+    },
+    {
+      "gpu_layers": "all",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "MTL0",
+          "model": 5343,
+          "context": 493,
+          "compute": 169,
+          "self": 6006
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 24632,
+          "context": 0,
+          "compute": 15,
+          "self": 24647
+        }
+      ],
+      "n_cpu_moe": 32
+    },
+    {
+      "gpu_layers": "all",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "MTL0",
+          "model": 4927,
+          "context": 493,
+          "compute": 169,
+          "self": 5590
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 25048,
+          "context": 0,
+          "compute": 15,
+          "self": 25063
+        }
+      ],
+      "n_cpu_moe": 33
+    },
+    {
+      "gpu_layers": "all",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "MTL0",
+          "model": 4511,
+          "context": 493,
+          "compute": 169,
+          "self": 5174
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 25464,
+          "context": 0,
+          "compute": 15,
+          "self": 25479
+        }
+      ],
+      "n_cpu_moe": 34
+    },
+    {
+      "gpu_layers": "all",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "MTL0",
+          "model": 4095,
+          "context": 493,
+          "compute": 169,
+          "self": 4758
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 25880,
+          "context": 0,
+          "compute": 15,
+          "self": 25895
+        }
+      ],
+      "n_cpu_moe": 35
+    },
+    {
+      "gpu_layers": "all",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "MTL0",
+          "model": 3679,
+          "context": 493,
+          "compute": 169,
+          "self": 4342
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 26296,
+          "context": 0,
+          "compute": 15,
+          "self": 26311
+        }
+      ],
+      "n_cpu_moe": 36
+    },
+    {
+      "gpu_layers": "all",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "MTL0",
+          "model": 3263,
+          "context": 493,
+          "compute": 169,
+          "self": 3926
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 26712,
+          "context": 0,
+          "compute": 15,
+          "self": 26727
+        }
+      ],
+      "n_cpu_moe": 37
+    },
+    {
+      "gpu_layers": "all",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "MTL0",
+          "model": 2847,
+          "context": 493,
+          "compute": 169,
+          "self": 3510
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 27128,
+          "context": 0,
+          "compute": 15,
+          "self": 27143
+        }
+      ],
+      "n_cpu_moe": 38
+    },
+    {
+      "gpu_layers": "all",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "MTL0",
+          "model": 2431,
+          "context": 493,
+          "compute": 169,
+          "self": 3094
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 27544,
+          "context": 0,
+          "compute": 15,
+          "self": 27559
+        }
+      ],
+      "n_cpu_moe": 39
+    },
+    {
+      "gpu_layers": "all",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "MTL0",
+          "model": 2015,
+          "context": 493,
+          "compute": 169,
+          "self": 2678
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 27960,
+          "context": 0,
+          "compute": 15,
+          "self": 27975
+        }
+      ],
+      "n_cpu_moe": 40
+    }
+  ]
+}
