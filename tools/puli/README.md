@@ -2,6 +2,8 @@
 
 Based on Loyal Puli 30B by [Loyal](https://loyal.ai). Which GGUF? restores the input basis of each packed projection and quantizes the result to mixed Q4_K_M for llama.cpp. This independent conversion supports text only.
 
+**Using the packed CUDA runner?** [Fix the README checksum error and test the GPU kernels](cuda/) with your existing download. The check keeps all 55 original weight files in place.
+
 **Already have the model?** [Serve the original files, the AVX2 layout or the GGUF](server/) with a local Chat Completions API on Linux. We tested history, direct replies and streaming on all three.
 
 The [original checkpoint](https://huggingface.co/LoyalAI/Loyal-Puli-30B/tree/4050012f91e3fb088446b4938b4fbb3553564bc0) uses its own ternary representation. A standard Muse Glimmer GGUF uses different operations. The 19.25 GB GGUF trades download size for compatibility and adds another round of quantization. To keep the 7 GB download on x86-64 Linux, use the [packed CPU runner](../../puli-cpu/) instead.

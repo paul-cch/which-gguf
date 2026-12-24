@@ -1,0 +1,48 @@
+{
+  "date": "2026-12-24",
+  "source": "LoyalAI/Loyal-Puli-30B",
+  "revision": "4050012f91e3fb088446b4938b4fbb3553564bc0",
+  "system": "Linux x86-64 CPU",
+  "check_sha256": "fde6b93a36ac8872bd44f20850cf0ffbc9ee80e485d5d23babf85a1bb9fae340",
+  "matrix_test_sha256": "bb4450f5f517a035b8d1126ca114fe8143c3eb45aaa5efa6c726a7ec722b85b5",
+  "loader": "unpack.py check() in isolation",
+  "loader_file_sha256": "f7639bc4d087ad6ee6f2a6883b44ebbd4cdde2965f089186793fb8eae5ca3b9d",
+  "original_error": "Checksum failed for README.md",
+  "manifest_sha256": "653cf2ffb831cb5c1bd9e1bedd394858b1ea7921a18c129bcb04260bf06a5f16",
+  "prepared_manifest_sha256": "b27f69a8025511e55a0740a2b3ce112e934f89408a50e1f3af4d24f1f666726e",
+  "card_before": "905a005975929276a8fd3ac64d2f611c745c1866eed9f22715022116896097f7",
+  "card_current": "bdabbf40dfbf68a6320190b45977e0046590b151bbe7addca483fdcdb4410441",
+  "changed_entries": [
+    "README.md"
+  ],
+  "verified_entries": 72,
+  "linked_files": 56,
+  "packed_file_bytes": 6969237368,
+  "original_folder_unchanged": true,
+  "template_input_tokens": 61,
+  "template_sample": "Why does ice float?",
+  "reasoning_strength": "low",
+  "global_cache_bytes_256_reply": 4219904,
+  "global_cache_bytes_default": 1744830464,
+  "offline_compilation": {
+    "kernels": [
+      "_mv",
+      "_expand"
+    ],
+    "sm": [
+      80,
+      86,
+      89,
+      120
+    ],
+    "builds": 32,
+    "triton": "3.9.0",
+    "packed_ops_sha256": "a64a90795bef1dd932663480d842c92406d66ab226644ee8c5928f9ab1541218"
+  },
+  "cpu_interpreter": {
+    "cases": 8,
+    "truncating_bf16_cases": 2
+  },
+  "gpu_execution": false,
+  "peak_vram_bytes": null
+}
