@@ -233,6 +233,56 @@ server.registerTool('compare_gguf_mtp',{
   return reply({...response,results});
 });
 
+const Context = require('../docs/context-length/context.js');
+const contextPlans = Context.open(index.data,require('../docs/context-length/plans.json'));
+server.registerTool('gguf_context_limit',{
+  title:'Find the longest CPU context for one GGUF',
+  description:'Find the largest llama.cpp context within a RAM budget, comparing every planned 256-token step for up to nine K/V cache pairs. Optionally check a specific length. Uses local CPU plans for one sequence.',
+  inputSchema:{
+    repo,quant,memory:budget.memory,reserve:budget.reserve,device:z.literal('cpu').default('cpu'),
+    mode:z.enum(['chat','batch','library']).default('chat').describe('One chat output, batch scoring with stock llama-perplexity b13638, or library buffers alone.'),
+    ctx:z.number().int().min(Context.first).max(Context.last).optional()
+      .describe('Tokens to check, rounded up to 256. Omit for each pair’s longest fit.'),
+    kv:z.enum(Context.order).optional().describe('Keys:values, e.g. q8_0:q4_0. A single format sets both. Omit to compare.'),
+  },annotations,
+},async args => {
+  if (args.reserve>=args.memory) return error('Reserve must be less than the size of the memory pool.');
+  const {source,build,issue}=lookup(args);
+  if (issue) return error(issue);
+  const {mode,ctx,kv,memory,reserve}=args;
+  const rows=contextPlans(build,mode).filter(r=>!kv || r.kv===kv);
+  if (!rows.length) return error('This model requires matching key and value formats.');
+  const cap=rows[0].cap;
+  if (ctx>cap) return error('This file has plans through '+cap+' tokens.');
+  const n=ctx && Math.ceil(ctx/Context.step)*Context.step;
+  const available=Fit.available(args);
+  const file=build.files[0].path.split('/').at(-1);
+  const results=rows.map(row=>{
+    const {max,cheapest,gap}=Context.scan(row,available);
+    const m=Context.at(row,n??max??cheapest);
+    const fits=m.total<=available;
+    const [key,value=key]=row.kv.split(':');
+    return {
+      key_type:key,value_type:value,max_tokens:max,noncontiguous_fit:gap,
+      context_tokens:m.n,context_bytes:m.state,compute_bytes:m.compute,total_bytes:m.total,
+      min_corpus_tokens:mode==='batch'?2*m.n:null,
+      output_bytes:m.output,copied_logits_bytes:m.copied,logits_capacity_bytes:m.capacity,
+      spare_bytes:available-m.total,fits,context_bytes_per_token:m.slope,slope_interval:m.interval,
+      command:fits && mode!=='library' ? Context.command(file,row.kv,m.n,mode) : null,
+    };
+  });
+  const url=Context.share(source,build,{ram:memory,keep:reserve,mode,kv:kv??'f16',n});
+  return reply({
+    repo:source.repo,revision:source.revision,quant:build.quant,model_bytes:build.model_bytes,files:build.files,
+    mode,memory_gib:memory,reserve_gib:reserve,available_bytes:available,requested_tokens:ctx??null,
+    build_specific:rows[0].specific,grid_max_tokens:cap,file_limit_tokens:build.context_limit,vocab_tokens:rows[0].vocab,results,url,
+    snapshot:index.data.snapshot,llama_cpp:index.data.llama_cpp,
+    limits:'CPU buffers for one text sequence. Actual peak RAM and answer quality can vary. A null maximum means no length fits. Without a requested length that row shows the smallest memory plan.',
+    command_note:mode==='library'?'Excludes output and scoring memory. Use chat or batch for launch commands.' :
+      'Run from the folder with all shards.'+(mode==='batch'?' Set CORPUS to a file with at least twice the selected context in tokens. The copied scores are counted once. Virtual capacity is twice as large.':''),
+  });
+});
+
 server.connect(new StdioServerTransport()).catch(() => {
   process.stderr.write('Could not open the MCP stdio transport.\n');
   process.exitCode=1;

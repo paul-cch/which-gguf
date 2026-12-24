@@ -58,7 +58,14 @@ def profiles(catalog, mixed):
     return tables, groups
 
 
-def parse(output, ref, tables, sizes):
+def matches(anchor, allocation, chat):
+    # One-output graph reservations may change compute, never context storage.
+    return anchor is None or (
+        anchor[0] == allocation[0] if chat else anchor == allocation
+    )
+
+
+def parse(output, ref, tables, sizes, *, chat=False):
     header, *rows = output.splitlines()
     require(header.split() == [str(ref[k]) for k in META], "Wrong model metadata")
     results = {pair: {} for pair in tables}
@@ -76,7 +83,7 @@ def parse(output, ref, tables, sizes):
             "Invalid allocation or duplicate",
         )
         anchor = tables[pair].get(str(n))
-        require(anchor is None or [state, compute] == anchor, "Catalog disagreement")
+        require(matches(anchor, [state, compute], chat), "Catalog disagreement")
         results[pair][n] = [state, compute]
     require(all(set(v) == requested for v in results.values()), "Missing native plans")
     return results
@@ -98,7 +105,9 @@ def execute(args, build, data, ref, tables, sizes):
         require(first == files[0] and len(files) == len(build["parts"]), "Wrong parts")
         allocated = sum(f.stat().st_blocks * 512 for f in files)
         require(allocated < 32 * 2**20, "Unexpected template storage")
-        mode = "--contexts-kv" if len(tables) == 9 else "--contexts"
+        mode = "--chat-contexts" if args.chat else "--contexts"
+        if len(tables) == 9:
+            mode += "-kv"
         result = subprocess.run(
             [
                 "prlimit",
@@ -119,7 +128,7 @@ def execute(args, build, data, ref, tables, sizes):
             env={"PATH": os.defpath, "OMP_NUM_THREADS": "1"},
         )
         require(not result.stderr, result.stderr[:300])
-        return parse(result.stdout, ref, tables, sizes), allocated
+        return parse(result.stdout, ref, tables, sizes, chat=args.chat), allocated
 
 
 def signature(rows):
@@ -149,8 +158,41 @@ def batch(args, profile, tag, build, data, ref, tables, sizes):
                 len(value) == 2 and all(type(x) is int and x > 0 for x in value),
                 "Bad plan",
             )
-            require(tables[pair].get(str(n), value) == value, "Changed anchor")
+            require(
+                matches(tables[pair].get(str(n)), value, args.chat), "Changed anchor"
+            )
     return record
+
+
+def split_grid(args, tag, build, data, ref, tables, samples):
+    """Measure both output limits at all lengths when a file needs a separate plan."""
+    sizes = contexts(ref)
+    receipt = {}
+    for chat in (False, True):
+        mode = "chat" if chat else "batch"
+        child = argparse.Namespace(**(vars(args) | {"chat": chat}))
+        profile = mode + "-" + signature(tag)
+        digests = []
+        values = {key: [] for key in tables}
+        for pos in range(0, len(sizes), BATCH):
+            record = batch(
+                child, profile, tag, build, data, ref, tables, sizes[pos : pos + BATCH]
+            )
+            digests.append(record["sha256"])
+            if chat == args.chat:
+                for key, row in record["plans"].items():
+                    values[key].extend(row)
+        if chat == args.chat:
+            selected = {
+                k: [v[sizes.index(n)] for n in samples["contexts"]]
+                for k, v in values.items()
+            }
+            require(
+                signature(selected) == samples["sha256"],
+                "Full build plan differs from its probes",
+            )
+        receipt[mode] = signature(digests)
+    return receipt
 
 
 def check(args, profile, tag, build, data, ref, tables, dense):
@@ -159,21 +201,45 @@ def check(args, profile, tag, build, data, ref, tables, dense):
         key: [row[(n - FIRST) // STEP] for n in sizes] for key, row in dense.items()
     }
     path = args.out / f"check-{signature(tag)}.json"
-    spec = dict(
-        profile=profile, model=list(tag), contexts=sizes, sha256=signature(expected)
-    )
+    spec = dict(profile=profile, model=list(tag), contexts=sizes)
     if not path.exists():
-        rows, used = execute(args, build, data, ref, tables, sizes)
-        actual = {key: [row[n] for n in sizes] for key, row in rows.items()}
-        require(actual == expected, f"Separate profile needed for {tag} at {sizes}")
-        save(path, dict(**spec, allocated=used))
+        samples = args.out / f"separate-{signature(tag)}.json"
+        if not samples.exists():
+            rows, used = execute(args, build, data, ref, tables, sizes)
+            actual = {key: [row[n] for n in sizes] for key, row in rows.items()}
+            if actual == expected:
+                save(path, dict(**spec, sha256=signature(actual), allocated=used))
+            else:
+                print("Measuring separate plan", *tag[::2], flush=True)
+                save(samples, dict(**spec, sha256=signature(actual), allocated=used))
+        if samples.exists():
+            probe = json.loads(samples.read_bytes())
+            require(
+                all(probe[k] == v for k, v in spec.items()), "Changed separate probe"
+            )
+            require(
+                probe["sha256"] != signature(expected), "Unexpected separate profile"
+            )
+            extra = split_grid(args, tag, build, data, ref, tables, probe)
+            save(path, dict(**probe, separate=extra))
     record = json.loads(path.read_bytes())
     require(all(record[k] == v for k, v in spec.items()), "Changed build check")
+    require(
+        (record["sha256"] != signature(expected)) == ("separate" in record),
+        "Expected an exact match or a separate plan",
+    )
+    if "separate" in record:
+        require(
+            record["separate"]
+            == split_grid(args, tag, build, data, ref, tables, record),
+            "Changed separate build plan",
+        )
     return record
 
 
 def inputs(args):
     return dict(
+        chat=args.chat,
         binary=sha(args.binary),
         catalog=sha(CATALOG),
         mixed=sha(INDEX),
@@ -198,6 +264,7 @@ def run(args):
     tables, groups = profiles(catalog, json.loads(INDEX.read_bytes()))
     total = checks = expanded = shared = max_disk = 0
     reports = {}
+    separate = {}
     priority = sorted(
         range(len(groups)), key=lambda p: (p not in (12, 0, 13, 39, 45, 77), p != 12, p)
     )
@@ -243,6 +310,8 @@ def run(args):
             checks += len(record["contexts"]) * len(dense)
             shared += 1
             probes.append(record)
+            if "separate" in record:
+                separate[signature(other)] = record["separate"]
         reports[str(p)] = dict(grid=signature(digests), checks=signature(probes))
         print(
             "Native grid",
@@ -268,7 +337,11 @@ def run(args):
         representatives=len(groups),
         other_builds=shared,
         max_scratch_bytes=max_disk,
+        separate=separate,
     )
+    inherited = args.out / "resumed-from.json"
+    if inherited.exists():
+        report["resumed_from"] = json.loads(inherited.read_bytes())
     save(finish, report)
     print({k: v for k, v in report.items() if isinstance(v, int)}, flush=True)
 
@@ -280,6 +353,9 @@ def main():
     parser.add_argument("--tmp", type=Path, default=Path(tempfile.gettempdir()))
     parser.add_argument("--reserve-gib", type=int, default=1)
     parser.add_argument("--resume", action="store_true")
+    parser.add_argument(
+        "--chat", action="store_true", help="Reserve one text output as in llama-cli"
+    )
     args = parser.parse_args()
     require(args.reserve_gib >= 1, "Invalid disk reserve")
     os.umask(0o077)

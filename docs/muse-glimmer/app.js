@@ -151,7 +151,27 @@
     }
     drawPlot();
   }
+  // The text planner contains all Glimmer builds from these four pinned revisions.
+  const textRevisions=new Set([
+    '3fd47b689ebdc2e160b537717cae869a85e1811a',
+    '4d7120d7c9272fb8b6a99856c30d1a551dcbc2aa',
+    '85c133da355876bc4d488681b11aa1666b9fee02',
+    '916bf4e6737f6e99751310a7d4c569f21da516aa',
+  ]);
+  function chatLink() {
+    const {build,ctx,kv,ram,reserve}=state;
+    const valid=textRevisions.has(build.revision) && ram>reserve &&
+      Number.isInteger(ram*4) && Number.isInteger(reserve*4);
+    $('fine-steps').hidden=!valid;
+    const link=$('text-window');
+    if (!valid) return link.removeAttribute('href');
+    const page=window.GLIMMER_DATA?'https://paul-cch.github.io/which-gguf/context-length/':'../context-length/index.html';
+    const opts=new URLSearchParams({repo:build.repo,quant:build.quant,ram,keep:reserve,pair:kv.replace('/',':')});
+    if (ctx<=262144) opts.set('ctx',ctx);
+    link.href=page+'#'+opts;
+  }
   function drawResult(p) {
+    chatLink();
     $('total').textContent=decimal(p.total);
     $('margin').classList.toggle('warn',!p.fits);
     $('margin').textContent=!p.usable?'The image limit leaves no room for text.':

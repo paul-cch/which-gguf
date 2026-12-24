@@ -73,7 +73,7 @@ const CachePlans = (() => {
       if (memory.checkValidity()) keep.max = Math.max(0,+memory.value-.25);
       const invalid = fields.find(f => !f.checkValidity());
       for (const node of fields) node.setAttribute('aria-invalid',!node.checkValidity());
-      for (const id of ['sizing','plan-detail','save-plan','size-link','open-build','size-units']) $(id).hidden = !!invalid;
+      for (const id of ['sizing','plan-detail','save-plan','size-link','open-build','context-guide','size-units']) $(id).hidden = !!invalid;
       if (invalid) {
         $('status-note').textContent = invalid === memory ?
           'Use 1 to 2,048 GiB of RAM in steps of 0.25 GiB.' : 'Leave at least 0.25 GiB for the model. Use steps of 0.25 GiB.';
@@ -115,6 +115,9 @@ const CachePlans = (() => {
         }
         const share = new URLSearchParams({repo:source.repo,quant:build.quant,ctx:n,ram:memory.value,keep:keep.value,pair:active});
         $('size-link').href = 'https://paul-cch.github.io/which-gguf/kv-cache/#budget?'+share;
+        const guide = window.OFFLINE_KIT ? 'context-length.html' :
+          window.OFFLINE_KV ? 'https://paul-cch.github.io/which-gguf/context-length/' : '../context-length/index.html';
+        $('context-guide').href = guide + '#' + share;
         $('plan-files').href = 'https://huggingface.co/'+source.repo+'/tree/'+source.revision+(dir?'/'+dir:'');
       }
       for (const row of rows) {

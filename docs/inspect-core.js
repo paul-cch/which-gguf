@@ -7,12 +7,25 @@ const GGUFInput = (() => {
     name.split('/').every(part => /^[a-zA-Z0-9_][a-zA-Z0-9_.-]*$/.test(part));
   const sizeOK = n => Number.isSafeInteger(n) && n >= 24 && n < 2**40;
   const validRepo = name => safePath(name) && name.split('/').length === 2 &&
-    !/^(?:spaces|datasets)\//i.test(name);
+    !/^(?:spaces|datasets|buckets)\//i.test(name);
   const error = message => { throw new Error(message); };
   function parseLink(input) {
     const raw = input.trim();
     const bad = 'Paste a public Hugging Face model link, a GGUF file link or owner/repository.';
+    if (raw.length>4096 || /[\x00-\x1f\x7f]/.test(raw)) error(bad);
     if (validRepo(raw)) return {repo:raw, revision:'main', path:''};
+    if (raw.startsWith('hf://')) {
+      const parts = raw.slice(5).replace(/^models\//,'').replace(/\/$/,'').split('/');
+      const [owner, model, ...rest] = parts;
+      const match = /^([^@]+)(?:@(main|[a-f0-9]{40}))?$/.exec(model || '');
+      const repo = owner + '/' + match?.[1];
+      const path = rest.join('/');
+      if (!match || !validRepo(repo) || /^models\//i.test(repo) ||
+          (rest.length && (!safePath(path) || !/\.gguf$/i.test(path)))) error(bad);
+      return {repo,revision:match[2] || 'main',path};
+    }
+    const address=raw.split(/[?#]/,1)[0];
+    if (address.includes('\\') || /\/(?:\.|%2e){1,2}(?:\/|$)/i.test(address)) error(bad);
     let u;
     try { u = new URL(raw); } catch { error(bad); }
     if (!['huggingface.co','hf.co','www.huggingface.co'].includes(u.hostname) ||

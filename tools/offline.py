@@ -24,11 +24,23 @@ def read(name):
 
 def build(source, *, kit=False):
     page = read(source)
+    if source == "context-length/index.html":
+        home = "https://paul-cch.github.io/which-gguf/"
+        page = (page.replace('"../icon.svg"', '"icon.svg"')
+                .replace('<script defer src="../', '<script defer src="')
+                .replace('href="../"', 'href="' + ('which-gguf.html' if kit else home) + '"')
+                .replace('href="../inspect.html"', 'href="' + ('check-gguf.html' if kit else home + 'inspect.html') + '"')
+                .replace('href="../kv-cache/index.html"', 'href="' + ('kv-cache.html' if kit else home + 'kv-cache/') + '"')
+                .replace('href="../device/index.html"', 'href="' + ('llama-memory.html' if kit else home + 'device/') + '"')
+                .replace('href="../muse-glimmer/index.html"', 'href="' + home + 'muse-glimmer/"')
+                .replace('href="../style.css"', 'href="style.css"')
+                .replace('href="length.css"', 'href="context-length/length.css"'))
     if source == "kv-cache/index.html":
         home = "https://paul-cch.github.io/which-gguf/"
         page = (page.replace('"../icon.svg"', '"icon.svg"')
                 .replace('href="../"', 'href="' + ('which-gguf.html' if kit else home) + '"')
                 .replace('href="../inspect.html"', 'href="' + ('check-gguf.html' if kit else home + 'inspect.html') + '"')
+                .replace('href="../context-length/index.html"', 'href="' + ('context-length.html' if kit else home + 'context-length/') + '"')
                 .replace('href="../qwen4-engram/index.html"', 'href="' + home + 'qwen4-engram/"')
                 .replace('href="../cache-vs-weights/index.html', 'href="' + home + 'cache-vs-weights/')
                 .replace('href="../style.css"', 'href="style.css"')
@@ -66,7 +78,13 @@ def build(source, *, kit=False):
             raise ValueError("Unexpected inline closing tag")
         page = page.replace(f'<link rel="stylesheet" href="{sheet}">', f"<style>{css}</style>")
     licenses = [ROOT / "LICENSE", ROOT / "data/LICENSE.md", *sorted((DOCS / "fonts").glob("*.txt"))]
-    if source == "kv-cache/index.html":
+    if source == "context-length/index.html":
+        shared = {"engine.js", "hub-link.js", "inspect-core.js"}
+        scripts = [name if name in shared else "context-length/" + name for name in scripts]
+        catalog = read("catalog.json").replace("<", "\\u003c")
+        plans = read("context-length/plans.json").replace("<", "\\u003c")
+        script = f"window.OFFLINE_CONTEXT={{catalog:{catalog},data:{plans}}};\n"
+    elif source == "kv-cache/index.html":
         scripts = ["kv-cache/" + name for name in scripts]
         catalog = read("catalog.json").replace("<", "\\u003c")
         mixed = read("kv-cache/memory.json").replace("<", "\\u003c")
@@ -96,6 +114,7 @@ def build(source, *, kit=False):
         if source == "index.html":
             page = page.replace('href="mtp/index.html"', 'href="mtp.html"')
             if kit:
+                page = page.replace('href="context-length/index.html"', 'href="context-length.html"')
                 page = page.replace('href="kv-cache/index.html"', 'href="kv-cache.html"')
                 page = page.replace('href="device/index.html"', 'href="llama-memory.html"')
             # Other guides are separate from the offline calculators.
@@ -126,6 +145,7 @@ if __name__ == "__main__":
         ("which-gguf.html", "index.html"),
         ("check-gguf.html", "inspect.html"),
         ("kv-cache.html", "kv-cache/index.html"),
+        ("context-length.html", "context-length/index.html"),
         ("mtp.html", "mtp/index.html"),
         ("vision.html", "vision.html"),
     ):

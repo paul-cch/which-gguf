@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>llama.cpp context length calculator for GGUF models | Which GGUF?</title>
+  <meta name="description" content="How many tokens fit in RAM? Find the longest context for a GGUF, compare KV cache bytes per token and get a llama.cpp command. No weight downloads.">
+  <link rel="canonical" href="https://paul-cch.github.io/which-gguf/context-length/">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#103b35">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="How much context fits in RAM?">
+  <meta property="og:description" content="Compare GGUF cache formats in 256-token steps. Check chat and scoring separately.">
+  <meta property="og:url" content="https://paul-cch.github.io/which-gguf/context-length/">
+  <meta property="og:image" content="https://paul-cch.github.io/which-gguf/context-length/preview.png">
+  <meta property="og:image:alt" content="Compare the longest planned context for F16, Q8 and Q4 on a 16 GiB machine">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="length.css">
+  <script defer src="../engine.js"></script>
+  <script defer src="../inspect-core.js"></script>
+  <script defer src="../hub-link.js"></script>
+  <script defer src="context.js"></script>
+  <script defer src="loaded.js"></script>
+  <script defer src="scoring.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+<header class="wrap masthead">
+  <a class="brand" href="../"><img src="../icon.svg" width="38" height="38" alt="">Which GGUF?</a>
+  <nav aria-label="Project">
+    <a class="quiet" href="../kv-cache/index.html">Cache quality</a>
+    <a class="quiet" href="#method">Method</a>
+    <a class="primary" href="https://huggingface.co/spaces/paulccg/which-gguf">Hugging Face ↗</a>
+  </nav>
+</header>
+<main class="wrap">
+  <div class="eyebrow">llama.cpp · CPU memory calculator</div>
+  <h1>How much context fits in RAM?</h1>
+  <p class="lead">Pick a GGUF or paste a Hugging Face link. Compare up to nine cache settings in 256-token steps without downloading the model.</p>
+  <noscript><p>Enable JavaScript to calculate a budget. The <a href="#method">worked example and method</a> are below.</p></noscript>
+  <p id="loading" role="status">Opening the model index…</p>
+  <div id="calculator" hidden>
+    <div class="quick" aria-label="Examples">
+      <span>Try a setup</span>
+      <button type="button" data-example="glimmer">Glimmer · 16 GiB</button>
+      <button type="button" data-example="qwen">Qwen4 · 32 GiB</button>
+      <button type="button" data-example="llama">Llama 3.1 · 8 GiB</button>
+    </div>
+    <div class="board">
+      <section class="setup-pane" aria-labelledby="setup-title">
+        <div class="topline">
+          <h2 id="setup-title">Your setup</h2>
+          <button type="button" class="under" id="toggle-lookup" aria-controls="lookup" aria-expanded="false">Paste a link</button>
+        </div>
+        <form id="lookup" hidden>
+          <label for="address">Hugging Face model or GGUF link</label>
+          <div class="lookup-row">
+            <input id="address" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="4096" required placeholder="https://huggingface.co/…">
+            <button type="submit" class="primary">Find</button>
+          </div>
+          <p class="note">Looks up the file in this snapshot. No link leaves your browser.</p>
+        </form>
+        <p id="match" role="status" class="note"></p>
+        <label>Hugging Face repository<select id="repo"></select></label>
+        <label>GGUF and download size<select id="quant"></select></label>
+        <div class="two">
+          <label>RAM (GiB)<input type="number" id="ram" min="1" max="2048" step="0.25" value="16" inputmode="decimal" required></label>
+          <label>Keep free (GiB)<input type="number" id="keep" min="0" max="15.75" step="0.25" value="3" inputmode="decimal" required></label>
+        </div>
+        <label>Use case<select id="mode">
+          <option value="chat">Chat · one llama-cli session</option>
+          <option value="batch">Scoring · llama-perplexity b13638</option>
+          <option value="library">Library buffers only · batch</option>
+        </select></label>
+        <label>Cache · keys / values<select id="pair"></select></label>
+        <p class="note">Keep room for the OS, other apps and runtime overhead. For GPU offload, <a href="../device/index.html">check the device split</a>.</p>
+      </section>
+      <section id="answer" aria-labelledby="answer-title" aria-live="polite" aria-atomic="true">
+        <p id="file-summary"></p>
+        <h2 id="answer-title">Longest planned context</h2>
+        <div class="big"><strong id="maximum"></strong><span id="suffix">tokens</span></div>
+        <p id="reason"></p>
+        <div id="limit-strip" aria-hidden="true"></div>
+        <dl id="parts"></dl>
+        <p id="warning"></p>
+      </section>
+    </div>
+    <div id="results">
+      <section class="comparison" aria-labelledby="compare-title">
+        <div class="topline">
+          <h2 id="compare-title">Compare cache formats</h2>
+          <button type="button" class="under" id="link">Copy setup link</button>
+        </div>
+        <p id="coverage"></p>
+        <div class="box">
+          <div class="input-head">
+            <label for="tokens">Check a context</label>
+            <input id="tokens" type="number" min="2048" max="262144" step="1" required inputmode="numeric">
+            <button type="button" class="under" id="use-max">Use longest</button>
+          </div>
+          <div id="plot" aria-hidden="true">
+            <div class="scale"><span id="plot-size"></span><span>Context buffers only</span></div>
+            <svg viewBox="0 0 1000 200" preserveAspectRatio="none" focusable="false" id="curves"></svg>
+            <div class="scale"><span>0 GiB</span><span id="cursor"></span></div>
+          </div>
+          <label class="sr" for="slider">Planned context in tokens</label>
+          <input type="range" min="2048" max="262144" step="256" id="slider">
+          <div class="scale" id="axis"><span>2,048 tokens</span><span id="axis-end"></span></div>
+          <p class="note" id="rounding" role="status"></p>
+          <div id="legend" aria-hidden="true"></div>
+          <table id="compare">
+            <caption id="table-caption"></caption>
+            <thead>
+              <tr><th scope="col">Keys / values</th><th scope="col">Longest<br>tokens</th><th scope="col">Bytes<br>per token</th><th scope="col" class="st">Context<br>GiB</th><th scope="col">Total<br>GiB</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+          <p id="slope" class="note"></p>
+          <p class="note">Smaller caches can change a model’s answers. <a id="quality" href="../kv-cache/index.html">Compare measured perplexity on eight models</a> or <a id="budget-link" href="../kv-cache/index.html">see this file in the memory table</a>.</p>
+          <div class="actions">
+            <button type="button" id="card" class="under">Copy model card table</button>
+            <button type="button" id="save" class="under">Save all lengths as CSV ↓</button>
+          </div>
+          <p class="note" id="feedback" role="status"></p>
+          <textarea id="manual" hidden readonly aria-label="Select this text to copy it"></textarea>
+        </div>
+      </section>
+      <section class="run box" id="run" aria-labelledby="run-title">
+        <h2 id="run-title">Run locally</h2>
+        <p id="selected"></p>
+        <p class="note" id="instructions"></p>
+        <pre tabindex="0" aria-label="Local llama.cpp command"><code id="command"></code></pre>
+        <div class="actions">
+          <button class="under" type="button" id="copy">Copy command</button>
+          <a id="files" href="https://huggingface.co/">Get the file and check its terms ↗</a>
+        </div>
+        <p id="command-status" class="note" role="status"></p>
+        <textarea id="command-manual" hidden readonly aria-label="Select the command to copy it"></textarea>
+      </section>
+    </div>
+  </div>
+  <section class="method" id="method" aria-labelledby="method-title">
+    <h2 id="method-title">Why the context cost can change</h2>
+    <p>On Muse Glimmer 1.5, growing the F16 cache from 2,048 to 2,304 tokens takes <b>13 MiB</b>. The next 256 tokens take <b>3.25 MiB</b>. After 2,304, 39 of 52 layers reuse a sliding window. The other 13 keep growing at 13,312 bytes per token in total.</p>
+    <p>With a 128-token microbatch, llama.cpp allows 2,048 + 128 positions for the sliding layers, then rounds up to 2,304. That leaves 87.75 MiB of fixed F16 storage. For vision, DFlash and contexts up to 1M, use the <a href="../muse-glimmer/index.html">Glimmer calculator</a>.</p>
+    <p>Sometimes a longer context uses less memory overall. With Glimmer UD-Q5_K_L, Q8 cache and the library buffers alone, going from 64,000 to 64,256 tokens adds 1,810,432 bytes to the cache. The compute buffer shrinks by 3,342,336 bytes. That’s why the calculator checks every step, even after one exceeds the budget. <button class="under" type="button" id="see-gap">Try these settings</button></p>
+    <h2 id="scoring">Why scoring can take much more RAM</h2>
+    <p>Take Glimmer UD-IQ3_XXS with Q8 keys and Q4 values. On a 16 GiB computer with 3 GiB kept free, the plan fits <b>133,376 tokens</b> for chat. The stock scorer runs over budget even at 2,048. With 20 GiB and the same reserve, the scoring plan fits <b>11,008 tokens</b>. <button class="under" type="button" id="see-score">Try scoring at 6,400 tokens</button></p>
+    <p>One chat output needs one row of token scores. Glimmer has 202,048 tokens in its vocabulary, so a row of 32-bit scores takes 808,192 bytes. <a href="https://github.com/ggml-org/llama.cpp/blob/cbe12fcefd4a7380bc3fafce8b91f6309e0f79f4/tools/perplexity/perplexity.cpp#L464-L619">llama-perplexity b13638</a> uses an output batch of 512 rows. It also copies the rows for the second half of the context. At 6,400 tokens that copy alone takes 2.41 GiB.</p>
+    <p>The scorer reserves room for a full window of scores in virtual memory. Only the half it writes counts toward the estimate. A system with strict allocation limits can still refuse the larger reservation. The calculation covers the default scoring path with one chunk, no stride and no saved logits. Other versions can differ.</p>
+    <p>The <a href="../">model picker</a> counts weights, context and batch compute. Choose <b>Library buffers only</b> to compare with that estimate. It omits output and copied scores, so this view has no command.</p>
+    <h2 id="measured-scoring">How much RAM did scoring actually use?</h2>
+    <p>At 8,192 tokens, SmolLM2’s median peak fell from <b>1,222 MiB to 467 MiB</b> when we tried <a href="https://github.com/ggml-org/llama.cpp/pull/34900">animeshpthk’s streaming change</a>. It scores each batch as it arrives. The original code copies the rows and scores them together at the end. Both reported a perplexity of 22.3733.</p>
+    <div id="score-checks" class="box" hidden>
+      <label>Model and context in tokens<select id="score-case"></select></label>
+      <p class="note">Peak process memory in MiB. Each bar starts at zero and shows the median of three runs. The range covers the lowest and highest peak.</p>
+      <div id="measured-peaks" aria-live="polite" aria-atomic="true"></div>
+      <p class="note"><a href="https://github.com/paul-cch/which-gguf/blob/main/data/scoring-memory.csv">All 45 process peaks</a> · <a href="https://github.com/paul-cch/which-gguf/blob/main/tools/cache_study/scoring.md">Repeat the experiment</a></p>
+    </div>
+    <p>We compared the released b13638 program with two local builds. Both used the same compiler, headers and runtime. Only the evaluator source changed. Across five test cases, all three programs printed the same perplexity to four decimals. Each case used one chunk of English text on a Linux CPU. More text, a different model or a different runtime can change the result.</p>
+    <p>The calculator above uses the original b13638 scoring code. Changing the cache type won’t reduce the memory used for the copied scores.</p>
+    <h2>What happened when we ran chat</h2>
+    <p>We loaded six Q4_K_M files at 6,400 tokens, then ran <a href="https://github.com/ggml-org/llama.cpp/releases/tag/b13638">llama-cli b13638</a> on a Linux CPU. Its reported context and compute allocations matched the chat plan to the displayed precision in all 18 launches. Peak resident memory varied.</p>
+    <div id="checks" hidden>
+      <label>Compare the real launches<select id="actual">
+        <option value="f16">F16 / F16</option><option value="q8_0:q4_0">Q8_0 / Q4_0</option><option value="q4_0:q8_0">Q4_0 / Q8_0</option>
+      </select></label>
+      <table id="runtime">
+        <caption>Planned buffers and measured peak memory in MiB</caption>
+        <thead><tr><th scope="col">Model</th><th scope="col">Library<br>only</th><th scope="col">Chat<br>plan</th><th scope="col">CLI<br>peak</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p class="note">The peak covers one short prompt with a two-token output limit. A full window or a different computer can use more. <a href="https://github.com/paul-cch/which-gguf/blob/main/data/context-loaded.csv">Read the 18 measurements</a>.</p>
+    </div>
+    <h2>Where these numbers come from</h2>
+    <p>Every mode includes model, context and compute buffers. Chat and scoring add output memory. Repacked weights count once. Context includes KV data, rotation matrices and any recurrent state. The graph shows only context buffers. The longest setting uses the complete total after subtracting the amount you want to keep free.</p>
+    <p>The <a href="https://github.com/ggml-org/llama.cpp/tree/5c9cd370bbf6c9fa4aaf4a73fd28c89df47d6098">pinned planner</a> uses Flash Attention on one CPU sequence, two threads, a 512-token batch and a 128-token microbatch. The range ends at the lower of 262,144 tokens and the limit in the file. For chat, the window includes your input and the reply.</p>
+    <p>We measured every 256-token step on one GGUF in each of 91 groups. We then checked up to four lengths on each of the other 2,094 builds. Chat needed more compute memory on 24 Gemma 3n E4B files and two Qwen3.5-0.8B files, so we measured every length on those 26 files too.</p>
+    <p>For the other 2,068 builds, the calculator combines each file’s own model size with its group’s context and compute measurements. Allocations can differ at untested lengths. The <a href="https://huggingface.co/datasets/paulccg/which-gguf/viewer/context_grid/train">584,607 native plans</a> distinguish full sweeps from spot checks.</p>
+    <p>These are CPU estimates for text. They exclude image encoders, draft models, adapters and GPU offload. A longer context says nothing about how well a model will use it. Tokenization, the input text, the runtime and other processes can all raise peak memory.</p>
+    <p><a href="https://github.com/paul-cch/which-gguf/releases/download/v1.6.0/context-length.html">Save the offline calculator</a> · <a href="https://github.com/paul-cch/which-gguf/releases/download/v1.6.0/which-gguf-context.pyz">Get the offline Python command</a> · <a href="https://github.com/paul-cch/which-gguf/blob/main/tools/cache_study/contexts.md">Reproduce the measurements</a> · <a href="https://huggingface.co/datasets/paulccg/which-gguf">Hugging Face dataset</a></p>
+  </section>
+</main>
+<footer class="wrap">
+  <a href="../">Which GGUF?</a>
+  <a id="other-file" href="../inspect.html">Check another file</a>
+  <a href="https://github.com/paul-cch/which-gguf">GitHub</a>
+</footer>
+</body>
+</html>

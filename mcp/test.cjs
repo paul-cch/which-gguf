@@ -143,3 +143,93 @@ test('MTP distinguishes one missing block, one embedded block and three separate
     assert.equal((await call(name,{...g,...invalid})).isError,true);
   }
 });
+
+test('context limits scan all cache pairs and preserve the requested length',async () => {
+  const name='gguf_context_limit';
+  const base={repo:'unsloth/Muse-Glimmer-1.5-30B-GGUF',quant:'UD-IQ3_XXS',memory:16,reserve:3};
+  const all=await result(name,base);
+  assert.equal(all.requested_tokens,null);
+  assert.equal(all.grid_max_tokens,262144);
+  assert.equal(all.file_limit_tokens,1048576);
+  assert.equal(all.results.length,9);
+  assert.equal(all.results[0].max_tokens,51968);
+  assert.equal(all.results[0].context_tokens,51968);
+  assert.equal(new URLSearchParams(new URL(all.url).hash.slice(1)).has('ctx'),false);
+  for (const row of all.results) {
+    assert.equal(row.total_bytes,all.model_bytes+row.context_bytes+row.compute_bytes+row.output_bytes);
+    assert.equal(row.spare_bytes,all.available_bytes-row.total_bytes);
+    assert.equal(row.fits,true);
+    assert.equal(row.command.includes(' -c '+row.max_tokens+' '),true);
+  }
+  const opts={...base,kv:'q8_0:q4_0',ctx:6321};
+  const chat=await result(name,opts);
+  assert.equal(chat.results.length,1);
+  const [a]=chat.results;
+  assert.equal(chat.requested_tokens,6321);
+  assert.equal(a.context_tokens,6400);
+  assert.equal(a.total_bytes,13238286112);
+  assert.equal(a.max_tokens,133376);
+  assert.equal(a.context_bytes_per_token,5408);
+  assert.deepEqual(a.slope_interval,[6400,6656]);
+  assert.match(a.command,/^llama-cli --offline .* -c 6400 .* -ctk q8_0 -ctv q4_0 -np 1$/);
+  const params=new URLSearchParams(new URL(chat.url).hash.slice(1));
+  assert.equal(params.get('pair'),opts.kv);
+  assert.equal(params.get('ctx'),'6400');
+  assert.equal(params.get('repo'),opts.repo);
+  const [lib]=(await result(name,{...opts,mode:'library'})).results;
+  assert.equal(lib.max_tokens,120832);
+  assert.equal(lib.total_bytes,13310256128);
+  assert.equal(lib.output_bytes,0);
+  assert.equal(lib.copied_logits_bytes,0);
+  assert.equal(lib.command,null);
+  assert.equal(a.output_bytes,808192);
+  assert.equal(a.min_corpus_tokens,null);
+  const [tooBig]=(await result(name,{...opts,mode:'batch'})).results;
+  assert.equal(tooBig.max_tokens,null);
+  assert.equal(tooBig.command,null);
+  const batch=await result(name,{...opts,mode:'batch',memory:20});
+  const [b]=batch.results;
+  assert.equal(b.max_tokens,11008);
+  assert.equal(b.context_bytes,a.context_bytes);
+  assert.equal(batch.vocab_tokens,202048);
+  assert.equal(b.output_bytes,413794304);
+  assert.equal(b.min_corpus_tokens,12800);
+  assert.equal(b.copied_logits_bytes,2586214400);
+  assert.equal(b.logits_capacity_bytes,5172428800);
+  assert.equal(b.total_bytes,16310264832);
+  assert.match(b.command,/^llama-perplexity --offline .* -f "\$CORPUS" --chunks 1$/);
+  const over=await result(name,{...opts,ctx:133633});
+  assert.equal(over.results[0].max_tokens,133376);
+  assert.equal(over.results[0].fits,false);
+  assert.equal(over.results[0].command,null);
+});
+test('context limits handle all-over, split builds, restricted pairs and invalid inputs',async () => {
+  const name='gguf_context_limit';
+  const split={memory:32,reserve:3,repo:'unsloth/Qwen4-35B-A3B-GGUF',quant:'UD-Q4_K_M'};
+  const none=await result(name,split);
+  assert.equal(none.files.length,2);
+  assert.ok(none.results.every(r=>!r.fits && r.spare_bytes<0 && r.command===null && r.max_tokens===null));
+  assert.equal(none.results[0].context_tokens,2048);
+  const enough=await result(name,{...split,memory:48,ctx:32769});
+  assert.ok(enough.results[0].command.includes(enough.files[0].path.split('/').at(-1)));
+  assert.equal(enough.results[0].context_tokens,33024);
+  const glm={...split,repo:'unsloth/GLM-4.7-Flash-GGUF',quant:'UD-TQ1_0'};
+  assert.equal((await result(name,glm)).results.length,3);
+  for (const bad of [{ctx:202753},{ctx:2047},{ctx:2048.5},{memory:4.125},{reserve:32},{device:'gpu'},
+      {mode:'server'},{kv:'invalid'},{kv:'q4_0:f16'},{repo:'unknown/absent'}]) {
+    assert.equal((await call(name,{...glm,...bad})).isError,true);
+  }
+});
+
+test('separate chat allocations follow the complete build digest',async () => {
+  for (const [owner,quant,compute] of [['ggml-org','Q8_0',15808576],['ggml-org','BF16',15808576],['unsloth','Q8_0',10491968]]) {
+    const input={repo:owner+'/Qwen3.5-0.8B-GGUF',quant,memory:12,reserve:3,kv:'f16',ctx:2048};
+    for (const mode of ['chat','batch','library']) {
+      const out=await result('gguf_context_limit',{...input,mode});
+      assert.equal(out.build_specific,owner==='ggml-org');
+      const [row]=out.results;
+      assert.equal(row.context_bytes,45367296);
+      assert.equal(row.compute_bytes,mode==='chat'?compute:130292256);
+    }
+  }
+});

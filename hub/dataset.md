@@ -5,6 +5,7 @@ size_categories:
   - 1M<n<10M
 tags:
   - gguf
+  - context-length
   - llama-cpp
   - local-llm
   - quantization
@@ -29,6 +30,18 @@ configs:
     data_files:
       - split: train
         path: data/gguf.parquet
+  - config_name: context_grid
+    data_files:
+      - split: train
+        path: data/context_grid.parquet
+  - config_name: context_loaded
+    data_files:
+      - split: test
+        path: verification/context-loaded.csv
+  - config_name: scoring_memory
+    data_files:
+      - split: test
+        path: verification/scoring-memory.csv
   - config_name: tensor_layouts
     data_files:
       - split: train
@@ -166,6 +179,8 @@ hf gguf unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M -m 16 -c 128K --kv q8_0 --jso
 
 ## Choose a table
 
+**[How much context fits in RAM?](https://paul-cch.github.io/which-gguf/context-length/)** Check CPU plans every 256 tokens using up to nine cache pairs. On Glimmer UD-IQ3_XXS with 16 GiB and 3 GiB kept free, switching from F16 to Q8 keys and Q4 values lifts the planned chat window from 51,968 tokens to 133,376. [Query the measurements](#context-length-and-peak-memory) or [compare the real chat and scoring runs](https://paul-cch.github.io/which-gguf/context-length/#measured-scoring).
+
 **[Does your Cascade 3 GGUF add an extra token?](https://paul-cch.github.io/which-gguf/cascade-3/)** All 127 builds we checked put `<s>` before the first message. With [NVIDIA’s launch option](https://huggingface.co/nvidia/Nemotron-Labs-Cascade-3-30B-A3B/discussions/17#6b2c487841bdb9e44b5883d4), all 4,572 prompt checks matched. [Check your file offline](https://github.com/paul-cch/which-gguf/releases/tag/cascade-v1.0) or [see why Q6_K saves only 32 MB over Q8_0](https://paul-cch.github.io/which-gguf/cascade-3/#compare).
 
 **[Q8 keys or Q8 values?](https://paul-cch.github.io/which-gguf/kv-cache/)** On Qwen2.5 0.5B Instruct, Q8 keys and Q4 values gave a perplexity of 12.53. Swapping them raised it to 114.87. Both used 10.50 MiB of context memory. [See the six models](https://paul-cch.github.io/which-gguf/kv-cache/#six) or [check the memory cost for your own GGUF](https://paul-cch.github.io/which-gguf/kv-cache/#budget).
@@ -176,7 +191,7 @@ hf gguf unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M -m 16 -c 128K --kv q8_0 --jso
 
 **[Which DeepSeek V4.1 Flash file can I skip?](https://huggingface.co/spaces/paulccg/deepseek-v4-1-flash-gguf)** Keep eight parts of [Unsloth’s 1214 Q4 build](https://huggingface.co/unsloth/DeepSeek-V4.1-Flash-1214-GGUF/tree/d84dcdef7b153330554f89c54070152486b12b8f/UD-Q4_K_XL). Replace the Q8_0 lookup table with IQ4_NL and the download drops from 506.85 to 408.54 GB. The table loses precision. The other weights stay the same.
 
-The DeepSeek sweep is a separate CSV in the calculator Space. [Download 1,320 CPU plans for 11 builds and five tables](https://huggingface.co/spaces/paulccg/deepseek-v4-1-flash-gguf/resolve/v1.0/deepseek-1214.csv) · [Reproduce the measurements](https://github.com/paul-cch/which-gguf/blob/main/tools/deepseek/replay.md).
+The DeepSeek sweep is a separate CSV in the calculator Space. [Download 1,584 CPU plans for 11 builds and six tables](https://huggingface.co/spaces/paulccg/deepseek-v4-1-flash-gguf/resolve/v1.1/deepseek-1214.csv) · [Reproduce the measurements](https://github.com/paul-cch/which-gguf/blob/main/tools/deepseek/replay.md).
 
 **What’s actually in a four-bit file?** The [tensor_types subset](https://huggingface.co/datasets/paulccg/which-gguf/viewer/tensor_types/train) groups 1,209,147 tensor entries by their on-disk encoding. Across 117 builds labelled Q4_K_M, the median share of tensor bytes stored as Q4_K was 70.85%.
 
@@ -195,6 +210,42 @@ The DeepSeek sweep is a separate CSV in the calculator Space. [Download 1,320 CP
 **How much RAM will images add?** [Open the vision calculator](https://paulccg-which-gguf.static.hf.space/vision.html) or query [234,984 combined CPU plans](https://huggingface.co/datasets/paulccg/which-gguf/viewer/vision_plans/train) for 941 text builds and 171 matching vision files. The plans include the image encoder and any change to the text buffers.
 
 **Do smaller vision files change the answers?** [Explore the 300 ChartQA scores](https://paul-cch.github.io/which-gguf/qwen4-vision/#answers). The 469 and 586 MiB Q8 projectors agreed on 94 of 100 questions. Six answers changed.
+
+## Context length and peak memory
+
+| Subset | Rows | Each row describes |
+|---|---:|---|
+| [context_grid](https://huggingface.co/datasets/paulccg/which-gguf/viewer/context_grid/train) | 584,607 | One native plan at one length for one GGUF and one pair of key and value formats, with chat and batch compute bytes |
+| [context_loaded](https://huggingface.co/datasets/paulccg/which-gguf/viewer/context_loaded/test) | 18 | One real llama-cli launch at 6,400 tokens, with measured peak RSS and the displayed buffer sizes |
+| [scoring_memory](https://huggingface.co/datasets/paulccg/which-gguf/viewer/scoring_memory/test) | 15 | Three process peaks on the same weights, text and context with the released, rebuilt and streaming scorers |
+
+The [native table](https://huggingface.co/datasets/paulccg/which-gguf/resolve/main/data/context_grid.parquet) covers 2,185 builds. For each of 91 groups we measured a complete grid on one representative file. We also checked up to four lengths on each remaining build. We found 26 builds with different chat compute buffers and measured every length on those files too.
+
+Use rows where `representative` or `build_specific` is true for a complete sweep. The other rows are spot checks. A maximum over those checks can understate how many tokens fit. The [calculator](https://paul-cch.github.io/which-gguf/context-length/) and [CLI](https://github.com/paul-cch/which-gguf/blob/main/which_gguf_context.py) use each file’s own model bytes and the appropriate complete series from the [compressed index](https://huggingface.co/datasets/paulccg/which-gguf/resolve/main/context-length/plans.json).
+
+For example, find the longest planned chat window on each file with a complete series. The budget below leaves 3 GiB free on a 16 GiB machine. Check every row because a longer context can sometimes shrink the compute buffer.
+
+```python
+from datasets import load_dataset
+
+rows = load_dataset("paulccg/which-gguf", "context_grid", split="train", streaming=True)
+longest = {}
+for r in rows:
+    if not (r["representative"] or r["build_specific"]):
+        continue
+    if r["chat_total_bytes"] <= 13 * 2**30:
+        key = (r["repo_id"], r["revision"], r["quant"], r["key_type"], r["value_type"])
+        longest[key] = max(longest.get(key, 0), r["context_tokens"])
+print(sorted(longest.items())[:5])
+```
+
+1. `total_bytes` counts model, context and batch compute. The model figure includes repacked weights. Context includes any rotation matrices and recurrent state.
+2. `chat_total_bytes` uses `chat_compute_bytes` in place of batch compute and adds one output row of `4 * vocab_tokens` bytes. The window includes the prompt and the reply.
+3. `scoring_total_bytes` adds `batch_output_bytes` and `copied_logits_bytes` to `total_bytes`. The stock llama-perplexity b13638 scorer keeps half a window of scores for one chunk with default stride. It reserves twice the copied amount in virtual memory.
+
+The [18 launches](https://huggingface.co/datasets/paulccg/which-gguf/resolve/main/verification/context-loaded.csv) matched the chat plan’s displayed context and compute allocations. Peak process memory varied. The [scoring comparison](https://huggingface.co/datasets/paulccg/which-gguf/resolve/main/verification/scoring-memory.csv) tested five cases three times. On SmolLM2-135M at 8,192 tokens, scoring each batch as it arrived reduced median peak RAM from 1,222 MiB to 467 MiB. Both builds reported perplexity of 22.3733 on one chunk. These tests cover Linux CPU runs. They do not measure speed or long-context recall.
+
+[Reproduce the native plans](https://github.com/paul-cch/which-gguf/blob/main/tools/cache_study/contexts.md) · [Check the scorer builds and measurements](https://github.com/paul-cch/which-gguf/blob/main/tools/cache_study/scoring.md).
 
 ## Find the original file or compare split downloads
 

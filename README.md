@@ -12,7 +12,7 @@ Browse 2,185 GGUF builds, paste a Hugging Face file link or open a local GGUF. T
 | --- | --- |
 | Find a model for your computer | [CPU and RAM](#find-a-file) · [GPU offload](#device-check) · [Coding scores](https://paul-cch.github.io/which-gguf/coding-models/) |
 | Check a big download | [Compare two files](https://paul-cch.github.io/which-gguf/gguf-diff/) · [Find duplicates](https://github.com/paul-cch/hf-gguf#do-i-have-the-same-gguf-twice) · [Reuse shards](https://paul-cch.github.io/which-gguf/identify/#reuse) |
-| Fit more tokens | [Cache or weights](#why-check-the-context-window) · [Q8 keys or Q8 values](https://paul-cch.github.io/which-gguf/kv-cache/) |
+| Fit more tokens | [Context length calculator](https://paul-cch.github.io/which-gguf/context-length/) · [Cache or weights](#why-check-the-context-window) · [Q8 keys or Q8 values](https://paul-cch.github.io/which-gguf/kv-cache/) |
 | Try an image or a draft model | [Vision](#add-image-input) · [Multi-token prediction](#add-multi-token-prediction) · [Measure speed](https://paul-cch.github.io/which-gguf/mtp-speed/) |
 | Use the plans in another tool | [Python CLI](#command-line) · [MCP](#offline-mcp-server) · [Agent skill](#agent-skill) · [Data files](#use-the-data) |
 
@@ -24,6 +24,29 @@ hf gguf
 ```
 
 It reads your RAM locally and downloads a small index. Use `hf gguf --cached` to see which complete models you already have. Use `hf gguf --keep-free 20` to check which downloads would leave at least 20 GiB free on the Hugging Face cache drive. The check never downloads weights.
+
+## How many tokens fit in RAM?
+
+[Open the context length calculator](https://paul-cch.github.io/which-gguf/context-length/) or paste a Hugging Face file link into the command below. It checks every 256-token step from 2,048 up to the smaller of the file’s limit and 262,144 tokens. You can compare up to nine combinations of key and value formats without downloading weights.
+
+```sh
+hf gguf context unsloth/Muse-Glimmer-1.5-30B-GGUF:UD-IQ3_XXS -m 16 --reserve 3
+```
+
+On that 16 GiB budget, switching from F16 to Q8 keys and Q4 values lifts the longest planned chat window from **51,968 to 133,376 tokens**. This includes the reply. A smaller cache can change the answers. Leave room for your OS, the runtime and other apps.
+
+The stock llama.cpp b13638 scorer exceeds the same budget even at 2,048 tokens. It keeps a copy of the scores for half a window. On a much smaller model, SmolLM2-135M at 8,192 tokens, we tested a change that scores each batch as it arrives. Median peak RAM fell from 1,222 MiB to 467 MiB. Both builds reported 22.3733 perplexity on one chunk. [Compare the 45 readings](https://paul-cch.github.io/which-gguf/context-length/#measured-scoring) · [Reproduce the experiment](tools/cache_study/scoring.md).
+
+**[Download the offline Python calculator](https://github.com/paul-cch/which-gguf/releases/download/v1.6.0/which-gguf-context.pyz)** and run it with Python 3.10 or later. The single file includes both indexes and needs no packages. The [source](which_gguf_context.py) and [build script](tools/context_bundle.py) are in this repository.
+
+```sh
+model=unsloth/Muse-Glimmer-1.5-30B-GGUF:UD-IQ3_XXS
+python3 which-gguf-context.pyz "$model" -m 16 --kv q8_0:q4_0 --context 6321
+python3 which-gguf-context.pyz "$model" -m 20 --mode batch --kv q8_0:q4_0 --json
+python3 which-gguf-context.pyz "$model" -m 16 --csv > glimmer-chat.csv
+```
+
+The first request rounds up to 6,400 tokens. The second includes the output batch and copied scores for one chunk with llama-perplexity b13638. The last exports every supported length and cache pair. Use `--mode library` for the model picker’s buffer accounting. [Method, limits and replication](tools/cache_study/contexts.md) · [Native plans](data/context_grid.parquet) · [18 real launches](data/context-loaded.csv).
 
 ## Why check the context window?
 
@@ -158,9 +181,9 @@ A successful plan checks buffer sizes. Speed depends on how many proposals the m
 
 [Browse 84,720 CPU plans](https://huggingface.co/datasets/paulccg/which-gguf/viewer/mtp_plans/train) · [Save the offline calculator](https://github.com/paul-cch/which-gguf/releases/latest/download/mtp.html) · [Reproduce a plan without downloading weights](tools/mtp/)
 
-## Use the six tools offline
+## Use the seven tools offline
 
-[Download the offline ZIP](https://github.com/paul-cch/which-gguf/releases/download/kv-cache-v1.1/which-gguf-offline.zip), extract the whole folder and open `which-gguf.html`. The picker links to the file inspector, vision calculator, MTP finder, KV cache calculator and memory log viewer. Keep the six HTML files together. No installation or local server is needed.
+[Download the offline ZIP](https://github.com/paul-cch/which-gguf/releases/download/v1.6.0/which-gguf-offline.zip), extract the whole folder and open `which-gguf.html`. The picker links to the file inspector, vision calculator, MTP finder, KV cache calculator, context length calculator and memory log viewer. Keep the seven HTML files together. No installation or local server is needed.
 
 You can check local GGUFs, paste memory reports and compare the saved plans without a network connection. Public file lookups, downloads and links to external guides need internet access. Local files and logs stay on your machine.
 
@@ -273,7 +296,7 @@ The last command checks one exact build. It shows a 7.43 GiB shortfall, the memo
 To install the `which-gguf` command in a Python environment, run `python3 -m pip install .` in this repository. For a one-off run with [uv](https://docs.astral.sh/uv/), use the tagged source.
 
 ```sh
-uvx --from git+https://github.com/paul-cch/which-gguf.git@v1.5.1 which-gguf --memory 16 --context 32k
+uvx --from git+https://github.com/paul-cch/which-gguf.git@v1.6.0 which-gguf --memory 16 --context 32k
 ```
 
 The CLI prints a suggestion per model and defaults to files labelled four bits or above. Use `--all` for individual builds, `--quant Q4_K_M` for an exact label or `--offline` to require bundled or cached data. A common quantization gets priority over another file of the same model. Ordering makes no claim about model quality.
@@ -300,7 +323,7 @@ Only running the suggested command downloads weights. It requires a recent [llam
 
 Ask an assistant “Can I run Qwen3-4B-Instruct-2507 and Qwen3.5-4B with Q4_K_M weights at 128K on a 16 GiB laptop? Keep 3 GiB free and compare F16 with Q8 cache.”
 
-The [MCP bundle](https://github.com/paul-cch/which-gguf/releases/download/v1.5.1/which-gguf.mcpb) includes the text, tensor, MTP and vision indexes. Open it in a client that supports MCP bundles. For other stdio clients, download [which-gguf-mcp.cjs](https://github.com/paul-cch/which-gguf/releases/download/v1.5.1/which-gguf-mcp.cjs) and run it with Node.js 20+. Check the release [SHA-256 sums](https://github.com/paul-cch/which-gguf/releases/download/v1.5.1/SHA256SUMS) before installing.
+The [MCP bundle](https://github.com/paul-cch/which-gguf/releases/download/v1.6.0/which-gguf.mcpb) includes the text, tensor, MTP, context length and vision indexes. Open it in a client that supports MCP bundles. For other stdio clients, download [which-gguf-mcp.cjs](https://github.com/paul-cch/which-gguf/releases/download/v1.6.0/which-gguf-mcp.cjs) and run it with Node.js 20+. Check the release [SHA-256 sums](https://github.com/paul-cch/which-gguf/releases/download/v1.6.0/SHA256SUMS) before installing.
 
 For clients that use an `mcpServers` object, replace the example path with the location of your download.
 
@@ -318,6 +341,7 @@ For clients that use an `mcpServers` object, replace the example path with the l
 | Tool | What it returns |
 |---|---|
 | `search_gguf` | Fitting builds for a budget and context, with one result per matching model name. |
+| `gguf_context_limit` | Longest planned CPU window and a specific token check for chat or scoring, with up to nine cache pairs and local commands. |
 | `compare_gguf` | Up to four exact builds, spare bytes or shortfall, alternative caches, longest sampled window that fits, pinned files and a comparison link. |
 | `gguf_tensor_types` | Counts, bytes and storage types across every shard of a build. |
 | `compare_gguf_mtp` | Built-in block or separate draft files, CPU memory with drafting on and off, and pinned server commands. |
@@ -337,7 +361,16 @@ For Codex, install in the current project with the [skills CLI](https://github.c
 npx skills add paul-cch/which-gguf --skill which-gguf --agent codex
 ```
 
-For offline use, [download the skill bundle](https://github.com/paul-cch/which-gguf/releases/latest/download/which-gguf-skill.zip). Extract its `which-gguf` folder into your assistant’s skills directory. It includes the Python script, the verified text, MTP and vision indexes and licenses. Rebuild it with `python3 tools/skill_bundle.py`.
+For offline use, [download the skill bundle](https://github.com/paul-cch/which-gguf/releases/latest/download/which-gguf-skill.zip). Extract its `which-gguf` folder into your assistant’s skills directory. It includes both Python commands, the verified text, MTP, context length and vision indexes and licenses. Rebuild it with `python3 tools/skill_bundle.py`.
+
+## Check the Hugging Face files
+
+The [Hub file list](hub/files.json) maps each public path to its source in this repository. Use a matching release checkout. These commands check the dataset card’s file paths and the Space’s local HTML and CSS links, then print the SHA-256 digests of the local files. They run offline. Add `--paths` to print the source paths instead.
+
+```sh
+python3 tools/hub_files.py dataset
+python3 tools/hub_files.py space
+```
 
 ## Method
 

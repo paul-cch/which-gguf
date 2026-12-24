@@ -31,6 +31,26 @@ test('accept only public Hub routes and drop query strings and fragments', () =>
   }
 });
 
+test('parse model hf:// URIs without forwarding paths or credentials to a different host', () => {
+  for (const prefix of ['hf://','hf://models/']) {
+    assert.deepEqual(Input.parseLink(prefix+repo+'/'), {repo,revision:'main',path:''});
+    for (const path of [first,second, 'path/file.GGUF']) {
+      const file = Input.parseLink(prefix+repo+'@'+revision+'/'+path);
+      assert.deepEqual(file,{repo,revision,path});
+      assert.equal(Input.publicURL(file),'https://huggingface.co/'+repo+'/blob/'+revision+'/'+path);
+    }
+    for (const bad of [repo+'@dev',repo+'@',repo+'@'+revision.toUpperCase(),repo+'//',
+      repo+'/../f.gguf',repo+'/%2E%2E/f.gguf',repo+'/x.txt',repo+'/x.gguf?secret',
+      'buckets/'+repo+'/x.gguf','spaces/'+repo,'datasets/'+repo, 'user:pass@'+repo]) {
+      assert.throws(() => Input.parseLink(prefix+bad));
+    }
+  }
+  for (const bad of ['buckets/example','https://hf.co/buckets/example',
+    'https://huggingface.co/buckets/example/resolve/main/a.gguf','hf://models/foo']) {
+    assert.throws(() => Input.parseLink(bad));
+  }
+});
+
 test('accept a single local file or a complete numbered set and sort by shard', () => {
   const files = [second,first].map(s => ({name:s.split('/')[1],size:99}));
   assert.deepEqual(Input.localFiles(files),[files[1],files[0]]);

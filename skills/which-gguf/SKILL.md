@@ -1,6 +1,6 @@
 ---
 name: which-gguf
-description: Choose a llama.cpp GGUF file for a memory budget, check whether a specific build fits at a given context length, compare KV cache settings, check multi-token prediction (MTP) and draft files, or include a vision projector before downloading weights.
+description: Choose a llama.cpp GGUF file for a memory budget, find the longest context for a chat or perplexity run, compare KV cache settings, check multi-token prediction (MTP) and draft files, or include a vision projector before downloading weights.
 ---
 
 # Which GGUF?
@@ -12,7 +12,7 @@ Use the user's target device and context. If the target is this computer and har
 Use the installed `which-gguf` command, or run the tagged CLI with [uv](https://docs.astral.sh/uv/). In the offline bundle, use `python3 scripts/which_gguf.py --offline` from the skill folder. The online CLI downloads a checksum-verified public index on first use. The query stays local.
 
 ```sh
-uvx --from git+https://github.com/paul-cch/which-gguf.git@v1.5.1 which-gguf Qwen3.5 --memory 16 --reserve 3 --context 32k --pinned --limit 4 --json
+uvx --from git+https://github.com/paul-cch/which-gguf.git@v1.6.0 which-gguf Qwen3.5 --memory 16 --reserve 3 --context 32k --pinned --limit 4 --json
 ```
 
 Set `--device cpu`, `--device mac` or `--device gpu`. Values for memory and reserve are in 0.25 GiB steps. A 16 GiB device with 3 GiB kept free leaves 13 GiB for inference buffers. Adjust the reserve for current usage. Context windows double from 2K through 256K. For an intermediate length, check the next larger window and state the rounding.
@@ -22,6 +22,18 @@ For one exact publisher and label, use `--check`. This also returns an over-budg
 ```sh
 which-gguf unsloth/Qwen3-4B-Instruct-2507-GGUF --check --quant Q4_K_M --memory 16 --reserve 3 --context 128k --kv f16 --pinned --json
 ```
+
+## Find the longest context
+
+For one text file on CPU, use `which-gguf-context`. In the offline bundle run `python3 scripts/which_gguf_context.py` with the same arguments plus `--offline`. Supply `OWNER/REPO:QUANT` or the public link to any part of an indexed GGUF.
+
+```sh
+which-gguf-context unsloth/Muse-Glimmer-1.5-30B-GGUF:UD-IQ3_XXS -m 16 --reserve 3 --kv q8_0:q4_0 --json
+```
+
+By default this checks one chat session. Use `--mode batch` for one chunk with llama-perplexity b13638. The scorer also needs memory for a batch of outputs and the scores it copies. Omit `--kv` to compare all supported cache pairs. Keys come first. Add `--context 6321` to check a request that rounds up to 6,400.
+
+Read each row of `results` separately. Report `fits`, `context_tokens`, `spare_bytes` and `max_tokens`. A null maximum means that no tested length fits. If `noncontiguous_fit` is true, check any shorter length explicitly. If the maximum equals `grid_max_tokens`, longer windows may be untested. The limit covers input and output together. It estimates CPU buffer use and says nothing about long-context accuracy. These commands expect the local GGUF parts in the working directory.
 
 ## Check multi-token prediction
 

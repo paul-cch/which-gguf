@@ -4,12 +4,12 @@ import argparse
 import tempfile
 import zipfile
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
-PAGES = {"which-gguf", "mtp", "vision", "llama-memory", "check-gguf", "kv-cache"}
+PAGES = {"which-gguf", "mtp", "vision", "llama-memory", "check-gguf", "kv-cache", "context-length"}
 
 
 def exercise(browser, folder, model):
@@ -24,7 +24,7 @@ def exercise(browser, folder, model):
     p.goto(home + "#repo=unsloth/Qwen4-35B-A3B-GGUF&quant=UD-Q4_K_M&ctx=16384&kv=q8_0")
     expect(p.locator("#tool")).to_be_visible()
     links = {}
-    for key in ("vision", "mtp", "kv-cache"):
+    for key in ("vision", "mtp", "kv-cache", "context-length"):
         links[key] = p.locator("#add-" + key).evaluate("a=>a.href")
     p.locator("[data-action=files]").click()
     links["llama-memory"] = p.get_by_role(
@@ -46,6 +46,19 @@ def exercise(browser, folder, model):
             assert p.locator("#open-build").evaluate("a=>a.href").startswith(home + "#")
             assert p.locator("#inspect").evaluate("a=>a.href").startswith(
                 (folder / "check-gguf.html").as_uri() + "#"
+            )
+            actual = urlparse(p.locator("#context-guide").evaluate("a=>a.href"))
+            sent = urlparse(links["context-length"])
+            assert actual.path == sent.path
+            assert parse_qs(actual.fragment) == parse_qs(sent.fragment)
+        elif name == "context-length":
+            expect(p.locator("#quant")).to_have_value("UD-Q4_K_M")
+            expect(p.locator("#pair")).to_have_value("q8_0")
+            expect(p.locator("#tokens")).to_have_value("16384")
+            expect(p.locator("#mode")).to_have_value("chat")
+            expect(p.locator("#compare tbody tr")).to_have_count(9)
+            assert p.locator("#budget-link").evaluate("a=>a.href").startswith(
+                (folder / "kv-cache.html").as_uri() + "#budget?"
             )
         elif name == "llama-memory":
             expect(p.locator("#quant")).to_have_value("UD-Q4_K_M")

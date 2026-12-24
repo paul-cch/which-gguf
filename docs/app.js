@@ -85,7 +85,7 @@
     return page + '#' + params;
   }
 
-  function cacheLink(source, build) {
+  function cacheLink(source, build, longest = false) {
     const page = window.OFFLINE_KIT ? 'kv-cache.html' :
       window.OFFLINE_INDEX ? 'https://paul-cch.github.io/which-gguf/kv-cache/' : 'kv-cache/index.html';
     const params = new URLSearchParams({repo:source.repo,quant:build.quant,pair:s.kv});
@@ -93,6 +93,11 @@
     if (s.device === 'cpu') {
       params.set('ram',s.memory);
       params.set('keep',s.reserve);
+    }
+    if (longest) {
+      const calculator = window.OFFLINE_KIT ? 'context-length.html' :
+        window.OFFLINE_INDEX ? 'https://paul-cch.github.io/which-gguf/context-length/' : 'context-length/index.html';
+      return calculator + '#' + params;
     }
     return page + '#budget?' + params;
   }
@@ -263,6 +268,7 @@
       <div class="related">
         ${guide ? link(guide.href,guide.text) : ''}
         <a id="add-vision" hidden></a>
+        <a id="add-context-length" href="${esc(cacheLink(source,build,true))}">Find the longest chat context on CPU →</a>
         <a id="add-kv-cache" href="${esc(cacheLink(source,build))}">Compare key and value cache sizes on CPU →</a>
         <a id="add-mtp" href="${esc(mtpLink(source,build))}">Check MTP and draft files →</a>
         <a class="result-coding" href="${esc(codingLink())}">Compare coding scores on CPU →</a>

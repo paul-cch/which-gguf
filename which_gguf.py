@@ -13,8 +13,10 @@ import sys
 import tempfile
 from pathlib import Path
 from urllib.error import URLError
-from urllib.parse import urlencode
+from urllib.parse import unquote, urlencode, urlsplit
 from urllib.request import urlopen
+from zipfile import ZipFile
+from zipimport import zipimporter
 
 DATA_VERSION = "v1.0.0"
 VISION_VERSION = "v1.4.0"
@@ -54,13 +56,13 @@ ORDER = [
 ]
 
 
-def verified(blob, expected=INDEX_SHA):
+def verified(blob, expected=INDEX_SHA, *, schema=1):
     if hashlib.sha256(blob).hexdigest() != expected:
         raise ValueError(
             "The index does not match this release. Get a fresh copy from the project."
         )
     data = json.loads(blob)
-    if data["schema"] != 1:
+    if data["schema"] != schema:
         raise ValueError("Unsupported index format")
     return data
 
@@ -73,23 +75,42 @@ def load_index(offline=False, *, vision=False, mtp=False):
     )
     if mtp:
         name, version, expected = "mtp/plans.json", MTP_VERSION, MTP_SHA
+    return load_verified(name, expected, f"{HUB}/{version}/{name}", offline)
+
+
+def load_verified(name, expected, url, offline, *, schema=1):
+    """Use a bundled or cached index if available. Validate before caching a download."""
+    if __spec__ and isinstance(__spec__.loader, zipimporter):
+        with ZipFile(__spec__.loader.archive) as archive:
+            path = "docs/" + name
+            if path in archive.namelist():
+                with archive.open(path) as stream:
+                    return verified(stream.read(MAX_INDEX), expected, schema=schema)
     local = Path(__file__).resolve().parent / "docs" / name
     cache = (
         Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "which-gguf"
     )
-    path = cache / f"{expected}.json"
-    for item in (local, path):
-        if item.is_file():
-            return verified(item.read_bytes(), expected)
+    cached = cache / f"{expected}.json"
+    for path in (local, cached):
+        if path.is_file():
+            with path.open("rb") as stream:
+                return verified(stream.read(MAX_INDEX), expected, schema=schema)
     if offline:
-        raise ValueError("No cached index. Run once online or use the full repository.")
-    with urlopen(f"{HUB}/{version}/{name}", timeout=25) as response:
+        raise ValueError(
+            f"No cached {name}. Run once online or use the full repository."
+        )
+    with urlopen(url, timeout=25) as response:
         blob = response.read(MAX_INDEX)
-    data = verified(blob, expected)
+    data = verified(blob, expected, schema=schema)
     cache.mkdir(parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile(dir=cache, delete=False) as temp:
-        temp.write(blob)
-    Path(temp.name).replace(path)
+    with tempfile.NamedTemporaryFile(dir=cache, delete=False) as stream:
+        tmp = Path(stream.name)
+        try:
+            stream.write(blob)
+            stream.close()
+            tmp.replace(cached)
+        finally:
+            tmp.unlink(missing_ok=True)
     return data
 
 
@@ -107,9 +128,145 @@ def normalized(value):
     return re.sub(r"[-_ /.:]", "", value.lower())
 
 
+def hub_link(text):
+    """Parse a model URL locally. Never forward its query, credentials or fragment."""
+    value = text.strip()
+    if "://" not in value:
+        return None
+    invalid = "Use a public HTTPS Hugging Face model link or hf:// model URI."
+    if len(value) > 4096 or any(ord(c) < 32 or ord(c) == 127 for c in value):
+        raise ValueError(invalid)
+    if value.startswith("hf://"):
+        # Only the model and pinned-file subset used by this offline catalog.
+        parts = value[5:].removeprefix("models/").removesuffix("/").split("/")
+        if len(parts) < 2 or parts[0].lower() in (
+            "buckets",
+            "datasets",
+            "spaces",
+            "models",
+        ):
+            raise ValueError(invalid)
+        parts[1], sep, rev = parts[1].partition("@")
+        if sep and not re.fullmatch(r"main|[0-9a-f]{40}", rev):
+            raise ValueError(invalid)
+        if not all(re.fullmatch(r"[a-zA-Z0-9_][a-zA-Z0-9_.-]*", p) for p in parts):
+            raise ValueError(invalid)
+        path = "/".join(parts[2:])
+        if path and not path.lower().endswith(".gguf"):
+            raise ValueError(invalid)
+        return "/".join(parts[:2]), rev or "main", path or None, None
+    try:
+        url = urlsplit(value)
+        parts = (
+            unquote(url.path, errors="strict")
+            .removeprefix("/")
+            .removesuffix("/")
+            .split("/")
+        )
+    except (ValueError, UnicodeError):
+        raise ValueError(invalid) from None
+    if (
+        url.scheme != "https"
+        or url.netloc.lower() not in ("huggingface.co", "www.huggingface.co", "hf.co")
+        or len(parts) < 2
+        or parts[0].lower() in ("spaces", "datasets", "buckets")
+    ):
+        raise ValueError(invalid)
+    # Accept the repository:LABEL shorthand that the hf extension also supports.
+    label = None
+    if len(parts) == 2 and ":" in parts[1]:
+        parts[1], _, label = parts[1].partition(":")
+        if not re.fullmatch(r"[a-zA-Z0-9_-]+", label):
+            raise ValueError(invalid)
+    if not all(re.fullmatch(r"[a-zA-Z0-9_][a-zA-Z0-9_.-]*", p) for p in parts):
+        raise ValueError(invalid)
+    repo = "/".join(parts[:2])
+    if len(parts) == 2:
+        return repo, "main", None, label
+    if len(parts) == 4 and parts[2] == "tree":
+        return repo, parts[3], None, None
+    if (
+        len(parts) >= 5
+        and parts[2] in ("blob", "resolve")
+        and parts[-1].lower().endswith(".gguf")
+    ):
+        return repo, parts[3], "/".join(parts[4:]), None
+    raise ValueError(invalid)
+
+
+def link_build(link, builds):
+    """Find a specific file, including a split part, in an index of pinned builds."""
+    repo, rev, path, label = link
+    matches = [
+        (name, quant)
+        for name, revision, quant, files in builds
+        if name.casefold() == repo.casefold()
+        and rev in ("main", revision)
+        and (path in files if path else label and quant.casefold() == label.casefold())
+    ]
+    if len(matches) != 1:
+        raise ValueError(
+            "No unique match for that GGUF and revision in this snapshot. "
+            f"Check the public file at {APP}inspect.html"
+        )
+    return matches[0]
+
+
+def catalog_link(index, link):
+    repo, rev, path, label = link
+    if path or label:
+        return link_build(
+            link,
+            (
+                (
+                    src["repo"],
+                    src["revision"],
+                    build["quant"],
+                    (f["path"] for f in build["files"]),
+                )
+                for src in index["sources"]
+                if src["repo"].casefold() == repo.casefold()
+                for build in src["variants"]
+            ),
+        )
+    for src in index["sources"]:
+        if src["repo"].casefold() == repo.casefold() and rev in (
+            "main",
+            src["revision"],
+        ):
+            return src["repo"], None
+    if rev == "main":
+        for src in index["sources"]:
+            if (src.get("base_model") or "").casefold() == repo.casefold():
+                return src["base_model"], None
+    raise ValueError(
+        f"No matching repository at that revision. Check the link at {APP}inspect.html"
+    )
+
+
+def select_link(index, args, link):
+    if not link:
+        return
+    repo, quant = catalog_link(index, link)
+    if quant and args.quant and quant.casefold() != args.quant.casefold():
+        raise ValueError("The linked file and --quant specify different builds.")
+    args.model = repo
+    args.pinned = True
+    args.quant = quant or args.quant
+    # Match a base model exactly, without picking longer names containing it.
+    args.link_repo = repo
+    if quant:
+        args.check = True
+
+
 def candidates(index, args, *, defer_budget=False):
     terms = [normalized(t) for t in args.model.split()]
     for source in index["sources"]:
+        if getattr(args, "link_repo", None) and args.link_repo not in (
+            source["repo"],
+            source.get("base_model"),
+        ):
+            continue
         text = normalized(
             source["name"] + " " + source["repo"] + " " + source["base_model"]
         )
@@ -493,12 +650,21 @@ def mtp_candidates(index, args):
             )
             profile = data["profiles"][opt["profile"]]
 
-            def size(kv, ctx, limit):
+            def size(
+                kv,
+                ctx,
+                limit,
+                *,
+                windows=windows,
+                profile=profile,
+                main=b["model"],
+                draft_bytes=opt["weights"],
+            ):
                 i = data["caches"].index(kv) * len(windows) + windows.index(ctx)
                 t, c, d, e, _ = profile[
                     i * len(data["limits"]) + data["limits"].index(limit)
                 ]
-                model = b["model"] + (opt["weights"] if limit else 0)
+                model = main + (draft_bytes if limit else 0)
                 return model + t + d + max(c, e), model, t + d, max(c, e)
 
             total, weights, state, compute = size(args.kv, args.context, args.draft_max)
@@ -581,7 +747,10 @@ def choose(index, args):
 def main(argv=None):
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument(
-        "model", nargs="?", default="", help="name or publisher, e.g. Qwen3.5-9B"
+        "model",
+        nargs="?",
+        default="",
+        help="name, publisher, public Hugging Face model or GGUF file URL",
     )
     cli.add_argument(
         "-m", "--memory", type=float, required=True, help="total GiB in one memory pool"
@@ -662,7 +831,11 @@ def main(argv=None):
     if args.vision and args.device != "cpu":
         cli.error("Vision plans are available for CPU memory only.")
     args.image_max_tokens = args.image_max_tokens or 0
-    if args.check and (not args.quant or args.model.count("/") != 1):
+    try:
+        address = hub_link(args.model)
+    except ValueError as exc:
+        cli.error(str(exc))
+    if args.check and not address and (not args.quant or args.model.count("/") != 1):
         cli.error("--check needs a publisher/repository and --quant LABEL.")
     if args.reserve is None and 1 <= args.memory <= 2048:
         args.reserve = min(
@@ -681,6 +854,12 @@ def main(argv=None):
         cli.error("Use increments of 0.25 GiB.")
     try:
         index = load_index(args.offline)
+        try:
+            select_link(index, args, address)
+        except ValueError as exc:
+            cli.error(str(exc))
+        if args.check and not args.quant:
+            cli.error("--check needs a specific file or --quant LABEL.")
         rows = choose(index, args)
     except (ValueError, OSError, URLError) as exc:
         cli.exit(1, f"Cannot load index. {exc}\n")

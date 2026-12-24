@@ -1,5 +1,5 @@
 ---
-title: Which GGUF? Local LLM RAM calculator
+title: Which GGUF? RAM and context length calculator
 emoji: 💾
 colorFrom: green
 colorTo: blue
@@ -7,10 +7,12 @@ sdk: static
 app_file: index.html
 license: mit
 pinned: true
-short_description: Check GGUF memory, MTP drafts and KV cache before download
+short_description: Find a local LLM and context window that fit in RAM
 thumbnail: https://huggingface.co/spaces/paulccg/which-gguf/resolve/main/cover.png
 tags:
   - gguf
+  - gguf-calculator
+  - context-length
   - coding-agents
   - benchmarks
   - llama-cpp
@@ -72,7 +74,11 @@ models:
 
 # Which GGUF?
 
-Set your memory and context window. Search for a local model, choose a file and copy the llama.cpp command. You can compare four builds, change their cache settings together and share the result.
+Choose your memory and context window to see which of 2,185 GGUF builds fit. Paste a Hugging Face model link, compare up to four files and copy a llama.cpp command. The picker reads a small index and leaves the weights on the Hub.
+
+**Already picked a GGUF?** [Find your longest context](https://paulccg-which-gguf.static.hf.space/context-length/index.html). On a 16 GiB laptop with 3 GiB kept free, Glimmer 1.5 UD-IQ3_XXS fits a planned chat window of 51,968 tokens with F16. With Q8 keys and Q4 values, the estimate rises to 133,376 tokens. Both figures include the reply. A smaller cache can change the answers.
+
+**Why does scoring need so much RAM?** At 8,192 tokens, the stock llama.cpp b13638 scorer copies 768 MiB of scores for SmolLM2-135M. We tested a change that scores a batch at a time. Median peak memory dropped from 1,222 MiB to 467 MiB. Both builds printed 22.3733 perplexity on one chunk. [Compare the measurements](https://paulccg-which-gguf.static.hf.space/context-length/index.html#measured-scoring) · [Reproduce the test](https://github.com/paul-cch/which-gguf/blob/main/tools/cache_study/scoring.md).
 
 **Try the [two-model comparison](https://paulccg-which-gguf.static.hf.space/#repo=unsloth/Qwen3-4B-Instruct-2507-GGUF&quant=Q4_K_M&ctx=131072&memory=16&reserve=3&kv=f16&device=cpu&pin=unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M&pin=unsloth/Qwen3.5-4B-GGUF:Q4_K_M)**. Two four-bit files are close in size. At 128K tokens with an F16 cache, one needs 20.43 GiB and the other needs 6.75 GiB in planned CPU buffers.
 
@@ -174,6 +180,6 @@ The picker reads a public, versioned data file. Searches and settings stay in yo
 
 [Use the command line](https://github.com/paul-cch/which-gguf#command-line) to check one model or get a list in JSON. The [agent skill](https://github.com/paul-cch/which-gguf#agent-skill) and [offline MCP server](https://github.com/paul-cch/which-gguf#offline-mcp-server) use the same snapshot.
 
-[Four examples for 16 GiB](https://huggingface.co/collections/paulccg/which-gguf-local-llms-on-16-gib-of-ram-6b2b12e2f4cc786c141c8023) · [All five tools offline (ZIP)](https://github.com/paul-cch/which-gguf/releases/latest/download/which-gguf-offline.zip) · [Source, CLI and six runtime checks](https://github.com/paul-cch/which-gguf) · [Report a mismatch](https://github.com/paul-cch/which-gguf/issues/new)
+[Four examples for 16 GiB](https://huggingface.co/collections/paulccg/which-gguf-local-llms-on-16-gib-of-ram-6b2b12e2f4cc786c141c8023) · [All seven tools offline (ZIP)](https://github.com/paul-cch/which-gguf/releases/latest/download/which-gguf-offline.zip) · [Source, CLI and runtime checks](https://github.com/paul-cch/which-gguf) · [Report a mismatch](https://github.com/paul-cch/which-gguf/issues/new)
 
 Code is MIT licensed. The original memory index is CC0. Inter and IBM Plex Mono use the SIL Open Font License. Model terms remain with the original publishers.

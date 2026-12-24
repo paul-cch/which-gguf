@@ -63,9 +63,13 @@ class AlignedTests(unittest.TestCase):
             "f16": [[100, 40], [110, 42], [120, 44], [130, 28]],
             "q4_0": [[35, 40], [37, 42], [39, 44], [41, 28]],
         }
+        dense = {
+            k: [[state, work, work + 10] for state, work in values]
+            for k, values in dense.items()
+        }
         series = []
         section = export.encode(dense, series, {})
-        self.assertEqual(len(series), 3)
+        self.assertEqual(len(series), 4)
         data = dict(series=series, profiles=[section])
         self.assertEqual(export.expand(data, 0, group, table), dense)
         corrupt = copy.deepcopy(data)
@@ -90,7 +94,15 @@ class AlignedTests(unittest.TestCase):
             return grid.parse("\n".join(lines), ref, anchor, [2048, 2304])
 
         self.assertEqual(parse(expected)["f16"][2048], val)
+        changed = [header, line(2048, val[0], val[1] + 1), expected[-1]]
+        self.assertEqual(
+            grid.parse("\n".join(changed), ref, anchor, [2048, 2304], chat=True)["f16"][
+                2048
+            ],
+            [val[0], val[1] + 1],
+        )
         for damaged in (
+            changed,
             expected[:-1],
             expected + [expected[-1]],
             ["wrong"] + expected[1:],
@@ -99,3 +111,25 @@ class AlignedTests(unittest.TestCase):
         ):
             with self.assertRaises(ValueError):
                 parse(damaged)
+
+    def test_separate_series_must_agree_at_every_batch_anchor(self):
+        original = {"f16": [[100, 40, 15], [122, 42, 18]]}
+        alternate = {"f16": [[100, 40, 25], [122, 42, 28]]}
+        table = {"f16": {"2048": [100, 40]}}
+        build = {"context_limit": 2304, "files": [{"sha256": "aa"}, {"sha256": "bb"}]}
+        group = [(("a", "b", "c"), build)]
+        data = {"profiles": [], "series": [], "separate": {}}
+        key = export.file_key(build)
+        self.assertEqual(key, "aa:bb")
+        lookup = {}
+        data["profiles"].append(export.encode(original, data["series"], lookup))
+        data["separate"][key] = export.encode(alternate, data["series"], lookup)
+        self.assertEqual(export.expand(data, 0, group, table, key), alternate)
+        self.assertEqual(export.expand(data, 0, group, table), original)
+        changed = copy.deepcopy(alternate)
+        changed["f16"][0][1] += 1
+        data["separate"][key] = export.encode(changed, data["series"], lookup)
+        with self.assertRaisesRegex(ValueError, "catalog size"):
+            export.expand(data, 0, group, table, key)
+        with self.assertRaisesRegex(ValueError, "context allocation"):
+            export.combine({"f16": [[100, 40]]}, {"f16": [[101, 15]]})

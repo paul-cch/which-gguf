@@ -57,7 +57,7 @@ static int header(uint64_t file_bytes) {
 
 static int plan(const char * path, int load_ctx = 0, const std::string & load_cache = "",
                 uint32_t ubatch = 128, bool mixed = false,
-                const std::vector<int> & lengths = {}) {
+                const std::vector<int> & lengths = {}, bool chat = false) {
     llama_backend_init();
     auto mp = llama_model_default_params();
     mp.no_alloc = load_ctx == 0;
@@ -82,6 +82,10 @@ static int plan(const char * path, int load_ctx = 0, const std::string & load_ca
             }
         }
     }
+#ifndef __EMSCRIPTEN__
+    const std::vector<int> defaults{2048, 4096, 8192, 16384, 32768, 65536, 131072, 262144};
+    bool reported = false;
+#endif
     for (const auto & [k, v] : pairs) {
         std::string label = ggml_type_name(k);
         if (k != v) label += std::string(":") + ggml_type_name(v);
@@ -90,7 +94,6 @@ static int plan(const char * path, int load_ctx = 0, const std::string & load_ca
 #else
         // Explicit sizes are native-only. The browser inspector retains its
         // small, fixed workload when it opens an arbitrary local header.
-        const std::vector<int> defaults{2048, 4096, 8192, 16384, 32768, 65536, 131072, 262144};
         for (int n : lengths.empty() ? defaults : lengths) {
             if (n > limit) break;
 #endif
@@ -99,6 +102,10 @@ static int plan(const char * path, int load_ctx = 0, const std::string & load_ca
             cp.n_ctx = n;
             cp.n_seq_max = 1;
             cp.n_batch = std::max(512u, ubatch);
+#ifndef __EMSCRIPTEN__
+            // Text-only llama-cli, one slot and no speculative draft.
+            if (chat) cp.n_outputs_max = cp.n_outputs_max_per_seq = 1;
+#endif
             cp.n_ubatch = ubatch;
             cp.n_threads = cp.n_threads_batch = 2;
             cp.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_ENABLED;
@@ -119,12 +126,18 @@ static int plan(const char * path, int load_ctx = 0, const std::string & load_ca
                     (ubatch == 128 || llama_n_ubatch(ctx) == ubatch)) {
                 std::cout << label << ' ' << n << ' ' << total.model << ' '
                           << total.context << ' ' << total.compute << ' ' << repack << '\n';
+#ifndef __EMSCRIPTEN__
+                reported = true;
+#endif
             }
             llama_free(ctx);
         }
     }
     llama_model_free(model);
     llama_backend_free();
+#ifndef __EMSCRIPTEN__
+    if (load_ctx && !reported) return 8;
+#endif
     return 0;
 }
 
@@ -133,7 +146,9 @@ int main(int argc, char ** argv) {
         if (level == GGML_LOG_LEVEL_ERROR) std::fputs(text, stderr);
     }, nullptr);
     if (argc == 3 && std::string(argv[1]) == "--header") return header(std::stoull(argv[2]));
+#ifdef __EMSCRIPTEN__
     if (argc == 5 && std::string(argv[1]) == "--load") return plan(argv[2], std::stoi(argv[3]), argv[4]);
+#endif
     if (argc >= 3 && argc <= 34 && (std::string(argv[1]) == "--inspect" ||
                                    std::string(argv[1]) == "--inspect-kv")) {
         nextn::Directory report;
@@ -145,9 +160,13 @@ int main(int argc, char ** argv) {
         return plan(argv[2], 0, "", 128, std::string(argv[1]) == "--inspect-kv");
     }
 #ifndef __EMSCRIPTEN__
-    if (argc == 4 && (std::string(argv[1]) == "--contexts" || std::string(argv[1]) == "--contexts-kv")) {
+    const std::string mode = argc > 1 ? argv[1] : "";
+    const bool load = mode == "--load" || mode == "--chat-load";
+    const bool chat = mode == "--chat-load" || mode == "--chat-contexts" || mode == "--chat-contexts-kv";
+    const bool mixed = mode == "--contexts-kv" || mode == "--chat-contexts-kv";
+    if ((argc == 5 && load) || (argc == 4 && (mixed || mode == "--contexts" || mode == "--chat-contexts"))) {
         std::vector<int> sizes;
-        const char * begin = argv[2];
+        const char * begin = argv[load ? 3 : 2];
         const char * end = begin + std::strlen(begin);
         for (;;) {
             int n = 0;
@@ -156,10 +175,11 @@ int main(int argc, char ** argv) {
                     (!sizes.empty() && sizes.back() >= n)) return 2;
             sizes.push_back(n);
             if (part.ptr == end) break;
-            if (*part.ptr != ',') return 2;
+            if (load || *part.ptr != ',') return 2;
             begin = part.ptr + 1;
         }
-        return plan(argv[3], 0, "", 128, std::string(argv[1]) == "--contexts-kv", sizes);
+        if (load) return plan(argv[2], sizes.front(), argv[4], 128, false, sizes, chat);
+        return plan(argv[3], 0, "", 128, mixed, sizes, chat);
     }
     if (argc == 4 && std::string(argv[1]) == "--ubatch") {
         std::string value(argv[2]);
@@ -170,7 +190,8 @@ int main(int argc, char ** argv) {
     if (argc == 2) return plan(argv[1]);
     std::cerr << "usage: planner FILE.gguf | planner (--inspect|--inspect-kv) FIRST.gguf [PART.gguf ...] | "
 #ifndef __EMSCRIPTEN__
-                 "planner --ubatch SIZE FILE.gguf | planner (--contexts|--contexts-kv) N[,N...] FILE.gguf | "
+                 "planner --ubatch SIZE FILE.gguf | planner --[chat-]contexts[-kv] N[,N...] FILE.gguf | "
+                 "planner --chat-load FILE.gguf CONTEXT CACHE | "
 #endif
                  "planner --load FILE.gguf CONTEXT CACHE | planner --header FILE_BYTES < prefix > header\n";
     return 1;
