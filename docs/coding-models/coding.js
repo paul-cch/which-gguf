@@ -198,14 +198,23 @@ function renderPick(list) {
     $('pairSelect').focus({preventScroll:true});
     $('pairs').scrollIntoView({block:'start'});
   };
-  text('disk',size(Fit.size(build)) + ' to download · ' + (build.files.length === 1 ? '1 file' : build.files.length + ' files'));
+  const {build:needed,bytes,local} = Coding.download(selected,state);
+  show('tableChoice',Coding.canReuse(selected));
+  $('localTable').value = state.table;
+  text('localNote',local ?
+    'The command checks your 110.60 GB file with sha256sum before it downloads anything. If you moved it, edit the path on the first line.' :
+    'The three ISTA builds share one 110.60 GB file. You can also use one of the matching Unsloth copies.');
+  show('installOriginal',!local);
+  show('installLocal',local);
+  text('disk',(Coding.canReuse(selected) ? (bytes/1e9).toFixed(2) + ' GB (' + size(bytes) + ')' : size(bytes)) + ' to download · ' + (needed.files.length === 1 ? '1 file' : needed.files.length + ' files'));
   text('command',Coding.command(selected,state));
   $('copyCommand').disabled = over;
   $('files').replaceChildren();
-  for (const part of build.files) {
+  for (const part of [...needed.files,...(local ? [local] : [])]) {
     const line = el('li');
-    const link = el('a',part.path + ' · ' + size(part.bytes));
-    link.href = repo + '/blob/' + source.revision + '/' + part.path;
+    const link = el('a',(part === local ? 'Local · ' : '') + part.path + ' · ' + size(part.bytes));
+    const owner = part === local ? part : source;
+    link.href = 'https://huggingface.co/' + owner.repo + '/blob/' + owner.revision + '/' + part.path;
     link.target = '_blank'; link.rel = 'noopener';
     line.append(link,el('code',part.sha256));
     $('files').append(line);
@@ -292,7 +301,7 @@ function renderPair() {
     bar.style.width = (100*total/max)+'%';
     meter.append(bar);
     const note = el('small',(spare < 0 ? size(-spare)+' over budget' : size(spare)+' left') +
-      ' · '+(Fit.size(build)/1e9).toFixed(3)+' GB download · See plan →');
+      ' · '+(Fit.size(build)/1e9).toFixed(3)+' GB fresh · See plan →');
     note.classList.toggle('overBudget',spare < 0);
     button.append(heading,caption,meter,note);
     button.onclick = () => viewPlan(key);
@@ -311,6 +320,15 @@ function renderPair() {
   $('pairRange').style.width = (50*(high-low)/extent)+'%';
   $('pairDot').style.left = position(diff);
   text('intervalLabel','A − B on shared tasks · '+signed(diff)+' points · 95% interval '+signed(low)+' to '+signed(high));
+  const {shared,saved,addA,addB,both} = Coding.transfer(a,b);
+  const gb = n => (n/1e9).toFixed(2)+' GB';
+  show('reuse',saved > 0);
+  if (saved) {
+    text('reuseTitle','Keep both builds in '+gb(both)+' of disk space');
+    text('reuseBody','Already have A? Add '+gb(addB)+' for B. Starting with B? Add '+gb(addA)+' for A.');
+    text('reuseHelp','Both builds use the same '+gb(saved)+' Engram table. Run both commands from the same '+
+      'folder to keep one copy. Leave extra space for temporary files.');
+  }
   const links = $('pairLinks');
   links.replaceChildren();
   for (const [i,{row,source,build}] of items.entries()) {
@@ -323,7 +341,9 @@ function renderPair() {
       const link = el('a',f.path);
       link.href = 'https://huggingface.co/'+source.repo+'/blob/'+source.revision+'/'+f.path;
       link.target = '_blank'; link.rel = 'noopener';
-      group.append(link,el('small',f.bytes.toLocaleString('en-US')+' bytes'));
+      const same = shared.some(file => file.path === f.path);
+      const note = f.bytes.toLocaleString('en-US')+' bytes' + (same ? ' · Shared by A and B' : '');
+      group.append(link,el('small',note,same ? 'sharedFile' : undefined));
     }
     links.append(group);
   }
@@ -332,7 +352,7 @@ function renderPair() {
     'The downloads differ by '+ (bytes >= 1e9 ? (bytes/1e9).toFixed(2)+' GB' :
     (bytes/1e6).toFixed(2)+' MB') + '.';
   text('pairMethod',delta + (a.source.repo === b.source.repo ?
-    ' Both files come from the same repository.' : ' These builds come from different repositories.') +
+    ' Both builds come from the same repository.' : ' These builds come from different repositories.') +
     ' Training, settings and hardware can also affect the scores.');
 }
 
@@ -406,6 +426,7 @@ async function main() {
   catalog = Fit.catalog(await result.json());
   state = Coding.decode(location.hash,catalog);
   for (const id of [...settings,'frontier','showAll','common']) $(id).onchange = () => { read();render(); };
+  $('localTable').onchange = () => { state.table = $('localTable').value; render(); };
   $('query').oninput = () => { state.query = $('query').value; state.focus = ''; render(); };
   $('presets').onclick = event => {
     const value = Number(event.target.dataset.gib);

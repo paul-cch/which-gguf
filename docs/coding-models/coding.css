@@ -256,3 +256,16 @@ dl,dd{margin:0}
 #pairLinks p{margin-top:5px}
 #pairLinks a,.pairFoot a,#retryPairs{text-decoration:underline;text-underline-offset:2px;color:#095841}
 @media(max-width:720px){#pairLinks{grid-template-columns:minmax(0,1fr)}}
+
+#reuse{margin-top:14px;padding:13px 15px;border:1px solid #c6dfd0;border-radius:12px;background:#eff8f2;color:#23483f;font-size:14px;line-height:1.55}
+#reuse strong{display:block;color:#0a583e;font-size:16px;letter-spacing:-.25px}
+#reuse p{margin:4px 0 0}
+#reuseHelp{font-size:13px;color:#425b54}
+#pairLinks .sharedFile{color:#0a583e;font-weight:650}
+
+#tableChoice{border-top:1px solid #46716a;padding-top:14px;margin-top:14px;font-size:13px;line-height:1.55;color:#d4ede4}
+#tableChoice label{display:block;color:white;height:auto;font-weight:600;font-size:14px}
+#tableChoice select{display:block;max-width:100%;width:100%;background:#fff;color:#123e35;border:1px solid #bddcd0;border-radius:8px;min-height:42px;padding:8px 6px;margin:9px 0;font:inherit;font-size:14px}
+#tableChoice p{margin:0 0 7px}
+#tableChoice a{color:#defaa7;text-underline-offset:3px;text-decoration:underline}
+@media(max-width:425px){#tableChoice select{font-size:16px;text-overflow:ellipsis}}

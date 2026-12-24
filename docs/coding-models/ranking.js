@@ -2,17 +2,19 @@
 'use strict';
 
 const Coding = (fit => {
-  const snapshot = 'b91b0da88fd90114635786558312c808ba7635b5';
+  const snapshot = 'ed719e5c3508c8fc8d3fb2d5d4d5258000693d28';
   const base = 'https://huggingface.co/spaces/OpenEvals/local-llm-leaderboard/raw/' + snapshot + '/';
   const hashes = {
-    'tb21.json': '11d51cc31ede9a77cddb3add22c664975d52c3818270b3f44f78198a3c4d53cb',
-    'index.json': 'fd965068eed7f307078b5ad29a54423fa7de8cf38430363a6e25a5699239b8b7',
-    'tb41.json': '5ecc1a3b6fc49187b55e337fbee7a13f850bc1820f470e808e2c8c87d207abc9',
-    'ple.json': '2bc17f025c430165442a170680d294a21530a494a79b257bcb986b61e6b4b63f',
-    'ties.json': '144851f09cbfd7646244b9c9a6e83f34bdc0aa56e552a7fd503ecafde8e24836',
+    'tb21.json': '3dc91121dffe86b048c250084cb271f3ca2756be0fb9e3798f75eeee0b35a1ce',
+    'index.json': '8a8fee021f99d4b31135768cbcbbe46c4bed96473002921d3e10cf10c2cba867',
+    'tb41.json': '2e53821b17a34eeba40a2a0042994abc15ccfa1e431851e53875a5cd555b50cb',
+    'ple.json': 'b9fd67a7e6770d4ce8c32943f30886004e44a08b138fa1fff9ce614548a894ee',
+    'ties.json': 'f95d66c1048a9c0f975e14ec54770a1bf7407b2d8746325b6c32c9e16cfbf6c1',
   };
   const labels = {index:'Combined', deepswe:'DeepSWE', tb21:'Terminal-Bench 2.1', tb41:'Terminal-Bench 4.1', ple:'PLE'};
   const coverage = ['complete','official','all'];
+  const deepseek = 'ISTA-DASLab/DeepSeek-V4.1-Flash-1214-GSQ-RCO-GGUF';
+  const localTables = ['standalone','UD-IQ1_S','UD-IQ1_M'];
 
   async function load(name, signal) {
     const response = await fetch(base + name, {
@@ -23,7 +25,8 @@ const Coding = (fit => {
     const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', data));
     if (Array.from(digest, n => n.toString(16).padStart(2,'0')).join('') !== hashes[name])
       throw Error('Score table digest mismatch');
-    return JSON.parse(new TextDecoder().decode(data)).rows;
+    const json = JSON.parse(new TextDecoder().decode(data));
+    return name === 'index.json' ? json : json.rows;
   }
 
   function checkBenchmark(row, metric, total, minimum) {
@@ -40,14 +43,22 @@ const Coding = (fit => {
       throw Error('Invalid coverage or attempt count');
   }
 
-  function match(catalog, terminal, combined) {
+  function match(catalog, terminal, combined, unranked = []) {
     const scores = new Map(), byName = new Map(combined.map(row => [row.model,row]));
-    if (byName.size !== combined.length) throw Error('Duplicate score row');
+    const pending = new Map(unranked.map(row => [row.model,row]));
+    if (byName.size !== combined.length || pending.size !== unranked.length ||
+        unranked.some(row => byName.has(row.model))) throw Error('Duplicate score row');
     const name = text => text.replace(/, Pi\)$/,')');
     for (const test of terminal) {
       if (test.engine !== 'llama.cpp') continue;
       const row = byName.get(test.model);
       if (!row && test.tb21_status === 'queued' && test.tb21_score === null) continue;
+      // Some completed terminal runs still lack an official combined score.
+      // Only exclude runs the combined table explicitly lists as incomplete.
+      const partial = pending.get(test.model);
+      if (!row && partial?.status === 'incomplete' && test.harness === 'Pi' &&
+          partial.deepswe_harness === test.harness && partial.tb21_scored === test.tb21_scored &&
+          partial.tb21_attempt_scores?.[0] === test.tb21_score) continue;
       // The leaderboard includes the method in one quantization label.
       const gsq = test.repo === 'AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF' &&
         test.quant === 'GSQ-RCO IQ2_XXS_S';
@@ -154,7 +165,7 @@ const Coding = (fit => {
       load('tb41.json',signal).catch(() => null), load('ple.json',signal).catch(() => null),
       load('ties.json',signal).catch(() => null)
     ]);
-    let scores = match(catalog, terminal, combined);
+    let scores = match(catalog, terminal, combined.rows, combined.unranked);
     for (const [metric,tests] of [['tb41',tb41],['ple',ple]]) {
       if (!tests) continue;
       try { scores = extend(scores,metric,tests); }
@@ -177,6 +188,7 @@ const Coding = (fit => {
       memory,reserve,device:'cpu',
       kv:select('kv',fit.caches,'f16'),
       ctx:Number(select('ctx',fit.contexts.map(String),'32768')),
+      table:select('table',localTables,''),
       metric,coverage:select('coverage',metric === 'ple' ? ['complete','all'] : coverage,
         metric === 'ple' || metric === 'tb41' ? 'complete' : 'official'),
       pair:catalog.keys.has(p.get('pair')) ? p.get('pair') : '',
@@ -191,6 +203,7 @@ const Coding = (fit => {
   function encode(s) {
     const p = new URLSearchParams();
     for (const key of ['memory','reserve','ctx','kv','metric','coverage']) p.set(key,s[key]);
+    if (localTables.includes(s.table)) p.set('table',s.table);
     if (s.pair) p.set('pair',s.pair);
     if (s.showAll) p.set('all','1');
     if (s.frontier) p.set('frontier','1');
@@ -232,17 +245,62 @@ const Coding = (fit => {
     return {options,visible,fits,pick,nearest,maximum};
   }
 
-  function command(item,s) {
+  // The download command puts both builds under the same revision directory.
+  // Count a reusable file only when identity and the destination both match.
+  function transfer(a,b) {
+    const shared = a.source.repo === b.source.repo && a.source.revision === b.source.revision
+      ? a.build.files.filter(f => b.build.files.some(g =>
+          f.path === g.path && f.bytes === g.bytes && f.sha256 === g.sha256))
+      : [];
+    const saved = shared.reduce((n,f) => n + f.bytes,0);
+    return {shared,saved,addA:fit.size(a.build)-saved,addB:fit.size(b.build)-saved,
+      both:fit.size(a.build)+fit.size(b.build)-saved};
+  }
+
+  function canReuse({source,build}) {
+    const table = build.files.at(-1);
+    return source.repo === deepseek && source.revision === '02631ea947c2548e52b520d72a8fe63d43804bf5' &&
+      ['IQ1_S','IQ1_M','IQ2_XXS'].includes(build.quant) && build.files.length === 6 &&
+      table?.path === 'DeepSeek-V4.1-Flash-1214-Engram-IQ4_NL.gguf' && build.ple === table.path &&
+      table.bytes === 110595290720 &&
+      table.sha256 === 'ddac0174e07f396ddf1933e651b6e595681cadee1bb8719179ccae79fd3c214a';
+  }
+
+  function download(item,s) {
     const {source,build} = item;
+    if ((build.ple !== undefined || source.repo === deepseek) && !canReuse(item))
+      throw Error('Invalid Engram table');
+    if (!canReuse(item) || !s.table) return {build,bytes:fit.size(build)};
+    // Share only the preset. Never put a user path in a link or the command.
+    if (!localTables.includes(s.table)) throw Error('Unknown local table');
+    const standalone = s.table === 'standalone';
+    const local = {
+      repo:'unsloth/DeepSeek-V4.1-Flash-1214-GGUF',
+      revision:'d84dcdef7b153330554f89c54070152486b12b8f',
+      path:standalone ? 'engram/DeepSeek-V4.1-Flash-1214-engram-IQ4_NL.gguf_file' :
+        s.table+'/DeepSeek-V4.1-Flash-1214-'+s.table+'-00005-of-00005.gguf',
+      bytes:110595290592,
+      sha256:standalone ? '256e73f36ac06c9c8b72888e13665dada6b0fa4e563d5f63a2740a8e9eb724c2' :
+        '64315411878314acf0910127e2c8693ad854d37517953218bf9570ac8bff5371'
+    };
+    const main = {...build,files:build.files.slice(0,-1)};
+    return {build:main,bytes:fit.size(main),local};
+  }
+
+  function command(item,s) {
+    const {source} = item;
     if (s.device !== 'cpu') throw Error('CPU plans only');
+    const {build,local} = download(item,s);
     const pinned = fit.command(source,build,s,true);
     const base = 'gguf-' + source.revision.slice(0,8) + '/';
-    const extra = build.files.find(f => f.local_name);
+    const extra = canReuse(item) ? build.files.at(-1) : build.files.find(f => f.local_name);
     const first = '-m ' + base + build.files[0].path;
-    const table = extra ? ' --ple ' + base + extra.path : '';
-    return pinned.replace(first,first+table+' --offline --no-mmproj --fit off --repack -t 2 -tb 2');
+    const table = local ? ' --ple "$table"' : extra ? ' --ple ' + base + extra.path : '';
+    const check = local ? "table='./" + local.path + "'\n" +
+      "printf '%s  %s\\n' '" + local.sha256 + "' \"$table\" | sha256sum --check - &&\n" : '';
+    return check + pinned.replace(first,first+table+' --offline --no-mmproj --fit off --repack -t 2 -tb 2');
   }
-  return {labels,snapshot,base,hashes,match,paired,extend,eligible,retrieve,decode,encode,rank,command};
+  return {labels,snapshot,base,hashes,match,paired,extend,eligible,retrieve,decode,encode,rank,transfer,canReuse,download,command};
 })(typeof module === 'undefined' ? Fit : require('../engine.js'));
 
 if (typeof module !== 'undefined') module.exports = Coding;

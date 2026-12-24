@@ -43,10 +43,10 @@ SESSION.mount(
 PART = re.compile(r"-(\d{5})-of-(\d{5})$")
 QUANT = re.compile(
     r"(?:^|[._-])((?:(?:UD|QAD|INT4)-)?(?:[IT]?Q\d_[A-Z0-9_]+|B?FP?16|F32|(?:MX|NV)FP4(?:_MOE)?))(?:-split)?$",
-    re.I,
+    re.IGNORECASE,
 )
 EXTRA = re.compile(
-    r"mmproj|mtp|eagle|dflash|dspark|vision|draft|embedding|clip|vocoder|projector|imatrix", re.I
+    r"mmproj|mtp|eagle|dflash|dspark|vision|draft|embedding|clip|vocoder|projector|imatrix", re.IGNORECASE
 )
 
 
@@ -191,14 +191,14 @@ def parse_plan(stdout):
         rows.append([cache, ctx, model, state, compute, repack])
     if not rows or len({(r[0], r[1]) for r in rows}) != len(rows):
         raise ValueError("Empty or duplicate plan")
-    return dict(
-        architecture=arch,
-        context_limit=int(limit),
-        parameters=int(params),
-        layers=int(layers),
-        lazy_bytes=int(lazy),
-        plans=rows,
-    )
+    return {
+        "architecture": arch,
+        "context_limit": int(limit),
+        "parameters": int(params),
+        "layers": int(layers),
+        "lazy_bytes": int(lazy),
+        "plans": rows,
+    }
 
 
 def profile(job):
@@ -212,8 +212,15 @@ def profile(job):
     try:
         with tempfile.TemporaryDirectory(dir=WORK) as tmp:
             first = prepare(source, variant, Path(tmp))
+            args = [first]
+            if variant.get("ple"):
+                table = variant["files"][-1]
+                if table["path"] != variant["ple"] or "local_name" in table:
+                    raise ValueError("Invalid external table")
+                args = ["--ple", first, Path(tmp) / Path(table["path"]).name]
             proc = subprocess.run(
-                command(first),
+                command(*args),
+                check=False,
                 capture_output=True,
                 timeout=90,
                 env={**os.environ, "OMP_NUM_THREADS": "2"},

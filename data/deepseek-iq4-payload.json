@@ -1,0 +1,110 @@
+{
+  "comparisons": {
+    "ISTA-DASLab": {
+      "equal_bytes": 110595290400,
+      "other": "Unsloth standalone",
+      "range_bytes": 299253845,
+      "ranges": [
+        {
+          "end_exclusive": 67074459,
+          "offset": 0,
+          "sha256": "aedc21b7c8c7b83a7f07eab2fc4990e3f7cecb0f91a90820011e7c0f1a720a5b"
+        },
+        {
+          "end_exclusive": 16719947206,
+          "offset": 16718970287,
+          "sha256": "645fcc7a9c462b8f39ca1139bb04e392386c8f11f0f0217a6f40b2359845e097"
+        },
+        {
+          "end_exclusive": 33887587040,
+          "offset": 33820510687,
+          "sha256": "a3ca9d0080e93f254ea85f906b6b5379941b977dae2e7dd159f47dc02525526f"
+        },
+        {
+          "end_exclusive": 46807991767,
+          "offset": 46775705766,
+          "sha256": "e6639018c767e1a9b693c63660a75813848fe9458b46c552f4e3f6d3d6038b0d"
+        },
+        {
+          "end_exclusive": 51067877353,
+          "offset": 51000870124,
+          "sha256": "6c1ceef0a2cfde9b707a2ea7708e912c6a59b6697e59a1cfd62eab404ba6f356"
+        },
+        {
+          "end_exclusive": 85471954557,
+          "offset": 85438428092,
+          "sha256": "9c72c022be8b00a883a721838bca71ba50948456720bfd97fcb58f82ec6b545a"
+        },
+        {
+          "end_exclusive": 102503968009,
+          "offset": 102472661590,
+          "sha256": "669c9e4132d2b9287c1f1db2bbadf6a9e2723fc06e5bc53db491bc4c5b71046d"
+        }
+      ],
+      "shared_bytes": 110296036555,
+      "shared_xet_terms": 1657,
+      "verification_utc": "2026-12-24T23:10:11.039993+00:00"
+    },
+    "Unsloth shard 5": {
+      "equal_bytes": 110595290400,
+      "other": "Unsloth standalone",
+      "range_bytes": 113986445,
+      "ranges": [
+        {
+          "end_exclusive": 15989814,
+          "offset": 0,
+          "sha256": "bdb243bd2be572cb4ba6a12a73f597db5b03045766fa863aab77c5b39124e331"
+        },
+        {
+          "end_exclusive": 16719947206,
+          "offset": 16718970287,
+          "sha256": "645fcc7a9c462b8f39ca1139bb04e392386c8f11f0f0217a6f40b2359845e097"
+        },
+        {
+          "end_exclusive": 33870522854,
+          "offset": 33820510687,
+          "sha256": "76a215e4510c0c50cfecbb91ebd8f1406b69352d074455c08d3a041b8d7b0788"
+        },
+        {
+          "end_exclusive": 85471954557,
+          "offset": 85456253431,
+          "sha256": "62ac85889aa42855c506c357bbe27559111c91a5a461bda21404c85b049e33dc"
+        },
+        {
+          "end_exclusive": 102503968009,
+          "offset": 102472661590,
+          "sha256": "669c9e4132d2b9287c1f1db2bbadf6a9e2723fc06e5bc53db491bc4c5b71046d"
+        }
+      ],
+      "shared_bytes": 110481303955,
+      "shared_xet_terms": 1663,
+      "verification_utc": "2026-12-24T23:22:06.478643+00:00"
+    }
+  },
+  "header": {
+    "ISTA-DASLab": {
+      "bytes": 320,
+      "file_bytes": 110595290720,
+      "file_sha256": "ddac0174e07f396ddf1933e651b6e595681cadee1bb8719179ccae79fd3c214a",
+      "sha256": "263871c90562123dfc3c1ae687ca9f0701646ac58af182b3368dd6debf9e4586"
+    },
+    "Unsloth shard 5": {
+      "bytes": 192,
+      "file_bytes": 110595290592,
+      "file_sha256": "64315411878314acf0910127e2c8693ad854d37517953218bf9570ac8bff5371",
+      "sha256": "5c1676ec2db05a13a463b5a590214187da532061718266ff87975f3c0e48ad93"
+    },
+    "Unsloth standalone": {
+      "bytes": 192,
+      "file_bytes": 110595290592,
+      "file_sha256": "256e73f36ac06c9c8b72888e13665dada6b0fa4e563d5f63a2740a8e9eb724c2",
+      "sha256": "6d9f3f054fe9c4f61c2c2e343c9f874c3f055519fa611726d300e86659ea01d7"
+    }
+  },
+  "shape_gguf": [
+    256,
+    768022850
+  ],
+  "tensor": "per_layer_token_embd.weight",
+  "type": "IQ4_NL"
+}

@@ -12,8 +12,8 @@ test('all CPU plans and file references line up with the independent 32K CLI che
     const [repo,quant,...values] = line.split(',');
     return [repo+':'+quant,values.map(Number)];
   }));
-  assert.equal(checked.size,62);
-  assert.equal(catalog.keys.size,62);
+  assert.equal(checked.size,65);
+  assert.equal(catalog.keys.size,65);
   let count = 0, tables = 0;
   for (const [key,item] of catalog.keys) {
     const {source,build} = item;
@@ -25,9 +25,22 @@ test('all CPU plans and file references line up with the independent 32K CLI che
     assert.ok(command.includes('--revision '+source.revision));
     assert.ok(command.includes(' -ngl 0'));
     for (const f of build.files) assert.ok(command.includes(f.path));
-    if (source.repo.startsWith('ISTA-DASLab/')) {
+    if (source.repo === 'ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF') {
       assert.match(command,/ --ple gguf-[a-f0-9]{8}\/ngram\/Qwen4-35B-A3B-ngram-BF16.gguf /);
       assert.equal(build.files[1].bytes,40960917696);
+      tables++;
+    } else if (source.repo === 'ISTA-DASLab/DeepSeek-V4.1-Flash-1214-GSQ-RCO-GGUF') {
+      const table = 'DeepSeek-V4.1-Flash-1214-Engram-IQ4_NL.gguf';
+      assert.equal(build.files.length,6);
+      assert.equal(build.files[5].bytes,110595290720);
+      assert.equal(build.files[5].path,table);
+      assert.deepEqual(build.files.slice(0,5).map(f => f.path),[1,2,3,4,5].map(i =>
+        'DeepSeek-V4.1-Flash-1214-GSQ-RCO-'+build.quant+'-0000'+i+'-of-00005.gguf'));
+      assert.ok(command.includes(' --ple gguf-'+source.revision.slice(0,8)+'/'+table+' '));
+      assert.equal(command.split(table).length,3);
+      for (const ple of [table+';echo',build.files[0].path,'missing.gguf']) {
+        assert.throws(() => Coding.command({source,build:{...build,ple}},s));
+      }
       tables++;
     } else assert.ok(!command.includes('--ple'));
     for (const kv of Fit.caches) for (const ctx of Fit.contexts) {
@@ -37,8 +50,8 @@ test('all CPU plans and file references line up with the independent 32K CLI che
       count++;
     }
   }
-  assert.equal(tables,8);
-  assert.equal(count,1488);
+  assert.equal(tables,11);
+  assert.equal(count,1560);
 });
 
 function sample() {
@@ -77,7 +90,7 @@ function sample() {
 test('do not conflate duplicate, renamed or incomplete benchmark rows', () => {
   const {terminal,combined} = sample();
   const match = rows => Coding.match(catalog,terminal,rows);
-  assert.equal(match(combined.slice().reverse()).size,62);
+  assert.equal(match(combined.slice().reverse()).size,65);
   assert.throws(() => match([...combined,combined[0]]));
   assert.throws(() => match(combined.slice(1)));
   combined[0].tb21 = 50;
@@ -96,13 +109,13 @@ test('memory eligibility, coverage, score gains, fallback and link parsing', () 
   assert.equal(first.pick.points,Math.max(...first.fits.map(x => x.row.deepswe)));
   assert.ok(first.visible.every(x => x.total <= 29 * Fit.GiB));
   const all = Coding.rank(catalog,scores,{...state,coverage:'all',showAll:true});
-  assert.equal(all.visible.length,62);
+  assert.equal(all.visible.length,65);
   const frontier = Coding.rank(catalog,scores,{...state,frontier:true});
   for (const item of frontier.visible) {
     assert.ok(!first.fits.some(other => other.total < item.total && other.points >= item.points));
   }
   const offline = Coding.rank(catalog,null,{...state,frontier:true});
-  assert.equal(offline.options.length,62);
+  assert.equal(offline.options.length,65);
   assert.equal(offline.pick.total,Math.min(...offline.options.map(x => x.total)));
   const tooSmall = Coding.rank(catalog,scores,{...state,memory:2,reserve:1.75});
   assert.equal(tooSmall.fits.length,0);
@@ -156,7 +169,7 @@ test('match the exact run, distinguish missing scores from zero and keep distinc
     assert.deepEqual(list.options.map(x => x.row.model),['fixture-1']);
     assert.equal(Coding.decode('#'+Coding.encode(common),catalog).common,true);
   }
-  assert.equal(Coding.rank(catalog,null,{...ple,common:true}).options.length,62);
+  assert.equal(Coding.rank(catalog,null,{...ple,common:true}).options.length,65);
 });
 
 test('use the joint estimate for retries and count distinct graded tasks for coverage', () => {
@@ -203,4 +216,82 @@ test('paired gaps come from the published adjacent pair, even when a third build
   assert.equal(read().get(keys[0]).pair.verdict,'ahead');
   rows[0].vs_next_same_base.model = rows[2].model;
   assert.throws(read);
+});
+
+test('only skip absent scores explicitly listed as incomplete for the same run', () => {
+  const {terminal,combined} = sample();
+  const extra = {...terminal[0],model:'unfinished',repo:'other/name',quant:'test'};
+  const partial = {...combined[0],model:extra.model,status:'incomplete'};
+  const read = rows => Coding.match(catalog,[...terminal,extra],combined,rows);
+  assert.equal(read([partial]).size,catalog.keys.size);
+  assert.throws(() => read([]));
+  assert.throws(() => read([partial,partial]));
+  assert.throws(() => read([partial,combined[0]]));
+  assert.throws(() => read([{...partial,status:'official'}]));
+  assert.throws(() => read([{...partial,tb21_scored:1}]));
+  assert.throws(() => read([{...partial,tb21_attempt_scores:[100,0,0]}]));
+  assert.throws(() => Coding.match(catalog,terminal,combined.slice(1),[{...combined[0],status:'incomplete'}]));
+});
+
+test('two DeepSeek commands share one file only at the same verified destination', () => {
+  const key = 'ISTA-DASLab/DeepSeek-V4.1-Flash-1214-GSQ-RCO-GGUF:';
+  const a = catalog.keys.get(key+'IQ1_M'), b = catalog.keys.get(key+'IQ1_S');
+  assert.deepEqual(Coding.transfer(a,b),{shared:[a.build.files[5]],saved:110595290720,
+    addA:121039698661,addB:103840430821,both:335475420202});
+  assert.equal(Coding.transfer(b,a).addA,103840430821);
+  for (const change of [{path:'other.gguf'},{sha256:'0'.repeat(64)},{bytes:2}]) {
+    const edited = structuredClone(b);
+    Object.assign(edited.build.files[5],change);
+    assert.equal(Coding.transfer(a,edited).saved,0);
+  }
+  for (const change of [{revision:'a'.repeat(40)},{repo:'different/repo'}]) {
+    assert.equal(Coding.transfer(a,{...b,source:{...b.source,...change}}).saved,0);
+  }
+});
+
+test('only allow the verified local DeepSeek presets and request the five remaining files', () => {
+  const sources = ['standalone','UD-IQ1_S','UD-IQ1_M'];
+  const prefix = 'ISTA-DASLab/DeepSeek-V4.1-Flash-1214-GSQ-RCO-GGUF:';
+  const evidence = JSON.parse(fs.readFileSync(join(__dirname,'../data/deepseek-iq4-payload.json')));
+  const reference = JSON.parse(fs.readFileSync(join(__dirname,'../tools/deepseek/manifest.json')));
+  const sha = evidence.header['ISTA-DASLab'].file_sha256;
+  const cases = [...catalog.keys.values()].filter(Coding.canReuse);
+  assert.deepEqual(cases.map(item => item.build.quant).sort(),['IQ1_M','IQ1_S','IQ2_XXS']);
+  for (const [k,item] of catalog.keys) {
+    for (const table of sources) {
+      const state = Coding.decode('#table='+table,catalog);
+      const cmd = Coding.command(item,state);
+      const {build,bytes,local} = Coding.download(item,state);
+      if (!k.startsWith(prefix)) {
+        assert.equal(cmd,Coding.command(item,Coding.decode('',catalog)));
+        assert.equal(local,undefined);
+        continue;
+      }
+      assert.equal(Coding.decode('#'+Coding.encode(state),catalog).table,table);
+      assert.equal(build.files.length,5);
+      assert.equal(item.build.files[5].sha256,sha);
+      assert.equal(bytes,Fit.size(item.build)-evidence.header['ISTA-DASLab'].file_bytes);
+      const info = table === 'standalone' ? reference.tables.IQ4_NL : reference.builds[table].parts[4];
+      assert.deepEqual(local,{repo:reference.repo,revision:reference.revision,path:info.path,
+        bytes:info.bytes,sha256:info.sha256});
+      assert.ok(cmd.includes("table='./"+local.path+"'"));
+      assert.ok(cmd.includes("'"+local.sha256+"'"));
+      assert.ok(cmd.includes('--ple "$table" --offline'));
+      assert.ok(cmd.includes('sha256sum --check - &&\nhf download '));
+      assert.ok(!cmd.includes(item.build.ple));
+      assert.ok(build.files.every(f => cmd.includes(f.path)));
+    }
+  }
+  for (const bad of ['__proto__','standalone;touch','./local','UD-IQ1_S\n']) {
+    assert.equal(Coding.decode('#table='+encodeURIComponent(bad),catalog).table,'');
+    assert.throws(() => Coding.command(cases[0],{...Coding.decode('',catalog),table:bad}));
+  }
+  for (const prop of ['sha256','path','bytes']) {
+    const changed = structuredClone(cases[0]);
+    changed.build.files.at(-1)[prop] = 'bad';
+    assert.throws(() => Coding.command(changed,Coding.decode('#table=standalone',catalog)));
+  }
+  const other = structuredClone(cases[0]);
+  other.source.revision='0'.repeat(40);
+  assert.throws(() => Coding.command(other,Coding.decode('#table=standalone',catalog)));
 });

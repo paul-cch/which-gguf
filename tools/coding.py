@@ -13,21 +13,34 @@ from export import build_catalog
 SOURCES = ROOT / "data/coding-sources.tsv"
 OUTPUT = ROOT / "docs/coding-models/plans.json"
 GSQ = "ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF"
+DEEPSEEK = "ISTA-DASLab/DeepSeek-V4.1-Flash-1214-GSQ-RCO-GGUF"
+ENGRAM = "DeepSeek-V4.1-Flash-1214-Engram-IQ4_NL.gguf"
 INK = "unsloth/Inkling-2-Mini-GGUF"
+
+
+def checked_file(files, path):
+    entry = files[path]
+    sha = entry["lfs"]["sha256"]
+    if not re.fullmatch("[a-f0-9]{64}", sha) or not 0 < entry["size"] < 2**40:
+        raise ValueError(f"Unverified file {path}")
+    return {"path": path, "bytes": entry["size"], "sha256": sha}
 
 
 def gsq(files, quant):
     """The benchmark's launcher links the separate BF16 table as file two."""
     stem = f"Qwen4-35B-A3B-GSQ-RCO-{quant}"
-    parts = []
-    for path in (stem + "-00001-of-00002.gguf", "ngram/Qwen4-35B-A3B-ngram-BF16.gguf"):
-        entry = files[path]
-        sha = entry["lfs"]["sha256"]
-        if not re.fullmatch("[a-f0-9]{64}", sha) or not 0 < entry["size"] < 2**40:
-            raise ValueError(f"Unverified file {path}")
-        parts.append({"path": path, "bytes": entry["size"], "sha256": sha})
+    names = (stem + "-00001-of-00002.gguf", "ngram/Qwen4-35B-A3B-ngram-BF16.gguf")
+    parts = [checked_file(files, path) for path in names]
     parts[1]["local_name"] = stem + "-00002-of-00002.gguf"
     return {"quant": quant, "files": parts}
+
+
+def deepseek(files, quant):
+    """Five numbered shards and one shared IQ4_NL table, as in OpenEvals."""
+    stem = f"DeepSeek-V4.1-Flash-1214-GSQ-RCO-{quant}"
+    names = [f"{stem}-{i:05d}-of-00005.gguf" for i in range(1, 6)]
+    parts = [checked_file(files, path) for path in [*names, ENGRAM]]
+    return {"quant": quant, "files": parts, "ple": ENGRAM}
 
 
 def selected():
@@ -40,7 +53,12 @@ def selected():
                 if not re.fullmatch("[A-Z0-9_-]+", quant):
                     raise ValueError("Invalid quantization")
                 repo = record["repo"]
-                build = gsq(files, quant) if repo == GSQ else options[quant]
+                if repo == GSQ:
+                    build = gsq(files, quant)
+                elif repo == DEEPSEEK:
+                    build = deepseek(files, quant)
+                else:
+                    build = options[quant]
                 if repo == INK:
                     # OpenEvals uses the renamed Mainline_Support copy.
                     (part,) = build["files"]
@@ -65,7 +83,7 @@ def main():
     for folder in ("inventory", "headers", "plans"):
         (WORK / folder).mkdir(exist_ok=True, parents=True)
     jobs = list(selected())
-    if len({(r["repo"], v["quant"]) for r, v in jobs}) != 62 or len(jobs) != 62:
+    if len({(r["repo"], v["quant"]) for r, v in jobs}) != 65 or len(jobs) != 65:
         raise ValueError("Unexpected coverage for the 24 December snapshot")
     for item in jobs:
         label, status = profile(item)
@@ -73,7 +91,7 @@ def main():
             raise ValueError(f"{label} {status}")
         print(label, status, flush=True)
     index, rows = build_catalog(jobs)
-    if len(rows) != 62 * 24:
+    if len(rows) != 65 * 24:
         raise ValueError("Incomplete memory grid")
     index["snapshot"] = "2026-12-24"
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)

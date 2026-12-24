@@ -57,13 +57,16 @@ static int header(uint64_t file_bytes) {
 
 static int plan(const char * path, int load_ctx = 0, const std::string & load_cache = "",
                 uint32_t ubatch = 128, bool mixed = false,
-                const std::vector<int> & lengths = {}, bool chat = false) {
+                const std::vector<int> & lengths = {}, bool chat = false, const char * table = nullptr) {
     llama_backend_init();
     auto mp = llama_model_default_params();
     mp.no_alloc = load_ctx == 0;
     if (mp.no_alloc) mp.load_mode = LLAMA_LOAD_MODE_NONE;
     mp.n_gpu_layers = 0;
-    llama_model * model = llama_model_load_from_file(path, mp);
+    // Match common_model_load for a numbered backbone and an external --ple file.
+    const char * paths[] = {path, table};
+    llama_model * model = table ? llama_model_load_from_splits(paths, 2, mp)
+                                : llama_model_load_from_file(path, mp);
     if (!model) return 6;
     char arch[128] = {};
     if (llama_model_meta_val_str(model, "general.architecture", arch, sizeof(arch)) < 1) return 7;
@@ -161,6 +164,7 @@ int main(int argc, char ** argv) {
     }
 #ifndef __EMSCRIPTEN__
     const std::string mode = argc > 1 ? argv[1] : "";
+    if (argc == 4 && mode == "--ple") return plan(argv[2], 0, "", 128, false, {}, false, argv[3]);
     const bool load = mode == "--load" || mode == "--chat-load";
     const bool chat = mode == "--chat-load" || mode == "--chat-contexts" || mode == "--chat-contexts-kv";
     const bool mixed = mode == "--contexts-kv" || mode == "--chat-contexts-kv";
@@ -190,7 +194,8 @@ int main(int argc, char ** argv) {
     if (argc == 2) return plan(argv[1]);
     std::cerr << "usage: planner FILE.gguf | planner (--inspect|--inspect-kv) FIRST.gguf [PART.gguf ...] | "
 #ifndef __EMSCRIPTEN__
-                 "planner --ubatch SIZE FILE.gguf | planner --[chat-]contexts[-kv] N[,N...] FILE.gguf | "
+                 "planner --ple FIRST.gguf TABLE.gguf | planner --ubatch SIZE FILE.gguf | "
+                 "planner --[chat-]contexts[-kv] N[,N...] FILE.gguf | "
                  "planner --chat-load FILE.gguf CONTEXT CACHE | "
 #endif
                  "planner --load FILE.gguf CONTEXT CACHE | planner --header FILE_BYTES < prefix > header\n";
