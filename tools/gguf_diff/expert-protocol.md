@@ -15,3 +15,11 @@ Use ggml’s CPU backend and its ordinary MUL_MAT_ID graph, one thread and no re
 3. Use a nine-treatment Williams design with reversed orders, twice per shape. Each format has 36 observations per shape. Run the entire graph, excluding construction, data generation, validation and output copying. Warm up each graph before timing.
 4. Save process CPU nanoseconds and elapsed nanoseconds for all 648 calls. Report the median CPU time, the 25th and 75th percentiles and the median elapsed time. Compare formats using within-round ratios to Q3_K. Show each shape separately. Keep every valid observation, including preemption. Record faults, context switches, runtime digests and the CPU backend. Use a fresh output directory for each run.
 5. The host can be shared. Process CPU time omits descheduling but can still reflect memory contention. Results describe one CPU backend and this specific synthetic load. They cannot establish a full-model speedup.
+
+## Timing amendment, 24 December 2026
+
+Two incomplete attempts stopped after 181 and 430 recorded calls. The first stopped at a combined timing and output check. Separate diagnostics in the second showed that the guest’s process clock advanced by zero during a 3.592 ms interval, while the output matched exactly. Neither attempt produced a complete grid. Keep those partial logs separate. Use the following procedure for the complete comparison.
+
+1. Keep the 36 balanced rounds in each shape, with the same format order, weights, routes and reference checks. Each of the 648 observations now contains 16 consecutive calls to the same graph. This makes the observation long enough to average over the guest’s irregular CPU accounting. These measure repeated use of each format.
+2. Keep the raw process and elapsed times, faults and switches for all 10,368 individual calls. Check the output of every call outside the timed interval. Record any zero process deltas, include them in the block totals and report their count. A negative delta, a nonpositive block total or an output mismatch invalidates the run.
+3. For each observation divide each time total by 16. Compute the original summaries over those 36 per-format averages for each shape. Report both CPU and elapsed time. The machine is shared, so the results cannot predict idle wall time or end-to-end throughput.
