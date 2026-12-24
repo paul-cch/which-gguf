@@ -26,6 +26,12 @@
   const shareUrl = () => shareBase + '#' + Fit.encode(s);
   const deviceUrl = () => (window.OFFLINE_KIT ? 'llama-memory.html#' : 'https://paul-cch.github.io/which-gguf/device/#') +
     new URLSearchParams({repo:s.repo,quant:s.quant,ctx:s.ctx,kv:s.kv});
+  function splitUrl(source) {
+    const page = window.OFFLINE_KIT ? 'moe.html' :
+      window.OFFLINE_INDEX ? 'https://paul-cch.github.io/which-gguf/moe/' : 'moe/index.html';
+    const file = Fit.hasExperts(source) ? {repo:s.repo,quant:s.quant} : {};
+    return page + '#' + new URLSearchParams({...file,ctx:s.ctx,kv:s.kv,vram:s.memory-s.reserve});
+  }
   function splitPlan(source) {
     if (s.device !== 'gpu' || !Fit.hasExperts(source)) return '';
     const sample = s.repo === 'unsloth/Inkling-2-Mini-GGUF' && s.quant === 'UD-IQ4_XS' &&
@@ -34,8 +40,9 @@
       deviceUrl().split('#')[0] + '#inkling' : deviceUrl() + '&moe=1&vram=' + (s.memory - s.reserve);
     const more = sample ? 'With a 4 GiB expert cache, the software Vulkan plan uses 6,158 MiB of VRAM and 14,415 MiB of system RAM.' :
       'Keep the expert weights in system RAM and cache frequently used experts on the GPU.';
+    const planner = s.ctx <= 65536 ? link(splitUrl(source), 'Compare RAM and VRAM budgets') + ' · ' : '';
     return `<div class="split-plan"><b>Split this model across RAM and VRAM</b>
-      <p>${more}</p>${link(url, sample ? 'Compare cache sizes and check your GPU' : 'Get the expert cache command for this file')}</div>`;
+      <p>${more}</p>${planner}${link(url, 'Check on your GPU')}</div>`;
   }
   function openDialog(title, html) {
     $('modal-title').textContent = title;
@@ -81,6 +88,12 @@
       a.rel = 'noopener';
       a.textContent = 'Check on your hardware';
       $('backend-note').append(' ',a);
+      if (s.device === 'gpu' && s.ctx <= 65536) {
+        const split = a.cloneNode(false);
+        split.href = splitUrl(selection().source);
+        split.textContent = 'Split MoE models across RAM and VRAM';
+        $('backend-note').append(' · ',split);
+      }
     }
     for (const a of document.querySelectorAll('.nav-inspect')) a.href = inspectorLink();
     for (const a of document.querySelectorAll('.nav-coding')) a.href = codingLink();

@@ -6,10 +6,11 @@ const esbuild = require('esbuild');
 
 const built = esbuild.buildSync({
   absWorkingDir:__dirname, entryPoints:['server.cjs'], platform:'node', target:'node20',
+  define:{MOE_ARCHIVE:JSON.stringify(fs.readFileSync(path.join(__dirname,'../docs/moe/plans.json.gz')).toString('base64'))},
   format:'cjs', bundle:true, metafile:true, write:false, charset:'utf8',
 });
 const imports=Object.values(built.metafile.outputs).flatMap(o=>o.imports);
-if (imports.some(i => i.path !== 'node:process')) throw Error('Review new external imports.');
+if (imports.some(i => !['node:process','node:zlib'].includes(i.path))) throw Error('Review new external imports.');
 const notices=[fs.readFileSync(path.join(__dirname,'../LICENSE'),'utf8'),
   fs.readFileSync(path.join(__dirname,'../data/LICENSE.md'),'utf8')];
 const libraries=new Set();

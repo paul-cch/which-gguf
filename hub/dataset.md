@@ -7,6 +7,8 @@ tags:
   - gguf
   - context-length
   - llama-cpp
+  - gpu-offload
+  - mixture-of-experts
   - local-llm
   - quantization
   - kv-cache
@@ -30,6 +32,10 @@ configs:
     data_files:
       - split: train
         path: data/gguf.parquet
+  - config_name: moe_plans
+    data_files:
+      - split: train
+        path: data/moe_plans.parquet
   - config_name: context_grid
     data_files:
       - split: train
@@ -179,6 +185,8 @@ hf gguf unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M -m 16 -c 128K --kv q8_0 --jso
 
 ## Choose a table
 
+**[Which MoE models fit across RAM and VRAM?](https://paul-cch.github.io/which-gguf/moe/)** In the software Vulkan plans, 296 of 614 builds fit 7 GiB of VRAM and 20 GiB of RAM at 32K context with F16 keys and values. [Query both budgets](#split-a-model-across-gpu-and-ram) or [compare the two context lengths](https://github.com/paul-cch/which-gguf/tree/main/tools/moe).
+
 **[How much context fits in RAM?](https://paul-cch.github.io/which-gguf/context-length/)** Check CPU plans every 256 tokens using up to nine cache pairs. On Glimmer UD-IQ3_XXS with 16 GiB and 3 GiB kept free, switching from F16 to Q8 keys and Q4 values lifts the planned chat window from 51,968 tokens to 133,376. [Query the measurements](#context-length-and-peak-memory) or [compare the real chat and scoring runs](https://paul-cch.github.io/which-gguf/context-length/#measured-scoring).
 
 **[Does your Cascade 3 GGUF add an extra token?](https://paul-cch.github.io/which-gguf/cascade-3/)** All 127 builds we checked put `<s>` before the first message. With [NVIDIA’s launch option](https://huggingface.co/nvidia/Nemotron-Labs-Cascade-3-30B-A3B/discussions/17#6b2c487841bdb9e44b5883d4), all 4,572 prompt checks matched. [Check your file offline](https://github.com/paul-cch/which-gguf/releases/tag/cascade-v1.0) or [see why Q6_K saves only 32 MB over Q8_0](https://paul-cch.github.io/which-gguf/cascade-3/#compare).
@@ -210,6 +218,33 @@ The DeepSeek sweep is a separate CSV in the calculator Space. [Download 1,584 CP
 **How much RAM will images add?** [Open the vision calculator](https://paulccg-which-gguf.static.hf.space/vision.html) or query [234,984 combined CPU plans](https://huggingface.co/datasets/paulccg/which-gguf/viewer/vision_plans/train) for 941 text builds and 171 matching vision files. The plans include the image encoder and any change to the text buffers.
 
 **Do smaller vision files change the answers?** [Explore the 300 ChartQA scores](https://paul-cch.github.io/which-gguf/qwen4-vision/#answers). The 469 and 586 MiB Q8 projectors agreed on 94 of 100 questions. Six answers changed.
+
+## Split a model across GPU and RAM
+
+[`moe_plans`](https://huggingface.co/datasets/paulccg/which-gguf/viewer/moe_plans/train) has **102,789 rows** for 614 GGUF builds from 46 repositories. Each row gives the device and host buffers for one build, context, KV type and expert cache request. The [smaller archive](https://huggingface.co/datasets/paulccg/which-gguf/resolve/main/moe/plans.json.gz) stores 100,539 plans, one per shared `plan_group` and setting. See [the file list](https://huggingface.co/datasets/paulccg/which-gguf/blob/main/verification/moe-builds.csv) and [414 CLI checks](https://huggingface.co/datasets/paulccg/which-gguf/blob/main/verification/moe-cli.csv).
+
+The plans use llama.cpp b13638 with one software Vulkan device, `--cpu-moe --no-repack -ngl all`, Flash Attention, 512 batch tokens and 128 microbatch tokens. A 0 MiB request keeps the routed weights on the CPU. A nonzero request puts copies of some experts on the GPU. The context column counts those copies and the KV cache. `expert_bytes` counts physical routed tensors on disk, including any unused prediction blocks. Actual devices can allocate differently. These plans cannot predict speed, peak memory or output quality.
+
+To find the largest tested request within both budgets, skip any row with a `warning`. A partial warning means that the requested cache could not cover some groups of experts. `device_change_bytes` compares against the same file at the same context and precision with the expert cache off.
+
+```python
+from datasets import load_dataset
+
+rows = load_dataset("paulccg/which-gguf", "moe_plans", revision="v1.7.0", split="train", streaming=True)
+best = {}
+for r in rows:
+    if r["context_tokens"] != 32768 or r["kv"] != "f16" or r["warning"]:
+        continue
+    if r["device_bytes"] > 7 * 2**30 or r["host_bytes"] > 20 * 2**30:
+        continue
+    key = r["repo_id"], r["quant"]
+    best[key] = max(best.get(key, 0), r["requested_mib"])
+
+print(len(best))  # 296 builds
+print(best["unsloth/Inkling-2-Mini-GGUF", "UD-IQ4_XS"])  # 4096 MiB
+```
+
+[Download Parquet](https://huggingface.co/datasets/paulccg/which-gguf/resolve/main/data/moe_plans.parquet) · [Reproduce the plans](https://github.com/paul-cch/which-gguf/tree/v1.7.0/tools/moe) · [Check a physical GPU](https://huggingface.co/spaces/paulccg/llama-cpp-gguf-vram-calculator)
 
 ## Context length and peak memory
 

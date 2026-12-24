@@ -233,3 +233,38 @@ test('separate chat allocations follow the complete build digest',async () => {
     }
   }
 });
+
+const ink={vram:7,ram:20,repo:'unsloth/Inkling-2-Mini-GGUF',quant:'UD-IQ4_XS'};
+test('offload checks use two budgets, the measured GPU delta and exact user settings',async()=>{
+  const report=await result('gguf_moe_split',ink);
+  const x=report.results[0];
+  assert.equal(report.within_budgets,1);
+  assert.equal(x.requests.length,9);
+  assert.equal(x.largest_clean_fit_mib,4096);
+  assert.equal(x.selected.device_bytes,6457671936);
+  assert.equal(x.selected.host_bytes,15115240576);
+  assert.match(x.flags,/--cpu-moe --no-repack --moe-cache-mib 4096/);
+  assert.match(x.check_command,/--moe-cache-mib 0,4096 --json/);
+  assert.match(x.url,/moe\/index.html#repo=unsloth\/Inkling-2-Mini-GGUF&quant=UD-IQ4_XS/);
+  assert.equal(x.selected.device_change_bytes,x.selected.device_bytes-x.requests[0].device_bytes);
+  const fixed=await result('gguf_moe_split',{...ink,cache_mib:5120});
+  assert.equal(fixed.within_budgets,0);
+  assert.equal(fixed.results[0].flags,null);
+  assert.ok(fixed.results[0].selected.spare_vram_bytes<0);
+  const small=await result('gguf_moe_split',{...ink,ram:10});
+  assert.equal(small.within_budgets,0);
+  assert.equal(small.results[0].largest_clean_fit_mib,null);
+  assert.ok(small.results[0].selected.spare_ram_bytes<0);
+});
+test('expert search rejects non-MoE files, ambiguous requests and unsupported settings',async()=>{
+  for (const extra of [{...first},{query:'test'},{kv:'q2'},{ctx:131072},{cache_mib:127},{ram:-1},{repo:undefined}]) {
+    const bad=await call('gguf_moe_split',{...ink,...extra});
+    assert.equal(bad.isError,true);
+  }
+  const search=await result('gguf_moe_split',{vram:7,ram:20,limit:8});
+  assert.equal(search.within_budgets,296);
+  assert.equal(search.results.length,8);
+  assert.ok(search.results.every(r=>r.selected.within_budgets && !r.requests));
+  const other=await result('gguf_moe_split',{vram:7,ram:20,query:'Inkling 2 IQ4_XS'});
+  assert.ok(other.results.some(r=>r.quant===ink.quant));
+});

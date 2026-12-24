@@ -9,7 +9,7 @@ from urllib.parse import parse_qs, urlparse
 from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
-PAGES = {"which-gguf", "mtp", "vision", "llama-memory", "check-gguf", "kv-cache", "context-length"}
+PAGES = {"which-gguf", "mtp", "vision", "llama-memory", "check-gguf", "kv-cache", "context-length", "moe"}
 
 
 def exercise(browser, folder, model):
@@ -67,6 +67,31 @@ def exercise(browser, folder, model):
             expect(p.locator("#tool")).to_be_visible()
             assert "UD-Q4_K_M" in p.locator("#back").get_attribute("href")
         assert p.locator("a.brand").evaluate("a=>a.href") == home
+    p.goto(home + "#repo=unsloth/Inkling-2-Mini-GGUF&quant=UD-IQ4_XS&device=gpu&memory=8&reserve=1")
+    split = p.locator(".split-plan a").first.evaluate("a=>a.href")
+    assert split.startswith((folder / "moe.html").as_uri() + "#")
+    p.goto(split)
+    expect(p.locator("#vram")).to_have_value("7")
+    expect(p.locator("#allocation")).to_contain_text("4 GiB")
+    expect(p.locator("#ram-note")).to_be_visible()
+    shard = ("https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/blob/main/"
+             "UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf")
+    p.fill("#query", shard + "?key=DO-NOT-SHARE")
+    expect(p.locator(".match")).to_have_count(1)
+    expect(p.locator(".match")).to_contain_text("2 parts")
+    assert "DO-NOT-SHARE" not in p.url
+    p.fill("#query", shard.replace("/main/", "/" + "f" * 40 + "/"))
+    expect(p.locator(".match")).to_have_count(0)
+    p.fill("#query", "")
+    p.fill("#ram", "15.25")
+    expect(p.locator("#ram-note")).to_be_hidden()
+    p.select_option("#cache", "5120")
+    device = p.locator("#device").evaluate("a=>a.href")
+    assert device.startswith((folder / "llama-memory.html").as_uri() + "#")
+    p.goto(device)
+    expect(p.locator("#ram")).to_have_value("15.25")
+    expect(p.locator("#steps [aria-pressed=true]")).to_have_text("5120")
+    assert p.locator("#split-link").evaluate("a=>a.href").startswith((folder / "moe.html").as_uri() + "#")
     p.goto(links["mtp"])
     p.locator("header a[href='check-gguf.html']").click()
     assert p.url == (folder / "check-gguf.html").as_uri()

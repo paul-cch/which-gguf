@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import gzip
 import hashlib
 import json
 import math
@@ -61,6 +62,8 @@ def verified(blob, expected=INDEX_SHA, *, schema=1):
         raise ValueError(
             "The index does not match this release. Get a fresh copy from the project."
         )
+    if blob.startswith(b"\x1f\x8b"):
+        blob = gzip.decompress(blob)
     data = json.loads(blob)
     if data["schema"] != schema:
         raise ValueError("Unsupported index format")

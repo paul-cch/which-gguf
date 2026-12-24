@@ -24,6 +24,13 @@ def read(name):
 
 def build(source, *, kit=False):
     page = read(source)
+    if source == "moe/index.html":
+        home = "https://paul-cch.github.io/which-gguf/"
+        page = (page.replace('"../icon.svg"', '"icon.svg"')
+                .replace('<script defer src="../inspect-core.js"', '<script defer src="inspect-core.js"')
+                .replace('href="../"', 'href="' + ('which-gguf.html' if kit else home) + '"')
+                .replace('href="../device/index.html"', 'href="' + ('llama-memory.html' if kit else home + 'device/') + '"')
+                .replace('href="moe.css"', 'href="moe/moe.css"'))
     if source == "context-length/index.html":
         home = "https://paul-cch.github.io/which-gguf/"
         page = (page.replace('"../icon.svg"', '"icon.svg"')
@@ -73,12 +80,15 @@ def build(source, *, kit=False):
         css = read(sheet)
         for f in (DOCS / "fonts").glob("*.woff2"):
             name = f"fonts/{f.name}"
-            css = css.replace(name, uri(name, "font/woff2"))
+            css = css.replace("../" + name, name).replace(name, uri(name, "font/woff2"))
         if "</style" in css.lower():
             raise ValueError("Unexpected inline closing tag")
         page = page.replace(f'<link rel="stylesheet" href="{sheet}">', f"<style>{css}</style>")
     licenses = [ROOT / "LICENSE", ROOT / "data/LICENSE.md", *sorted((DOCS / "fonts").glob("*.txt"))]
-    if source == "context-length/index.html":
+    if source == "moe/index.html":
+        scripts = [name if name == "inspect-core.js" else "moe/" + name for name in scripts]
+        script = "window.OFFLINE_MOE='" + encoded("moe/plans.json.gz") + "';\n"
+    elif source == "context-length/index.html":
         shared = {"engine.js", "hub-link.js", "inspect-core.js"}
         scripts = [name if name in shared else "context-length/" + name for name in scripts]
         catalog = read("catalog.json").replace("<", "\\u003c")
@@ -114,6 +124,7 @@ def build(source, *, kit=False):
         if source == "index.html":
             page = page.replace('href="mtp/index.html"', 'href="mtp.html"')
             if kit:
+                page = page.replace('href="moe/index.html', 'href="moe.html')
                 page = page.replace('href="context-length/index.html"', 'href="context-length.html"')
                 page = page.replace('href="kv-cache/index.html"', 'href="kv-cache.html"')
                 page = page.replace('href="device/index.html', 'href="llama-memory.html')
@@ -146,6 +157,7 @@ if __name__ == "__main__":
         ("check-gguf.html", "inspect.html"),
         ("kv-cache.html", "kv-cache/index.html"),
         ("context-length.html", "context-length/index.html"),
+        ("moe.html", "moe/index.html"),
         ("mtp.html", "mtp/index.html"),
         ("vision.html", "vision.html"),
     ):

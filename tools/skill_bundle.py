@@ -12,6 +12,8 @@ def main():
         "SKILL.md": SKILL / "SKILL.md",
         "agents/openai.yaml": SKILL / "agents/openai.yaml",
         "scripts/which_gguf.py": ROOT / "which_gguf.py",
+        "scripts/which_gguf_moe.py": ROOT / "which_gguf_moe.py",
+        "scripts/docs/moe/plans.json.gz": ROOT / "docs/moe/plans.json.gz",
         "scripts/which_gguf_context.py": ROOT / "which_gguf_context.py",
         "scripts/docs/context-length/plans.json": ROOT / "docs/context-length/plans.json",
         "scripts/docs/catalog.json": ROOT / "docs/catalog.json",

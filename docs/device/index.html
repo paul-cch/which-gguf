@@ -25,7 +25,7 @@
   <nav aria-label="Project">
     <a href="https://paulccg-which-gguf.static.hf.space/" target="_blank" rel="noopener">Model picker</a>
     <a href="https://github.com/paul-cch/which-gguf" target="_blank" rel="noopener">GitHub ↗</a>
-    <a class="button" id="offline" href="https://github.com/paul-cch/which-gguf/releases/download/moe-v0.1.0/llama-memory.html">Offline version</a>
+    <a class="button" id="offline" href="https://github.com/paul-cch/which-gguf/releases/download/v1.7.0/llama-memory.html">Offline version</a>
   </nav>
 </header>
 <main class="wrap">
@@ -63,6 +63,7 @@
           <div><label for="sweep">Offload</label><select id="sweep"><option value="sample">Four settings</option><option id="expert-choice" value="expert" disabled hidden>Expert cache</option><option value="all">All layers</option><option value="none">CPU only</option></select></div>
         </div>
         <p id="expert-setting" class="note" hidden>Keep expert weights in system RAM. Compare seven GPU cache requests from 0 to 6 GiB with repacking off. Paste the result to see which settings fit.</p>
+        <p id="split-option" class="note" hidden><a id="split-link" href="https://paul-cch.github.io/which-gguf/moe/">Compare this file across RAM and VRAM</a> using software Vulkan.</p>
         <p id="limit" class="note" role="status" hidden></p>
         <details>
           <summary>More options</summary>
@@ -97,8 +98,8 @@
       <div class="budgets">
         <div><h3>Available memory</h3><p class="note">Allow for the OS and runtime first.</p></div>
         <div class="fields">
-          <label id="ram-label" for="ram"><span id="ram-title">RAM</span><input id="ram" type="number" inputmode="decimal" min="0.25" max="4096" step="any" value="13">GiB</label>
-          <label id="vram-label" for="vram">VRAM each<input id="vram" type="number" inputmode="decimal" min="0.25" max="4096" step="any" value="7">GiB</label>
+          <label id="ram-label" for="ram"><span id="ram-title">RAM</span><input id="ram" type="number" inputmode="decimal" min="0" max="4096" step="any" value="13">GiB</label>
+          <label id="vram-label" for="vram">VRAM each<input id="vram" type="number" inputmode="decimal" min="0" max="4096" step="any" value="7">GiB</label>
         </div>
       </div>
       <label id="unified-label" class="check"><input id="unified" type="checkbox"> Use one memory pool for a Mac or integrated GPU</label>
@@ -116,7 +117,7 @@
     <div><p class="eyebrow">Mixture of experts</p><h2>Can an 8 GiB GPU run a 15.73 GB model?</h2></div>
     <div>
       <p>With the experts in system RAM, <button class="link" id="ink-example">Inkling 2 Mini UD-IQ4_XS</button> has a plan below 7 GiB of VRAM at 32K context. Requesting a 4 GiB expert cache puts 6,158 MiB on the device and 14,415 MiB on the host. Requesting 5 GiB takes the device 5 MiB over that 7 GiB budget.</p>
-      <p>These are software Vulkan plans with F16 keys and values. Physical GPUs can allocate differently. We didn’t measure speed. <button class="link" id="ink-plan">Get the command for your machine</button> or <a href="https://github.com/paul-cch/which-gguf/blob/main/tools/moe/inkling.md" target="_blank" rel="noopener">inspect the checks ↗</a>.</p>
+      <p>These are software Vulkan plans with F16 keys and values. Physical GPUs can allocate differently. We didn’t measure speed. <a href="https://paul-cch.github.io/which-gguf/moe/">Compare 614 builds across RAM and VRAM</a>. <button class="link" id="ink-plan">Get the command for your machine</button> or <a href="https://github.com/paul-cch/which-gguf/blob/main/tools/moe/inkling.md" target="_blank" rel="noopener">inspect the checks ↗</a>.</p>
     </div>
   </section>
   <section class="learn card">

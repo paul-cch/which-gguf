@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MoE VRAM calculator for llama.cpp · Split GGUF models across GPU and RAM</title>
+  <meta name="description" content="Find an expert cache size for your GPU. Check available VRAM and system RAM for Inkling, Qwen4, gpt-oss and other GGUFs at 2K to 64K. No weight downloads.">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#103b35">
+  <link rel="canonical" href="https://paul-cch.github.io/which-gguf/moe/">
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="How much of this GGUF fits on your GPU?">
+  <meta property="og:description" content="Compare RAM and VRAM plans with the experts on the host. Change the context length, KV precision and GPU expert cache.">
+  <meta property="og:image" content="https://paul-cch.github.io/which-gguf/moe/preview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="moe.css">
+  <script defer src="../inspect-core.js"></script>
+  <script defer src="plan.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+<header class="wrap top">
+  <a class="brand" href="../"><img src="../icon.svg" width="36" height="36" alt="">Which GGUF?</a>
+  <nav aria-label="Project">
+    <a class="home" href="../">Model picker</a>
+    <a id="offline" href="https://github.com/paul-cch/which-gguf/releases/download/v1.7.0/moe.html">Offline version</a>
+    <a href="https://github.com/paul-cch/which-gguf">GitHub <span aria-hidden="true">↗</span></a>
+  </nav>
+</header>
+<main class="wrap">
+  <div class="intro">
+    <div>
+      <p class="eyebrow">llama.cpp <span>·</span> Mixture of experts</p>
+      <h1>How much fits on your GPU?</h1>
+      <p>Keep expert weights in RAM and cache the ones you use most on the GPU.</p>
+    </div>
+    <div class="examples" aria-label="Examples">
+      <span>Try a setup</span>
+      <button type="button" data-preset="ink">Inkling <b>8 GiB</b></button>
+      <button type="button" data-preset="qwen">Qwen4 <b>12 GiB</b></button>
+      <button type="button" data-preset="oss">gpt-oss <b>6 GiB</b></button>
+    </div>
+  </div>
+  <p id="loading" role="status">Opening the software Vulkan plans…</p>
+  <noscript>To use this planner, enable JavaScript. <a href="https://github.com/paul-cch/which-gguf/blob/main/tools/moe/inkling.md">Read the numeric example.</a></noscript>
+  <p id="problem" class="notice" role="alert" hidden></p>
+  <div id="tool" hidden>
+    <div class="workspace">
+      <section class="setup card" aria-labelledby="setup-title">
+        <h2 id="setup-title">Available memory</h2>
+        <p id="budget-note" class="hint">Allow for the OS, driver and runtime first. For an 8 GiB card with 1 GiB in use, enter 7.</p>
+        <p id="ram-note" class="notice" hidden>20 GiB is an example. Enter the system RAM you have free.</p>
+        <div class="pair">
+          <label>GPU VRAM<span class="unit"><input id="vram" aria-describedby="budget-note" type="number" step="any" min="0" max="4096" required inputmode="decimal">GiB</span></label>
+          <label>System RAM<span class="unit"><input id="ram" aria-describedby="budget-note" type="number" step="any" min="0" max="4096" required inputmode="decimal">GiB</span></label>
+        </div>
+        <p class="notice" id="budget-error" hidden role="alert">Use available memory from 0 to 4,096 GiB for each device.</p>
+        <details id="settings" open>
+          <summary>Change model, context or cache</summary>
+          <div class="selects">
+            <label>Model<select id="model"></select></label>
+            <label>Publisher<select id="repo"></select></label>
+            <label>Quantization<select id="quant"></select></label>
+            <div class="pair">
+              <label>Context<select id="ctx"></select></label>
+              <label>KV cache<select id="kv"></select></label>
+            </div>
+            <label>GPU expert cache<select id="cache" aria-describedby="cache-note"></select></label>
+            <p class="hint" id="cache-note">Auto picks the largest tested request that fits both budgets without a cache warning.</p>
+          </div>
+        </details>
+        <a class="alternate" href="#alternatives" id="jump">Browse matching files ↓</a>
+      </section>
+      <div class="right">
+        <section class="card plan" aria-labelledby="chosen" tabindex="-1" id="result">
+          <div class="row heading">
+            <div>
+              <p class="eyebrow" id="identity"></p>
+              <h2 id="chosen"></h2>
+            </div>
+            <button type="button" id="share">Copy link</button>
+          </div>
+          <p id="file-summary" class="hint"></p>
+          <div class="verdict" id="verdict">
+            <span id="state"></span><strong id="allocation"></strong>
+          </div>
+          <div id="chart">
+            <div id="bars"></div>
+            <div class="legend">
+              <span><i class="weights"></i>Weights</span>
+              <span><i class="context"></i>Context and caches</span>
+              <span><i class="compute"></i>Compute</span>
+              <span><i class="unused"></i>Unused</span>
+            </div>
+          </div>
+          <p id="meaning"></p>
+          <p class="disclaimer"><b>Software Vulkan plan</b> · llama.cpp b13638. Physical GPUs can allocate differently. No speed or peak memory test.</p>
+          <div class="buttons">
+            <button type="button" class="primary" id="copy-check">Copy GPU check</button>
+            <button type="button" id="copy-flags">Copy llama.cpp flags</button>
+            <a href="../device/index.html" id="device" target="_blank" rel="noopener">Open log viewer ↗</a>
+          </div>
+          <p class="notice" id="shorter" hidden>Choose a context within the model’s declared limit before copying a check.</p>
+          <details id="commands">
+            <summary>What do the commands do?</summary>
+            <p>The check runs <code>llama-fit-params</code> on your hardware. It needs <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a>, Git and a recent <a href="https://github.com/ggml-org/llama.cpp/releases/tag/b13638">llama.cpp</a>. It fetches the helper and sizing templates on first use. It skips model weights.</p>
+            <pre><code id="check-text"></code></pre>
+            <p>Paste the JSON into the log viewer. If you have more than one GPU, add <code>--device CUDA0</code> or another name from <code>llama-fit-params --list-devices</code> to check just one.</p>
+            <div id="flags-guide">
+              <p>Already have the model? Append these settings to your local <code>llama-cli -m</code> command after checking your backend. They request GPU placement for the other layers, keep the experts on the CPU and disable repacking. The reference plan used a single device with <code>-dev Vulkan0</code>.</p>
+              <pre><code id="flags-text"></code></pre>
+            </div>
+            <p id="why-no-flags">Check the local report before running this setting. The planner only offers run flags for rows within both budgets and without cache warnings.</p>
+          </details>
+          <details id="breakdown">
+            <summary>Buffer sizes and pinned files</summary>
+            <div id="numbers"></div>
+            <p id="geometry"></p>
+            <p id="revision"></p>
+            <ul id="files"></ul>
+          </details>
+        </section>
+        <section class="card sweep" aria-labelledby="cache-list">
+          <div class="row"><h2 id="cache-list">Change the expert cache</h2><div class="sweep-tools"><button id="auto" type="button" hidden>Use Auto</button><button id="csv" type="button">Save CSV</button></div></div>
+          <p class="hint" id="sweep-note">Select a row to compare both budgets. The 0 GiB row keeps the experts in RAM with no GPU cache.</p>
+          <div id="options"></div>
+          <a id="back-result" href="#result" hidden>See this split ↑</a>
+          <p class="hint" id="warnings" hidden></p>
+        </section>
+      </div>
+    </div>
+    <section class="card browse" id="alternatives" aria-labelledby="other">
+      <div class="row">
+        <div><h2 id="other">Which other files fit?</h2><p id="scope" class="hint"></p></div>
+        <button id="reset" type="button">Clear filters</button>
+      </div>
+      <div class="controls">
+        <label>Search <input id="query" type="search" placeholder="Name or Hugging Face URL" maxlength="4096" autocomplete="off"></label>
+        <label>Sort by<select id="sort"><option value="name">Model name</option><option value="gpu">Least VRAM</option><option value="ram">Least RAM</option><option value="bytes">Smallest download</option><option value="cache">Largest cache request</option></select></label>
+        <label class="tick"><input id="fits" type="checkbox" checked> Fits both budgets</label>
+      </div>
+      <p id="count" role="status"></p>
+      <div id="matches"></div>
+      <div class="pages" id="pages"><button id="prev" type="button">Previous</button><span id="page"></span><button id="next" type="button">Next</button></div>
+    </section>
+  </div>
+  <section class="notes" aria-label="How the planner works">
+    <div><h2>Why keep the experts in RAM?</h2>
+      <p>A mixture-of-experts model selects a subset of its experts for each token. llama.cpp can keep the full set in RAM and cache frequently used experts on the GPU. The extra copies use VRAM even when your model file stays the same size.</p>
+      <p>The KV cache holds the conversation. Changing its precision can affect output quality. The expert cache holds weights. Both add to the context column.</p>
+    </div>
+    <div><h2>What did we check?</h2>
+      <p id="study">We used pinned GGUF metadata and llama.cpp’s memory planner with one software Vulkan device. The budgets here assume separate RAM and VRAM. A Mac or integrated GPU may share one pool.</p>
+      <p>These are fixed requests. Automatic cache fitting at model load can produce different settings. The plans exclude extra vision and draft models.</p>
+      <p><a href="https://github.com/paul-cch/which-gguf/tree/main/tools/moe">Method and checks ↗</a> · <a href="https://huggingface.co/datasets/paulccg/which-gguf">Data ↗</a></p>
+    </div>
+  </section>
+  <p id="announce" class="sr" role="status"></p>
+  <p id="toast" role="status" hidden></p>
+  <dialog id="manual"><h2>Copy this text</h2><textarea id="clipboard" aria-label="Text to copy" readonly></textarea><form method="dialog"><button>Close</button></form></dialog>
+</main>
+<footer class="wrap row"><a href="../">Which GGUF?</a><a href="https://github.com/paul-cch/which-gguf">Star on GitHub ↗</a></footer>
+</body>
+</html>

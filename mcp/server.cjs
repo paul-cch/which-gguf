@@ -283,6 +283,76 @@ server.registerTool('gguf_context_limit',{
   });
 });
 
+// Load the embedded data on the first split request. The packaged server has
+// no access to the filesystem beyond its own entry point.
+const MoE = require('../docs/moe/plan.js');
+let expertIndex;
+function experts() {
+  if (!expertIndex) {
+    const raw = typeof MOE_ARCHIVE === 'string' ? Buffer.from(MOE_ARCHIVE,'base64') :
+      require('node:fs').readFileSync(__dirname+'/../docs/moe/plans.json.gz');
+    expertIndex = MoE.index(JSON.parse(require('node:zlib').gunzipSync(raw)));
+  }
+  return expertIndex;
+}
+function compactPlan(p) {
+  if (!p) return null;
+  return {requested_mib:p.mib, device_bytes:p.gpu, host_bytes:p.ram, spare_vram_bytes:p.spare,
+    spare_ram_bytes:p.free, device_change_bytes:p.gain, within_budgets:p.fits, warning:p.warning||null};
+}
+server.registerTool('gguf_moe_split',{
+  title:'Split an MoE model across VRAM and RAM',
+  description:'Search offline for GGUF builds with routed experts in RAM. Provide available VRAM and RAM after reserves. Use repo and quant together for every tested cache size for one file, including over-budget rows.',
+  inputSchema:{
+    vram:z.number().min(0).max(4096).describe('Available GiB on one discrete GPU after reserves.'),
+    ram:z.number().min(0).max(4096).describe('Available GiB of system RAM after reserves.'),
+    ctx:z.union(MoE.contexts.map(n=>z.literal(n))).default(32768),
+    kv:z.enum(MoE.types).default('f16'),
+    cache_mib:z.union([z.literal('auto'),...MoE.sizes.map(n=>z.literal(n))]).default('auto')
+      .describe('Expert cache request in MiB. Auto picks the largest fit without a cache warning.'),
+    query:z.string().max(120).optional().describe('Search by name, publisher or file label.'),
+    repo:repo.optional(), quant:quant.optional(),
+    limit:z.number().int().min(1).max(20).default(5),
+  },annotations,
+},async args=>{
+  const catalog=experts();
+  const exact=!!args.repo;
+  if (exact!==!!args.quant || (exact && args.query)) return error('Choose a search query or both repo and quant.');
+  const s={ctx:args.ctx,kv:args.kv,ram:args.ram,vram:args.vram,cache:args.cache_mib};
+  let files;
+  if (exact) {
+    const {source,build,issue}=lookup(args);
+    if (issue) return error(issue);
+    const file=catalog.files.get(Fit.choiceKey(source,build));
+    if (!file) return error('This build has no indexed routed expert tensors. Use compare_gguf for its memory plan.');
+    files=[file];
+  } else {
+    files=MoE.filter(MoE.alternatives(catalog,s),args.query||'',true).map(r=>r.file);
+  }
+  const results=files.slice(0,args.limit).map(file=>{
+    const {source,build}=file;
+    const {selected,best,rows}=MoE.lookup(file,s);
+    const out={
+      repo:source.repo,quant:build.quant,model:source.name,revision:source.revision,
+      download_bytes:build.bytes,parts:build.files.length,selected:compactPlan(selected),
+      largest_clean_fit_mib:best?.mib??null,flags:MoE.flags(s,selected)||null,
+      url:base+'moe/index.html'+MoE.encode({...s,repo:source.repo,quant:build.quant}),
+    };
+    if (exact) {
+      out.requests=rows.map(compactPlan);
+      out.files=build.files;
+      out.check_command=args.ctx<=file.group.limit ? MoE.check(file,s,selected) : null;
+    }
+    return out;
+  });
+  return reply({
+    available_vram_gib:s.vram,available_ram_gib:s.ram,context_tokens:s.ctx,kv:s.kv,cache_mib:s.cache,
+    limits:'One software Vulkan device in llama.cpp b13638. The expert weights remain in RAM. Check actual device use locally. No speed or peak usage claim.',
+    within_budgets:exact?Number(!!results[0]?.selected?.within_budgets):files.length,
+    results,
+  });
+});
+
 server.connect(new StdioServerTransport()).catch(() => {
   process.stderr.write('Could not open the MCP stdio transport.\n');
   process.exitCode=1;

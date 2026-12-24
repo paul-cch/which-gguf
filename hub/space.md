@@ -1,5 +1,5 @@
 ---
-title: Which GGUF? RAM and context length calculator
+title: Which GGUF? RAM, VRAM and context calculator
 emoji: 💾
 colorFrom: green
 colorTo: blue
@@ -7,7 +7,7 @@ sdk: static
 app_file: index.html
 license: mit
 pinned: true
-short_description: Find a local LLM and context window that fit in RAM
+short_description: Check GGUF memory, GPU offload and context length
 thumbnail: https://huggingface.co/spaces/paulccg/which-gguf/resolve/main/cover.png
 tags:
   - gguf
@@ -82,13 +82,13 @@ models:
 
 Choose your memory and context window to see which of 2,185 GGUF builds fit. Paste a Hugging Face model link, compare up to four files and copy a llama.cpp command. The picker reads a small index and leaves the weights on the Hub.
 
+**[Can an 8 GiB GPU run a 15.73 GB model?](https://paulccg-which-gguf.static.hf.space/moe/index.html)** For Inkling 2 Mini UD-IQ4_XS at 32K, a 4 GiB expert cache request uses 6.01 GiB of VRAM and 14.08 GiB of RAM. A 5 GiB request goes 5.23 MiB over a 7 GiB VRAM budget. Compare your two budgets across 614 builds or paste a Hugging Face file link. These are software Vulkan plans with a separate [check for your hardware](https://paulccg-which-gguf.static.hf.space/device/index.html#inkling).
+
 **Already picked a GGUF?** [Find your longest context](https://paulccg-which-gguf.static.hf.space/context-length/index.html). On a 16 GiB laptop with 3 GiB kept free, Glimmer 1.5 UD-IQ3_XXS fits a planned chat window of 51,968 tokens with F16. With Q8 keys and Q4 values, the estimate rises to 133,376 tokens. Both figures include the reply. A smaller cache can change the answers.
 
 **Why does scoring need so much RAM?** At 8,192 tokens, the stock llama.cpp b13638 scorer copies 768 MiB of scores for SmolLM2-135M. We tested a change that scores a batch at a time. Median peak memory dropped from 1,222 MiB to 467 MiB. Both builds printed 22.3733 perplexity on one chunk. [Compare the measurements](https://paulccg-which-gguf.static.hf.space/context-length/index.html#measured-scoring) · [Reproduce the test](https://github.com/paul-cch/which-gguf/blob/main/tools/cache_study/scoring.md).
 
 **Try the [two-model comparison](https://paulccg-which-gguf.static.hf.space/#repo=unsloth/Qwen3-4B-Instruct-2507-GGUF&quant=Q4_K_M&ctx=131072&memory=16&reserve=3&kv=f16&device=cpu&pin=unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M&pin=unsloth/Qwen3.5-4B-GGUF:Q4_K_M)**. Two four-bit files are close in size. At 128K tokens with an F16 cache, one needs 20.43 GiB and the other needs 6.75 GiB in planned CPU buffers.
-
-**[Can an 8 GiB GPU run Inkling 2 Mini?](https://paulccg-which-gguf.static.hf.space/device/index.html#inkling)** With the experts in system RAM, the 15.73 GB UD-IQ4_XS file has a 32K plan that uses 6,158 MiB of VRAM and 14,415 MiB of RAM. Compare seven expert cache requests. These are software Vulkan plans. Check your own GPU before downloading.
 
 **Checking a GPU or a Mac?** [Plan on your own hardware](https://huggingface.co/spaces/paulccg/llama-cpp-gguf-vram-calculator) with the local llama.cpp helper. You can compare offload settings before downloading weights, or paste a memory table to see how much each buffer uses. The viewer processes logs in your tab.
 
@@ -192,12 +192,12 @@ Powered by Loyal Puli 30B by [Loyal](https://loyal.ai) with the original files. 
 
 The [dataset](https://huggingface.co/datasets/paulccg/which-gguf) contains 46,032 native llama.cpp CPU plans for 2,185 builds. The picker uses the real file sizes and accounts for split downloads. Its default example uses Qwen3.5-9B. Other useful cases include Qwen4-35B-A3B for multi-file downloads, Qwen3.8-27B for long contexts and Gemma 4 12B for sliding-window attention.
 
-In GPU mode the grid compares all planned buffers with VRAM alone. A file over that budget can still work with partial offload. For 614 mixture-of-experts builds, the result links to a command that keeps expert weights in RAM and varies the GPU cache. Mac and GPU estimates in the grid use CPU plans as an approximation. Actual device allocations and peak process memory vary. The main grid covers text. The separate vision calculator combines text and image buffers on CPU. No inference runs when you visit the Space.
+In GPU mode the grid compares all planned buffers with VRAM alone. A file over that budget can still work with partial offload. For 614 mixture-of-experts builds, the result links to a separate calculator and a hardware check. Both keep expert weights in RAM and vary the GPU cache. Mac and GPU estimates in the grid use CPU plans as an approximation. Actual device allocations and peak process memory vary. The main grid covers text. The separate vision calculator combines text and image buffers on CPU. No inference runs when you visit the Space.
 
 The picker reads a public, versioned data file. Searches and settings stay in your tab unless you share them. Across [all 46,032 plans](https://github.com/paul-cch/which-gguf#how-close-are-the-two-planners), the browser and Linux planners agreed on context and compute buffers. Linux reserved more memory for weights in 58 builds. When the inspector recognises those headers, you can switch between both estimates.
 
 [Use the command line](https://github.com/paul-cch/which-gguf#command-line) to check one model or get a list in JSON. The [agent skill](https://github.com/paul-cch/which-gguf#agent-skill) and [offline MCP server](https://github.com/paul-cch/which-gguf#offline-mcp-server) use the same snapshot.
 
-[Four examples for 16 GiB](https://huggingface.co/collections/paulccg/which-gguf-local-llms-on-16-gib-of-ram-6b2b12e2f4cc786c141c8023) · [All seven tools offline (ZIP)](https://github.com/paul-cch/which-gguf/releases/latest/download/which-gguf-offline.zip) · [Source, CLI and runtime checks](https://github.com/paul-cch/which-gguf) · [Report a mismatch](https://github.com/paul-cch/which-gguf/issues/new)
+[Four examples for 16 GiB](https://huggingface.co/collections/paulccg/which-gguf-local-llms-on-16-gib-of-ram-6b2b12e2f4cc786c141c8023) · [All eight tools offline (ZIP)](https://github.com/paul-cch/which-gguf/releases/latest/download/which-gguf-offline.zip) · [Source, CLI and runtime checks](https://github.com/paul-cch/which-gguf) · [Report a mismatch](https://github.com/paul-cch/which-gguf/issues/new)
 
 Code is MIT licensed. The original memory index is CC0. Inter and IBM Plex Mono use the SIL Open Font License. Model terms remain with the original publishers.

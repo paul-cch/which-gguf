@@ -81,7 +81,14 @@ def exercise(browser, width):
     expect(page.locator("#hf-plan")).to_have_count(0)
     page.keyboard.press("Escape")
     expect(page.locator("#backend-note")).to_contain_text("Rough GPU")
-    expect(page.locator("#backend-note a")).to_have_attribute("href", link)
+    expect(page.get_by_role("link", name="Check on your hardware", exact=True)).to_have_attribute("href", link)
+    if int(page.input_value("#ctx")) <= 65536:
+        split = page.locator("#backend-note a").last.get_attribute("href")
+        assert split.startswith("https://paul-cch.github.io/which-gguf/moe/#")
+        assert "Qwen4-35B-A3B-GGUF&quant=UD-Q4_K_M" in split
+        assert "kv=q8_0" in split and "vram=" in split
+    else:
+        expect(page.locator("#backend-note a")).to_have_count(1)
     page.locator("#device").select_option("mac")
     expect(page.locator("#reserve")).to_have_value("4")
     page.locator(".brand").click()

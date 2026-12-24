@@ -1,8 +1,8 @@
 # Can an 8 GiB GPU run Inkling 2 Mini?
 
-[Compare the seven plans](https://paul-cch.github.io/which-gguf/device/#inkling) or [download the viewer and command-line helper](https://github.com/paul-cch/which-gguf/releases/tag/moe-v0.1.0).
+[Compare both budgets across 614 builds](https://paul-cch.github.io/which-gguf/moe/) · [Compare the seven plans](https://paul-cch.github.io/which-gguf/device/#inkling) or [download the viewer and command-line helper](https://github.com/paul-cch/which-gguf/releases/tag/moe-v0.1.0).
 
-The [UD-IQ4_XS file](https://huggingface.co/unsloth/Inkling-2-Mini-GGUF/blob/8078d149286eec7193795413b9e0643da6d11fa1/Inkling-2-Mini-UD-IQ4_XS.gguf) is 15.73 GB. With the routed experts in system RAM, an 8 GiB GPU has room on paper. At 32K context with F16 keys and values, requesting 4 GiB for the expert cache gave **6,158 MiB on the device and 14,415 MiB on the host**. That leaves 1,010 MiB of a 7 GiB device budget.
+The [UD-IQ4_XS file](https://huggingface.co/unsloth/Inkling-2-Mini-GGUF/blob/8078d149286eec7193795413b9e0643da6d11fa1/Inkling-2-Mini-UD-IQ4_XS.gguf) is 15.73 GB. With the routed experts in system RAM, an 8 GiB GPU has room on paper. At 32K context with F16 keys and values, requesting 4 GiB for the expert cache gave **6,158 MiB on the device and 14,415 MiB on the host**. The table below uses whole MiB from the CLI. The exact margin is 1,009.48 MiB at 4 GiB and the shortfall is 5.23 MiB at 5 GiB. Enabling the expert cache also adds 12 KiB on the host.
 
 We used llama.cpp [b13638](https://github.com/ggml-org/llama.cpp/releases/tag/b13638) with Mesa software Vulkan on Linux x86-64. The planner read GGUF metadata. We did not load the weights, run inference or measure a physical GPU. Leave room for other applications, the driver and the runtime in both memory pools. Backends can place different tensors on the CPU.
 

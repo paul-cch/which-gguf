@@ -1,6 +1,6 @@
 ---
 name: which-gguf
-description: Choose a llama.cpp GGUF file for a memory budget, find the longest context for a chat or perplexity run, compare KV cache settings, check multi-token prediction (MTP) and draft files, or include a vision projector before downloading weights.
+description: Choose a llama.cpp GGUF file for a memory budget, split a mixture-of-experts model across RAM and VRAM, find the longest context for a chat or perplexity run, compare KV cache settings, check multi-token prediction (MTP) and draft files, or include a vision projector before downloading weights.
 ---
 
 # Which GGUF?
@@ -12,7 +12,7 @@ Use the user's target device and context. If the target is this computer and har
 Use the installed `which-gguf` command, or run the tagged CLI with [uv](https://docs.astral.sh/uv/). In the offline bundle, use `python3 scripts/which_gguf.py --offline` from the skill folder. The online CLI downloads a checksum-verified public index on first use. The query stays local.
 
 ```sh
-uvx --from git+https://github.com/paul-cch/which-gguf.git@v1.6.0 which-gguf Qwen3.5 --memory 16 --reserve 3 --context 32k --pinned --limit 4 --json
+uvx --from git+https://github.com/paul-cch/which-gguf.git@v1.7.0 which-gguf Qwen3.5 --memory 16 --reserve 3 --context 32k --pinned --limit 4 --json
 ```
 
 Set `--device cpu`, `--device mac` or `--device gpu`. Values for memory and reserve are in 0.25 GiB steps. A 16 GiB device with 3 GiB kept free leaves 13 GiB for inference buffers. Adjust the reserve for current usage. Context windows double from 2K through 256K. For an intermediate length, check the next larger window and state the rounding.
@@ -22,6 +22,16 @@ For one exact publisher and label, use `--check`. This also returns an over-budg
 ```sh
 which-gguf unsloth/Qwen3-4B-Instruct-2507-GGUF --check --quant Q4_K_M --memory 16 --reserve 3 --context 128k --kv f16 --pinned --json
 ```
+
+## Split a mixture-of-experts model across CPU and GPU
+
+Use `which-gguf-moe` for a single discrete GPU. Supply **two available amounts** in GiB after allowing for the OS, other apps and the runtime. In the offline bundle run `python3 scripts/which_gguf_moe.py` with the same arguments plus `--offline`.
+
+```sh
+which-gguf-moe unsloth/Inkling-2-Mini-GGUF:UD-IQ4_XS --vram 7 --ram 20 -c 32k --kv f16 --json
+```
+
+Report the selected expert cache request, both allocations and both margins. The routed weights stay on the host. A GPU expert cache adds copies. `auto` picks the largest tested request within both budgets that raised device use without a warning, or zero when that fits. `selected` may show the over-budget baseline. A null result means the setting has no plan. Only suggest flags when `flags` is present. This table uses software Vulkan. It estimates allocations for text at 2K through 64K. Verify with the target backend before a download. It cannot predict speed.
 
 ## Find the longest context
 
@@ -55,10 +65,10 @@ which-gguf unsloth/Qwen4-35B-A3B-GGUF --check --quant UD-Q3_K_XL --memory 32 --r
 
 ## Check an installed backend
 
-If the user wants a device-specific check and has a recent local `llama-fit-params` with `--log-jsonl`, use the device command. The first run downloads public sizing templates. An [offline Python bundle](https://github.com/paul-cch/which-gguf/releases/download/v1.3.0/which-gguf-device.pyz) is available separately. It requires sparse temporary files. Neither route downloads the actual weights.
+If the user wants a device-specific check and has a recent local `llama-fit-params` with `--log-jsonl`, use the device command. The first run downloads public sizing templates. An [offline Python bundle](https://github.com/paul-cch/which-gguf/releases/download/v1.7.0/which-gguf-device.pyz) is available separately. It requires sparse temporary files. Neither route downloads the actual weights.
 
 ```sh
-uvx --from git+https://github.com/paul-cch/which-gguf.git@v1.3.0 which-gguf-device unsloth/Qwen3.5-9B-GGUF --quant Q4_K_M --context 32k --kv f16 --gpu-layers 0,8,16,all --json
+uvx --from git+https://github.com/paul-cch/which-gguf.git@v1.7.0 which-gguf-device unsloth/Qwen3.5-9B-GGUF --quant Q4_K_M --context 32k --kv f16 --gpu-layers 0,8,16,all --json
 ```
 
 Within each setting, use the `self` MiB total for each row. Count `CPU_REPACK` alongside Host for RAM. Compare each discrete GPU with its own VRAM budget. For unified memory, add the reported CPU and device allocations and flag possible shared mappings. Separate different layer settings. Treat unrecognized extra buffers as unresolved. Keep names and logs private. [View the rows locally](https://paul-cch.github.io/which-gguf/device/).

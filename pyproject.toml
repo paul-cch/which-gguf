@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "which-gguf"
-version = "1.6.0"
+version = "1.7.0"
 description = "Find local LLM files that fit your memory and context budget"
 requires-python = ">=3.10"
 license = "MIT"
@@ -19,7 +19,8 @@ Dataset = "https://huggingface.co/datasets/paulccg/which-gguf"
 [project.scripts]
 which-gguf = "which_gguf:main"
 which-gguf-context = "which_gguf_context:main"
+which-gguf-moe = "which_gguf_moe:main"
 which-gguf-device = "which_gguf_device:main"
 
 [tool.setuptools]
-py-modules = ["which_gguf", "which_gguf_device", "which_gguf_context"]
+py-modules = ["which_gguf", "which_gguf_device", "which_gguf_context", "which_gguf_moe"]
