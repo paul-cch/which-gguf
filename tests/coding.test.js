@@ -12,8 +12,8 @@ test('all CPU plans and file references line up with the independent 32K CLI che
     const [repo,quant,...values] = line.split(',');
     return [repo+':'+quant,values.map(Number)];
   }));
-  assert.equal(checked.size,55);
-  assert.equal(catalog.keys.size,55);
+  assert.equal(checked.size,62);
+  assert.equal(catalog.keys.size,62);
   let count = 0, tables = 0;
   for (const [key,item] of catalog.keys) {
     const {source,build} = item;
@@ -38,7 +38,7 @@ test('all CPU plans and file references line up with the independent 32K CLI che
     }
   }
   assert.equal(tables,8);
-  assert.equal(count,1320);
+  assert.equal(count,1488);
 });
 
 function sample() {
@@ -49,12 +49,21 @@ function sample() {
     const model = 'fixture-'+i;
     const tb21 = 30 + i % 45, deepswe = 70 - i % 25;
     const tb21_scored = i % 5 === 0 ? 87 : 88;
-    const status = i % 3 === 0 ? 'provisional':'official';
+    const status = 'official';
     const meta = {model, tb21_scored, deepswe_model:model};
     terminal.push({...meta,engine:'llama.cpp',repo:source.repo,quant:build.quant,
       harness:'Pi',tb21_status:'done',tb21_score:tb21});
-    const row = {...meta, status, deepswe_harness:status === 'official' ? 'Pi':'terminus-2',
+    const row = {...meta, status, deepswe_harness:'Pi',
       tb21,tb21_total:88,deepswe,deepswe_total:113,deepswe_scored:113,index:(deepswe+tb21)/2};
+    Object.assign(row,{rank:i+1,base_model:'same-test-base'});
+    for (const key of ['deepswe','tb21']) {
+      const n = row[key+'_scored'];
+      row[key+'_graded_tasks'] = n;
+      row[key+'_unscored_tasks'] = row[key+'_total'] - n;
+      row[key+'_attempts'] = 1;
+      row[key+'_attempt_scored'] = [n,0,0];
+      row[key+'_attempt_scores'] = [row[key],null,null];
+    }
     for (const key of ['index','deepswe','tb21']) {
       row[key+'_ci_low'] = row[key] - 4;
       row[key+'_ci_high'] = row[key] + 4;
@@ -68,7 +77,7 @@ function sample() {
 test('do not conflate duplicate, renamed or incomplete benchmark rows', () => {
   const {terminal,combined} = sample();
   const match = rows => Coding.match(catalog,terminal,rows);
-  assert.equal(match(combined.slice().reverse()).size,55);
+  assert.equal(match(combined.slice().reverse()).size,62);
   assert.throws(() => match([...combined,combined[0]]));
   assert.throws(() => match(combined.slice(1)));
   combined[0].tb21 = 50;
@@ -81,21 +90,21 @@ test('do not conflate duplicate, renamed or incomplete benchmark rows', () => {
 test('memory eligibility, coverage, score gains, fallback and link parsing', () => {
   const {terminal,combined} = sample();
   const scores = Coding.match(catalog,terminal,combined);
-  const state = Coding.decode('#memory=32&reserve=3&metric=deepswe',catalog);
+  const state = Coding.decode('#memory=32&reserve=3&metric=deepswe&coverage=complete',catalog);
   const first = Coding.rank(catalog,scores,state);
   assert.ok(first.visible.every(x => x.row.status === 'official' && x.row.tb21_scored === 88));
   assert.equal(first.pick.points,Math.max(...first.fits.map(x => x.row.deepswe)));
   assert.ok(first.visible.every(x => x.total <= 29 * Fit.GiB));
   const all = Coding.rank(catalog,scores,{...state,coverage:'all',showAll:true});
-  assert.equal(all.visible.length,55);
+  assert.equal(all.visible.length,62);
   const frontier = Coding.rank(catalog,scores,{...state,frontier:true});
   for (const item of frontier.visible) {
     assert.ok(!first.fits.some(other => other.total < item.total && other.points >= item.points));
   }
   const offline = Coding.rank(catalog,null,{...state,frontier:true});
-  assert.equal(offline.options.length,55);
+  assert.equal(offline.options.length,62);
   assert.equal(offline.pick.total,Math.min(...offline.options.map(x => x.total)));
-  const tooSmall = Coding.rank(catalog,scores,{...state,memory:4,reserve:2});
+  const tooSmall = Coding.rank(catalog,scores,{...state,memory:2,reserve:1.75});
   assert.equal(tooSmall.fits.length,0);
   assert.ok(tooSmall.pick.spare < 0);
   const shared = {...state,focus:first.pick.key,query:'GGUF',frontier:true};
@@ -111,7 +120,7 @@ test('match the exact run, distinguish missing scores from zero and keep distinc
   const {terminal,combined} = sample();
   const base = Coding.match(catalog,terminal,combined);
   const tb = (i,value,scored=50,running=false) => ({
-    ...terminal[i], tb41_score:value, tb41_total:50, tb41_scored:scored,
+    ...terminal[i], tb41_score:value, tb41_total:50, tb41_scored:scored, tb41_graded_tasks:scored,
     tb41_status:value == null ? 'running':'done', tb41_scored_r1:scored,
     tb41_scored_r2:12, tb41_attempts:2, tb41_r2_running:running,
     tb41_ci_low:0, tb41_ci_high:45
@@ -147,5 +156,51 @@ test('match the exact run, distinguish missing scores from zero and keep distinc
     assert.deepEqual(list.options.map(x => x.row.model),['fixture-1']);
     assert.equal(Coding.decode('#'+Coding.encode(common),catalog).common,true);
   }
-  assert.equal(Coding.rank(catalog,null,{...ple,common:true}).options.length,55);
+  assert.equal(Coding.rank(catalog,null,{...ple,common:true}).options.length,62);
+});
+
+test('use the joint estimate for retries and count distinct graded tasks for coverage', () => {
+  const {terminal,combined} = sample();
+  const r = combined[1];
+  Object.assign(r,{tb21_attempts:2,tb21_attempt_scored:[88,87,0],
+    tb21_attempt_scores:[r.tb21,r.tb21+2,null],tb21:r.tb21+1,
+    deepswe_scored:111,deepswe_graded_tasks:112,deepswe_unscored_tasks:1,
+    deepswe_attempts:2,deepswe_attempt_scored:[111,110,0]});
+  const read = () => Coding.match(catalog,terminal,combined);
+  const x = [...read().values()][1];
+  assert.equal(x.tb21,terminal[1].tb21_score+1);
+  assert.equal(Coding.eligible(x,'index','complete'),false);
+  assert.equal(Coding.eligible(x,'index','official'),true);
+  assert.equal(Coding.eligible({...x,deepswe_graded_tasks:113},'index','complete'),true);
+  r.tb21_attempts = 3;
+  assert.throws(read);
+  r.tb21_attempts = 2;
+  r.tb21_attempt_scores[0] += 1;
+  assert.throws(read);
+});
+
+test('paired gaps come from the published adjacent pair, even when a third build is filtered out', () => {
+  const {terminal,combined} = sample();
+  const scores = Coding.match(catalog,terminal,combined);
+  const keys = [...scores.keys()];
+  const rows = combined.map((r,i) => ({...r,vs_next_same_base:i === combined.length-1 ? null :
+    {model:combined[i+1].model,diff:-.12,ci_low:-2,ci_high:1.5,verdict:'tied',provisional:false}}));
+  const read = () => Coding.paired(scores,rows);
+  const got = read();
+  assert.equal(got.get(keys[0]).pair.second,keys[1]);
+  assert.equal(got.get(keys[0]).pair.diff,-.12);
+  assert.equal(scores.get(keys[0]).pair,undefined);
+  assert.equal(got.get(keys.at(-1)).pair,undefined);
+  const s = Coding.decode('#pair='+encodeURIComponent(keys[0]),catalog);
+  assert.equal(Coding.decode('#'+Coding.encode(s),catalog).pair,keys[0]);
+  assert.equal(Coding.decode('#pair=untrusted',catalog).pair,'');
+  const alt = new Map(scores);
+  alt.delete(keys[1]);
+  assert.equal(Coding.paired(alt,rows).get(keys[0]).pair,undefined);
+  rows[0].vs_next_same_base.verdict = 'ahead';
+  assert.throws(read);
+  Object.assign(rows[0].vs_next_same_base,{diff:.9,ci_low:.1});
+  assert.equal(read().get(keys[0]).pair.verdict,'ahead');
+  rows[0].vs_next_same_base.model = rows[2].model;
+  assert.throws(read);
 });

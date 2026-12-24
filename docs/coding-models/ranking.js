@@ -2,13 +2,14 @@
 'use strict';
 
 const Coding = (fit => {
-  const snapshot = '14e1cde3c9543cfb0d2be61bc378939a9a8b7964';
+  const snapshot = 'b91b0da88fd90114635786558312c808ba7635b5';
   const base = 'https://huggingface.co/spaces/OpenEvals/local-llm-leaderboard/raw/' + snapshot + '/';
   const hashes = {
-    'tb21.json': '1bf8be570fe34eff7d3c96544a02343cefb65228acf9b15aa141bd6873d8216f',
-    'index.json': '2a047dc63fc82dd88195bece6725e195b3112c1cccfb4dac4b29b0ac11d0e1c8',
-    'tb41.json': 'c3c2fadf1f00055f0d8001212a890c5b88c553b26292ce9aff8e85b0bffb8a90',
+    'tb21.json': '11d51cc31ede9a77cddb3add22c664975d52c3818270b3f44f78198a3c4d53cb',
+    'index.json': 'fd965068eed7f307078b5ad29a54423fa7de8cf38430363a6e25a5699239b8b7',
+    'tb41.json': '5ecc1a3b6fc49187b55e337fbee7a13f850bc1820f470e808e2c8c87d207abc9',
     'ple.json': '2bc17f025c430165442a170680d294a21530a494a79b257bcb986b61e6b4b63f',
+    'ties.json': '144851f09cbfd7646244b9c9a6e83f34bdc0aa56e552a7fd503ecafde8e24836',
   };
   const labels = {index:'Combined', deepswe:'DeepSWE', tb21:'Terminal-Bench 2.1', tb41:'Terminal-Bench 4.1', ple:'PLE'};
   const coverage = ['complete','official','all'];
@@ -25,22 +26,41 @@ const Coding = (fit => {
     return JSON.parse(new TextDecoder().decode(data)).rows;
   }
 
+  function checkBenchmark(row, metric, total, minimum) {
+    const attempts = row[metric+'_attempts'];
+    const counts = row[metric+'_attempt_scored'], results = row[metric+'_attempt_scores'];
+    const graded = row[metric+'_graded_tasks'];
+    if (row[metric+'_total'] !== total || !Number.isInteger(graded) || graded > total ||
+        row[metric+'_unscored_tasks'] !== total - graded ||
+        !Array.isArray(counts) || !Array.isArray(results) || counts.length !== 3 || results.length !== 3 ||
+        counts[0] !== row[metric+'_scored'] || counts[0] < minimum || counts[0] > graded ||
+        counts.some(n => !Number.isInteger(n) || n < 0 || n > total) ||
+        counts.filter(n => n >= minimum).length !== attempts ||
+        !Number.isFinite(results[0]) || (attempts === 1 && row[metric] !== results[0]))
+      throw Error('Invalid coverage or attempt count');
+  }
+
   function match(catalog, terminal, combined) {
     const scores = new Map(), byName = new Map(combined.map(row => [row.model,row]));
     if (byName.size !== combined.length) throw Error('Duplicate score row');
-    // The DeepSWE display label in index.json can add a Pi suffix.
     const name = text => text.replace(/, Pi\)$/,')');
     for (const test of terminal) {
       if (test.engine !== 'llama.cpp') continue;
-      const key = test.repo + ':' + test.quant;
       const row = byName.get(test.model);
+      if (!row && test.tb21_status === 'queued' && test.tb21_score === null) continue;
+      // The leaderboard includes the method in one quantization label.
+      const gsq = test.repo === 'AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF' &&
+        test.quant === 'GSQ-RCO IQ2_XXS_S';
+      const key = test.repo + ':' + (gsq ? 'IQ2_XXS_S' : test.quant);
       if (!catalog.keys.has(key) || scores.has(key) || !row ||
           test.harness !== 'Pi' || test.tb21_status !== 'done' ||
-          name(row.deepswe_model) !== name(test.deepswe_model) || row.tb21 !== test.tb21_score ||
-          row.tb21_total !== 88 || row.deepswe_total !== 113 ||
-          row.tb21_scored !== test.tb21_scored || ![87,88].includes(row.tb21_scored) ||
-          row.deepswe_scored !== 113 || (row.status === 'official' && row.deepswe_harness !== 'Pi') || !['official','provisional'].includes(row.status))
-        throw Error('Benchmark row mismatch');
+          name(row.deepswe_model) !== name(test.deepswe_model) ||
+          row.tb21_scored !== test.tb21_scored || row.deepswe_harness !== 'Pi' ||
+          row.status !== 'official') throw Error('Benchmark row mismatch');
+      checkBenchmark(row,'tb21',88,85);
+      checkBenchmark(row,'deepswe',113,110);
+      // The single-attempt table identifies the file. The index incorporates retries.
+      if (row.tb21_attempt_scores[0] !== test.tb21_score) throw Error('First attempt mismatch');
       for (const k of ['index','deepswe','tb21']) {
         const [lo,mid,hi] = [row[k+'_ci_low'],row[k],row[k+'_ci_high']];
         if (![lo,mid,hi].every(Number.isFinite) || !(0 <= lo && lo <= mid && mid <= hi && hi <= 100))
@@ -50,6 +70,34 @@ const Coding = (fit => {
     }
     if (scores.size !== catalog.keys.size) throw Error('Incomplete mapping');
     return scores;
+  }
+
+  // Keep the original pairs. Filtering first would create comparisons the source never made.
+  function paired(scores, tests) {
+    const lookup = new Map([...scores].map(([key,row]) => [row.model,key]));
+    const all = new Map(tests.map(t => [t.model,t]));
+    if (all.size !== tests.length) throw Error('Duplicate paired result');
+    for (const [model,key] of lookup) {
+      const row = scores.get(key), test = all.get(model);
+      if (!test || test.index !== row.index || test.base_model !== row.base_model ||
+          test.rank !== row.rank || test.status !== row.status) throw Error('Paired model mismatch');
+    }
+    const result = new Map(scores);
+    for (const [i,test] of tests.entries()) {
+      if (test.rank !== i+1) throw Error('Unexpected rank');
+      const p = test.vs_next_same_base;
+      const next = tests.slice(i+1).find(t => t.base_model === test.base_model);
+      if (!p && !next) continue;
+      if (!next || p?.model !== next.model) throw Error('Unexpected paired run');
+      const first = lookup.get(test.model), second = lookup.get(p.model);
+      if (!first || !second) continue;
+      const {diff,ci_low:low,ci_high:high,verdict} = p;
+      if (![low,diff,high].every(Number.isFinite) || low < -100 || high > 100 ||
+          low > diff || diff > high || high < 0 || p.provisional ||
+          verdict !== (low > 0 ? 'ahead' : 'tied')) throw Error('Invalid paired interval');
+      result.set(first,{...result.get(first),pair:{second,diff,low,high,verdict}});
+    }
+    return result;
   }
 
   // Match the exact scored model label. In particular, "max" and "default"
@@ -66,7 +114,7 @@ const Coding = (fit => {
       const value = t[metric+'_score'];
       if (metric === 'tb41') {
         if (t.engine !== 'llama.cpp' || t.harness !== 'Pi' || key !== t.repo + ':' + t.quant ||
-            total !== 50 || (t.tb41_status === 'done') !== (value !== null))
+            total !== 50 || t.tb41_graded_tasks !== scored || (t.tb41_status === 'done') !== (value !== null))
           throw Error('Wrong Terminal-Bench run');
       } else if (t.ple_run !== 'ple-' + key.replace('/','-').replace(':','-') || total !== 29) {
         throw Error('Wrong PLE run');
@@ -97,19 +145,24 @@ const Coding = (fit => {
     if (metric === 'ple') return row.ple_scored === 29;
     if (metric === 'tb41')
       return !row.running && (coverage === 'official' || row.tb41_scored === 50);
-    return row.status === 'official' && (coverage === 'official' || row.tb21_scored === 88);
+    return coverage === 'official' || (row.tb21_graded_tasks === 88 && row.deepswe_graded_tasks === 113);
   }
 
   async function retrieve(catalog, signal) {
-    const [terminal,combined,tb41,ple] = await Promise.all([
+    const [terminal,combined,tb41,ple,ties] = await Promise.all([
       load('tb21.json',signal), load('index.json',signal),
-      load('tb41.json',signal).catch(() => null), load('ple.json',signal).catch(() => null)
+      load('tb41.json',signal).catch(() => null), load('ple.json',signal).catch(() => null),
+      load('ties.json',signal).catch(() => null)
     ]);
     let scores = match(catalog, terminal, combined);
     for (const [metric,tests] of [['tb41',tb41],['ple',ple]]) {
       if (!tests) continue;
       try { scores = extend(scores,metric,tests); }
       catch { /* Keep independent verified scores. The missing tab is flagged in the UI. */ }
+    }
+    if (ties) {
+      try { scores = paired(scores,ties); }
+      catch { /* The individual scores remain useful without paired intervals. */ }
     }
     return scores;
   }
@@ -124,7 +177,9 @@ const Coding = (fit => {
       memory,reserve,device:'cpu',
       kv:select('kv',fit.caches,'f16'),
       ctx:Number(select('ctx',fit.contexts.map(String),'32768')),
-      metric,coverage:select('coverage',metric === 'ple' ? ['complete','all'] : coverage,'complete'),
+      metric,coverage:select('coverage',metric === 'ple' ? ['complete','all'] : coverage,
+        metric === 'ple' || metric === 'tb41' ? 'complete' : 'official'),
+      pair:catalog.keys.has(p.get('pair')) ? p.get('pair') : '',
       common:p.get('common')==='1',
       showAll:p.get('all')==='1',
       frontier:p.get('frontier')==='1',
@@ -136,6 +191,7 @@ const Coding = (fit => {
   function encode(s) {
     const p = new URLSearchParams();
     for (const key of ['memory','reserve','ctx','kv','metric','coverage']) p.set(key,s[key]);
+    if (s.pair) p.set('pair',s.pair);
     if (s.showAll) p.set('all','1');
     if (s.frontier) p.set('frontier','1');
     if (s.common) p.set('common','1');
@@ -186,7 +242,7 @@ const Coding = (fit => {
     const table = extra ? ' --ple ' + base + extra.path : '';
     return pinned.replace(first,first+table+' --offline --no-mmproj --fit off --repack -t 2 -tb 2');
   }
-  return {labels,snapshot,base,hashes,match,extend,eligible,retrieve,decode,encode,rank,command};
+  return {labels,snapshot,base,hashes,match,paired,extend,eligible,retrieve,decode,encode,rank,command};
 })(typeof module === 'undefined' ? Fit : require('../engine.js'));
 
 if (typeof module !== 'undefined') module.exports = Coding;

@@ -43,10 +43,21 @@ def selected():
                 build = gsq(files, quant) if repo == GSQ else options[quant]
                 if repo == INK:
                     # OpenEvals uses the renamed Mainline_Support copy.
-                    part, = build["files"]
+                    (part,) = build["files"]
                     alternate = "Mainline_Support/" + part["path"] + "_file"
                     if files[alternate]["lfs"]["sha256"] != part["sha256"]:
                         raise ValueError("Inkling mainline copy differs")
+                if (
+                    repo == "AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF"
+                    and quant == "IQ2_XXS_S"
+                ):
+                    # The leaderboard calls this build “GSQ-RCO IQ2_XXS_S”.
+                    (part,) = build["files"]
+                    if (
+                        part["path"]
+                        != "Muse-Glimmer-1.5-30B-Uncensored-GSQ-RCO-7950M-IQ2_XXS_S.gguf"
+                    ):
+                        raise ValueError("Check the GSQ-RCO file name")
                 yield record, build
 
 
@@ -54,16 +65,17 @@ def main():
     for folder in ("inventory", "headers", "plans"):
         (WORK / folder).mkdir(exist_ok=True, parents=True)
     jobs = list(selected())
-    if len({(r["repo"], v["quant"]) for r, v in jobs}) != 55 or len(jobs) != 55:
-        raise ValueError("Unexpected coverage for the 23 December snapshot")
+    if len({(r["repo"], v["quant"]) for r, v in jobs}) != 62 or len(jobs) != 62:
+        raise ValueError("Unexpected coverage for the 24 December snapshot")
     for item in jobs:
         label, status = profile(item)
         if status.startswith("ERROR"):
             raise ValueError(f"{label} {status}")
         print(label, status, flush=True)
     index, rows = build_catalog(jobs)
-    if len(rows) != 55 * 24:
+    if len(rows) != 62 * 24:
         raise ValueError("Incomplete memory grid")
+    index["snapshot"] = "2026-12-24"
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     OUTPUT.write_text(json.dumps(index, allow_nan=False, separators=(",", ":")) + "\n")
     print(hashlib.sha256(OUTPUT.read_bytes()).hexdigest(), OUTPUT.name)

@@ -35,13 +35,11 @@ function controls() {
   scores = incomplete ? null : verified;
   for (const id of settings) $(id).value = state[id];
   const engineering = state.metric === 'ple', terminal = state.metric === 'tb41';
-  const [complete,finished,all] = $('coverage').options;
-  complete.textContent = terminal ? 'All 50 tasks' : engineering ? 'All 29 tasks' : 'Complete Pi runs';
-  finished.hidden = finished.disabled = engineering;
-  finished.textContent = terminal ? 'Finished runs' : 'All final runs';
-  all.textContent = terminal || engineering ? 'All scored runs' : 'Include provisional';
+  const [complete,other] = $('coverage').options;
+  complete.textContent = terminal ? 'All 50 tasks' : engineering ? 'All 29 tasks' : 'All 201 tasks';
+  other.value = engineering ? 'all' : 'official';
   $('coverage').disabled = state.common;
-  if (state.common) $('coverage').value = 'complete';
+  $('coverage').value = state.common || state.coverage === 'complete' ? 'complete' : other.value;
   $('reserve').max = state.memory - .25;
   $('query').value = state.query;
   for (const id of ['showAll','frontier','common']) $(id).checked = state[id];
@@ -54,10 +52,12 @@ function controls() {
     'Couldn’t verify ' + missing.map(k => Coding.labels[k]).join(' or ') + '.') +
     (scores ? ' Other scores are still available.' : ' Showing CPU memory only, smallest first.'));
   show('shared',verified);
-  show('scope',scores && (state.common || terminal || engineering));
-  text('scope',state.common ? 'Only builds with complete results on every benchmark are included. Change “Rank by” to compare the same files.' :
-    terminal ? 'Terminal-Bench 4.1 covers 50 terminal tasks. Each task counts once, averaging up to two attempts. Missing tasks count as zero.' :
-    'Physical Engineering’s Last Exam uses 29 development tasks. Scores average the tasks with results. Missing scores stay out.');
+  show('scope',scores);
+  text('scope',state.common ? 'Every build here has grades on all four tests. Change “Rank by” to compare the same files.' :
+    terminal ? 'Terminal-Bench 4.1 covers 50 terminal tasks. Each graded task counts once, averaging up to two attempts.' :
+    engineering ? 'Physical Engineering’s Last Exam uses 29 development tasks. Scores average the graded tasks.' :
+    state.coverage === 'complete' ? 'Each build has grades for 113 coding and 88 terminal tasks.' :
+    'Some runs have fewer grades. Choose “All 201 tasks” to require complete coverage on both tests.');
   show('efficient',scores);
   show('gainHelp',scores && state.frontier);
   text('legend',scores ? 'Each line shows the reported 95% interval on a 0–100 scale. Select a row for the command.' :
@@ -96,8 +96,9 @@ function renderRows(list) {
         else if (row.tb41_scored < 50) caution = row.tb41_scored + ' of 50 terminal tasks';
       } else if (state.metric === 'ple') {
         if (row.ple_scored < 29) caution = row.ple_scored + ' of 29 engineering tasks';
-      } else if (row.status !== 'official' || row.tb21_scored < 88) {
-        caution = row.status !== 'official' ? 'Provisional' : '87 of 88 terminal tasks';
+      } else {
+        const n = row.deepswe_graded_tasks + row.tb21_graded_tasks;
+        if (n < 201) caution = n + ' of 201 tasks graded';
       }
     }
     if (caution) identity.append(el('small',caution,'labelNote'));
@@ -122,7 +123,7 @@ function renderRows(list) {
     text('clear',found ? 'Show over-budget files' : 'Clear filters');
     $('clear').onclick = () => {
       if (found) state.showAll = true;
-      else { state.query=''; state.coverage='complete'; state.common=false; }
+      else { state.query=''; state.coverage=state.metric === 'ple' ? 'all' : 'official'; state.common=false; }
       state.focus = '';
       render();
     };
@@ -166,8 +167,9 @@ function renderPick(list) {
     text('scoreLabel',Coding.labels[state.metric]);
     text('points',score(points));
     text('range','95% CI '+score(row[state.metric+'_ci_low'])+'–'+score(row[state.metric+'_ci_high']));
-    text('deep',row.deepswe_passed + ' / ' + row.deepswe_total + ' · ' + score(row.deepswe) + '%');
-    text('terminal',score(row.tb21) + ' / 100');
+    for (const [id,metric] of [['deep','deepswe'],['terminal','tb21']]) {
+      text(id,score(row[metric]) + ' · ' + row[metric+'_graded_tasks'] + '/' + row[metric+'_total'] + ' tasks');
+    }
     for (const [id,metric] of [['newTerminal','tb41'],['engineering','ple']]) {
       text(id,Number.isFinite(row[metric]) ?
         score(row[metric]) + ' · ' + row[metric+'_scored'] + '/' + row[metric+'_total'] + ' tasks' : 'No verified score');
@@ -179,15 +181,23 @@ function renderPick(list) {
         (gap > 0 ? 'The smallest plan saves ' + size(gap) + '.' : 'This one uses the least RAM.'));
     }
     if (state.metric === 'tb41') {
-      notes.push('The first attempt scored ' + row.first + ' of 50 tasks. ' +
-        (row.second ? 'The second scored ' + row.second + '.' : 'No second attempt contributed.'));
-      if (row.tb41_scored < 50) notes.push((50-row.tb41_scored) + ' missing out of 50. Each counts as zero.');
+      notes.push('The first attempt graded ' + row.first + ' of 50 tasks. ' +
+        (row.second ? 'The second graded ' + row.second + '.' : 'No second attempt contributed.'));
+      if (row.running) notes.push('The second attempt was still running at this snapshot.');
+    } else if (state.metric !== 'ple') {
+      notes.push(attempts(row) + '.');
     }
-    if (row.running) notes.push('The second 4.1 attempt was still running at this snapshot.');
-    if (row.tb21_scored < 88) notes.push('One missing 2.1 task counts as zero.');
-    if (row.status !== 'official') notes.push('Provisional DeepSWE run using '+row.deepswe_harness+'.');
     if (notes.length) { show('coverageNote',true); text('coverageNote',notes.join(' ')); }
   }
+  const companion = row?.pair ? selected.key :
+    row && [...scores].find(([,candidate]) => candidate.pair?.second === selected.key)?.[0];
+  show('related',companion);
+  $('related').onclick = () => {
+    state.pair = companion;
+    renderPair();
+    $('pairSelect').focus({preventScroll:true});
+    $('pairs').scrollIntoView({block:'start'});
+  };
   text('disk',size(Fit.size(build)) + ' to download · ' + (build.files.length === 1 ? '1 file' : build.files.length + ' files'));
   text('command',Coding.command(selected,state));
   $('copyCommand').disabled = over;
@@ -211,6 +221,122 @@ function renderPick(list) {
   }
 }
 
+const defaultPair = 'unsloth/Muse-Glimmer-1.5-30B-GGUF:Q8_0';
+const shortPair = key => {
+  const {source,build} = catalog.keys.get(key);
+  return source.repo.split('/')[0] + ' ' + build.quant;
+};
+const signed = n => (n < 0 ? '−' : n > 0 ? '+' : '') + Math.abs(n).toFixed(2);
+const difference = n => n >= Fit.GiB ? size(n) : (n / 2**20).toFixed(2) + ' MiB';
+
+function attempts(row) {
+  const count = (n,name) => n + ' ' + name + (n === 1 ? ' attempt' : ' attempts');
+  return count(row.deepswe_attempts,'DeepSWE') + ' and ' + count(row.tb21_attempts,'Terminal-Bench 2.1');
+}
+
+function setupPairs() {
+  const choices = [...(verified || [])].filter(([,row])=>row.pair);
+  show('pairs',choices.length);
+  show('pairMissing',verified && !choices.length);
+  const choicesBox = $('pairSelect');
+  choicesBox.replaceChildren();
+  const groups = new Map();
+  for (const [key,row] of choices) {
+    if (!groups.has(row.base_model)) {
+      const group = el('optgroup');
+      group.label = row.base_model;
+      groups.set(row.base_model,group);
+    }
+    const option = el('option',row.base_model+' · '+shortPair(key)+' vs '+shortPair(row.pair.second));
+    option.value = key;
+    groups.get(row.base_model).append(option);
+  }
+  for (const name of [...groups.keys()].sort()) choicesBox.append(groups.get(name));
+}
+
+function viewPlan(key) {
+  Object.assign(state,{metric:'index',coverage:'official',common:false,query:'',frontier:false,
+    showAll:catalog.plan(catalog.keys.get(key).build,state).spare < 0});
+  select(key);
+}
+
+function renderPair() {
+  const opened = verified?.get(state.pair)?.pair;
+  if (!opened && state.pair && verified && !$('pairs').hidden) state.pair = '';
+  $('compare').setAttribute('aria-expanded',String(!!opened));
+  show('pairPanel',opened);
+  text('pairCount',opened ? 'Close comparison ↑' : 'Compare '+$('pairSelect').options.length+' pairs ↓');
+  if (!opened) return;
+  $('pairSelect').value = state.pair;
+  for (const b of document.querySelectorAll('[data-pair]')) b.setAttribute('aria-pressed',String(b.dataset.pair === state.pair));
+  const {second,diff,low,high,verdict} = opened;
+  const items = [state.pair,second].map(key => {
+    const {source,build} = catalog.keys.get(key);
+    return {key,source,build,row:verified.get(key),...catalog.plan(build,state)};
+  });
+  const [a,b] = items;
+  const max = Math.max(a.total,b.total);
+  const host = $('pairFiles');
+  host.replaceChildren();
+  for (const [i,item] of items.entries()) {
+    const {key,source,build,row,total,spare} = item;
+    const letter = i ? 'B' : 'A';
+    const button = el('button',undefined,'pairRow');
+    button.type = 'button';
+    const heading = el('span',undefined,'pairTitle');
+    heading.append(el('strong',letter+' · '+short(source.name)),el('b',score(row.index)+' / 100'));
+    const caption = el('span',undefined,'pairTitle');
+    caption.append(el('span',shortPair(key)),el('b',size(total)));
+    const meter = el('span',undefined,'pairMeter');
+    const bar = el('i');
+    bar.style.width = (100*total/max)+'%';
+    meter.append(bar);
+    const note = el('small',(spare < 0 ? size(-spare)+' over budget' : size(spare)+' left') +
+      ' · '+(Fit.size(build)/1e9).toFixed(3)+' GB download · See plan →');
+    note.classList.toggle('overBudget',spare < 0);
+    button.append(heading,caption,meter,note);
+    button.onclick = () => viewPlan(key);
+    host.append(button);
+  }
+  const gap = a.total-b.total;
+  text('savings',gap === 0 ? 'Both plans use the same RAM' :
+    (gap > 0 ? 'B' : 'A') + ' needs ' + difference(Math.abs(gap)) + ' less RAM');
+  text('pairFinding',verdict === 'ahead' ?
+    'The 95% interval favors A on these tasks.' :
+    'The 95% interval includes zero. These results leave the order uncertain.');
+  // A symmetric axis keeps zero in the middle even for a negative paired estimate.
+  const extent = Math.max(1,Math.ceil(Math.max(Math.abs(low),Math.abs(high))*1.12));
+  const position = n => (50+50*n/extent)+'%';
+  $('pairRange').style.left = position(low);
+  $('pairRange').style.width = (50*(high-low)/extent)+'%';
+  $('pairDot').style.left = position(diff);
+  text('intervalLabel','A − B on shared tasks · '+signed(diff)+' points · 95% interval '+signed(low)+' to '+signed(high));
+  const links = $('pairLinks');
+  links.replaceChildren();
+  for (const [i,{row,source,build}] of items.entries()) {
+    const group = el('div');
+    group.append(el('strong',(i ? 'B' : 'A') + ' · ' + source.repo));
+    group.append(el('p',row.deepswe_graded_tasks+'/113 coding and '+row.tb21_graded_tasks+
+      '/88 terminal tasks graded. '+attempts(row)+'.'));
+    group.append(el('p','Terminal-Bench 2.1 used '+row.serving+'.'));
+    for (const f of build.files) {
+      const link = el('a',f.path);
+      link.href = 'https://huggingface.co/'+source.repo+'/blob/'+source.revision+'/'+f.path;
+      link.target = '_blank'; link.rel = 'noopener';
+      group.append(link,el('small',f.bytes.toLocaleString('en-US')+' bytes'));
+    }
+    links.append(group);
+  }
+  const bytes = Math.abs(Fit.size(a.build)-Fit.size(b.build));
+  const delta = bytes === 0 ? 'Both downloads have the same size.' :
+    'The downloads differ by '+ (bytes >= 1e9 ? (bytes/1e9).toFixed(2)+' GB' :
+    (bytes/1e6).toFixed(2)+' MB') + '.';
+  text('pairMethod',delta + (a.source.repo === b.source.repo ?
+    ' Both files come from the same repository.' : ' These builds come from different repositories.') +
+    ' Training, settings and hardware can also affect the scores.');
+}
+
+
 function render() {
   controls();
   const result = Coding.rank(catalog,scores,state);
@@ -220,6 +346,7 @@ function render() {
   if (state.kv !== 'f16') notes.push('Compressed caches can change output quality. Scores stay at the benchmark settings.');
   show('constraint',notes.length);
   text('constraint',notes.join(' '));
+  renderPair();
   renderPick(result);
   renderRows(result);
 }
@@ -235,7 +362,8 @@ async function copy(value,button) {
   let message;
   try {
     await navigator.clipboard.writeText(value);
-    message = button === 'copyLink' ? 'Settings link copied' : 'Command copied';
+    message = button === 'copyCommand' ? 'Command copied' :
+      button === 'copyPair' ? 'Comparison link copied' : 'Settings link copied';
   } catch {
     // The Space may be embedded in a frame without clipboard access.
     if (button === 'copyCommand') {
@@ -249,6 +377,7 @@ async function copy(value,button) {
     } else {
       show('manual',true);
       $('linkText').value = value;
+      $('dismiss').dataset.returnTo = button;
       $('linkText').focus();
       $('linkText').select();
       return;
@@ -263,10 +392,11 @@ async function copy(value,button) {
 async function loadScores() {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(),10000);
-  $('retry').disabled = true;
+  $('retry').disabled = $('retryPairs').disabled = true;
   try { verified = await Coding.retrieve(catalog,controller.signal); }
   catch { verified = null; }
-  finally { clearTimeout(timeout); $('retry').disabled = false; }
+  finally { clearTimeout(timeout); $('retry').disabled = $('retryPairs').disabled = false; }
+  setupPairs();
   render();
 }
 
@@ -291,9 +421,19 @@ async function main() {
   $('reset').onclick = () => { state = Coding.decode('',catalog); instructions(false); render(); };
   $('expand').onclick = () => instructions($('instructions').hidden);
   $('copyCommand').onclick = () => copy($('command').textContent,'copyCommand');
-  $('copyLink').onclick = () => copy('https://paul-cch.github.io/which-gguf/coding-models/#'+Coding.encode(state),'copyLink');
-  $('dismiss').onclick = () => { show('manual',false); $('copyLink').focus(); };
-  $('retry').onclick = loadScores;
+  for (const id of ['copyLink','copyPair']) {
+    $(id).onclick = () => copy('https://paul-cch.github.io/which-gguf/coding-models/#'+Coding.encode(state),id);
+  }
+  $('compare').onclick = () => {
+    state.pair = state.pair ? '' : defaultPair;
+    renderPair();
+  };
+  $('pairSelect').onchange = () => { state.pair = $('pairSelect').value; renderPair(); };
+  for (const button of document.querySelectorAll('[data-pair]')) {
+    button.onclick = () => { state.pair = button.dataset.pair; renderPair(); };
+  }
+  $('dismiss').onclick = () => { show('manual',false); $($('dismiss').dataset.returnTo).focus(); };
+  $('retry').onclick = $('retryPairs').onclick = loadScores;
   window.addEventListener('hashchange',() => {
     if (location.hash && !location.hash.includes('=')) return;
     state = Coding.decode(location.hash,catalog);

@@ -6,12 +6,12 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self' https://huggingface.co; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <title>Which coding model fits my RAM? · GGUF memory and OpenEvals scores</title>
-  <meta name="description" content="Find a GGUF for your RAM and context length. Compare 55 local builds on DeepSWE, Terminal-Bench 2.1 and 4.1, and Physical Engineering’s Last Exam.">
+  <meta name="description" content="Find a GGUF for your RAM and context length. Compare 62 local builds on DeepSWE, Terminal-Bench 2.1 and 4.1, and Physical Engineering’s Last Exam.">
   <meta name="theme-color" content="#113c36">
   <link rel="canonical" href="https://paul-cch.github.io/which-gguf/coding-models/">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Which coding model fits my RAM?">
-  <meta property="og:description" content="Compare 55 GGUF builds by planned memory, DeepSWE score and terminal tasks. Pick one and get the command.">
+  <meta property="og:description" content="Compare 62 GGUF builds by planned memory, DeepSWE score and terminal tasks. Pick one and get the command.">
   <meta property="og:image" content="https://paul-cch.github.io/which-gguf/coding-models/cover.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="../icon.svg" type="image/svg+xml">
@@ -38,7 +38,7 @@
   </div>
   <div class="intro">
     <h1>Which coding model fits my RAM?</h1>
-    <p>Compare 55 GGUF builds on coding, terminal and engineering tasks. Set your RAM budget and choose a benchmark.</p>
+    <p>Find a file that fits, then see how much RAM a smaller one saves. Compare 62 builds and 46 pairs from OpenEvals.</p>
   </div>
   <p id="load" role="status">Reading memory plans and checking the OpenEvals scores…</p>
   <noscript>Enable JavaScript to compare plans or open the <a href="https://huggingface.co/spaces/OpenEvals/local-llm-leaderboard">source leaderboard</a>.</noscript>
@@ -57,7 +57,7 @@
         <option value="tb41">Terminal-Bench 4.1</option><option value="ple">Engineering · PLE</option>
       </select></label>
       <label class="scoreField">Runs<select id="coverage">
-        <option value="complete">Complete Pi runs</option><option value="official">All final runs</option><option value="all">Include provisional</option>
+        <option value="complete">All 201 tasks</option><option value="official">All scored runs</option>
       </select></label>
     </section>
     <div class="budgets">
@@ -66,6 +66,43 @@
       </div>
       <span id="summary" role="status"></span>
     </div>
+    <div id="pairs" class="card" hidden>
+      <button id="compare" type="button" aria-expanded="false" aria-controls="pairPanel">
+        <span>Is the bigger file worth it?</span><span id="pairCount">Compare two builds ↓</span>
+      </button>
+      <div id="pairPanel" hidden>
+        <div class="pairTools">
+          <label for="pairSelect">OpenEvals comparison</label>
+          <select id="pairSelect"></select>
+          <button type="button" class="outline" id="copyPair">Copy comparison link</button>
+        </div>
+        <div id="pairExamples" role="group" aria-label="Example comparisons">
+          <button type="button" data-pair="unsloth/Muse-Glimmer-1.5-30B-GGUF:Q8_0">Glimmer Q8 vs Q5</button>
+          <button type="button" data-pair="AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF:IQ2_XXS_S">Two 8 GB files</button>
+          <button type="button" data-pair="unsloth/Inkling-2-Mini-GGUF:UD-Q8_K_XL">Inkling Q8 vs Q2</button>
+        </div>
+        <div class="pairGrid">
+          <div class="pairFiles" id="pairFiles"></div>
+          <div class="difference" aria-live="polite" aria-atomic="true">
+            <h2 id="savings"></h2>
+            <p id="pairFinding"></p>
+            <div class="pairScale" aria-hidden="true">
+              <div><i id="pairRange"></i><b id="pairDot"></b></div>
+              <span>B ahead</span><span>0</span><span>A ahead</span>
+            </div>
+            <p id="intervalLabel"></p>
+          </div>
+        </div>
+        <p id="pairMethod"></p>
+        <p class="pairFoot">The bars show planned CPU RAM. Each score uses all tasks graded for that build. The gap uses only tasks both runs graded. Ranking filters don’t change the pairs. <a href="#paired-method">Read the method</a>.</p>
+        <details id="pairInfo">
+          <summary>Files, hardware and task counts</summary>
+          <div id="pairLinks"></div>
+          <p>These are the files we matched by name. OpenEvals doesn’t report every file hash it ran.</p>
+        </details>
+      </div>
+    </div>
+    <p id="pairMissing" class="notice" hidden>Couldn’t verify the paired comparisons. The individual scores are still available. <button id="retryPairs" type="button">Retry comparisons</button></p>
     <p id="fallback" class="notice" hidden><span id="problem"></span> <button id="retry">Try loading scores again</button></p>
     <p id="scope" hidden></p>
     <p id="constraint" class="notice" hidden></p>
@@ -108,6 +145,7 @@
             <details><summary>Files and SHA-256</summary><ul id="files"></ul></details>
           </div>
         </div>
+        <button type="button" id="related" hidden>Compare this build on shared tasks ↑</button>
         <button type="button" id="swap" hidden></button>
         <p class="limits" id="limits">Your settings change the CPU memory estimate. Scores come from separate OpenEvals runs. <a href="#method">See the limits</a>.</p>
         <a class="back" href="#results">Compare the other files ↓</a>
@@ -121,7 +159,7 @@
         <div class="filters">
           <label><input id="showAll" type="checkbox">Include over budget</label>
           <label id="efficient"><input id="frontier" type="checkbox">Only score gains</label>
-          <label id="shared"><input id="common" type="checkbox">Same 20 builds across tests</label>
+          <label id="shared"><input id="common" type="checkbox">Same 6 builds across tests</label>
           <button type="button" id="reset">Reset</button>
         </div>
         <p id="gainHelp" hidden>Each file scores higher than every matched file that needs less RAM. At equal RAM, the highest score wins.</p>
@@ -137,16 +175,19 @@
   </div>
   <section id="method" class="notes">
     <h2>How to read these results</h2>
-    <p><b>The benchmark scores come from <a target="_blank" rel="noopener" href="https://huggingface.co/spaces/OpenEvals/local-llm-leaderboard">OpenEvals</a>.</b> Their combined score gives equal weight to DeepSWE, which tests code changes in repositories, and Terminal-Bench 2.1, which tests work in a terminal. The default shows the 44 final Pi runs with all 113 coding and 88 terminal tasks scored. Eight other final runs have 87 terminal results. OpenEvals counts the missing task as zero. Three provisional rows use a different harness or await review.</p>
-    <p><b>Terminal-Bench 4.1 uses 50 of 66 tasks.</b> OpenEvals excluded 16 tasks its test machines could not run. It averages the available rewards for each task over one or two attempts, counts a missing task as zero and averages all 50 tasks. We match the model label, engine, repository and quantization from 2.1. Extra “max” runs for the same files stay out. Of 47 matched scores, 29 cover all 50 tasks with no second run in progress.</p>
-    <p><b>PLE is Physical Engineering’s Last Exam.</b> It uses 29 development tasks. OpenEvals averages only scored tasks. We match the exact model label and the repository and quantization in the run name. Of 36 matched scores, 34 cover every task. We exclude runs with a different timeout label. Neither PLE nor Terminal-Bench 4.1 enters the combined score.</p>
-    <p><b>For a fairer comparison,</b> select “Same 20 builds across tests”. This keeps only builds with complete combined, Terminal-Bench 4.1 and PLE results. Changing the benchmark then ranks the same candidates. The scores use different tasks and scales of difficulty. Compare builds within a test. Intervals describe individual estimates and cannot establish a difference between two files.</p>
-    <p><b>These scores describe a benchmark setup.</b> OpenEvals ran the combined index and terminal tests on NVIDIA GPUs with 262,144 tokens of context. The same file can run on different hardware across tests. We have no scores for your machine, cache or context length.</p>
-    <p><b>The memory estimates come from Which GGUF?</b> We matched the leaderboard’s repository and quantization labels to 55 file sets pinned on 23 December 2026. The public board does not identify every file hash used during testing. The BF16 n-gram table is included for GSQ-RCO, following the <a target="_blank" rel="noopener" href="https://github.com/NielsRogge/harbor-hf-jobs/blob/d6dac6759e9f3acd0f46a48ee8db04caea0e8269/scripts/gpu_queue.py#L59">benchmark launcher</a>.</p>
+    <p><b>The benchmark scores come from <a target="_blank" rel="noopener" href="https://huggingface.co/spaces/OpenEvals/local-llm-leaderboard">OpenEvals</a>.</b> The combined score gives equal weight to DeepSWE (113 coding tasks) and Terminal-Bench 2.1 (88 terminal tasks). The default includes 62 llama.cpp builds tested with Pi. Select “All 201 tasks” to see the 14 with complete results for both benchmarks.</p>
+    <p><b>Task counts matter.</b> OpenEvals averages up to three attempts per task, then averages graded tasks. Hitting a time, context or output limit counts as zero. Infrastructure failures can leave a task ungraded and out of the average. A repeated run can change both a score and the number of tasks graded.</p>
+    <p id="paired-method"><b>Why the gap can differ from subtracting the scores.</b> OpenEvals compares adjacent entries for the same base model in its full ranking. The paired test uses only tasks both entries graded. It resamples those tasks together 10,000 times and reports the middle 95% of the differences. It gives each benchmark half the weight.</p>
+    <p>We can match both sides of 46 such pairs. For 41 the interval includes zero, so the results leave room for either build to lead. That does not establish equivalence. The intervals don’t adjust for the number of comparisons. Only 20 pairs come from the same repository. Neither this test nor the individual intervals isolate the effect of quantization.</p>
+    <p><b>Terminal-Bench 4.1 uses 50 tasks.</b> OpenEvals averages the available rewards for each task over one or two attempts. We match the model label, engine, repository and quantization from 2.1. Extra “max” runs stay out. Of 52 matched scores, 36 cover all 50 tasks.</p>
+    <p><b>PLE is Physical Engineering’s Last Exam.</b> Of 36 matching runs, 34 cover all 29 development tasks. OpenEvals averages only scored tasks. Neither PLE nor Terminal-Bench 4.1 enters the combined score. Select “Same 6 builds across tests” to keep the candidate list constant across all four benchmarks.</p>
+    <p><b>These scores describe a benchmark setup.</b> OpenEvals ran the combined index and terminal tests on NVIDIA GPUs with 262,144 tokens of context. The same file can run on different hardware across tests. The scores stay fixed when you change your CPU plan.</p>
+    <p><b>The memory estimates come from Which GGUF?</b> We matched the leaderboard’s repository and quantization labels to 62 file sets pinned on 23 and 24 December 2026. The public board does not identify every file hash used during testing. The eight ISTA-DASLab GSQ-RCO builds include the separate BF16 n-gram table used by the <a target="_blank" rel="noopener" href="https://github.com/NielsRogge/harbor-hf-jobs/blob/d6dac6759e9f3acd0f46a48ee8db04caea0e8269/scripts/gpu_queue.py#L59">benchmark launcher</a>.</p>
     <p><b>Plan for overhead.</b> We measured the allocation plans in llama.cpp b13638 for one CPU sequence, Flash Attention, 512 batch and 128 microbatch. The estimates include weights, repacking, the context and compute buffers. Your actual process memory depends on paging, hardware and runtime. Keep space for other apps. Performance and answer quality can change with compressed caches.</p>
-    <p>The browser verifies four public score files against the hashes of the <a target="_blank" rel="noopener" href="https://huggingface.co/spaces/OpenEvals/local-llm-leaderboard/tree/14e1cde3c9543cfb0d2be61bc378939a9a8b7964">23 December snapshot</a>. Settings and search terms stay in your browser unless you share the link. This independent comparison uses no model weights in the browser.</p>
+    <p>The browser verifies five public score files against the hashes of the <a target="_blank" rel="noopener" href="https://huggingface.co/spaces/OpenEvals/local-llm-leaderboard/tree/b91b0da88fd90114635786558312c808ba7635b5">24 December snapshot</a>. Settings and search terms stay in your browser unless you share the link. This independent comparison uses no model weights in the browser.</p>
     <div class="resources">
       <a target="_blank" rel="noopener" href="https://openevals-local-llm-leaderboard.static.hf.space/methodology.html">OpenEvals method ↗</a>
+      <a target="_blank" rel="noopener" href="https://huggingface.co/spaces/OpenEvals/local-llm-leaderboard/blob/b91b0da88fd90114635786558312c808ba7635b5/ties.json">Paired results ↗</a>
       <a target="_blank" rel="noopener" href="https://github.com/paul-cch/which-gguf/blob/main/tools/coding.py">Planning code ↗</a>
       <a href="plans.json" download>Memory plans ↓</a>
       <a href="../">All GGUF builds →</a>
