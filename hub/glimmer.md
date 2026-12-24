@@ -35,6 +35,8 @@ On 100 chart questions, **Compact changed nine answers** compared with Meta INT4
 | Compact | 953.67 MiB | 1,013 MiB | 1,216 MiB |
 | Wide | 1,023.98 MiB | 1,084 MiB | 1,286 MiB |
 | Meta INT4 | 1,587.19 MiB | 1,647 MiB | 1,850 MiB |
+| Unsloth Q4_K_M | 1,587.19 MiB | 1,647 MiB | 1,850 MiB |
+| Unsloth Q8_0 | 1,960.08 MiB | 2,020 MiB | 2,222 MiB |
 | Unsloth BF16 | 3,674.30 MiB | 3,734 MiB | 3,937 MiB |
 
 [All 42 vision plans](./memory.csv) use the CPU backend of llama.cpp b13638 with Flash Attention. The default cap is 1,024. A smaller limit saves memory but can make small text harder to read. These are buffer estimates. We haven't measured peak VRAM or tested CUDA.
@@ -65,12 +67,18 @@ We ran the same 100 [ChartQA](https://huggingface.co/datasets/HuggingFaceM4/Char
 | Compact | 54 | 61 | 91 | 1 |
 | Wide | 54 | 61 | 92 | 1 |
 | Unsloth BF16 | 54 | 61 | 89 | 2 |
+| Unsloth Q8_0 | 52 | 59 | 92 | 1 |
+| Unsloth Q4_K_M | 54 | 59 | 98 | 1 |
 
-Compact got two exact answers right that INT4 missed and missed two that INT4 got right. Relaxed scoring also accepts numbers within 5% of a nonzero target. By that rule Compact gained two and lost none. We counted all five replies that reached the length limit. None of the 400 replies was empty.
+Compact got two exact answers right that INT4 missed and missed two that INT4 got right. Relaxed scoring also accepts numbers within 5% of a nonzero target. By that rule Compact gained two and lost none. All 600 replies count, including seven that reached the limit. None was empty.
+
+[Switching from Unsloth BF16 to Q8_0](https://paul-cch.github.io/which-gguf/muse-glimmer/?a=q8&b=bf16#answers) saved 1.80 GB on disk and changed six answers. Two correct answers became wrong. Switching to Q4_K_M changed ten answers, with two exact gains and two losses. Meta INT4 and Unsloth Q4_K_M use the same planned memory but have different file checksums. [Compare their two changed answers](https://paul-cch.github.io/which-gguf/muse-glimmer/?a=q4&b=int4#answers).
 
 The sample covers 50 human and 50 machine questions on 99 charts. Two extra matches cannot establish a ranking, and equal totals can hide different mistakes. Peak memory is the highest resident size of the whole server for each file. It depends on the text model, operating system and settings.
 
-[400 score records](./chartqa.csv) · [Paired counts and row flags](./answers.json) · [Sampling and scoring protocol fixed before the run](https://github.com/paul-cch/which-gguf/blob/13da2abc0e1fcb5cd7f4c7a0f5c038ef9698c589/tools/glimmer/README.md#paired-chartqa-protocol)
+[600 score records](./chartqa.csv) · [Paired counts and row flags](./answers.json) · [Sampling and scoring protocol fixed before the run](https://github.com/paul-cch/which-gguf/blob/13da2abc0e1fcb5cd7f4c7a0f5c038ef9698c589/tools/glimmer/README.md#paired-chartqa-protocol)
+
+[Q8 and Q4 study](https://github.com/paul-cch/which-gguf/blob/glimmer-v1.2/tools/glimmer/unsloth.md) · [Offline viewer and 15 paired comparisons](https://github.com/paul-cch/which-gguf/releases/tag/glimmer-v1.2)
 
 ## What changed in the images?
 
@@ -91,7 +99,7 @@ The test used the default image limit. It does not measure OCR accuracy or answe
 Both files start from [Unsloth’s BF16 GGUF](https://huggingface.co/unsloth/Muse-Glimmer-1.5-30B-GGUF/blob/3fd47b689ebdc2e160b537717cae869a85e1811a/mmproj-Muse-Glimmer-1.5-30B-BF16.gguf). We measured the input to each matrix on eight sample images and used those measurements to choose formats under two byte budgets. IQ4_XS is the largest group by bytes. Both use a mix of formats. The final three projection matrices use Q5_K.
 
 1. [Calibration statistics and layouts](https://huggingface.co/paulccg/Muse-Glimmer-1.5-30B-mmproj-GGUF/tree/main/calibration) include the per-channel mean squares, all 1,515 candidate scores and both assignments. The images came from [scikit-image 0.26.0](https://scikit-image.org/docs/stable/api/skimage.data.html).
-2. [Build commands and score checks](https://github.com/paul-cch/which-gguf/tree/main/tools/glimmer) cover the conversion, inference and an independent recalculation of the 400 scores.
+2. [Build commands and score checks](https://github.com/paul-cch/which-gguf/tree/main/tools/glimmer) cover the conversion, inference and an independent recalculation of all 600 scores.
 3. [Verification](./verification.json) covers all 810 tensors. Two CPU builds from the same calibration produced identical [SHA-256 digests](./SHA256SUMS). We also decoded all 1,917,321,216 converted weights in each file with gguf-py and checked the 507 unchanged tensors byte for byte.
 
 ## Longer contexts

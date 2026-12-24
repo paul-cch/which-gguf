@@ -106,3 +106,46 @@ test('a mixed cache device report keeps the K and V formats separate',()=>{
   assert.equal(parsed.kv,'q8_0/q4_0');
   assert.equal(parsed.ctx,1048576);
 });
+
+test('Glimmer comparison links and tiles reproduce all paired results in both directions',()=>{
+  const scores = require('../docs/muse-glimmer/scores.json');
+  const views = new Set();
+  for (const pair of csv('glimmer-pairs.csv')) {
+    const {file,reference,metric,group} = pair;
+    for (const reversed of [false,true]) {
+      const [a,b] = reversed ? [reference,file] : [file,reference];
+      const choice = {a,b,metric,group};
+      const query = g.answerQuery(choice);
+      assert.deepEqual(g.answerView('?'+query),choice);
+      views.add(query);
+      const {rows,counts,result} = g.answerPairs(scores,choice);
+      assert.equal(rows.length,+pair.questions);
+      assert.deepEqual(counts,{
+        same:+pair.questions-pair.changed,
+        gain:+(reversed ? pair.lost : pair.gained),
+        loss:+(reversed ? pair.gained : pair.lost),
+        other:+pair.changed_same_score
+      });
+      assert.equal(rows.filter((r,i)=>result[i]!=='same' && !r[a].length_limit &&
+        !r[b].length_limit).length,+pair.changed_below_limit);
+      assert.equal(rows.filter(r=>r[a][metric]).length,
+        +(reversed ? pair.reference_correct : pair.file_correct));
+    }
+  }
+  assert.equal(views.size,180);
+  assert.deepEqual(g.answerView('?a=__proto__&b=compact&group=all&metric=other'),
+    {a:'compact',b:'int4',group:'all',metric:'exact'});
+  assert.deepEqual(g.answerView('a=int4&b=int4'),{a:'int4',b:'compact',group:'all',metric:'exact'});
+});
+
+test('the six Glimmer score records use the same files and image budget as the calculator',()=>{
+  const scores = require('../docs/muse-glimmer/scores.json');
+  assert.equal(scores.image_limit,256);
+  assert.equal(scores.cases.length,100);
+  for (const [key,memory] of Object.entries(scores.memory)) {
+    assert.equal(memory.vision_bytes,data.vision[key].total[256]);
+    assert.equal(memory.file_bytes,data.vision[key].bytes);
+  }
+  assert.equal(scores.memory.q4.file_bytes-scores.memory.int4.file_bytes,64);
+  assert.notEqual(data.vision.q4.sha256,data.vision.int4.sha256);
+});

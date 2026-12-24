@@ -31,6 +31,40 @@ const Glimmer = (() => {
     return new URLSearchParams({model:id(s.build),ctx:s.ctx,kv:s.kv,ram:s.ram,
       reserve:s.reserve,vision:s.vision,cap:s.cap,draft:s.draft?1:0}).toString();
   }
+  const projectors = {
+    compact:'Compact', wide:'Wide', int4:'Meta INT4',
+    q4:'Unsloth Q4_K_M', q8:'Unsloth Q8_0', bf16:'Unsloth BF16'
+  };
+  function answerView(query) {
+    const p = new URLSearchParams(query);
+    const a = isKey(projectors,p.get('a')) ? p.get('a') : 'compact';
+    const b = isKey(projectors,p.get('b')) && p.get('b') !== a ? p.get('b') :
+      a === 'int4' ? 'compact' : 'int4';
+    const group = ['human','machine'].includes(p.get('group')) ? p.get('group') : 'all';
+    return {a, b, group, metric:p.get('metric') === 'relaxed' ? 'relaxed' : 'exact'};
+  }
+  function answerQuery({a,b,group,metric}) {
+    const p = new URLSearchParams({a,b});
+    if (group !== 'all') p.set('group',group);
+    if (metric !== 'exact') p.set('metric',metric);
+    return p.toString();
+  }
+  function answerPairs(scores,{a,b,group,metric}) {
+    const rows = scores.cases.filter(r => group === 'all' || group === r.group);
+    const counts = {same:0,gain:0,loss:0,other:0};
+    const result = rows.map(r => {
+      const hit = r[a][metric], base = r[b][metric];
+      const value = r[a]['matches_'+b] ? 'same' : hit === base ? 'other' : hit ? 'gain' : 'loss';
+      counts[value]++;
+      return value;
+    });
+    const proof = scores[group].scores[a].vs[b];
+    if (rows.length !== scores[group].questions || counts.same !== proof.same_answer ||
+        counts.gain !== proof[metric].gains || counts.loss !== proof[metric].losses) {
+      throw Error('Unexpected counts');
+    }
+    return {rows,counts,result};
+  }
   function plan(data,s) {
     const p = data.plans[s.draft ? 'dflash2':'server'][s.kv][s.ctx];
     const vision = s.vision === 'off' ? 0 : data.vision[s.vision].total[s.cap];
@@ -87,6 +121,7 @@ const Glimmer = (() => {
     const get = files.map(f => f.download).join('\n');
     return {files,download:get,run:args.join(' \\\n  '),checks:files.map(f=>f.file.sha256+'  '+f.path).join('\n')+'\n'};
   }
-  return {GiB,MiB,labels,owner,id,fileSize,windowSize,defaults,parse,encode,plan,longest,slope,device,launch};
+  return {GiB,MiB,labels,owner,id,fileSize,windowSize,defaults,parse,encode,plan,longest,slope,device,launch,
+    projectors,answerView,answerQuery,answerPairs};
 })();
 if (typeof module !== 'undefined') module.exports = Glimmer;

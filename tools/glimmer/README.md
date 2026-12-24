@@ -19,6 +19,10 @@ Meta's INT4 and Unsloth's BF16 also differ in one of 510 same-format tensors, `m
 
 ## ChartQA results
 
+[**Does Q8 vision change the answer?**](unsloth.md) In our follow-up, Unsloth Q8_0 matched BF16 on 94 of 100 answers and Q4_K_M matched it on 90. The Q8 file used 1.68 GiB less peak server RAM. [Inspect the six differences](https://paul-cch.github.io/which-gguf/muse-glimmer/?a=q8&b=bf16#answers) or [compare all 15 pairs](../../data/glimmer-pairs.csv).
+
+### Original four-file study
+
 With the same IQ3_XXS text file and a 256-token image limit, Compact saved 633.53 MiB on disk and 633.54 MiB of planned CPU memory compared with Meta INT4. The highest server RSS fell from 13,118,500 to 12,470,188 KiB, a difference of 633.12 MiB. This is the high-water mark of the whole process in each run. It includes the text model.
 
 | Vision file | Exact / 100 | Relaxed / 100 | Human relaxed / 50 | Machine relaxed / 50 | Same as INT4 / 100 | Length limit |
@@ -30,7 +34,7 @@ With the same IQ3_XXS text file and a 256-token image limit, Compact saved 633.5
 
 Compact and Meta INT4 differed on nine questions. Compact gained two exact matches and lost two. Under relaxed scoring it gained two matches and lost none. All 400 responses count, including five that reached the length limit. None was empty. These figures describe a small, fixed sample. A two-question difference is too small to recommend a file on accuracy alone.
 
-[Explore the paired changes](https://paul-cch.github.io/which-gguf/muse-glimmer/#answers) · [CSV](../../data/glimmer-chartqa.csv) · [Parquet](../../data/glimmer_chartqa.parquet) · [Protocol committed before scoring](https://github.com/paul-cch/which-gguf/blob/13da2abc0e1fcb5cd7f4c7a0f5c038ef9698c589/tools/glimmer/README.md#paired-chartqa-protocol)
+[Explore the paired changes](https://paul-cch.github.io/which-gguf/muse-glimmer/#answers) · [Original 400 records](https://github.com/paul-cch/which-gguf/releases/download/glimmer-v1.1/glimmer-chartqa.csv) · [All 600 records](../../data/glimmer_chartqa.parquet) · [Protocol committed before scoring](https://github.com/paul-cch/which-gguf/blob/13da2abc0e1fcb5cd7f4c7a0f5c038ef9698c589/tools/glimmer/README.md#paired-chartqa-protocol)
 
 ## Paired ChartQA protocol
 
@@ -111,10 +115,12 @@ Rerunning the last command after an interruption reuses matching checkpoints. Ke
 
 ## Verify the scores
 
-Run `python3 tools/glimmer/summary.py` from the repository root with PyArrow installed. It checks all four trials for each question against the earlier sample index, recomputes paired gains and losses and compares the CSV with the Parquet and browser data. It requires no model or images.
+Run `python3 tools/glimmer/summary.py` from the repository root with PyArrow installed. It checks all six trials for each question against the earlier sample index, recomputes paired gains and losses and compares the CSV with the Parquet and browser data. It requires no model or images.
 
-If you ran the full evaluation with the pinned inputs, use the independent [audit](audit.py) to recalculate scores from the private replies and reference labels. We checked all 400 records this way. The published CSV has SHA-256 `fb2b480bcc9575987327c47844d21f46584023a7cebf30c2c13dffe23e0b92e2`. Timing and memory readings will vary on a new run.
+If you ran the full evaluation with the pinned inputs, use the independent [audit](audit.py) to recalculate scores from the private replies and reference labels. We checked all 400 records this way. The original four-file CSV has SHA-256 `fb2b480bcc9575987327c47844d21f46584023a7cebf30c2c13dffe23e0b92e2`. Timing and memory readings will vary on a new run.
 
 ```sh
 python3 tools/glimmer/audit.py --private "$g/private" --test "$g/chartqa.parquet"
 ```
+
+Continue with the [Q8 and Q4 instructions](unsloth.md#rerun-q8-and-q4-after-the-four-file-study) to check the other 200 replies. The [six-file CSV](../../data/glimmer-chartqa.csv) preserves all 400 original records and includes agreement flags for all six files. Its SHA-256 is `9708f624bf068fc54ec68d8ef03dffe07526ece5a98e8c7fd491296f0d994f3b`.

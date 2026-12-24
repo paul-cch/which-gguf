@@ -7,11 +7,11 @@
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#103d35">
   <title>Muse Glimmer 1.5 30B RAM calculator · KV cache, DFlash-2 and vision</title>
-  <meta name="description" content="Plan Muse Glimmer 1.5 30B from 2K to 1M context in llama.cpp. Compare 59 GGUFs, four KV caches, DFlash-2 and six vision files. Check GPU offload locally.">
+  <meta name="description" content="Plan RAM for 59 Muse Glimmer GGUFs, KV cache and DFlash-2 in llama.cpp. See which answers changed on 100 chart questions with Q8, Q4 and BF16 vision files.">
   <link rel="canonical" href="https://paul-cch.github.io/which-gguf/muse-glimmer/">
   <meta property="og:type" content="website">
   <meta property="og:title" content="How much RAM does Muse Glimmer need?">
-  <meta property="og:description" content="Compare four KV caches from 2K to 1M context. Include the vision encoder and DFlash-2 before you download a model.">
+  <meta property="og:description" content="Switching from BF16 to Q8 vision saved 1.80 GB and changed 6 of 100 chart answers. Compare all six files and check your RAM budget.">
   <meta property="og:image" content="https://paul-cch.github.io/which-gguf/muse-glimmer/preview.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="../icon.svg" type="image/svg+xml">
@@ -34,7 +34,7 @@
       <div>
         <div class="kicker">Muse Glimmer 1.5 30B <i></i> llama.cpp b13638</div>
         <h1>How much RAM does Glimmer need?</h1>
-        <p>Compare 59 GGUF files from 2K to 1M tokens. Add vision or a draft model and see what still fits. <a href="#answers">Compare 100 chart answers</a>.</p>
+        <p>Compare 59 GGUF files from 2K to 1M tokens. Add vision or a draft model and see what still fits. <a href="#answers">Compare 100 chart answers</a> or <a href="https://github.com/paul-cch/which-gguf/releases/download/glimmer-v1.2/muse-glimmer.html">save the offline calculator</a>.</p>
       </div>
       <button id="share" type="button" class="secondary" disabled>Copy setup link</button>
     </div>
@@ -165,14 +165,22 @@
     </section>
     <section class="section" id="answers" aria-labelledby="answers-title">
       <div class="kicker">ChartQA · 100 questions · 99 charts</div>
-      <h2 id="answers-title">Four files, 54 exact matches each</h2>
-      <p>Compact cut the vision download by <b>634 MiB</b> compared with Meta INT4. They gave the same answer 91 times. Of the nine answers that changed, Compact got two more right and two more wrong under exact scoring. The other five changed without affecting the score.</p>
+      <h2 id="answers-title">Which chart answers change with the vision file?</h2>
+      <p>Switching from Unsloth BF16 to Q8_0 saved <b>1.80 GB</b> on disk. Six answers changed. Two correct answers became wrong and the other four changes had no effect on the exact score. With Q4_K_M, ten answers changed and the exact score stayed at 54.</p>
+      <p>Compact saved 634 MiB compared with Meta INT4. Both got 54 questions exactly right, with two gains and two losses for Compact. Choose any two of the six files below.</p>
       <div id="experiment" hidden>
         <div class="qa-controls">
-          <label>Vision file<select id="qa-file"><option value="compact">Compact</option><option value="wide">Wide</option><option value="bf16">Unsloth BF16</option><option value="int4">Meta INT4</option></select></label>
-          <label>Compare with<select id="qa-ref"><option value="int4">Meta INT4</option><option value="bf16">Unsloth BF16</option></select></label>
+          <label>Vision file<select id="qa-file"></select></label>
+          <label>Compare with<select id="qa-ref"></select></label>
           <label>Questions<select id="qa-group"><option value="all">All 100</option><option value="human">50 human</option><option value="machine">50 machine</option></select></label>
           <label>Scoring<select id="qa-metric"><option value="exact">Exact</option><option value="relaxed">Relaxed</option></select></label>
+        </div>
+        <div class="qa-actions">
+          <button type="button" class="secondary" id="qa-q8">Q8_0 vs BF16</button>
+          <button type="button" class="secondary" id="qa-q4">Q4_K_M vs BF16</button>
+          <button type="button" class="secondary" id="qa-swap">Swap files</button>
+          <button type="button" class="secondary" id="qa-share">Copy comparison link</button>
+          <button type="button" class="secondary" id="qa-download">Save scores as CSV</button>
         </div>
         <div class="qa-pair">
           <div class="qa-board">
@@ -183,6 +191,7 @@
             <div role="status" aria-atomic="true">
               <p id="qa-score"></p>
               <p id="qa-trade"></p>
+              <p id="qa-limits"></p>
               <p id="qa-memory"></p>
             </div>
             <button type="button" class="green" id="qa-try">Plan this setup ↑</button>
@@ -198,19 +207,28 @@
               <tbody id="qa-changes"></tbody>
             </table>
           </div>
-          <p class="note">Row numbers start at zero in the <a href="https://huggingface.co/datasets/HuggingFaceM4/ChartQA/tree/b605b6e08b57faf4359aeb2fe6a3ca595f99b6c5">pinned test split</a>. Only scores and matching flags are included.</p>
+          <p class="note">Each row opens the question and chart on Hugging Face. The numbers start at zero in the <a href="https://huggingface.co/datasets/HuggingFaceM4/ChartQA/tree/b605b6e08b57faf4359aeb2fe6a3ca595f99b6c5">test split we used</a>. The viewer follows the current dataset.</p>
         </details>
+        <h3 id="qa-overview">All six files on the selected questions</h3>
+        <div class="scroll" tabindex="0" role="region" aria-labelledby="qa-overview">
+          <table class="qa-overview">
+            <caption class="sr">File size, planned vision memory, whole-server peak and answer counts</caption>
+            <thead><tr><th scope="col">Vision file</th><th scope="col">Download</th><th scope="col">Vision RAM</th><th scope="col">Server peak</th><th scope="col">Exact</th><th scope="col">Relaxed</th><th scope="col">At limit</th><th scope="col">Empty</th></tr></thead>
+            <tbody id="qa-summary"></tbody>
+          </table>
+        </div>
+        <p class="note">Vision RAM covers the projector weights and work buffers at the 256-token image cap. Server peak is the highest resident memory during the whole 100-question CPU run, including the text model. “At limit” counts replies that reached 64 tokens.</p>
       </div>
       <p class="note" id="qa-state" role="status"></p>
-      <p><b>What counts as correct?</b> Exact scoring ignores case and surrounding whitespace. Relaxed scoring also accepts answers within 5% of a nonzero numeric target. Meta INT4 scored 59/100 under that rule. The other three files each scored 61/100.</p>
-      <p>We kept all 400 runs, including five that hit the 64-token limit. There were no empty answers. The sample covers 4% of one split, with one text model and a small image budget. The results can’t establish that one file is better or that all four perform equally well.</p>
-      <div class="links"><a href="https://huggingface.co/paulccg/Muse-Glimmer-1.5-30B-mmproj-GGUF">Get Compact or Wide ↗</a><a href="https://github.com/paul-cch/which-gguf/blob/main/data/glimmer-chartqa.csv">All 400 scores ↗</a><a href="https://github.com/paul-cch/which-gguf/tree/main/tools/glimmer#paired-chartqa-protocol">Scoring method ↗</a></div>
+      <p><b>What counts as correct?</b> Exact scoring ignores case and surrounding whitespace. Relaxed scoring also accepts answers within 5% of a nonzero numeric target. Zero and nonnumeric targets require an exact match.</p>
+      <p>All six runs used the same IQ3_XXS text GGUF, a 256-token image cap and greedy decoding on CPU. The 100 questions cover 4% of one test split. A tie here cannot establish that the files work equally well on other images.</p>
+      <div class="links"><a href="https://huggingface.co/paulccg/Muse-Glimmer-1.5-30B-mmproj-GGUF">Get Compact or Wide ↗</a><a href="https://github.com/paul-cch/which-gguf/blob/main/data/glimmer-chartqa.csv">All 600 scores ↗</a><a href="https://github.com/paul-cch/which-gguf/blob/main/tools/glimmer/unsloth.md">Q8 and Q4 study ↗</a></div>
     </section>
     <section class="section" id="details">
       <div class="kicker">Behind the numbers</div>
       <h2>Why the cache grows more slowly after 2K</h2>
       <p>Of Glimmer’s 52 layers, 39 use a sliding window of 2,048 tokens. Only 13 keep growing with the full context. llama.cpp also reserves room for batches. Doubling a 2K F16 window to 4K costs 35.75 MiB. From 4K onward, each additional 1,024 tokens costs 13 MiB.</p>
-      <div class="scroll"><table>
+      <div class="scroll" tabindex="0" role="region" aria-label="KV memory by context size"><table>
         <caption class="sr">KV context allocation by key and value precision in MiB</caption>
         <thead><tr><th>KV cache</th><th>64K</th><th>256K</th><th>512K</th><th>1M</th></tr></thead>
         <tbody>

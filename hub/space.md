@@ -134,7 +134,7 @@ For another example, open [gpt-oss-120b Q8_0](https://paulccg-which-gguf.static.
 
 **[How much RAM does Muse Glimmer 1.5 need?](https://paulccg-which-gguf.static.hf.space/muse-glimmer/index.html)** Compare F16, Q8, mixed Q8/Q4 and Q4 caches from 2K to 1M context. Include DFlash-2, choose a [smaller vision file](https://huggingface.co/paulccg/Muse-Glimmer-1.5-30B-mmproj-GGUF) or check GPU offload on your machine.
 
-**[What changed on 100 Glimmer chart questions?](https://paulccg-which-gguf.static.hf.space/muse-glimmer/index.html#answers)** Compact used 633 MiB less peak server RAM than Meta INT4 on CPU. Nine answers changed. Two became exact matches and two stopped matching.
+**[Does Q8 vision change Glimmer’s answers?](https://paul-cch.github.io/which-gguf/muse-glimmer/?a=q8&b=bf16#answers)** On 100 chart questions, switching from BF16 to Q8_0 saved 1.80 GB and changed six answers. Two correct answers became wrong. [Compare all six files offline](https://github.com/paul-cch/which-gguf/releases/download/glimmer-v1.2/muse-glimmer.html).
 
 **[Run Loyal 6GB without patching llama.cpp](https://paulccg-which-gguf.static.hf.space/loyal-6gb/index.html)**. Download the [6.16 GB TQ1_0 GGUF](https://huggingface.co/paulccg/Loyal-6GB-TQ1_0-GGUF) or convert the original locally in your browser. A short chat used 6.30 GiB of RAM on a Linux CPU. The [experimental MTP version](https://huggingface.co/paulccg/Loyal-6GB-MTP-GGUF) shares vocabulary weights. [Add it with a 239 MB download](https://paul-cch.github.io/which-gguf/loyal-6gb/#mtp).
 

@@ -15,10 +15,9 @@ DATA = ROOT / "data"
 CSV = DATA / "glimmer-chartqa.csv"
 PARQUET = DATA / "glimmer_chartqa.parquet"
 WEB = ROOT / "docs/muse-glimmer/scores.json"
-VARIANTS = ("int4", "compact", "bf16", "wide")
-BASES = ("int4", "bf16")
+VARIANTS = ("int4", "compact", "bf16", "wide", "q8", "q4")
 METRICS = ("exact", "relaxed")
-FLAGS = (*METRICS, "empty", "length_limit", "matches_int4", "matches_bf16")
+FLAGS = (*METRICS, "empty", "length_limit", *("matches_" + k for k in VARIANTS))
 INTS = ("row", "cap", "prompt_tokens", "completion_tokens", "server_peak_kib")
 TEXT = ("group", "variant", "image_sha256")
 
@@ -99,11 +98,12 @@ def pair(rows):
     for family in groups.values():
         require(set(family) == set(VARIANTS), "Missing projector")
         for r in family.values():
-            for base in BASES:
+            for base in VARIANTS:
                 ref = family[base]
                 same = r["matches_" + base]
                 require(
                     r["prompt_tokens"] == ref["prompt_tokens"]
+                    and same == ref["matches_" + r["variant"]]
                     and (r["variant"] != base or same)
                     and (not (r["empty"] and ref["empty"]) or same)
                     and (not (r["exact"] and ref["exact"]) or same),
@@ -144,7 +144,9 @@ def group(families):
                 for k in (*METRICS, "empty", "length_limit")
             },
             "vs": {
-                base: differences(families, key, base) for base in BASES if base != key
+                base: differences(families, key, base)
+                for base in VARIANTS
+                if base != key
             },
         }
     return {"questions": len(families), "scores": totals}
@@ -165,10 +167,11 @@ def report(rows, sha):
         # Peak is a high-water mark for a whole server process, not per prompt.
         memory[v]["peak_kib"] = max(f[v]["server_peak_kib"] for f in families)
     return {
-        "schema": 1,
+        "schema": 2,
         "csv_sha256": sha,
         "image_limit": 256,
         "primary": ["compact", "int4"],
+        "followup": ["q8", "bf16"],
         "memory": memory,
         "all": group(families),
         **{

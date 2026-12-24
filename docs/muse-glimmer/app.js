@@ -18,7 +18,7 @@
   const keys=['model','cache','work','vision','draft'];
   const captions=['Text weights','KV cache','Working memory','Vision file + work','DFlash-2 weights + KV'];
   const tones=['#d9f789','#80d5be','#9fabff','#f6bf7d','#efa4d2'];
-  let data,state,lastQuery;
+  let data,state,lastQuery,qaQuery='';
   let focusIndex=null,points=[];
   const choiceRows=new Map();
   const messages=new WeakMap();
@@ -37,7 +37,7 @@
     clearTimeout(messages.get(button)?.timer);
     button.textContent=ok?'Copied ✓':'Select text';
     if(!ok) {
-      if(button.id==='share') window.prompt('Copy this link',value);
+      if(button.id==='share'||button.id==='qa-share') window.prompt('Copy this link',value);
       else {
         const range=document.createRange(),selection=getSelection();
         range.selectNodeContents($(button.dataset.copy));selection.removeAllRanges();selection.addRange(range);
@@ -76,7 +76,7 @@
       const tr=el('tr'),th=el('th'),b=el('button'),sw=el('span');
       th.scope='row';b.type='button';sw.className='swatch';
       b.append(sw,document.createTextNode(g.labels[k]));
-      b.setAttribute('aria-label',k.includes('/')?'Q8 keys, Q4 values':k+' keys and values');
+      b.setAttribute('aria-label',g.labels[k]+(k.includes('/')?', Q8 keys and Q4 values':' keys and values'));
       th.append(b);
       tr.append(th,el('td',g.slope(data,k).toFixed(2)),el('td'),el('td'));
       tr.onclick=()=>change({kv:k});
@@ -223,7 +223,7 @@
     const p=g.plan(data,state);
     drawControls();drawResult(p);commands(p);alternatives();
     if(update) {
-      try{history.replaceState(null,'','?'+g.encode(state)+location.hash)}catch{}
+      try{history.replaceState(null,'','?'+g.encode(state)+(qaQuery?'&'+qaQuery:'')+location.hash)}catch{}
     }
     if(lastQuery!==g.device(state)&&$('report').value) clearReport(true);
     lastQuery=g.device(state);
@@ -302,17 +302,28 @@
     window.addEventListener('popstate',()=>change(g.parse(data,location.search),false));
     document.fonts.ready.then(drawPlot);
   }
+  async function read(name) {
+    if(window.GLIMMER_DATA)return window.GLIMMER_DATA[name];
+    const res=await fetch(name+'.json');
+    if(!res.ok)throw Error('Missing '+name);
+    return res.json();
+  }
   async function answers() {
-    const res=await fetch('scores.json');
-    if(!res.ok)throw Error('Missing answer checks');
-    const scores=await res.json();
+    const scores=await read('scores');
     const text=data.builds.find(x=>g.id(x)==='magnitudedev/IQ3_XXS');
-    const label={compact:'Compact',wide:'Wide',int4:'Meta INT4',bf16:'Unsloth BF16'};
-    if(!text || scores.schema!==1 || scores.image_limit!==256 || scores.cases.length!==100 ||
-       Object.keys(label).some(k=>scores.memory[k].vision_bytes!==data.vision[k].total[256])) {
+    const label=g.projectors;
+    if(!text || scores.schema!==2 || scores.image_limit!==256 || scores.cases.length!==100 ||
+       Object.keys(label).some(k=>scores.memory[k].vision_bytes!==data.vision[k].total[256] ||
+         scores.memory[k].file_bytes!==data.vision[k].bytes)) {
       throw Error('Different experiment');
     }
     const file=$('qa-file'),ref=$('qa-ref'),metric=$('qa-metric'),group=$('qa-group');
+    for(const [key,name] of Object.entries(label)) {
+      file.add(new Option(name,key));
+      ref.add(new Option(name,key));
+    }
+    let active;
+    const page='https://paul-cch.github.io/which-gguf/muse-glimmer/';
     const markers={same:'',gain:'+',loss:'−',other:'='};
     function tile(key) {
       const box=el('span',markers[key]);
@@ -321,22 +332,17 @@
     }
     function compare(e) {
       if(file.value===ref.value) {
-        if(e?.target===ref) file.value='compact';
-        else ref.value=file.value==='int4'?'bf16':'int4';
+        if(e?.target===ref) file.value=active.b;
+        else ref.value=active.a;
       }
       const a=file.value,b=ref.value,k=metric.value;
-      const rows=scores.cases.filter(r=>group.value==='all'||group.value===r.group);
-      const total=rows.length,counts={same:0,gain:0,loss:0,other:0};
-      const tally=id=>rows.filter(r=>r[id][k]).length;
-      const actual=rows.map(r=>{
-        const hit=r[a][k],base=r[b][k];
-        const value=r[a]['matches_'+b]?'same':hit===base?'other':hit?'gain':'loss';
-        counts[value]++;
-        return value;
-      });
-      const proof=scores[group.value].scores[a].vs[b];
-      if(counts.same!==proof.same_answer || counts.gain!==proof[k].gains || counts.loss!==proof[k].losses) {
-        throw Error('Unexpected counts');
+      active={a,b,group:group.value,metric:k};
+      const {rows,counts,result:actual}=g.answerPairs(scores,active);
+      const total=rows.length,results=scores[group.value].scores;
+      const tally=id=>results[id][k];
+      qaQuery=g.answerQuery(active);
+      if(e) {
+        try{history.replaceState(null,'','?'+g.encode(state)+'&'+qaQuery+'#answers')}catch{}
       }
       $('qa-grid').replaceChildren(...actual.map(tile));
       const categories={same:'Same answer',gain:'Gained a point',loss:'Lost a point',other:'Changed, same score'};
@@ -351,36 +357,74 @@
       const changed=total-counts.same;
       $('qa-trade').textContent=changed+' of '+total+' answers differed. '+label[a]+' gained '+
         counts.gain+' and lost '+counts.loss+' under '+k+' scoring.';
+      const capped=r=>r[a].length_limit||r[b].length_limit;
+      const below=rows.filter(r=>!capped(r));
+      const diff=below.filter(r=>!r[a]['matches_'+b]).length;
+      $('qa-limits').textContent=counts.other+' changed without affecting the score. '+
+        (below.length===total?'Neither file reached the output limit.':
+          'Answers differed on '+diff+' of '+below.length+' questions where both replies stayed below 64 tokens.');
       const saved=scores.memory[b].vision_bytes-scores.memory[a].vision_bytes;
-      $('qa-memory').textContent=label[a]+' uses '+unit(Math.abs(saved))+(saved>0?' less':' more')+
-        ' planned vision memory at the 256-token limit.';
+      $('qa-memory').textContent=saved===0 ?
+        'Both files need '+unit(scores.memory[a].vision_bytes)+' of planned vision memory at the 256-token limit.' :
+        label[a]+' uses '+unit(Math.abs(saved))+(saved>0?' less':' more')+' planned vision memory at the 256-token limit.';
+      $('qa-summary').replaceChildren(...Object.keys(label).sort((x,y)=>scores.memory[x].file_bytes-scores.memory[y].file_bytes).map(id=>{
+        const row=el('tr'),th=el('th',label[id]),m=scores.memory[id];
+        th.scope='row';
+        if(id===a||id===b)row.className='qa-selected';
+        row.append(th,el('td',unit(m.file_bytes)),el('td',unit(m.vision_bytes)),el('td',gib(m.peak_kib*1024)),
+          el('td',results[id].exact+' / '+total),el('td',results[id].relaxed+' / '+total),
+          el('td',String(results[id].length_limit)),el('td',String(results[id].empty)));
+        return row;
+      }));
+      $('qa-download').onclick=()=>{
+        const lines=['row,group,file,reference,metric,file_correct,reference_correct,same_answer,change'];
+        rows.forEach((r,i)=>lines.push([r.row,r.group,a,b,k,r[a][k],r[b][k],actual[i]==='same',actual[i]].join(',')));
+        save(new Blob([lines.join('\n')+'\n'],{type:'text/csv'}),'glimmer-'+a+'-vs-'+b+'-'+group.value+'-'+k+'.csv');
+      };
       $('qa-try').textContent='Plan '+label[a]+' at 4K ↑';
       $('qa-a').textContent=label[a];
       $('qa-b').textContent=label[b];
-      $('qa-count').textContent='See the '+changed+' changed '+(changed===1?'answer':'answers')+' by row';
+      $('qa-count').textContent='See scores for the '+changed+' changed '+(changed===1?'answer':'answers');
       $('qa-rows').hidden=!changed;
       $('qa-changes').replaceChildren(...rows.filter((r,i)=>actual[i]!=='same').map(r=>{
-        const tr=el('tr'),th=el('th',String(r.row));
+        const tr=el('tr'),th=el('th');
         th.scope='row';
+        const source=link(String(r.row),'https://huggingface.co/datasets/HuggingFaceM4/ChartQA/viewer/default/test?row='+r.row);
+        source.setAttribute('aria-label','Open ChartQA test row '+r.row+' on Hugging Face');
+        source.rel='noopener noreferrer';
+        th.append(source);
         tr.append(th,el('td',r.group),el('td',r[a][k]?'Right':'Wrong'),el('td',r[b][k]?'Right':'Wrong'));
         return tr;
       }));
     }
+    function restore() {
+      const config=g.answerView(location.search);
+      file.value=config.a;ref.value=config.b;group.value=config.group;metric.value=config.metric;
+      compare();
+    }
     [file,ref,metric,group].forEach(control=>control.addEventListener('change',compare));
+    for(const id of ['q8','q4']) {
+      $('qa-'+id).onclick=e=>{
+        file.value=id;
+        ref.value='bf16';
+        compare(e);
+      };
+    }
+    $('qa-share').onclick=()=>copy($('qa-share'),page+'?'+qaQuery+'#answers');
+    $('qa-swap').onclick=e=>{[file.value,ref.value]=[ref.value,file.value];compare(e)};
+    window.addEventListener('popstate',restore);
     $('qa-try').onclick=()=>{
-      change({build:text,vision:file.value,ctx:4096,cap:256,kv:'f16',draft:false});
-      try{history.replaceState(null,'','?'+g.encode(state))}catch{}
+      change({build:text,vision:file.value,ctx:4096,cap:256,kv:'f16',draft:false},false);
+      try{history.pushState(null,'','?'+g.encode(state)+'&'+qaQuery)}catch{}
       $('calculator').scrollIntoView();
       $('vision').focus({preventScroll:true});
     };
-    compare();
+    restore();
     $('experiment').hidden=false;
   }
   async function start() {
     $('loading').hidden=false;
-    const res=await fetch('plans.json');
-    if(!res.ok)throw Error('Data unavailable');
-    data=await res.json();
+    data=await read('plans');
     if(data.schema!==1||data.builds?.length!==59)throw Error('Unexpected plans');
     choices();wire();$('calculator').hidden=false;
     change(g.parse(data,location.search),false);
