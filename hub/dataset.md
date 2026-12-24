@@ -81,6 +81,10 @@ configs:
     data_files:
       - split: train
         path: data/cache_mixed_plans.parquet
+  - config_name: cache_controls
+    data_files:
+      - split: test
+        path: data/cache_controls.parquet
   - config_name: mixed_cache
     data_files:
       - split: test
@@ -281,6 +285,12 @@ for row in rows:
 ```
 
 `context_bytes` includes the KV buffer, rotation matrices and any recurrent state. Compare the [18 checks with full model files](https://huggingface.co/datasets/paulccg/which-gguf/blob/main/verification/mixed-loaded.csv) and [see the protocol](https://github.com/paul-cch/which-gguf/blob/main/tools/cache_study/mixed.md). The settings and scored positions differ from the 8K study above.
+
+### Other cache formats and attention rotation
+
+[Cache controls](https://huggingface.co/datasets/paulccg/which-gguf/viewer/cache_controls/test) adds 33 follow-up runs on three of the six small models. Join to `mixed_cache` by `repo_id`, `revision`, `file_sha256`, `input_sha256` and `context_tokens`. Each setting reuses 8,184 positions per file. `rotation_disabled=1` identifies six runs per model with `LLAMA_ATTN_ROT_DISABLE=1`. The other five add IQ4_NL, Q4_1, Q5_0 and Q5_1 settings.
+
+With default rotation, Q8_0 keys and Q4_0 values used 59.4% less KV memory than F16 on Qwen2.5 0.5B Instruct and Qwen3 0.6B. Their perplexities rose by 1.73% and 0.44% respectively. [Try a different cutoff](https://paul-cch.github.io/which-gguf/kv-cache/#precision) or [read the study](https://github.com/paul-cch/which-gguf/blob/main/tools/cache_study/controls.md).
 
 ## Multi-token prediction
 

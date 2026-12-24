@@ -20,6 +20,8 @@
   <link rel="stylesheet" href="cache.css">
   <script defer src="results.js"></script>
   <script defer src="cache.js"></script>
+  <script defer src="control-data.js"></script>
+  <script defer src="precision.js"></script>
   <script defer src="budget.js"></script>
 </head>
 <body>
@@ -64,6 +66,7 @@
     </section>
     <div class="links">
       <a href="#six">Compare all six</a>
+      <a href="#precision">Try a smaller cache</a>
       <a href="#budget">Check a larger model</a>
       <a href="#method">How I measured it</a>
       <a href="mixed-cache.csv" download>Get the CSV ↓</a>
@@ -117,6 +120,57 @@
         <p>On Qwen2.5, changing just the keys to Q4 gave <b>112.62</b>. Changing just the values gave <b>12.38</b>. The same pattern showed up on Qwen3 0.6B, with <b>63.00</b> and <b>15.95</b> respectively.</p>
         <p>For these two files, I’d keep the keys at Q8 before trying Q4 on both sides. Check your own prompts before using these settings for a larger model or a different task.</p>
       </div>
+    </section>
+    <section id="precision" aria-labelledby="precision-title">
+      <div class="kicker">Three small models · 2,048 tokens</div>
+      <h2 id="precision-title">How small can the cache go?</h2>
+      <p>On Qwen2.5, changing Q4_0 keys to IQ4_NL reduced perplexity from 119.1650 to 78.8299 at the same memory cost. Both readings were still far above 12.32 with F16. What would it take to stay near the F16 result?</p>
+      <div class="choice-panel">
+        <div class="choice-controls">
+          <label>Test file<select id="control-model"></select></label>
+          <label>Allow perplexity up to<select id="control-cut">
+            <option value="0">The F16 result</option>
+            <option value="1">1% above F16</option>
+            <option value="2" selected>2% above F16</option>
+            <option value="5">5% above F16</option>
+            <option value="10">10% above F16</option>
+          </select></label>
+        </div>
+        <div class="choice-result" role="status" aria-atomic="true">
+          <div class="choice-verdict"><span>Smallest KV buffer</span><strong id="control-pair"></strong></div>
+          <p id="control-result"></p>
+        </div>
+        <div id="control-bars" aria-hidden="true"></div>
+        <p id="control-cost" class="caption"></p>
+        <pre tabindex="0" aria-label="Cache options for the smallest qualifying buffer"><code id="control-command"></code></pre>
+        <p class="caption">The two flags set the key and value formats in llama.cpp. Q4_K_M weights stay fixed. The 2% cutoff comes from the <a href="https://github.com/paul-cch/which-gguf/blob/54d0d21257f4703867e06e17688fded7002d26c2/tools/cache_study/controls.md">study plan</a>. It says nothing about what you would notice in a conversation.</p>
+        <details id="format-list">
+          <summary>See all 14 settings with default rotation</summary>
+          <p class="caption">Ordered by KV size, then perplexity. The smallest qualifying settings are marked. Context includes extra buffers such as rotation matrices. All memory figures here use MiB.</p>
+          <table class="precision-table">
+            <caption class="sr">Key and value types, KV and total context memory in MiB, and perplexity for each setting</caption>
+            <thead><tr><th scope="col">Keys / values</th><th scope="col">KV</th><th scope="col">Context</th><th scope="col">PPL</th></tr></thead>
+            <tbody id="other-formats"></tbody>
+          </table>
+        </details>
+        <details id="rotation-list">
+          <summary>What happens if I turn rotation off?</summary>
+          <p>llama.cpp can rotate keys and values before quantizing them. I repeated six settings with <code>LLAMA_ATTN_ROT_DISABLE=1</code> and checked that the logs showed zero rotation. This switch affects both sides when both are quantized.</p>
+          <p id="rotation-result"></p>
+          <table class="precision-table">
+            <caption class="sr">Perplexity with default rotation and with rotation disabled on the same passages</caption>
+            <thead><tr><th scope="col">Keys / values</th><th scope="col">Default</th><th scope="col">Off</th><th scope="col">Off ÷ default</th></tr></thead>
+            <tbody id="rotations"></tbody>
+          </table>
+          <p class="caption" id="rotation-check"></p>
+        </details>
+        <div class="more-tools">
+          <a id="control-link" href="#precision">Link to this comparison</a>
+          <a href="cache-controls.csv" download>33 extra runs ↓</a>
+          <a href="https://github.com/paul-cch/which-gguf/blob/main/tools/cache_study/controls.md">Method and results</a>
+        </div>
+      </div>
+      <p class="caption">I picked these three files after seeing the earlier results. I used the same eight passages per model, with 8,184 predictions per setting. The follow-up adds five cache formats and six runs with rotation disabled per model. The nine original runs per model are in the <a href="mixed-cache.csv" download>first CSV</a>.</p>
     </section>
     <section id="budget" aria-labelledby="larger-title">
       <h2 id="larger-title">Check the memory cost on your model</h2>

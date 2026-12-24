@@ -32,6 +32,8 @@ def build(source, *, kit=False):
                 .replace('href="../cache-vs-weights/index.html', 'href="' + home + 'cache-vs-weights/')
                 .replace('href="../style.css"', 'href="style.css"')
                 .replace('href="cache.css"', 'href="kv-cache/cache.css"')
+                .replace('href="cache-controls.csv" download',
+                         f'download="cache-controls.csv" href="{uri("kv-cache/cache-controls.csv", "text/csv")}"')
                 .replace('href="mixed-cache.csv" download', 'href="mixed-cache.csv"')
                 .replace('href="mixed-cache.csv"',
                          f'download="mixed-cache.csv" href="{uri("kv-cache/mixed-cache.csv", "text/csv")}"'))
