@@ -77,6 +77,7 @@
       <div>
         <p><strong>One CPU process.</strong> The plan adds the vision encoder’s weights, workspace and output buffers to the text model, its cache and compute buffers. Leave room for the OS, other apps and runtime overhead. Peak usage and GPU allocations can differ.</p>
         <p><strong>One image at a time.</strong> Image tokens use the same context as your prompt and reply. A smaller cap can hide small print. The pixel dimensions, aspect ratio and model determine the actual token count. The cap sets a budget.</p>
+        <p><strong>Already have a Qwen4 BF16 projector?</strong> <a href="https://paul-cch.github.io/which-gguf/mmproj/" target="_blank" rel="noopener">Check whether you can reuse it</a>. All 334 vision tensors match across 54 files from 53 repositories.</p>
         <p><strong>Matching files.</strong> We check embedding widths and pin both revisions. Matching widths alone cannot establish answer quality. <a href="https://paul-cch.github.io/which-gguf/qwen4-vision/" target="_blank" rel="noopener">Compare Qwen4 vision files</a> or <a href="https://github.com/paul-cch/which-gguf/tree/main/tools/vision" target="_blank" rel="noopener">read the method</a>.</p>
       </div>
     </div>

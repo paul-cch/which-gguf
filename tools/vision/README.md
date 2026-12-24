@@ -2,6 +2,8 @@
 
 [Download the projector](https://huggingface.co/paulccg/Qwen4-35B-A3B-mmproj-GGUF) · [Check the text model](https://huggingface.co/spaces/paulccg/which-gguf) · [How Qwen4 stores its weights](https://paul-cch.github.io/which-gguf/qwen4-gguf-sizes/)
 
+Already have a BF16 file? [Can I reuse my Qwen4 mmproj?](reuse.md) compares 334 tensors across 53 repositories. [Check your copy in your browser](https://paul-cch.github.io/which-gguf/mmproj/).
+
 A Q8_0 block stores 32 values. Each of the 27 feed-forward layers in the [Qwen4 vision encoder](https://huggingface.co/Qwen/Qwen4-35B-A3B/blob/c93e56b88723044caa5fb44d752795e41f7a0cc8/config.json) has 4,304 intermediate channels. That leaves half a block at the end of every row in the down projection. In the [ggml-org Q8_0 file](https://huggingface.co/ggml-org/Qwen4-35B-A3B-GGUF/blob/3491e7cd686ae33d406931faf76db98fc6cb9c06/mmproj-Qwen4-35B-A3B-Q8_0.gguf) these matrices stay in F16 and take 255.34 MiB.
 
 [convert.cpp](convert.cpp) adds 48 zero channels per layer. The resulting 4,352 values divide evenly into 32-value Q8 blocks and 256-value K blocks. We use both block sizes in the experiment. The change costs 5.71 MiB at BF16 and lets Q8_0 cover all 110 linear matrices. The file shrinks from 585.74 MiB for the standard Q8_0 to **469.09 MiB**.

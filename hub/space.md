@@ -57,6 +57,8 @@ models:
   - magnitudedev/Muse-Glimmer-1.5-30B-GGUF
   - unsloth/Muse-Glimmer-1.5-30B-GGUF
   - unsloth/Qwen4-35B-A3B-GGUF
+  - ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF
+  - magnitudedev/Qwen4-35B-A3B-GGUF
   - ggml-org/Qwen4-35B-A3B-GGUF
   - paulccg/Qwen4-35B-A3B-Engram-GGUF
   - paulccg/Qwen4-35B-A3B-mmproj-GGUF
@@ -138,6 +140,8 @@ For another example, open [gpt-oss-120b Q8_0](https://paulccg-which-gguf.static.
 **[Q8 keys or Q8 values?](https://paul-cch.github.io/which-gguf/kv-cache/)** On Qwen2.5 0.5B Instruct, Q8 keys and Q4 values gave a perplexity of 12.53. Swapping them raised it to 114.87. Both used 10.50 MiB of context memory. [See the six models](https://paul-cch.github.io/which-gguf/kv-cache/#six) or [check the memory cost for your own GGUF](https://paul-cch.github.io/which-gguf/kv-cache/#budget).
 
 **[What changes when you compress the KV cache?](https://paulccg-which-gguf.static.hf.space/cache-vs-weights/index.html#quality)** In 172,032 next-token predictions, Q8 stayed closest to the F16 cache on all six small models. With Q4 cache the top choice changed 63.9% of the time on Qwen2.5 0.5B and 6.5% on Qwen3.5 0.8B. [Compare the trade-off at your RAM budget](https://paulccg-which-gguf.static.hf.space/cache-vs-weights/index.html?test=Qwen2.5-0.5B-Instruct&free=50&prefix=all#quality-panel).
+
+**[Can I reuse my Qwen4 mmproj?](https://paulccg-which-gguf.static.hf.space/mmproj/index.html)** All 334 vision tensors match across 54 BF16 files from 53 repositories. Unsloth’s header is 96 bytes longer than ISTA-DASLab’s. Everything after it is identical. Check your file in your browser before downloading another 903 MB.
 
 **Using images?** [Check text and vision together](https://paulccg-which-gguf.static.hf.space/vision.html). Explore 234,984 memory plans for 171 vision files matched to 941 text builds. The [469 MiB Qwen4 Q8 projector](https://huggingface.co/paulccg/Qwen4-35B-A3B-mmproj-GGUF) adds 717 MiB to the default CPU plan. Set the image limit to 256 tokens and the extra allocation falls to 499 MiB. A smaller image budget can lose detail. [See how the answers changed on 100 chart questions](https://paul-cch.github.io/which-gguf/qwen4-vision/#answers).
 

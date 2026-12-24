@@ -195,6 +195,7 @@
       <p class="note">Each image has equal weight in the mean cosine and relative error columns. Relative error is the norm of the change divided by the norm of the original features. The lowest token is the minimum over all 3,992 positions. The 0.99 cutoff in the map is a visual aid. It has no established connection to accuracy.</p>
       <p>Q5 and Q4 saved more space at the cost of larger changes in the image features. They are experimental recipes. We chose the padded Q8 for the download.</p>
       <h2>Try it with your own images</h2>
+      <p>Already have a BF16 projector? <a href="../mmproj/index.html">Check whether you can reuse it</a>. All 334 vision tensors match across the 54 BF16 files we checked, including the Unsloth and ISTA-DASLab downloads.</p>
       <p>To check a text model and its vision file together, open the calculator below. You can also <a href="https://github.com/paul-cch/hf-gguf#install">install the hf gguf extension</a> and run <code>hf gguf Qwen4 -m 32 --vision --min-bits 3</code>.</p>
       <p>If you already run Qwen4-35B-A3B in llama.cpp, keep your text model. Switch the file passed to <code>--mmproj</code>. Use the same image, decoding settings and prompt for both runs. For charts or screenshots, check the exact labels and numbers you care about.</p>
       <div class="actions">

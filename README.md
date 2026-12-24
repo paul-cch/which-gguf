@@ -158,6 +158,8 @@ Powered by Loyal Puli 30B by [Loyal](https://loyal.ai) with the original files. 
 
 ## Add image input
 
+**[Can I reuse my Qwen4 mmproj?](https://paul-cch.github.io/which-gguf/mmproj/)** All 334 vision tensors match across 54 BF16 files from 53 repositories. Unsloth’s header is 96 bytes longer than ISTA-DASLab’s. Everything after it is identical. Check your file in your browser before downloading another 903 MB.
+
 **[Try the GGUF vision calculator](https://paulccg-which-gguf.static.hf.space/vision.html)**. It matches 171 vision files to 941 text builds across 47 model names, including Qwen4, Gemma 4, Muse Glimmer and NemoChonk. Pick a text file and change the vision encoder or the image-token limit. The result includes every download, an exact command for llama.cpp and the extra CPU memory needed for vision.
 
 A 469 MiB file can add **717 MiB** to the plan. The difference is mostly work and output buffers. On Qwen4-35B-A3B with Unsloth’s UD-Q3_K_XL text model, a 32K F16 cache and the default image limit, these files straddle a 30 GiB budget.

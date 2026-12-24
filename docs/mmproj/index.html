@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Can I reuse my Qwen4 mmproj? · Check 54 BF16 vision files</title>
+  <meta name="description" content="Compare Qwen4-35B-A3B BF16 projectors from Unsloth, ISTA-DASLab, LM Studio and others. Check a local file privately. All 334 vision tensors match across 53 repositories.">
+  <meta name="theme-color" content="#113c36">
+  <link rel="canonical" href="https://paul-cch.github.io/which-gguf/mmproj/">
+  <meta property="og:title" content="54 Qwen4 vision files. One set of weights.">
+  <meta property="og:description" content="Compare two BF16 projectors or check the file you have. All 334 tensors match, even across files with different hashes.">
+  <meta property="og:image" content="https://paul-cch.github.io/which-gguf/mmproj/cover.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="reuse.css">
+  <script defer src="../identify/sha256.umd.min.js"></script>
+  <script defer src="../identify/read.js"></script>
+  <script defer src="files.js"></script>
+  <script defer src="reuse.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+<header class="wrap masthead">
+  <a class="brand" href="../"><img src="../icon.svg" width="38" height="38" alt="">Which GGUF?</a>
+  <nav aria-label="Project">
+    <a class="quiet method" href="#evidence">Method</a>
+    <a class="quiet" href="../vision.html">Vision RAM</a>
+    <button id="copy" class="outline" type="button" disabled>Copy link</button>
+  </nav>
+</header>
+<main class="wrap">
+  <div id="manual" hidden>
+    <label for="toCopy">Copy this link to share the two selected files</label>
+    <input id="toCopy" readonly>
+    <button type="button" id="dismiss" class="quiet">Close</button>
+  </div>
+  <section class="intro" aria-labelledby="heading">
+    <p class="eyebrow">Qwen4-35B-A3B · Vision</p>
+    <h1 id="heading">Can I reuse my <code>mmproj</code>?</h1>
+    <p><strong>Yes, for these 54 BF16 files.</strong> All 334 vision tensors match across 53 repositories. If you have one of these projectors, you can skip another 903 MB download.</p>
+  </section>
+  <noscript>Enable JavaScript to compare projectors or <a href="https://github.com/paul-cch/which-gguf/blob/main/data/qwen4-projectors.csv">check the list of SHA-256 values</a>.</noscript>
+  <p id="loading" role="status">Reading the file list…</p>
+  <div id="tool" hidden>
+    <div class="picker">
+      <section id="pairing" class="card" aria-labelledby="compare">
+        <h2 id="compare">Compare two downloads</h2>
+        <div class="example" role="group" aria-label="Examples">
+          <button type="button" data-choice="main">ISTA &amp; Unsloth</button>
+          <button type="button" data-choice="layout">Different order</button>
+          <button type="button" data-choice="copy">Same file</button>
+        </div>
+        <div class="entry">
+          <label for="first"><span>A</span> I have</label>
+          <select id="first"></select>
+          <div class="filename"><a id="openA" target="_blank" rel="noopener"></a></div>
+        </div>
+        <div class="entry">
+          <label for="second"><span>B</span> I’m considering</label>
+          <select id="second"></select>
+          <div class="filename"><a id="openB" target="_blank" rel="noopener"></a></div>
+        </div>
+      </section>
+      <section class="verdict" aria-live="polite" aria-labelledby="decision">
+        <p class="eyebrow">BF16 vision weights</p>
+        <h2 id="decision">Keep your file.</h2>
+        <p id="result"></p>
+        <div class="compareRows">
+          <div><span>Whole file</span><strong id="whole"></strong></div>
+          <div><span>Vision settings</span><strong>Match</strong></div>
+          <div><span>Tensor order</span><strong id="order"></strong></div>
+          <div><span>Identical tensors</span><strong>334 of 334</strong></div>
+        </div>
+        <p class="tip">In llama.cpp, point <code>--mmproj</code> at the BF16 file you have. Keep the text model and any required n-gram shard separate.</p>
+      </section>
+    </div>
+    <details class="proof card">
+      <summary>Show both file hashes and exact sizes</summary>
+      <div id="digests"></div>
+    </details>
+    <section class="card local" aria-labelledby="check" id="local">
+      <div>
+        <h2 id="check">Already have a file?</h2>
+        <p id="private">Check its full SHA-256 here, even if you renamed it. Your browser reads small chunks. Nothing gets uploaded.</p>
+      </div>
+      <div class="actions">
+        <button type="button" id="choose" class="primary" aria-describedby="private">Choose a local file</button>
+        <input type="file" id="file" hidden>
+        <button type="button" id="cancel" class="outline" hidden>Stop</button>
+      </div>
+      <div id="reading" class="span" hidden>
+        <progress id="progress" max="1" value="0" aria-label="Bytes checked"></progress>
+      </div>
+      <p class="span" id="status" role="status" hidden></p>
+      <div class="span" id="hits" hidden></div>
+      <details class="span known">
+        <summary>I already know the SHA-256</summary>
+        <div>
+          <label class="sr" for="sha">Full SHA-256 of your file</label>
+          <input id="sha" type="text" spellcheck="false" maxlength="160" autocomplete="off" placeholder="Paste 64 hexadecimal characters">
+          <button id="lookup" type="button" class="outline">Look up hash</button>
+        </div>
+      </details>
+    </section>
+  </div>
+  <section id="evidence" class="explainer" aria-labelledby="why">
+    <h2 id="why">How can different hashes mean the same weights?</h2>
+    <p>A GGUF stores a header before its tensors. The header includes the model name, attribution, settings and a directory of tensors. Change a single byte and the file hash changes. Two of these files also store the same tensors in a different order.</p>
+    <div class="facts">
+      <div><b>54</b><span>BF16 file paths</span></div>
+      <div><b>34</b><span>full file hashes</span></div>
+      <div><b>2</b><span>tensor orders</span></div>
+      <div><b>1</b><span>set of weights</span></div>
+    </div>
+    <p><strong>What we checked.</strong> We compared 902,802,368 bytes of tensor data by name, shape, type and SHA-256. All vision parameters in the headers matched. We reconstructed every published file hash using the corresponding header and tensor order. A second check reproduced all 34 hashes from one LM Studio file and less than 1 MB of headers.</p>
+    <p><strong>What this covers.</strong> These 54 files came from 53 public Qwen4-35B-A3B repositories sampled on 24 December 2026. Other projectors, including Q8, F16 and projectors for a different Qwen model, fall outside this check. We haven’t run every text and vision pairing. Check your runtime and the terms of each model.</p>
+    <p><strong>Using GSQ-RCO?</strong> The <code>mmproj</code> file processes images. It cannot replace the text model’s n-gram table. <a href="../qwen4-engram/index.html">Check which second shard you need</a>. For smaller vision files, <a href="../qwen4-vision/index.html#answers">compare Q8 and BF16 on 100 chart questions</a>.</p>
+    <div class="links">
+      <a href="https://github.com/paul-cch/which-gguf/blob/main/tools/vision/reuse.md">Reproduce the check ↗</a>
+      <a href="https://github.com/paul-cch/which-gguf/blob/main/data/qwen4-projectors.csv">54 pinned files ↗</a>
+      <a href="https://github.com/paul-cch/which-gguf/blob/main/data/qwen4-projector-tensors.csv">334 tensor hashes ↗</a>
+    </div>
+  </section>
+</main>
+<footer class="wrap"><a href="../">Which GGUF?</a><a href="https://github.com/paul-cch/which-gguf">Source</a><a href="https://huggingface.co/spaces/paulccg/which-gguf">Hugging Face</a></footer>
+<p id="message" role="status" hidden></p>
+</body>
+</html>
