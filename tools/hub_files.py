@@ -48,11 +48,22 @@ class Links(HTMLParser):
 def check(kind, manifest):
     card = manifest["README.md"].read_text(encoding="utf-8")
     if kind == "dataset":
-        paths = re.findall(r"^ +path: (\S+)$", card.split("---\n")[1], re.M)
+        paths = re.findall(r"^ +path: (\S+)$", card.split("---\n")[1], re.MULTILINE)
         if not paths or set(paths) - manifest.keys():
             raise ValueError(
                 f"Check dataset paths: {sorted(set(paths) - manifest.keys())}"
             )
+        # Datasets picks one loader for the repository. Keep CSV downloads out
+        # of the viewer configuration even when their paths are valid.
+        for name in paths:
+            if not name.endswith(".parquet"):
+                raise ValueError(f"Viewer tables must be Parquet: {name}")
+            with manifest[name].open("rb") as stream:
+                if stream.read(4) != b"PAR1" or stream.seek(0, 2) < 12:
+                    raise ValueError(f"Invalid Parquet header: {name}")
+                stream.seek(-4, 2)
+                if stream.read(4) != b"PAR1":
+                    raise ValueError(f"Invalid Parquet footer: {name}")
         return
     if "app_file: index.html" not in card or "index.html" not in manifest:
         raise ValueError("Check the entry page")

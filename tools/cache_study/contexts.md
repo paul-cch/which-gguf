@@ -66,8 +66,12 @@ Use Python 3.12 from the repository root. Check the published tables, browser in
 python3 -m pip install -r tools/requirements.txt
 python3 tools/cache_study/context_export.py
 python3 tools/cache_study/score_summary.py
+python3 tools/cache_study/verification_tables.py
+python3 tools/hub_files.py dataset
 python3 -m unittest discover -s tests -p 'test_context*.py'
 ```
+
+The Hub viewer uses one file format across the dataset. Its `context_loaded` and `scoring_memory` tables contain the same rows as the two CSV downloads. Run `python3 tools/cache_study/verification_tables.py --write` after updating those CSVs. The script compares every column and value with the originals.
 
 For a fresh measurement, build the [native planner](../build-planner.sh) on Linux. The full pass needs the 4.6 MiB [template archive](../../data/gguf-templates.tar.xz), `prlimit`, a temporary filesystem that supports sparse files and several CPU hours. It reads no model weights. Use fresh output directories. Add `--resume` to the same grid command after an interruption with unchanged inputs.
 

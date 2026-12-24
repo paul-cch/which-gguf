@@ -37,11 +37,11 @@ configs:
   - config_name: context_loaded
     data_files:
       - split: test
-        path: verification/context-loaded.csv
+        path: data/context_loaded.parquet
   - config_name: scoring_memory
     data_files:
       - split: test
-        path: verification/scoring-memory.csv
+        path: data/scoring_memory.parquet
   - config_name: tensor_layouts
     data_files:
       - split: train
