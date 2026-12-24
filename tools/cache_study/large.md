@@ -1,0 +1,33 @@
+# Which side of the KV cache matters more on Glimmer and Qwen4?
+
+In the small-model [cache experiment](mixed.md) two Qwen checkpoints gave much lower perplexity with Q8 keys and Q4 values than with the opposite settings. Other small models showed much less difference. Does the order matter on these two larger files?
+
+This is an exploratory follow-up. We chose the models after seeing the first four complete grids and part of the fifth, before running either large grid. Both checkpoints were already on the test machine. They have different attention designs and different weight formats. A comparison within a file can tell us what changing the cache did on that file. Comparing the two files cannot tell us what increasing parameter count does.
+
+## Files
+
+* [Muse Glimmer 1.5 30B IQ3_XXS](https://huggingface.co/magnitudedev/Muse-Glimmer-1.5-30B-GGUF/tree/a0b873f58bfa56735dbf948ca50f84178e1c7754/IQ3_XXS) from magnitudedev. Use the text model alone.
+* [Qwen4 35B A3B UD-IQ2_XXS](https://huggingface.co/paulccg/Qwen4-35B-A3B-Engram-GGUF/tree/a20944f55e6a5371e9e8ba8584f52cdace9a4ae0/UD-IQ2_XXS) with our [compact PTQ1_0 table](../engram/README.md). Together the two parts take 15.23 GiB. Keep this table for every comparison. The original Unsloth pair has a different second file.
+* The same raw WikiText-2 test split as in the [small-model study](README.md#sampling-and-scoring). Some of these passages may have appeared in earlier tests.
+
+| File | Bytes | SHA-256 |
+| --- | ---: | --- |
+| Glimmer IQ3_XXS | 11,285,113,248 | `f2e16f3fdda411b990fb04526c3515382f00a2fe6e30a0e3bfeeebdb2afc8f98` |
+| Qwen4 part 1 | 11,876,524,128 | `a3279790ac5ed52479275f9d7877f473f98261620541184d51a46d4414e2cc3b` |
+| Qwen4 part 2 | 4,480,100,544 | `fc257e067629de876bbaa2c16ffc64de77b9eb09be0f6f7409970218ddbd46d8` |
+| `wiki.test.raw` | 1,290,590 | `173c87a53759e0201f33e0ccf978e510c2042d7f2cb78229d9a50d79b9e7dd08` |
+
+## Method
+
+1. Use [llama.cpp b13638](https://github.com/ggml-org/llama.cpp/releases/tag/b13638), the Linux x86-64 CPU release and Haswell backend, four threads, Flash Attention, default attention rotation, a single sequence, batch 512 and microbatch 128. Disable CPU weight repacking to reduce memory use. Run the stock `llama-perplexity` in default mode with no vision input or draft model.
+2. Use the first four consecutive 2,048-token chunks. The [evaluator](https://github.com/ggml-org/llama.cpp/blob/cbe12fcefd4a7380bc3fafce8b91f6309e0f79f4/tools/perplexity/perplexity.cpp#L442-L650) clears the cache for each chunk. Each contributes 1,023 scored next tokens, giving 4,092 predictions per setting. The two tokenizers may put the chunk boundaries in different places.
+3. Cross F16, Q8_0 and Q4_0 keys with the same three value types. First run F16/F16, Q8_0/Q4_0, Q4_0/Q8_0, Q4_0/F16 and F16/Q4_0 on Glimmer, then Qwen4. Finish with Q8_0/Q8_0, Q4_0/Q4_0, Q8_0/F16 and F16/Q8_0 on each in the same model order. This gives 18 runs and 73,656 predictions including repeats across settings.
+4. Save all four cumulative readings. For the primary comparison divide final perplexity for Q8_0/Q4_0 by that for Q4_0/Q8_0, keys first. Below 1 favors higher precision in the keys on that sample. Report every setting relative to F16/F16, including each single change to Q4_0. Record the KV buffers separately from the whole context. The two mixed settings may use different amounts of memory.
+5. Keep all completed cases. Report unsupported formats, failed runs and any omissions if available memory, storage or time runs out. Keep the two models separate and make no assumption that tokens are independent. This measures next-token prediction on short English passages. It cannot establish chat quality, long-context performance or what happens on other builds or hardware.
+
+To check one of these files with the [local tool](local.md), set `MODEL` to the GGUF or the first shard and `TEXT` to the test file. The tool uses a different run order when you ask for all nine pairs.
+
+```sh
+python3 tools/cache_study/kv_check.py "$MODEL" "$TEXT" \
+  --grid --context 2048 --chunks 4 --threads 4 --no-repack
+```
