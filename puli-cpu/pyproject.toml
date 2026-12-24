@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "which-gguf-puli-cpu"
-version = "0.1.0"
-description = "Run Loyal Puli 30B's original packed weights on an AVX2 Linux CPU"
+version = "0.2.0"
+description = "Run Loyal Puli 1.5 and Puli 30B directly from the packed files on an AVX2 Linux CPU"
 requires-python = ">=3.11"
 readme = "README.md"
 license = "MIT"
@@ -22,6 +22,7 @@ dependencies = [
 puli-cpu = "puli_cpu.cli:main"
 
 [project.urls]
+"Puli 1.5 weights" = "https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B"
 Source = "https://github.com/paul-cch/which-gguf/tree/main/puli-cpu"
 "Original weights" = "https://huggingface.co/LoyalAI/Loyal-Puli-30B"
 

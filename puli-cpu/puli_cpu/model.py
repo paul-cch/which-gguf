@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from contextlib import nullcontext
 
 import ml_dtypes
 import numpy as np
@@ -40,14 +41,15 @@ def sigmoid(x):
     return 1 / (1 + np.exp(np.clip(-x, -80, 80)))
 
 
-def projection(name, weights, aux, layer=None):
+def projection(name, weights, aux, layer=None, *, compact=False):
     key = name + ".weight"
     base = f"{layer}.{key}" if layer is not None else key
     q = weights.get_tensor(key + ".q")
     s = aux.get_tensor(base + ".s")
     d = aux.get_tensor(base + ".d").astype("f")
     if key + ".g" in weights.keys():  # noqa: SIM118 - safe_open is not iterable.
-        return Linear.ternary(
+        build = Linear.compact if compact else Linear.ternary
+        return build(
             q,
             s,
             weights.get_tensor(key + ".g"),
@@ -57,9 +59,18 @@ def projection(name, weights, aux, layer=None):
     return Linear.quantized(q, s.astype("f"), d)
 
 
-def load_layer(directory, aux, i):
-    with safe_open(directory / f"layer-{i:02}.st", framework="np") as file:
-        matrices = {key: projection(name, file, aux, i) for key, name in PROJ.items()}
+def load_layer(directory, aux, i, *, compact=False):
+    from .mapped import PackedFile
+
+    path = directory / f"layer-{i:02}.st"
+    reader = (
+        nullcontext(PackedFile(path)) if compact else safe_open(path, framework="np")
+    )
+    with reader as file:
+        matrices = {
+            key: projection(name, file, aux, i, compact=compact)
+            for key, name in PROJ.items()
+        }
     for name in NORM:
         x = aux.get_tensor(f"{i}.{name}.weight")
         if x.dtype != ml_dtypes.bfloat16 or x.shape != (6656,):
@@ -166,11 +177,22 @@ def forward(x, layer, cache, theta, threads, precise):
 
 
 class Model:
-    def __init__(self, directory, threads, precise, progress=None, *, mapped=False):
+    def __init__(
+        self, directory, threads, precise, progress=None, *, mapped=False, compact=False
+    ):
         self.directory, self.threads, self.precise = directory, threads, precise
         cfg = json.loads((directory / "config.json").read_bytes())["text_config"]
         self.config = cfg
         self.embeddings = None
+        if compact:
+            from .mapped import load_compact
+
+            if mapped:
+                raise ValueError("Use one weight layout at a time.")
+            self.layers, self.head, self.norm, self.embeddings = load_compact(
+                directory, progress
+            )
+            return
         if mapped:
             from .mapped import load
 
@@ -244,12 +266,14 @@ class Prefix:
     """A fixed template shared by independent prompts in one local session."""
 
     def __init__(self, model, ids):
-        if not 0 < len(ids) <= 128:
+        if not 0 < len(ids) <= 512:
             raise ValueError("Unexpected template length")
         self.ids = tuple(ids)
         self.model = model
         self.saved = model.cache(len(ids))
-        model.process(ids, self.saved, logits_required=False)
+        # The Puli 1.5 system prefix exceeds the 128-token kernel limit.
+        for begin in range(0, len(ids), 128):
+            model.process(ids[begin : begin + 128], self.saved, logits_required=False)
 
     def restore(self, model, prompt, caches):
         size = len(self.ids)

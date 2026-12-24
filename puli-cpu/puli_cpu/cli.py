@@ -1,4 +1,4 @@
-"""Run Loyal Puli 30B on a local Linux CPU."""
+"""Run Loyal Puli 1.5 or Loyal Puli 30B on a local Linux CPU."""
 
 from __future__ import annotations
 
@@ -8,10 +8,19 @@ import os
 import resource
 import sys
 import time
+from datetime import date
 from pathlib import Path
 
-from . import CREDIT, MAPPED_CREDIT
-from .files import LICENSE, check_files, check_host, default_folder, download
+from . import CREDIT, MAPPED_CREDIT, PULI_15_CREDIT
+from .files import (
+    LICENSE,
+    PULI_15,
+    check_files,
+    check_host,
+    default_folder,
+    download,
+    snapshot,
+)
 
 FINAL = " to=user<|message|>"
 
@@ -25,14 +34,41 @@ def validate_prompt(text):
         raise ValueError("This runner accepts plain text, without chat control tokens.")
 
 
+def compile_template(source, release):
+    from jinja2.ext import Extension
+    from jinja2.sandbox import ImmutableSandboxedEnvironment
+
+    if release == "1.0":
+        return ImmutableSandboxedEnvironment(autoescape=False).from_string(source)
+
+    # Inference renders the contents unchanged. Transformers also uses these
+    # blocks to track assistant token ranges when training on conversations.
+    class Generation(Extension):
+        tags = frozenset({"generation"})
+
+        def parse(self, parser):
+            next(parser.stream)
+            return parser.parse_statements(["name:endgeneration"], drop_needle=True)
+
+    env = ImmutableSandboxedEnvironment(
+        autoescape=False, trim_blocks=True, lstrip_blocks=True, extensions=[Generation]
+    )
+    return env.from_string(source)
+
+
 class Prompts:
-    def __init__(self, directory, think):
-        from jinja2.sandbox import ImmutableSandboxedEnvironment
+    def __init__(self, directory, think, release="1.0", *, current_date=None):
         from tokenizers import Tokenizer
 
         source = (directory / "chat_template.jinja").read_text()
-        self.template = ImmutableSandboxedEnvironment(autoescape=False).from_string(
-            source
+        self.template = compile_template(source, release)
+        self.options = (
+            {
+                "reasoning_effort": think or "low",
+                "current_date": current_date or date.today().isoformat(),
+            }
+            if release == "1.5"
+            else {"reasoning_strength": think or "low"}
         )
         self.tok = Tokenizer.from_file(str(directory / "tokenizer.json")).compile()
         self.think = think
@@ -43,8 +79,8 @@ class Prompts:
             messages=[{"role": "user", "content": text}],
             bos_token="<|begin_of_text|>",
             add_generation_prompt=True,
-            reasoning_strength=self.think or "low",
             tools=None,
+            **self.options,
         )
         if not rendered.endswith("<|start|>assistant"):
             raise ValueError("Unexpected chat template")
@@ -148,7 +184,14 @@ def interactive(model, prompts, args):
 
 def parser():
     cli = argparse.ArgumentParser(
-        description=__doc__, epilog=f"Read the model terms before use. {LICENSE}"
+        description=__doc__,
+        epilog=f"Read the model terms before use. Puli 1.0 {LICENSE}  Puli 1.5 {PULI_15.license_url}",
+    )
+    cli.add_argument(
+        "--release",
+        choices=("1.0", "1.5"),
+        default="1.0",
+        help="Select the packed Puli checkpoint. Default is 1.0 for compatibility.",
     )
     mode = cli.add_mutually_exclusive_group(required=True)
     mode.add_argument(
@@ -159,10 +202,16 @@ def parser():
         type=Path,
         help="Local checkpoint directory. Defaults to a separate cache for each format.",
     )
-    cli.add_argument(
+    layout = cli.add_mutually_exclusive_group()
+    layout.add_argument(
+        "--compact",
+        action="store_true",
+        help="Map the original Puli 1.5 files directly. Reduces memory at the cost of extra decoding work.",
+    )
+    layout.add_argument(
         "--mapped",
         action="store_true",
-        help="Use the CPU-ready 8.51 GB memory-mapped version. Default is Loyal's original 7.00 GB checkpoint.",
+        help="Use the 8.51 GB memory-mapped Puli 1.0 only.",
     )
     cli.add_argument(
         "--download",
@@ -214,9 +263,18 @@ def parser():
 def main():
     cli = parser()
     args = cli.parse_args()
-    print(MAPPED_CREDIT if args.mapped else CREDIT, file=sys.stderr, flush=True)
+    if args.compact and args.release != "1.5":
+        cli.error("--compact needs --release 1.5.")
+    if args.mapped and args.release != "1.0":
+        cli.error("--mapped is only available for Puli 1.0.")
+    credit = (
+        PULI_15_CREDIT
+        if args.release == "1.5"
+        else (MAPPED_CREDIT if args.mapped else CREDIT)
+    )
+    print(credit, file=sys.stderr, flush=True)
     if args.model_dir is None:
-        args.model_dir = default_folder(args.mapped)
+        args.model_dir = default_folder(args.mapped, args.release)
     if not 1 <= args.max_tokens <= 8192 or not 1 <= args.threads <= 128:
         cli.error("Choose 1 to 8192 output tokens and 1 to 128 CPU threads.")
     if not math.isfinite(args.temperature) or not 0 <= args.temperature <= 10:
@@ -232,12 +290,13 @@ def main():
         from .model import Model
 
         if args.download:
-            print(f"Model terms apply. {LICENSE}", file=sys.stderr, flush=True)
-            download(args.model_dir, mapped=args.mapped)
+            terms = snapshot(args.release, args.mapped).license_url
+            print(f"Model terms apply. {terms}", file=sys.stderr, flush=True)
+            download(args.model_dir, mapped=args.mapped, release=args.release)
         if not args.quiet:
             print("Verifying file checksums…", file=sys.stderr, flush=True)
-        check_files(args.model_dir, mapped=args.mapped)
-        prompts = Prompts(args.model_dir, args.think)
+        check_files(args.model_dir, mapped=args.mapped, release=args.release)
+        prompts = Prompts(args.model_dir, args.think, args.release)
         if args.check:
             ids = prompts.encode("Test", 1)
             print(
@@ -250,10 +309,16 @@ def main():
 
         def progress(i):
             if not args.quiet and (i % 10 == 0 or i == 52):
-                print(f"Packed {i}/52 layers.", file=sys.stderr, flush=True)
+                action = "Mapped" if args.compact else "Packed"
+                print(f"{action} {i}/52 layers.", file=sys.stderr, flush=True)
 
         model = Model(
-            args.model_dir, args.threads, args.precise, progress, mapped=args.mapped
+            args.model_dir,
+            args.threads,
+            args.precise,
+            progress,
+            mapped=args.mapped,
+            compact=args.compact,
         )
         if not args.quiet:
             print(

@@ -23,7 +23,7 @@ void check(bool condition, const char * message) {
 }
 
 struct Tables {
-    uint8_t trits[243][5];
+    uint8_t trits[256][8]{};
     alignas(32) __m256i gains[16];
     float scale[256];
 
@@ -118,10 +118,11 @@ struct Linear {
     // Keep references to the original arrays, including any read-only mappings.
     // The threads below only use raw pointers while the GIL is released.
     py::array code_array;
-    Bytes factor_array;
+    Bytes factor_array, base3_scales;
     F32 diagonal_array, scale_array;
     const uint8_t * data = nullptr;
     const uint8_t * factors = nullptr;
+    const uint8_t * compact_scales = nullptr;
     const float * diagonal;
     const float * scales;
 
@@ -185,6 +186,37 @@ struct Linear {
         return mapped(code_array, group_array, ref, diag);
     }
 
+    // Keep the five-trits-per-byte representation in the original .st files.
+    // The diagonal and one reference per row still use FP32.
+    static Linear compact(const Bytes & packed, const Bytes & s, const Bytes & g,
+                          const F32 & ref, const F32 & diag) {
+        Linear out(diag, ref, 2);
+        const int64_t count = int64_t(out.m)*out.k;
+        check(count<=133000000LL && packed.ndim()==1 && packed.size()==(count+4)/5, "Invalid base-3 data");
+        check(s.ndim()==2 && s.shape(0)==out.m && s.shape(1)==out.k/128, "Invalid trit scales");
+        check(g.ndim()==2 && g.shape(0)==out.m && g.shape(1)==out.k/64, "Invalid trit gains");
+        const auto * src = packed.data();
+        check(std::all_of(src, src+packed.size(), [](uint8_t x) { return x < 243; }), "Out-of-range base-3 byte");
+        out.code_array=packed;
+        out.factor_array=g;
+        out.base3_scales=s;
+        out.data=src;
+        out.factors=g.data();
+        out.compact_scales=s.data();
+        return out;
+    }
+
+    // One row of scratch per worker. A five-trit byte can straddle rows.
+    // Overlapping 8-byte stores are safe with 16 extra bytes of padding.
+    const uint8_t * expand_row(int i, uint8_t * buffer) const {
+        const int64_t first = int64_t(i)*k;
+        const int skip = int(first%5);
+        const int n = (skip+k+4)/5;
+        const auto * src = data+first/5;
+        for (int j=0; j<n; ++j) std::memcpy(buffer+5*j, tables.trits[src[j]], 8);
+        return buffer+skip;
+    }
+
     static Linear quantized(const py::array & codes, const F32 & s, const F32 & diag) {
         const bool sign = codes.dtype().is(py::dtype::of<int8_t>());
         check(sign || codes.dtype().is(py::dtype::of<uint8_t>()), "Expected I8 or U8 codes");
@@ -196,20 +228,23 @@ struct Linear {
         return out;
     }
 
-    float trit_row(int i, const Input & x) const {
-        const auto * q = data+int64_t(i)*(k/4);
-        const auto * f = factors+int64_t(i)*(k/32);
+    template<bool compact> float trit_row(int i, const Input & x, const uint8_t * row) const {
+        const auto * q = compact ? row : data+int64_t(i)*(k/4);
+        const auto * f = factors+int64_t(i)*(compact ? k/64 : k/32);
         auto acc = _mm256_setzero_ps();
         for (int j=0; j<k/128; ++j) {
-            const auto w = load(q+j*32);
+            const auto * block = q+j*(compact ? 128 : 32);
+            const auto w = load(block);
             const auto * a = x.codes.data()+j*128;
-            const unsigned g = unsigned(f[4*j]) | (unsigned(f[4*j+1])<<8);
+            const int off = j*(compact ? 2 : 4);
+            const unsigned g = unsigned(f[off]) | (unsigned(f[off+1])<<8);
             const auto p = trit_dot(w, load(a), g);
-            const auto r = trit_dot(_mm256_srli_epi16(w,2), load(a+32), g>>4);
-            const auto s = trit_dot(_mm256_srli_epi16(w,4), load(a+64), g>>8);
-            const auto t = trit_dot(_mm256_srli_epi16(w,6), load(a+96), g>>12);
+            const auto r = trit_dot(compact ? load(block+32) : _mm256_srli_epi16(w,2), load(a+32), g>>4);
+            const auto s = trit_dot(compact ? load(block+64) : _mm256_srli_epi16(w,4), load(a+64), g>>8);
+            const auto t = trit_dot(compact ? load(block+96) : _mm256_srli_epi16(w,6), load(a+96), g>>12);
             const auto total = _mm256_add_epi32(_mm256_add_epi32(p,r), _mm256_add_epi32(s,t));
-            const auto d = _mm256_set1_ps(tables.scale[f[4*j+2]]*x.scales[j]);
+            const auto scale = compact ? compact_scales[int64_t(i)*(k/128)+j] : f[4*j+2];
+            const auto d = _mm256_set1_ps(tables.scale[scale]*x.scales[j]);
             acc = _mm256_fmadd_ps(d, _mm256_cvtepi32_ps(total), acc);
         }
         return sum(acc)*scales[i];
@@ -260,10 +295,13 @@ struct Linear {
         }
         #pragma omp parallel for num_threads(threads) schedule(static)
         for (int i=0; i<m; ++i) {
+            alignas(32) uint8_t tmp[19968+16];
+            const auto * row = compact_scales ? expand_row(i,tmp) : nullptr;
             for (int j=0; j<batch; ++j) {
                 float value=0;
                 for (int a=j*passes; a<(j+1)*passes; ++a) {
-                    if (bits==2) value += trit_row(i,acts[a]);
+                    if (row) value += trit_row<true>(i,acts[a],row);
+                    else if (bits==2) value += trit_row<false>(i,acts[a],nullptr);
                     else if (bits==4) value += int_row<false>(i,acts[a]);
                     else value += int_row<true>(i,acts[a]);
                 }
@@ -275,10 +313,11 @@ struct Linear {
 
     size_t bytes() const {
         return code_array.nbytes() + (bits==2 ? factor_array.nbytes() : 0)
-             + diagonal_array.nbytes() + scale_array.nbytes();
+             + diagonal_array.nbytes() + scale_array.nbytes() + (compact_scales ? base3_scales.nbytes() : 0);
     }
 
     py::dict arrays() const {
+        check(!compact_scales, "Use the original files for compact weights");
         py::dict result;
         result["q"]=code_array;
         result["d"]=diagonal_array;
@@ -292,6 +331,8 @@ struct Linear {
 PYBIND11_MODULE(_kernels, module) {
     py::class_<Linear>(module,"Linear")
         .def_static("ternary", &Linear::ternary, py::arg("codes").noconvert(), py::arg("scales").noconvert(),
+                py::arg("gains").noconvert(), py::arg("reference").noconvert(), py::arg("diagonal").noconvert())
+        .def_static("compact", &Linear::compact, py::arg("codes").noconvert(), py::arg("scales").noconvert(),
                 py::arg("gains").noconvert(), py::arg("reference").noconvert(), py::arg("diagonal").noconvert())
         .def_static("quantized", &Linear::quantized, py::arg("codes").noconvert(),
                 py::arg("scales").noconvert(), py::arg("diagonal").noconvert())

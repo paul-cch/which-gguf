@@ -1,0 +1,16 @@
+{
+  "credit": "Powered by Loyal Puli 1.5 by Loyal (https://loyal.ai). Which GGUF? CPU runner, with AVX2 packing and activation quantization.",
+  "embedding_rows": 8,
+  "layers": {
+    "0": {
+      "compact": 109889130,
+      "repacked": 137668608
+    },
+    "51": {
+      "compact": 109889130,
+      "repacked": 137668608
+    }
+  },
+  "same_floats": 1239040,
+  "source": "a3a0fa4d2e87904e685058327d790f532a07efcf"
+}

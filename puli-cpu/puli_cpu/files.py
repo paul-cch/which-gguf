@@ -7,6 +7,7 @@ import os
 import platform
 import sys
 from pathlib import Path
+from typing import NamedTuple
 
 REPO = "LoyalAI/Loyal-Puli-30B"
 REV = "4050012f91e3fb088446b4938b4fbb3553564bc0"
@@ -16,6 +17,41 @@ LICENSE = f"https://huggingface.co/{REPO}/blob/{REV}/LICENSE-NAL.txt"
 MAPPED_REPO = "paulccg/Loyal-Puli-30B-AVX2"
 MAPPED_REV = "47b6ff8d5b6cd4e50cf0aedd544634989d190c76"
 MAPPED_MANIFEST = "0420b1246511b95e479c09dc8e0499095b1f97d5e8be0827967e2c82c0c742d8"
+# New local repacks correct the name in NOTICE. All tensor hashes are unchanged.
+CORRECTED_MAPPED_MANIFEST = (
+    "66650d94e7a22bd16a802875a74840474fc41361471457f1abab714ce3985c7e"
+)
+
+
+class Snapshot(NamedTuple):
+    repo: str
+    revision: str
+    manifest: str
+
+    @property
+    def license_url(self):
+        return (
+            f"https://huggingface.co/{self.repo}/blob/{self.revision}/LICENSE-NAL.txt"
+        )
+
+
+PULI_15 = Snapshot(
+    "LoyalAI/Loyal-Puli-1.5-30B",
+    "a3a0fa4d2e87904e685058327d790f532a07efcf",
+    "ec050a1f22de9172e88a7d4a5b371649c4f59756fc738d239db758046d39b0cf",
+)
+
+
+def snapshot(release, mapped):
+    if release == "1.5" and not mapped:
+        return PULI_15
+    if release != "1.0":
+        raise ValueError("The mapped layout is only available for Puli 1.0.")
+    if mapped:
+        return Snapshot(MAPPED_REPO, MAPPED_REV, MAPPED_MANIFEST)
+    return Snapshot(REPO, REV, MANIFEST)
+
+
 COMMON = (
     "config.json",
     "tokenizer.json",
@@ -42,12 +78,13 @@ def required(mapped):
     return REQUIRED
 
 
-def default_folder(mapped=False):
+def default_folder(mapped=False, release="1.0"):
+    target = snapshot(release, mapped)
     return (
         Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache"))
         / "which-gguf"
         / "puli"
-        / ("avx2-" + MAPPED_MANIFEST[:12] if mapped else REV[:12])
+        / ("avx2-" + MAPPED_MANIFEST[:12] if mapped else target.revision[:12])
     )
 
 
@@ -65,44 +102,47 @@ def check_host():
         )
 
 
-def verify(path, expected):
+def verify(path, expected, *alternatives):
     if not path.is_file():
         raise FileNotFoundError(
             f"Missing {path.name}. Use --download or point --model-dir to the packed model."
         )
     with path.open("rb") as f:
         digest = hashlib.file_digest(f, "sha256").hexdigest()
-    if digest != expected:
+    if digest != expected and digest not in alternatives:
         raise ValueError(
             f"{path.name} differs from the expected snapshot. No inference was run."
         )
 
 
-def check_files(directory, *, mapped=False):
+def check_files(directory, *, mapped=False, release="1.0"):
+    target = snapshot(release, mapped)
     verify(directory / "LICENSE-NAL.txt", NAL)
-    verify(directory / "SHA256SUMS", MAPPED_MANIFEST if mapped else MANIFEST)
+    extra = (CORRECTED_MAPPED_MANIFEST,) if mapped else ()
+    verify(directory / "SHA256SUMS", target.manifest, *extra)
     files = (directory / "SHA256SUMS").read_text().splitlines()
     hashes = {name: h for h, name in (line.split("  ") for line in files)}
     for name in required(mapped):
         verify(directory / name, hashes[name])
 
 
-def download(directory, *, mapped=False):
+def download(directory, *, mapped=False, release="1.0"):
+    target = snapshot(release, mapped)
     from huggingface_hub import snapshot_download
 
     if (
         directory.exists()
         and any(directory.iterdir())
-        and directory != default_folder(mapped)
+        and directory != default_folder(mapped, release)
     ):
         raise ValueError(
             "To keep your files intact, use --download with the default cache or a new directory."
         )
-    repo = MAPPED_REPO if mapped else REPO
+    repo = target.repo
     try:
         snapshot_download(
             repo,
-            revision=MAPPED_REV if mapped else REV,
+            revision=target.revision,
             local_dir=directory,
             token=False,
             max_workers=2,

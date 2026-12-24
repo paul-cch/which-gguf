@@ -1,4 +1,23 @@
-# Converting Loyal Puli 30B to GGUF
+# Loyal Puli 1.5 and Puli 30B in llama.cpp
+
+## Puli 1.5
+
+**Based on Loyal Puli 1.5 by [Loyal](https://loyal.ai).** Which GGUF? undoes the rotation of the packed projections and quantizes the restored weights to mixed Q4_K_M. This independent conversion runs the text model in stock llama.cpp. The [Linux CPU runner](../../puli-cpu/) can read the original packing directly.
+
+[Download the 19.25 GB GGUF](https://huggingface.co/paulccg/Loyal-Puli-1.5-30B-GGUF) · [Check the memory plan](../../data/puli-1.5-memory.csv) · [See the eight answers scored](../../data/puli-1.5-batch.json)
+
+Read the [source license](https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B/blob/a3a0fa4d2e87904e685058327d790f532a07efcf/LICENSE-NAL.txt) and [usage policy](https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B/blob/a3a0fa4d2e87904e685058327d790f532a07efcf/USAGE_POLICY.md) before downloading. The model is for adults. Sections 10 and 11 cover attribution and restrictions involving Anthropic. Keep the model credit visible on private runs too.
+
+With llama.cpp b13638 on your path, run [the launcher](run-1.5.sh) from the directory containing the GGUF. It prints the credit, selects the CPU, sets a 2,048-token context and passes low `reasoning_effort` to Puli 1.5’s embedded template. Set `PULI_GGUF` to use another file path.
+
+```sh
+hf download paulccg/Loyal-Puli-1.5-30B-GGUF Loyal-Puli-1.5-30B-Q4_K_M.gguf run.sh SHA256SUMS --local-dir Puli-GGUF
+(cd Puli-GGUF && sha256sum -c SHA256SUMS && bash run.sh)
+```
+
+The planned buffers use 18.13 GiB at 2K with an F16 cache. Leave room for your OS and runtime. The [Puli 1.5 configuration](https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B/blob/a3a0fa4d2e87904e685058327d790f532a07efcf/config.json) specifies 1,048,576 positions. [Loyal advertises 131K](https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B/tree/a3a0fa4d2e87904e685058327d790f532a07efcf). The 256K rows in the CSV measure buffer allocation only. We ran short prompts at 2K.
+
+## Puli 30B (1.0)
 
 Based on Loyal Puli 30B by [Loyal](https://loyal.ai). Which GGUF? restores the input basis of each packed projection and quantizes the result to mixed Q4_K_M for llama.cpp. This independent conversion supports text only.
 
@@ -18,15 +37,16 @@ Read the [source license](https://huggingface.co/LoyalAI/Loyal-Puli-30B/blob/405
 2. [convert.py](convert.py) and [pack.cpp](pack.cpp) decode five trits per byte, including groups that cross row boundaries. They restore the row reference, logarithmic block scale and per-group gain. Separate paths decode the three-bit embedding table, four-bit projections and signed eight-bit matrices.
 3. For each row, a normalized 512-point Walsh–Hadamard transform undoes the rotation. Multiplication by the learned per-channel diagonal restores the original input basis. The query and key rows are rearranged for the rotary layout expected by llama.cpp.
 4. The converter rounds each reconstructed row to BF16 and quantizes with GGML. The 156 feed-forward matrices use Q4_K. The other 262 matrices use Q8_0, including the embeddings and output head. All 313 normalization vectors use F32. These choices mirror the tensor inventory of [ggml-org’s Muse Glimmer Q4_K_M](https://huggingface.co/ggml-org/Muse-Glimmer-1.5-30B-GGUF).
-5. The tokenizer, sampling defaults, 131,072-token context limit and chat template come from Puli. The checkpoint has 52 layers. Every fourth layer uses full attention. The other layers use a 2,048-token sliding window.
+5. We retain each release’s tokenizer, sampling defaults, configured context size and chat template. The first release specifies 131,072 positions. The checkpoint has 52 layers. Every fourth layer uses full attention. The other layers use a 2,048-token sliding window.
 
 ## Build and check
 
-Run from the root of this repository on Linux x86-64. Allow about 24 GB of free disk space with streaming enabled. The converter works a layer at a time without materializing a dense 56 GB checkpoint. Use Python 3.12 and a C++17 compiler.
+Run from the root of this repository on Linux x86-64. Allow about 24 GB of free disk space with streaming enabled. The converter works a layer at a time without materializing a dense 56 GB checkpoint. Use Python 3.12 and a C++17 compiler. The example selects Puli 1.5. Set `PULI_RELEASE=1.0` for the older model, which remains the default. Keep the variable set for the whole conversion and verification.
 
 ```sh
 umask 077
 export WORKDIR="$PWD/.work"
+export PULI_RELEASE=1.5
 export OPENBLAS_NUM_THREADS=1
 python3 -m pip install numpy==2.5.5 ml-dtypes==0.7.0 safetensors==0.8.0 \
   tokenizers==1.0.0 requests==2.34.2 PyYAML==6.0.5 Pillow==13.0.0 tqdm==4.70.2
@@ -36,8 +56,10 @@ export LLAMA_LIB_DIR="$WORKDIR/build/bin"
 cmake --build "$WORKDIR/build" --target llama-tokenize -j 2
 tools/puli/build.sh
 python3 tools/puli/convert.py --download --stream
-p="$WORKDIR/puli"
-model="$p/Loyal-Puli-30B-Q4_K_M.gguf"
+case "$PULI_RELEASE" in
+  1.0) p="$WORKDIR/puli"; model="$p/Loyal-Puli-30B-Q4_K_M.gguf" ;;
+  1.5) p="$WORKDIR/puli-1.5"; model="$p/Loyal-Puli-1.5-30B-Q4_K_M.gguf" ;;
+esac
 python3 tools/puli/verify.py --download --gguf "$model" --tokenizer "$LLAMA_LIB_DIR/llama-tokenize"
 python3 tools/puli/plans.py
 (cd "$p" && sha256sum -c gguf-SHA256SUMS)
@@ -51,5 +73,37 @@ With `--stream`, the converter discards only packed inputs it fetched for this r
 
 - `verification.json` reports byte lengths, digests and reconstruction errors for the finished tensors. Every encoded row goes through GGML validation. Matrix errors compare the stored weights with the restored BF16 rows.
 - [verify.py](verify.py) reconstructs 198 selected rows independently in float64 using a dense Sylvester matrix. It checks the stored bytes, separately decodes GGML blocks with gguf-py and compares 93 token IDs across six multilingual and code examples.
-- [plans.py](plans.py) writes `memory.csv` for seven contexts from 2K through 128K, with F16, Q8_0 and Q4_0 caches. Each total counts model, context and compute allocations for one CPU sequence, Flash Attention, 512 batch tokens and a 128-token microbatch. Repacked model bytes are already included. The total excludes other process memory, operating system use and any transient duplication when repacking.
-- [The short-answer protocol](probes.md) checks whether the software can generate usable completions. A correct tensor conversion alone cannot establish that.
+- [plans.py](plans.py) writes `memory.csv` for seven contexts from 2K through 128K and a further 256K plan for Puli 1.5, with F16, Q8_0 and Q4_0 caches. Each total counts model, context and compute allocations for one CPU sequence, Flash Attention, 512 batch tokens and a 128-token microbatch. Repacked model bytes are already included. The total excludes other process memory, operating system use and any transient duplication when repacking.
+- [The Puli 1.0 short-answer protocol](probes.md) checks whether the software can generate usable completions. A correct tensor conversion alone cannot establish that.
+
+## Reproduce the Puli 1.5 check
+
+Install the [CPU runner](../../puli-cpu/) for the reference tokenizer and template. Use the same `WORKDIR`, `p` and `model` from the 1.5 build. Use the [official Linux b13638 libraries](../vision/README.md#exact-build-used-for-the-published-file) for this step. Set `LLAMA_LIB_DIR` to the directory containing the libraries and `llama-tokenize`. The command below selects the Haswell backend on AVX2 Linux.
+
+```sh
+export LD_LIBRARY_PATH="$LLAMA_LIB_DIR"
+export GGML_BACKEND_PATH="$LLAMA_LIB_DIR/libggml-cpu-haswell.so"
+c++ -O2 -Wall -Wextra -Werror -std=c++17 \
+  -I"$WORKDIR/llama.cpp/include" -I"$WORKDIR/llama.cpp/ggml/include" \
+  tools/puli/batch.cpp -L"$LLAMA_LIB_DIR" -lllama -lggml -lggml-base -o "$p/puli-batch"
+python3 tools/puli/batch.py --files "$p" --gguf "$model" --batch "$p/puli-batch" \
+  --tokenizer "$LLAMA_LIB_DIR/llama-tokenize" --out "$p/answers.json"
+```
+
+[The eight prompts and targets](probe.py) cover addition, copying, a capital city, Spanish, counting, JSON extraction, a color and sorting. The test fixes the template date at 24 December 2026, requests low effort, opens the answer channel and compares the prompt IDs with llama-tokenize. The first 149 tokens are shared. Eight independent sequences use a single 2,048-token context, greedy decoding, up to 16 new tokens, F16 cache, two CPU threads, no repacking and 512-token batches and microbatches.
+
+All eight outputs were nonempty and stopped. Seven matched after normalization. The model missed the copying target `K7Q9`. This is a smoke test. Batch size can change rounding and generated text. The 1.0 tests used independent llama-completion processes. These numbers cannot rank the two releases.
+
+## Compare the packed and repacked CPU paths
+
+**Powered by Loyal Puli 1.5 by [Loyal](https://loyal.ai).** The [CPU runner](../../puli-cpu/) quantizes activations. With `--compact`, it maps the unmodified checkpoint and decodes each ternary row as needed. This trades compute time for lower memory use. [Open the notebook](https://colab.research.google.com/github/paul-cch/which-gguf/blob/puli-cpu-v0.2.0/puli-cpu/quickstart-1.5.ipynb) or [read its code](../../puli-cpu/quickstart-1.5.ipynb). The notebook checks for 8 GiB of available RAM and 9 GiB of free disk.
+
+[Our two-question test](../../data/puli-1.5-compact.json) used 2 CPU threads with a 2,100 MiB memory limit and a 64 MiB swap limit. Both answers matched. Peak process RSS was 2.04 GiB. It took **341 seconds** to check the files, prepare the model, process two questions and stop. A tight memory limit forces repeated disk reads. For everyday use, leave enough RAM for the 6.95 GB of weights, runtime and cache. This test shows that paging works. It gives no speed estimate for a machine with more RAM.
+
+To reproduce the arithmetic check, install the 0.2.0 CPU runner and point [check_compact.py](check_compact.py) at the verified original files. The check compares eight embedding rows and feeds the same five synthetic vectors into each projection of the first and last layers. All [1,239,040 output values](../../data/puli-1.5-kernels.json) matched across the two layouts in both activation modes. This covers selected layers. Whole-model outputs can differ between implementations.
+
+```sh
+python3 tools/puli/check_compact.py ./Puli1.5
+printf '%s\n' 'What is 17 + 25? Reply with just the number.' 'What is the capital of Japan? One word.' /quit | \
+  puli-cpu --model-dir ./Puli1.5 --release 1.5 --compact --threads 2 --max-tokens 8 --seed 44 --interactive
+```

@@ -1,4 +1,4 @@
-"""Checked source files and GGUF layout for the 52-layer Loyal Puli 30B release."""
+"""Checked source files and GGUF layout for Loyal Puli 30B and Loyal Puli 1.5."""
 
 from __future__ import annotations
 
@@ -15,14 +15,25 @@ import numpy as np
 import requests
 
 ROOT = Path(__file__).resolve().parents[2]
-WORK = Path(os.environ.get("WORKDIR", ROOT / ".work")).resolve() / "puli"
+RELEASE = os.environ.get("PULI_RELEASE", "1.0")
+if RELEASE not in {"1.0", "1.5"}:
+    raise ValueError("Set PULI_RELEASE to 1.0 or 1.5")
+WORK = Path(os.environ.get("WORKDIR", ROOT / ".work")).resolve() / (
+    "puli" if RELEASE == "1.0" else "puli-1.5"
+)
+LABEL = "Loyal Puli 30B"
 REPO = "LoyalAI/Loyal-Puli-30B"
 REV = "4050012f91e3fb088446b4938b4fbb3553564bc0"
 MANIFEST = "653cf2ffb831cb5c1bd9e1bedd394858b1ea7921a18c129bcb04260bf06a5f16"
+if RELEASE == "1.5":
+    LABEL = "Loyal Puli 1.5"
+    REPO = "LoyalAI/Loyal-Puli-1.5-30B"
+    REV = "a3a0fa4d2e87904e685058327d790f532a07efcf"
+    MANIFEST = "ec050a1f22de9172e88a7d4a5b371649c4f59756fc738d239db758046d39b0cf"
 NAL = "a9ea0204df7b1a1c83b3bdef4019e388167688846f3dfa71f941ef53f0da8db3"
 BASE = f"https://huggingface.co/{REPO}"
-CREDIT = "Based on Loyal Puli 30B by Loyal (https://loyal.ai). Converted to mixed Q4_K_M GGUF by Which GGUF?"
-NAME = "Loyal-Puli-30B-Q4_K_M.gguf"
+CREDIT = f"Based on {LABEL} by Loyal (https://loyal.ai). Converted to mixed Q4_K_M GGUF by Which GGUF?"
+NAME = REPO.split("/")[1] + "-Q4_K_M.gguf"
 Q = gguf.GGMLQuantizationType
 
 
@@ -187,7 +198,7 @@ def header(dest):
     writer.add_sampling_top_k(gen["top_k"])
     writer.add_sampling_top_p(gen["top_p"])
     writer.add_sampling_temp(gen["temperature"])
-    writer.add_name("Loyal Puli 30B Q4_K_M")
+    writer.add_name(f"{LABEL} Q4_K_M")
     writer.add_size_label("28B")
     writer.add_license("other")
     writer.add_license_name("No Anthropic License v1.0")
@@ -200,7 +211,7 @@ def header(dest):
     writer.add_source_url(f"{BASE}/tree/{REV}")
     writer.add_repo_url("https://github.com/paul-cch/which-gguf")
     writer.add_base_model_count(1)
-    writer.add_base_model_name(0, "Loyal Puli 30B")
+    writer.add_base_model_name(0, LABEL)
     writer.add_base_model_repo_url(0, BASE)
     writer.add_block_count(cfg["num_hidden_layers"])
     writer.add_context_length(cfg["max_position_embeddings"])

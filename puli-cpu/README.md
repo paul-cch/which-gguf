@@ -1,4 +1,34 @@
-# Run Loyal Puli 30B on a Linux CPU
+# Run Loyal Puli 1.5 on a Linux CPU
+
+Powered by Loyal Puli 1.5 by [Loyal](https://loyal.ai). Which GGUF? reads the original packed weights and quantizes activations on an x86-64 CPU with AVX2 and FMA. This independent text runner needs neither CUDA nor PyTorch.
+
+## Start with the 6.98 GB Puli 1.5 download
+
+Read the [license](https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B/blob/a3a0fa4d2e87904e685058327d790f532a07efcf/LICENSE-NAL.txt) and [usage policy](https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B/blob/a3a0fa4d2e87904e685058327d790f532a07efcf/USAGE_POLICY.md) first. The model is intended for adults. Section 10 requires attribution, including on private runs. Section 11 restricts integration with Anthropic products and use of the weights and outputs. The independent runner is MIT licensed.
+
+Use the [Linux wheel](https://github.com/paul-cch/which-gguf/releases/tag/puli-cpu-v0.2.0) with [uv](https://docs.astral.sh/uv/), glibc 2.34 or later and the GNU OpenMP runtime. Allow 9 GiB of free disk space for the model and environment. The first command downloads the program and the selected checkpoint. Leave off `--download` on later runs.
+
+```sh
+wheel=https://github.com/paul-cch/which-gguf/releases/download/puli-cpu-v0.2.0/which_gguf_puli_cpu-0.2.0-cp312-cp312-linux_x86_64.whl
+uvx --python 3.12 --from "$wheel" puli-cpu --release 1.5 --download --compact -i
+```
+
+Already have [Loyal’s download](https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B)? Use the same wheel variable and point the runner at the existing directory. It verifies all 55 weight files, the tokenizer, template, configuration, policy and licenses. No model repository Python runs.
+
+```sh
+uvx --python 3.12 --from "$wheel" puli-cpu --release 1.5 --model-dir ./Puli1.5 --check
+uvx --python 3.12 --from "$wheel" puli-cpu --release 1.5 --model-dir ./Puli1.5 --compact 'What is 17 + 25? Just the number.'
+```
+
+1. **Use `--compact` for limited RAM.** The runner maps the 6.95 GB of packed weight files read-only. Each worker expands one ternary row at a time. This avoids a second checkpoint on disk. A machine that cannot keep the active weights in RAM will read them from disk repeatedly and can be very slow.
+2. **Leave off `--compact` for repeated use with more RAM.** The runner unpacks the same codes once into an AVX2 layout in memory. Both paths use the same tokenizer and arithmetic. Use `--precise` to reduce activation rounding error.
+3. **Keep `--release 1.5` on every invocation.** The default is still Puli 1.0 so existing commands keep working. Each release has its own pinned files and cache. The older `--mapped` download only works with Puli 1.0.
+
+Puli 1.5 uses `reasoning_effort` in its chat template. The runner requests low effort and opens the answer channel directly. Use `--think low` to allow a separate reasoning step. Interactive mode caches only the fixed prompt prefix. Each input starts a new conversation. The limit is 8,192 tokens including the template and reply.
+
+[Rebuild the GGUF](../tools/puli/) · [Star Which GGUF?](https://github.com/paul-cch/which-gguf) to find the runner, test scripts and hardware guides again.
+
+## Original Puli 30B (1.0)
 
 Powered by Loyal Puli 30B by [Loyal](https://loyal.ai) when using the original weights. The optional AVX2 files are based on Loyal Puli 30B by [Loyal](https://loyal.ai). Which GGUF? repacked their ternary weights for memory mapping and uses quantized activations.
 
@@ -8,7 +38,7 @@ Use the original 7 GB download on an x86-64 Linux machine with AVX2 and FMA. The
 
 **[Run a local Chat Completions server](../tools/puli/server/)** with the original files, this runner’s cache or the mapped layout. The [command builder](https://paul-cch.github.io/which-gguf/loyal-puli-30b/#layout=original&run=api&files=folder) can reuse an existing download.
 
-## Try it
+### Try Puli 1.0
 
 [Open the CPU notebook in Colab](https://colab.research.google.com/github/paul-cch/which-gguf/blob/puli-cpu-v0.1.0/puli-cpu/quickstart.ipynb) · [Read the notebook](quickstart.ipynb) · [Linux wheels for Python 3.11–3.14](https://github.com/paul-cch/which-gguf/releases/tag/puli-cpu-v0.1.0)
 
@@ -28,7 +58,7 @@ puli-cpu --model-dir ./Puli --check
 puli-cpu --model-dir ./Puli 'Give the French word for snow.'
 ```
 
-## Choose a layout
+### Choose a Puli 1.0 layout
 
 | Files | Download | What happens when you start the program |
 |---|---:|---|
@@ -51,7 +81,7 @@ python3 -m puli_cpu.repack ./Puli ./Puli-AVX2
 puli-cpu --mapped --model-dir ./Puli-AVX2 --check
 ```
 
-The converter checks the input files, writes to a new directory and checks every output tensor. Allow 9 GiB of extra disk space. The runner checks the SHA-256 manifest and each selected file at startup. This adds I/O even when you choose memory mapping. By default, downloads go to separate folders under `~/.cache/which-gguf/puli`. The runner honors `XDG_CACHE_HOME`.
+New local repacks correct the base model name in NOTICE. The runner verifies both the original and corrected manifests. All tensor hashes are identical. The converter checks the input files, writes to a new directory and checks every output tensor. Allow 9 GiB of extra disk space. The runner checks the SHA-256 manifest and each selected file at startup. This adds I/O even when you choose memory mapping. By default, downloads go to separate folders under `~/.cache/which-gguf/puli`. The runner honors `XDG_CACHE_HOME`.
 
 ## Generation controls
 
@@ -83,7 +113,7 @@ The runner fetches a pinned list of model data files only when explicitly asked.
 
 ## How it works
 
-The CPU kernel applies the learned diagonal and a normalized 512-point Walsh–Hadamard transform to each input. A 32-byte load provides 128 ternary coefficients. AVX2 sign and integer dot-product instructions apply their per-group gains before a floating-point block reduction. The embedding uses three-bit codes. Four-bit and int8 paths handle the other matrices.
+The CPU kernel applies the learned diagonal and a normalized 512-point Walsh–Hadamard transform to each input. For the repacked layout a 32-byte load provides 128 ternary coefficients. Compact mode decodes five trits per byte and handles rows that share a byte. AVX2 sign and integer dot-product instructions apply their per-group gains before a floating-point block reduction. The embedding uses three-bit codes. Four-bit and int8 paths handle the other matrices.
 
 For each projection, the runner uses a signed eight-bit approximation to the transformed activations. Two-pass mode quantizes and evaluates the residual as well. This differs numerically from Loyal’s CUDA and Metal implementations. Attention uses float32 with a sliding cache on 39 layers and full attention on 13.
 

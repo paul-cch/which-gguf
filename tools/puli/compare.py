@@ -12,11 +12,14 @@ from probe import CASES, sha
 # The first version had the same native path. Its GGUF run included a
 # terminal message from llama-completion in the answer, so reject that run.
 ORIGINAL_PROBE = "f1b0bfe3cf38656560fe3110ab7527f0b6360b10db62211c37587348b25c65b5"
+CORRECTED_PROBE = "37cf841a50034f74f2412fa03ed88acc5dd54b1cb568a38a6104d88303f80f41"
 
 
 def read(path):
     report = json.loads(path.read_bytes())
-    allowed = {sha(Path(__file__).with_name("probe.py"))}
+    if report.get("release", "1.0") != "1.0":
+        raise ValueError("The mapped layout comparison only covers Puli 1.0.")
+    allowed = {sha(Path(__file__).with_name("probe.py")), CORRECTED_PROBE}
     if report["engine"] in ("original", "mapped", "precise"):
         allowed.add(ORIGINAL_PROBE)
     if report["program"] not in allowed:

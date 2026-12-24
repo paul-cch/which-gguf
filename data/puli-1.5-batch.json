@@ -1,0 +1,95 @@
+{
+  "backend_sha256": "88af35e5682bad35af8e39fbba22ac25e156f634c6a7ca848bdf27c1557689af",
+  "batch": 512,
+  "cache": "f16",
+  "cases": [
+    {
+      "answer_tokens_with_stop": 2,
+      "case": "addition",
+      "ended": true,
+      "matches": true,
+      "nonempty": true,
+      "prompt_sha256": "894c2a4b4d7b3dfa35947555f94fdbe6e1465adc6177c3289d1d2d0fa843b733",
+      "prompt_tokens": 169
+    },
+    {
+      "answer_tokens_with_stop": 6,
+      "case": "copy",
+      "ended": true,
+      "matches": false,
+      "nonempty": true,
+      "prompt_sha256": "e07981278637fd660d66c452c7fca2b9e665e0763a4c03bf00eaff809a70458c",
+      "prompt_tokens": 169
+    },
+    {
+      "answer_tokens_with_stop": 2,
+      "case": "capital",
+      "ended": true,
+      "matches": true,
+      "nonempty": true,
+      "prompt_sha256": "5673346b6fb1b32f323b8ba1abc86c72103d77bec171c919ab771b5d8b48cf18",
+      "prompt_tokens": 165
+    },
+    {
+      "answer_tokens_with_stop": 3,
+      "case": "spanish",
+      "ended": true,
+      "matches": true,
+      "nonempty": true,
+      "prompt_sha256": "77b8b0d951bbe736202ac60d14f456d6f023dcbb898ba2d316481a80fd2625f9",
+      "prompt_tokens": 170
+    },
+    {
+      "answer_tokens_with_stop": 2,
+      "case": "quantity",
+      "ended": true,
+      "matches": true,
+      "nonempty": true,
+      "prompt_sha256": "7f0e1efa5dc90898cb6929e4a6d7666449b56d20f9e221712a962bf8f5105602",
+      "prompt_tokens": 177
+    },
+    {
+      "answer_tokens_with_stop": 2,
+      "case": "field",
+      "ended": true,
+      "matches": true,
+      "nonempty": true,
+      "prompt_sha256": "8b63edd5b685414a293f51ec4ed9d9ed6f1e5e2652e2aa00628f1f12382ede5b",
+      "prompt_tokens": 179
+    },
+    {
+      "answer_tokens_with_stop": 2,
+      "case": "color",
+      "ended": true,
+      "matches": true,
+      "nonempty": true,
+      "prompt_sha256": "29e471324cf9861586fbbd07ba0176583aafab0919559f0370a98621736bdf8f",
+      "prompt_tokens": 170
+    },
+    {
+      "answer_tokens_with_stop": 6,
+      "case": "sort",
+      "ended": true,
+      "matches": true,
+      "nonempty": true,
+      "prompt_sha256": "f4c84168e28a09b34ae2e63bc9175328960bf774538182a03e4d49d8eb38864b",
+      "prompt_tokens": 173
+    }
+  ],
+  "checks_sha256": "6add9c3adfb4edb812d4ea45176de214fad17f4f2dbe01062f1037b77bd3ea2b",
+  "context_total": 2048,
+  "credit": "Based on Loyal Puli 1.5 by Loyal (https://loyal.ai). Converted to mixed Q4_K_M GGUF by Which GGUF?",
+  "engine": "CPU batch, shared prefix, direct answers",
+  "greedy": true,
+  "llama_cpp": "b13638",
+  "max_new_tokens": 16,
+  "microbatch": 512,
+  "model_sha256": "e2facde3d545aa7b9bd8fb0ffd5a12373305f22f6480f3cb7f8b26c5d4f8d189",
+  "output_token_sha256": "3064ec8cc1248fd168a2c3e2d6e313db93680a5a78e309ce53922a78356739bc",
+  "program_sha256": "5c244ec3697598c5e445b4c1b1d0d84ab200d7f551df852463aeb6d8defee19f",
+  "reasoning_effort": "low",
+  "repack": false,
+  "sequences": 8,
+  "template_date": "2026-12-24",
+  "threads": 2
+}

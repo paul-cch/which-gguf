@@ -138,6 +138,10 @@ hf gguf diff unsloth/DeepSeek-V4.1-Flash-1214-GGUF:UD-IQ1_S UD-IQ1_M
 
 **[Qwen4-35B-A3B in 15.23 GiB on disk](https://paul-cch.github.io/which-gguf/qwen4-engram/)** with a smaller lookup table. Compare 4,096 predictions per version, check CPU memory and get the command for [the smaller files](https://huggingface.co/paulccg/Qwen4-35B-A3B-Engram-GGUF). You can reuse Unsloth’s UD-IQ2_XXS or UD-Q3_K_XL first file.
 
+**[Run Puli 1.5 on an AVX2 Linux CPU](puli-cpu/)** using the original 6.98 GB download. Compact mode reads the packed weights in place. [Try the notebook](puli-cpu/quickstart-1.5.ipynb) or use the [19.25 GB llama.cpp conversion](tools/puli/). The [eight-prompt check](data/puli-1.5-batch.json) matched seven targets and missed the copying instruction.
+
+Powered by Loyal Puli 1.5 by [Loyal](https://loyal.ai) with the original weights. The mixed Q4_K_M conversion is based on Loyal Puli 1.5 by [Loyal](https://loyal.ai).
+
 **[Run Loyal Puli 30B on a Linux CPU](puli-cpu/)** with the original 7.00 GB checkpoint or the [8.51 GB memory-mapped download](https://huggingface.co/paulccg/Loyal-Puli-30B-AVX2). The mapped layout peaked at 7.73 GiB on eight short prompts. The [standard llama.cpp GGUF](https://huggingface.co/paulccg/Loyal-Puli-30B-GGUF) peaked at 18.16 GiB. [Compare all three layouts on your machine’s memory budget](https://paul-cch.github.io/which-gguf/loyal-puli-30b/). [Open the CPU notebook](https://colab.research.google.com/github/paul-cch/which-gguf/blob/puli-cpu-v0.1.0/puli-cpu/quickstart.ipynb).
 
 **[Serve Puli without vLLM](tools/puli/server/)** using the files you have. The 63 KB server supports local text Chat Completions and streaming with any of the three layouts. [Choose a command](https://paul-cch.github.io/which-gguf/loyal-puli-30b/#layout=original&run=api&files=folder) · [Nine real requests](data/puli-api.json)

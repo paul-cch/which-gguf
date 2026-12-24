@@ -8,6 +8,7 @@ import mmap
 import struct
 from pathlib import Path
 
+import ml_dtypes
 import numpy as np
 from safetensors import safe_open
 
@@ -15,6 +16,7 @@ from . import MAPPED_CREDIT
 from ._kernels import Linear
 
 DTYPES = {
+    "BF16": np.dtype(ml_dtypes.bfloat16),
     "F16": np.dtype("<f2"),
     "F32": np.dtype("<f4"),
     "U8": np.dtype("u1"),
@@ -24,7 +26,7 @@ PARTS = tuple(f"model-{i:05d}-of-00015.safetensors" for i in range(1, 16))
 EMBED = "model.language_model.embed_tokens.weight"
 
 
-def read_tensors(path: Path):
+def read_tensors(path: Path, *, source=False):
     # The SafeTensors reader validates the full layout. The NumPy backend copies
     # returned tensors, so build read-only views over the same file separately.
     with path.open("rb") as f:
@@ -38,11 +40,11 @@ def read_tensors(path: Path):
     arrays = {}
     with safe_open(path, framework="np") as file:
         if (
-            metadata != {"credit": MAPPED_CREDIT}
+            metadata != (None if source else {"credit": MAPPED_CREDIT})
             or file.metadata() != metadata
             or set(header) != set(file.keys())
         ):
-            raise ValueError("Expected the CPU version of Puli")
+            raise ValueError("Unexpected checkpoint metadata")
         for key, spec in header.items():
             ref = file.get_slice(key)
             if (
@@ -90,4 +92,36 @@ def load(directory):
         restore(head, "lm_head"),
         head["norm"],
         tuple(embeddings[EMBED + "." + suffix] for suffix in ("q", "s", "d")),
+    )
+
+
+class PackedFile:
+    """Expose the subset of SafeTensors used by the projection loader as read-only views."""
+
+    def __init__(self, path):
+        self.items = read_tensors(path, source=True)
+
+    def get_tensor(self, name):
+        return self.items[name]
+
+    def keys(self):
+        return self.items.keys()
+
+
+def load_compact(directory, progress):
+    from .model import load_layer, projection
+
+    embeddings = PackedFile(directory / "embedding.st")
+    head = PackedFile(directory / "head.st")
+    aux = PackedFile(directory / "scales.st")
+    layers = []
+    for i in range(52):
+        layers.append(load_layer(directory, aux, i, compact=True))
+        if progress:
+            progress(i + 1)
+    return (
+        layers,
+        projection("lm_head", head, head),
+        head.get_tensor("model.language_model.norm.weight").astype("f"),
+        tuple(embeddings.get_tensor(EMBED + "." + k) for k in ("q", "s", "d")),
     )

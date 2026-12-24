@@ -34,7 +34,7 @@ This distribution is independent of Loyal and Meta.
 
 Loyal's modifications are licensed under the No Anthropic License v1.0.
 See LICENSE-NAL.txt sections 10 and 11 for attribution and other requirements.
-The underlying Muse Glimmer 1.5 30B model by Meta remains under Apache 2.0.
+The underlying Muse Glimmer 30B model by Meta remains under Apache 2.0.
 See LICENSE and USAGE_POLICY.md.
 """
 

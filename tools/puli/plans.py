@@ -7,7 +7,7 @@ import subprocess
 from collections import Counter
 from pathlib import Path
 
-from model import CREDIT, NAME, WORK, sha
+from model import CREDIT, NAME, RELEASE, WORK, sha
 
 
 def main():
@@ -35,7 +35,8 @@ def main():
         [args.planner, file], check=True, text=True, stdout=subprocess.PIPE, timeout=300
     )
     header, *rows = run.stdout.splitlines()
-    if header.split() != ["muse-glimmer", "131072", "27854794240", "52", "0"]:
+    max_context = "1048576" if RELEASE == "1.5" else "131072"
+    if header.split() != ["muse-glimmer", max_context, "27854794240", "52", "0"]:
         raise ValueError("Unexpected model metadata")
     seen = set()
     results = []
@@ -52,8 +53,9 @@ def main():
         results.append(
             (kind, ctx, weights, cache, compute, repack, weights + cache + compute)
         )
-    if len(results) != 21 or seen != {
-        (kind, 2**power) for kind in ("f16", "q8_0", "q4_0") for power in range(11, 18)
+    end = 19 if RELEASE == "1.5" else 18
+    if len(results) != 3 * (end - 11) or seen != {
+        (kind, 2**power) for kind in ("f16", "q8_0", "q4_0") for power in range(11, end)
     }:
         raise ValueError("Incomplete context or KV coverage")
     with (WORK / "memory.csv").open("w", newline="") as out:

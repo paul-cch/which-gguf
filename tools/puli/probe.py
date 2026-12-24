@@ -204,6 +204,7 @@ def main():
         required=True,
         choices=["original", "mapped", "precise", "gguf", "tokens"],
     )
+    cli.add_argument("--release", choices=("1.0", "1.5"), default="1.0")
     cli.add_argument("--gguf", type=Path)
     cli.add_argument("--bin", type=Path, help="Directory containing b13638 tools")
     cli.add_argument("--out", required=True, type=Path)
@@ -214,6 +215,10 @@ def main():
     credit = (
         BASED if use_gguf else (CREDIT if args.engine == "original" else MAPPED_CREDIT)
     )
+    if args.release == "1.5":
+        if args.engine in ("mapped", "precise"):
+            cli.error("Mapped files are available for Puli 1.0 only.")
+        credit = credit.replace("Loyal Puli 30B", "Loyal Puli 1.5")
     print(credit, flush=True)
     if use_gguf and not (args.bin and args.gguf):
         cli.error("The GGUF route needs --bin and --gguf.")
@@ -221,11 +226,16 @@ def main():
     os.environ.setdefault("OMP_WAIT_POLICY", "PASSIVE")
     if args.engine != "tokens":
         check_host()
-        check_files(args.files, mapped=args.engine in ("mapped", "precise"))
-    template = Prompts(args.files, None)
+        check_files(
+            args.files,
+            mapped=args.engine in ("mapped", "precise"),
+            release=args.release,
+        )
+    template = Prompts(args.files, None, args.release, current_date="2026-12-24")
     report = {
         "credit": credit,
         "engine": args.engine,
+        "release": args.release,
         "cases": [],
         "program": sha(Path(__file__)),
     }

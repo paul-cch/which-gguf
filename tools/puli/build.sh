@@ -10,7 +10,12 @@ lib="${LLAMA_LIB_DIR:-$workspace/build/bin}"
     echo 'Build the pinned llama.cpp with tools/build-planner.sh first.' >&2
     exit 1
 }
-dest="${PULI_LIBRARY:-$workspace/puli/pack.so}"
+case "${PULI_RELEASE:-1.0}" in
+    1.0) subdir=puli ;;
+    1.5) subdir=puli-1.5 ;;
+    *) echo 'Set PULI_RELEASE to 1.0 or 1.5.' >&2; exit 1 ;;
+esac
+dest="${PULI_LIBRARY:-$workspace/$subdir/pack.so}"
 mkdir -p "$(dirname "$dest")"
 exec 9>"$(dirname "$dest")/puli.lock"
 flock -n 9 || { echo 'A conversion is using this directory.' >&2; exit 1; }
