@@ -12,6 +12,8 @@ The model has a 35B mixture of experts based on Qwen4-35B-A3B and another 20.48 
 
 The lookup table survives the conversion exactly. **The rest of the model changes.** Use the [paired test](evaluation.md) to compare predictions against another GGUF. The conversion targets text generation. It includes neither a vision encoder nor an MTP layer.
 
+Already downloaded the original and seeing `blobs/SHA256SUMS`? [Run Loyal’s unpacker from the Hugging Face cache](cache.md) without copying the weights.
+
 ## What ran on a CPU?
 
 We ran the three files together on unmodified llama.cpp b13638 for Linux. The server peaked at **11.48 GiB** for six short requests at 2K with an F16 cache. The [full allocation plan](../../data/pack-of-pups-server.csv) counts 15.03 GiB at that setting, including the entire 4.17 GiB lookup table. A short chat touches only some of its pages. Neither number guarantees that longer chats will fit.
