@@ -1,10 +1,15 @@
 #!/usr/bin/env bash
 # Compile the memory-only planner against the official Linux Vulkan release.
 set -euo pipefail
-if [ "$#" -ne 3 ]; then
-    echo "Usage: bash tools/moe/build.sh LLAMA_SOURCE RELEASE_LIBDIR OUTPUT" >&2
+if [ "$#" -lt 3 ] || [ "$#" -gt 4 ]; then
+    echo "Usage: bash tools/moe/build.sh LLAMA_SOURCE RELEASE_LIBDIR OUTPUT [plan|layers]" >&2
     exit 2
 fi
+program="${4:-plan}"
+case "$program" in
+    plan|layers) ;;
+    *) echo "Choose plan or layers" >&2; exit 2 ;;
+esac
 root="$(cd "$(dirname "$0")" && pwd)"
 src="$(cd "$1" && pwd)"
 bin="$(cd "$2" && pwd)"
@@ -20,6 +25,6 @@ f13ad3bc7c8a72c680c201ad41fd1dabf9fb5f3524dad4a3217905858bee3902  libggml-base.s
 1d5db73cc64324b95fe58cbf09a8d4d7c33996ebe0b121179dd3004bbef6ffa0  llama-fit-params
 DIGESTS
 )
-c++ -std=c++17 -O2 -Wall -Wextra "$root/plan.cpp" \
+c++ -std=c++17 -O2 -Wall -Wextra "$root/$program.cpp" \
     -I"$src/include" -I"$src/src" -I"$src/ggml/include" \
     -L"$bin" -Wl,-rpath,"$bin" -lllama -lggml -lggml-base -o "$3"

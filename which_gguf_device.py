@@ -134,6 +134,26 @@ def cache_sizes(text):
     return list(dict.fromkeys(map(int, parts)))
 
 
+def expert_counts(text):
+    """Bound the number of local planner invocations, including a full Qwen4 sweep."""
+    integer = r"(?:0|[1-9][0-9]{0,2})"
+    if re.fullmatch(integer + r"\.\." + integer, text):
+        first, last = map(int, text.split(".."))
+        if 0 <= first <= last <= 128:
+            return list(range(first, last + 1))
+    else:
+        parts = text.split(",")
+        if len(parts) <= 129 and all(re.fullmatch(integer, x) and int(x) <= 128 for x in parts):
+            return list(dict.fromkeys(map(int, parts)))
+    raise argparse.ArgumentTypeError("Use expert layer counts from 0 to 128, e.g. 0,14,16,18 or 0..40.")
+
+
+def has_experts(data):
+    # These are the checksummed sizing templates, with the tokenizer contents removed.
+    return any(re.search(rb"blk\.[0-9]+\.ffn_(up|down|gate|gate_up)_(ch|)exps", prefix)
+               for prefix in data.values())
+
+
 def context(text):
     suffix = text[-1:].lower()
     scale = {"k": 1024, "m": 1024**2}.get(suffix, 1)
@@ -147,7 +167,7 @@ def buffer_label(kind, name, number):
     if kind == "host":
         return "Host"
     if kind == "device":
-        pattern = r"(?:CUDA|Vulkan|ROCm|Metal|OpenCL|CANN|HIP|SYCL|MUSA|BLAS|WebGPU)[0-9]{0,3}"
+        pattern = r"(?:CUDA|Vulkan|ROCm|Metal|MTL|OpenCL|CANN|HIP|SYCL|MUSA|BLAS|WebGPU)[0-9]{0,3}"
         return name if re.fullmatch(pattern, name, re.I) else f"Device {number}"
     known = {"CPU_REPACK", "CPU_AMX", "AMX", "CPU_Mapped", "CPU_HBM", "CPU", "Vulkan_Host", "CUDA_Host"}
     return name if name in known else f"Extra {number}"
@@ -181,7 +201,7 @@ def parse_report(stdout):
     return result
 
 
-def probe(binary, model, args, ngl, expert_cache=None):
+def probe(binary, model, args, ngl, expert_cache=None, *, n_cpu_moe=None, no_repack=False):
     key, _, value = args.kv.partition("/")
     cmd = [
         binary, "--offline", "--fit-print", "on", "--log-jsonl", "-m", str(model),
@@ -190,15 +210,22 @@ def probe(binary, model, args, ngl, expert_cache=None):
     ]
     if args.device:
         cmd.extend(["-dev", args.device])
-    if expert_cache is not None:
+    if n_cpu_moe is not None:
+        if ngl != "all" or expert_cache is not None or args.cpu_moe:
+            raise ValueError("Compare -ncmoe separately with -ngl all and the expert cache off.")
+        cmd.extend(["--no-repack", "-ncmoe", str(n_cpu_moe)])
+    elif expert_cache is not None:
         # Keep the host layout constant for the uncached reference too.
         # The expert cache cannot read back repacked CPU weights in b13638.
         cmd.extend(["--cpu-moe", "--no-repack", "--moe-cache-mib", str(expert_cache)])
     elif args.cpu_moe:
         cmd.append("--cpu-moe")
+    elif no_repack:
+        cmd.append("--no-repack")
     if args.no_kv_offload:
         cmd.append("--no-kv-offload")
-    env = {k: v for k, v in os.environ.items() if not k.startswith(("LLAMA_ARG_", "HF_TOKEN"))}
+    env = {k: v for k, v in os.environ.items()
+           if not k.startswith(("LLAMA_ARG_", "HF_TOKEN", "HUGGING_FACE_HUB_TOKEN"))}
     env["HF_HUB_OFFLINE"] = "1"
     # b13638 queues its JSON event on a logging thread. A successful process
     # can exit after the final Host line but before that event reaches stdout.
@@ -209,7 +236,8 @@ def probe(binary, model, args, ngl, expert_cache=None):
             cmd, env=env, stdin=subprocess.DEVNULL, capture_output=True, timeout=120,
         )
         if result.returncode:
-            raise ValueError(f"{BINARY} failed for -ngl {ngl} (exit {result.returncode}). "
+            flag = "" if n_cpu_moe is None else f" -ncmoe {n_cpu_moe}"
+            raise ValueError(f"{BINARY} failed for -ngl {ngl}{flag} (exit {result.returncode}). "
                              "Check device and cache support. " + USAGE)
         if b"fit_memory_breakdown" in result.stdout or not re.search(rb"(?m)^Host \d+ ", result.stdout):
             break
@@ -217,6 +245,10 @@ def probe(binary, model, args, ngl, expert_cache=None):
             break
     rows = parse_report(result.stdout)
     run = {"gpu_layers": ngl, "rows": rows}
+    if n_cpu_moe is not None:
+        if not any(row["kind"] == "device" and row["self"] for row in rows):
+            raise ValueError("An expert layer comparison needs an offload device. No device allocation was reported.")
+        run["n_cpu_moe"] = n_cpu_moe
     if expert_cache is not None:
         if not any(row["kind"] == "device" and row["self"] for row in rows):
             raise ValueError("An expert cache needs an offload device. No device allocation was reported.")
@@ -229,6 +261,12 @@ def run(args):
     if not binary:
         raise ValueError(USAGE + " Put it on PATH or pass --binary.")
     sizes = getattr(args, "moe_cache_mib", None)
+    counts = getattr(args, "n_cpu_moe", None)
+    if counts is not None:
+        if sizes is not None or args.cpu_moe:
+            raise ValueError("Use --n-cpu-moe without --cpu-moe or --moe-cache-mib.")
+        if args.gpu_layers != ["all"] or (args.device or "").lower() == "none":
+            raise ValueError("Use --n-cpu-moe with --gpu-layers all and an offload device.")
     if sizes is not None and (args.gpu_layers != ["all"] or (args.device or "").lower() == "none"):
         raise ValueError("Use --moe-cache-mib with --gpu-layers all and an offload device.")
     out = {
@@ -245,9 +283,17 @@ def run(args):
             build, data = select(bundle(args.offline), args.repo, args.quant)
             if args.context > build["limit"]:
                 raise ValueError("Context exceeds this model’s declared limit.")
+            if counts is not None:
+                if not has_experts(data):
+                    raise ValueError("This build has no routed expert weights. Try --gpu-layers instead.")
+                if max(counts) > build["layers"]:
+                    raise ValueError(f"Choose at most {build['layers']} main layers for this build.")
             out.update({k: build[k] for k in ("repo", "revision", "quant")})
             model = prepare(Path(tmp), build, data)
-        if sizes is None:
+        if counts is not None:
+            out["no_repack"] = True
+            out["runs"] = [probe(binary, model, args, "all", n_cpu_moe=n) for n in counts]
+        elif sizes is None:
             out["runs"] = [probe(binary, model, args, n) for n in args.gpu_layers]
         else:
             out.update(cpu_moe=True, no_repack=True)
@@ -258,16 +304,23 @@ def run(args):
 def render(result):
     print("llama.cpp planned buffers · MiB ·", result["context_tokens"], "tokens ·", result["kv_type"])
     sweep = "moe_cache_mib" in result["runs"][0]
+    split = "n_cpu_moe" in result["runs"][0]
     if sweep:
         print("Expert cache requested in MiB · --cpu-moe --no-repack -ngl all")
         print("The context column includes expert cache allocations. Check for an increase over zero.")
-    label = "Cache" if sweep else "-ngl"
+    if split:
+        print("First N layers with CPU experts · --no-repack -ngl all · expert cache off")
+    label = "Cache" if sweep else "-ncmoe" if split else "-ngl"
     print(f"{label:>6}  {'Buffer':<18} {'Weights':>9} {'Context':>9} {'Compute':>9} {'Total':>9}")
     for run in result["runs"]:
-        setting = run["moe_cache_mib"] if sweep else run["gpu_layers"]
+        setting = run["moe_cache_mib"] if sweep else run["n_cpu_moe"] if split else run["gpu_layers"]
         for r in run["rows"]:
             print(f"{setting:>6}  {r['name']:<18} {r['model']:9} {r['context']:9} "
                   f"{r['compute']:9} {r['self']:9}")
+    if split and len(result["runs"]) > 1:
+        totals = {sum(r["model"] for r in run["rows"] if r["kind"] == "device") for run in result["runs"]}
+        if len(totals) == 1:
+            print("Device model MiB stayed the same. Some experts may already be on the CPU.")
     if any(r["name"] == "CPU_REPACK" for run in result["runs"] for r in run["rows"]):
         print("Include CPU_REPACK alongside Host when budgeting system RAM.")
     if not any(r["kind"] == "device" for run in result["runs"] for r in run["rows"]):
@@ -285,6 +338,9 @@ def main(argv=None):
                      help="Cache format for both tensors or q8_0/q4_0 for Q8 keys and Q4 values")
     cli.add_argument("--gpu-layers", type=layers, default=["all"], help="One or several -ngl values, e.g. 0,8,16,all")
     cli.add_argument("--cpu-moe", action="store_true", help="Keep expert weights on CPU")
+    cli.add_argument("-ncmoe", "--n-cpu-moe", type=expert_counts, metavar="COUNTS",
+                     help="Keep experts in the first N layers on CPU. Compare 0,14,16,18 or a range like 0..40. "
+                          "Uses --no-repack and -ngl all. Each setting runs the local planner once.")
     cli.add_argument("--moe-cache-mib", type=cache_sizes, metavar="SIZES",
                      help="Compare GPU expert cache sizes in MiB, e.g. 0,2048,4096. "
                           "Uses --cpu-moe --no-repack with all layers offloaded.")

@@ -121,6 +121,74 @@ class DeviceTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "gpu-layers"):
                 planner.run(args)
 
+    def test_expert_count_ranges_and_conflicts(self):
+        self.assertEqual(planner.expert_counts("0..40"), list(range(41)))
+        self.assertEqual(planner.expert_counts("7..7"), [7])
+        self.assertEqual(planner.expert_counts("0,14,16,14,18"), [0, 14, 16, 18])
+        for bad in ["0..129", "5..1", "1..", "0..3,5", "00", "1.5", "-1", "", "1, 2", "1," * 129 + "1"]:
+            with self.assertRaises(argparse.ArgumentTypeError):
+                planner.expert_counts(bad)
+        base = {"binary": sys.executable, "device": None, "gpu_layers": ["all"],
+                "n_cpu_moe": [0, 14], "cpu_moe": False}
+        for override in [{"moe_cache_mib": [0]}, {"gpu_layers": ["0"]}, {"device": "none"}, {"cpu_moe": True}]:
+            with self.assertRaisesRegex(ValueError, "n-cpu-moe"):
+                planner.run(argparse.Namespace(**(base | override)))
+
+    @patch.object(planner.shutil, "which", return_value="/test/planner")
+    @patch.object(planner.subprocess, "run")
+    def test_cpu_expert_layers_active_at_zero_and_reports(self, run, _binary):
+        gpu = {**HOST, "kind": "device", "name": "CUDA0", "description": "private hardware"}
+        run.return_value = process(event(gpu, HOST))
+        repo = "unsloth/Qwen4-35B-A3B-GGUF"
+        args = [repo, "--quant", "UD-IQ4_XS", "-c", "32k", "--kv", "q8_0", "--offline"]
+        result = io.StringIO()
+        with (
+            patch.dict(os.environ, {"LLAMA_ARG_CPU_MOE": "true", "HUGGING_FACE_HUB_TOKEN": "private"}),
+            contextlib.redirect_stdout(result),
+        ):
+            planner.main(args + ["--n-cpu-moe", "0,14,16,18", "--json"])
+        self.assertNotIn("private", result.getvalue())
+        report = json.loads(result.getvalue())
+        self.assertTrue(report["no_repack"])
+        self.assertFalse(report["cpu_moe"])
+        self.assertEqual(report["repo"], repo)
+        self.assertEqual([r["n_cpu_moe"] for r in report["runs"]], [0, 14, 16, 18])
+        self.assertEqual(run.call_count, 4)
+        for call, count in zip(run.call_args_list, (0, 14, 16, 18), strict=True):
+            cmd = call.args[0]
+            self.assertEqual(cmd[-3:], ["--no-repack", "-ncmoe", str(count)])
+            self.assertEqual(cmd[cmd.index("-ngl") + 1], "all")
+            self.assertNotIn("--cpu-moe", cmd)
+            self.assertNotIn("--moe-cache-mib", cmd)
+            self.assertNotIn("LLAMA_ARG_CPU_MOE", call.kwargs["env"])
+            self.assertNotIn("HUGGING_FACE_HUB_TOKEN", call.kwargs["env"])
+            self.assertFalse(Path(cmd[cmd.index("-m") + 1]).exists())
+        with contextlib.redirect_stdout(result):
+            planner.render(report)
+        self.assertIn("stayed the same", result.getvalue())
+        run.return_value = process(event(HOST))
+        with contextlib.redirect_stderr(io.StringIO()) as err, self.assertRaises(SystemExit):
+            planner.main(args + ["-ncmoe", "0"])
+        self.assertIn("offload device", err.getvalue())
+
+    def test_metal_uses_a_stable_label_without_a_device_description(self):
+        device = {**HOST, "kind": "device", "name": "MTL0", "description": "private machine"}
+        self.assertEqual(planner.parse_report(event(device, HOST))[0]["name"], "MTL0")
+        self.assertEqual(planner.buffer_label("device", "MTL0 private", 1), "Device 1")
+        self.assertEqual(planner.buffer_label("device", "MTL1234", 2), "Device 2")
+
+    @patch.object(planner.shutil, "which", return_value="/test/planner")
+    @patch.object(planner.subprocess, "run")
+    def test_expert_setting_refuses_dense_or_out_of_range_before_probe(self, run, _binary):
+        for repo, quant, reason in [
+            ("unsloth/Qwen3.5-9B-GGUF", "Q4_K_M", "no routed expert"),
+            ("unsloth/Qwen4-35B-A3B-GGUF", "UD-IQ2_XXS", "at most 40"),
+        ]:
+            with contextlib.redirect_stderr(io.StringIO()) as err, self.assertRaises(SystemExit):
+                planner.main([repo, "--quant", quant, "--offline", "--n-cpu-moe", "0..41"])
+            self.assertIn(reason, err.getvalue())
+        run.assert_not_called()
+
     def test_digest_and_offline_archive(self):
         raw = planner.bundle(offline=True)
         with self.assertRaisesRegex(ValueError, "checksum"):
