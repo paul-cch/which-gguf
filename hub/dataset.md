@@ -81,6 +81,10 @@ configs:
     data_files:
       - split: train
         path: data/cache_mixed_plans.parquet
+  - config_name: large_cache
+    data_files:
+      - split: test
+        path: data/large_cache.parquet
   - config_name: cache_controls
     data_files:
       - split: test
@@ -291,6 +295,12 @@ for row in rows:
 [Cache controls](https://huggingface.co/datasets/paulccg/which-gguf/viewer/cache_controls/test) adds 33 follow-up runs on three of the six small models. Join to `mixed_cache` by `repo_id`, `revision`, `file_sha256`, `input_sha256` and `context_tokens`. Each setting reuses 8,184 positions per file. `rotation_disabled=1` identifies six runs per model with `LLAMA_ATTN_ROT_DISABLE=1`. The other five add IQ4_NL, Q4_1, Q5_0 and Q5_1 settings.
 
 With default rotation, Q8_0 keys and Q4_0 values used 59.4% less KV memory than F16 on Qwen2.5 0.5B Instruct and Qwen3 0.6B. Their perplexities rose by 1.73% and 0.44% respectively. [Try a different cutoff](https://paul-cch.github.io/which-gguf/kv-cache/#precision) or [read the study](https://github.com/paul-cch/which-gguf/blob/main/tools/cache_study/controls.md).
+
+### Glimmer and compact Qwen4
+
+[Large cache](https://huggingface.co/datasets/paulccg/which-gguf/viewer/large_cache/test) compares the nine key and value pairs on two larger files. The 18 settings each cover 4,092 next tokens in four 2,048-token chunks. Q8_0 keys with Q4_0 values and the reverse differed by less than 0.1% in perplexity on each file. [Compare the runs](https://paul-cch.github.io/which-gguf/kv-cache/#large) or [read the study](https://github.com/paul-cch/which-gguf/blob/main/tools/cache_study/large.md).
+
+Use both file digests to identify the compact Qwen4 build. The second shard differs from the original in the general picker. For each row, `context_bytes` includes `key_bytes`, `value_bytes`, `rotation_bytes` and `recurrent_bytes`. The peak column is the whole process in KiB. These CPU runs used four threads with repacking off.
 
 ## Multi-token prediction
 

@@ -223,3 +223,21 @@ footer{min-height:78px;flex-wrap:wrap}
   .precision-table :is(th,td){font-size:11.5px;padding:8px 2px}
   .precision-table th:first-child{max-width:73px}
 }
+
+#large{margin-top:58px}
+#large .kicker{margin:0 0 11px}
+#large .more-tools{margin:20px 0}
+#large .comparison-table td{font-variant-numeric:tabular-nums}
+#large .comparison-table :is(td,th):nth-child(4){background:#edf6eb}
+#large .comparison-table small{display:block;color:#3e5652;line-height:1.55;font-size:13px;font-weight:450}
+#detail-sample{color:#405e53;font-weight:510}
+#detail-sample:empty{display:none}
+.digest code{white-space:pre-wrap}
+@media(max-width:480px){
+  #large .comparison-table td{font-size:12px}
+  #large .comparison-table small{font-size:11px;overflow-wrap:anywhere}
+  #large .comparison-table{table-layout:fixed}
+  #large .comparison-table th:first-child{width:26%}
+  #large .comparison-table th,#large .comparison-table td{padding-inline:1px}
+}
+@media(max-width:360px){#large .comparison-table td{font-size:11px}}

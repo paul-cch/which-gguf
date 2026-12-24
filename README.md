@@ -84,7 +84,7 @@ hf gguf diff unsloth/DeepSeek-V4.1-Flash-1214-GGUF:UD-IQ1_S UD-IQ1_M
 <details>
 <summary>Cache precision, prediction quality and vision</summary>
 
-**[Q8 keys or Q8 values?](https://paul-cch.github.io/which-gguf/kv-cache/)** On Qwen2.5 0.5B Instruct, Q8 keys and Q4 values gave a perplexity of 12.53. Swapping them raised it to 114.87. Both used 10.50 MiB of context memory. [See the six models](https://paul-cch.github.io/which-gguf/kv-cache/#six) or [check the memory cost for your own GGUF](https://paul-cch.github.io/which-gguf/kv-cache/#budget).
+**[Q8 keys or Q8 values?](https://paul-cch.github.io/which-gguf/kv-cache/)** On Qwen2.5 0.5B Instruct, Q8 keys and Q4 values gave a perplexity of 12.53. Swapping them raised it to 114.87. Both used 10.50 MiB of context memory. On [Glimmer 30B and compact Qwen4 35B](https://paul-cch.github.io/which-gguf/kv-cache/#large), the same swap moved perplexity by less than 0.1% at 2K context. [Compare the six small models](https://paul-cch.github.io/which-gguf/kv-cache/#six) or [check your own GGUF](https://paul-cch.github.io/which-gguf/kv-cache/#budget).
 
 **[What changes when you compress the KV cache?](https://paul-cch.github.io/which-gguf/cache-vs-weights/#quality)** In 172,032 next-token predictions, Q8 stayed closest to the F16 cache on all six small models. With Q4 cache the top choice changed 63.9% of the time on Qwen2.5 0.5B and 6.5% on Qwen3.5 0.8B. [Compare the trade-off at your RAM budget](https://paul-cch.github.io/which-gguf/cache-vs-weights/?test=Qwen2.5-0.5B-Instruct&free=50&prefix=all#quality-panel).
 
@@ -156,9 +156,9 @@ A successful plan checks buffer sizes. Speed depends on how many proposals the m
 
 [Browse 84,720 CPU plans](https://huggingface.co/datasets/paulccg/which-gguf/viewer/mtp_plans/train) · [Save the offline calculator](https://github.com/paul-cch/which-gguf/releases/latest/download/mtp.html) · [Reproduce a plan without downloading weights](tools/mtp/)
 
-## Use the five tools offline
+## Use the six tools offline
 
-[Download the offline ZIP](https://github.com/paul-cch/which-gguf/releases/latest/download/which-gguf-offline.zip), extract the whole folder and open `which-gguf.html`. The picker links to the file inspector, vision calculator, MTP finder and memory log viewer. Keep the five HTML files together. No installation or local server is needed.
+[Download the offline ZIP](https://github.com/paul-cch/which-gguf/releases/download/kv-cache-v1.1/which-gguf-offline.zip), extract the whole folder and open `which-gguf.html`. The picker links to the file inspector, vision calculator, MTP finder, KV cache calculator and memory log viewer. Keep the six HTML files together. No installation or local server is needed.
 
 You can check local GGUFs, paste memory reports and compare the saved plans without a network connection. Public file lookups, downloads and links to external guides need internet access. Local files and logs stay on your machine.
 

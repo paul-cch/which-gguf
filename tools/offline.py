@@ -29,9 +29,13 @@ def build(source, *, kit=False):
         page = (page.replace('"../icon.svg"', '"icon.svg"')
                 .replace('href="../"', 'href="' + ('which-gguf.html' if kit else home) + '"')
                 .replace('href="../inspect.html"', 'href="' + ('check-gguf.html' if kit else home + 'inspect.html') + '"')
+                .replace('href="../qwen4-engram/index.html"', 'href="' + home + 'qwen4-engram/"')
                 .replace('href="../cache-vs-weights/index.html', 'href="' + home + 'cache-vs-weights/')
                 .replace('href="../style.css"', 'href="style.css"')
                 .replace('href="cache.css"', 'href="kv-cache/cache.css"')
+                .replace('href="large-cache.csv" download', 'href="large-cache.csv"')
+                .replace('href="large-cache.csv"',
+                         f'download="large-cache.csv" href="{uri("kv-cache/large-cache.csv", "text/csv")}"')
                 .replace('href="cache-controls.csv" download',
                          f'download="cache-controls.csv" href="{uri("kv-cache/cache-controls.csv", "text/csv")}"')
                 .replace('href="mixed-cache.csv" download', 'href="mixed-cache.csv"')

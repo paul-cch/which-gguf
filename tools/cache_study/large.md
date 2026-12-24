@@ -1,5 +1,45 @@
 # Which side of the KV cache matters more on Glimmer and Qwen4?
 
+[Compare all nine settings](https://paul-cch.github.io/which-gguf/kv-cache/#large) · [CSV](../../data/large-cache.csv) · [Parquet](../../data/large_cache.parquet) · [Original study plan](https://github.com/paul-cch/which-gguf/blob/b8400062cbc73e08997939d8db1d9d5cbf2a5cf7/tools/cache_study/large.md)
+
+Changing which side of the cache got eight bits moved perplexity by less than 0.1% on both files. Q8 keys did slightly better on Glimmer and Q8 values did slightly better on Qwen4. On each file the two settings split the four passages evenly. Each passage contributed 1,023 predictions.
+
+| File | Q8 keys, Q4 values | Q4 keys, Q8 values | First ÷ second | Context difference |
+|---|---:|---:|---:|---:|
+| Glimmer 30B IQ3_XXS | 7.0765 | 7.0820 | 0.99922 | 0 MiB |
+| Qwen4 35B compact UD-IQ2_XXS | 6.7781 | 6.7715 | 1.00097 | +2.5 MiB |
+
+On Glimmer the two mixed settings took 46.3125 MiB each. Qwen4 stores 50% more key elements than value elements here. Q8 keys cost 89.8125 MiB in total, versus 87.3125 MiB with Q8 values. These figures include rotation and recurrent state. Weights and compute buffers cost extra.
+
+In the [six-model study](mixed.md), reversing these settings raised perplexity ninefold on Qwen2.5 0.5B Instruct. That result would have been a poor guide to this compact Qwen4 file. A short sample also cannot rule out problems on a longer conversation.
+
+## All 18 results
+
+| Keys | Values | Glimmer PPL | Context (MiB) | Qwen4 PPL | Context (MiB) |
+|---|---|---:|---:|---:|---:|
+| F16 | F16 | 7.0605 | 104 | 6.7555 | 113.0938 |
+| F16 | Q8_0 | 7.0614 | 80.4375 | 6.7213 | 103.875 |
+| F16 | Q4_0 | 7.0623 | 67.4375 | 6.7580 | 98.875 |
+| Q8_0 | F16 | 7.0636 | 82.875 | 6.7324 | 104.0312 |
+| Q8_0 | Q8_0 | 7.0580 | 59.3125 | 6.7415 | 94.8125 |
+| Q8_0 | Q4_0 | 7.0765 | 46.3125 | 6.7781 | 89.8125 |
+| Q4_0 | F16 | 7.1083 | 69.875 | 6.7337 | 96.5312 |
+| Q4_0 | Q8_0 | 7.0820 | 46.3125 | 6.7715 | 87.3125 |
+| Q4_0 | Q4_0 | 7.1062 | 33.3125 | 6.7582 | 82.3125 |
+
+All 18 runs finished. The 73,656 predictions include the same 4,092 positions repeated nine times per model. Compare perplexity within a model. Lower means a higher geometric mean probability for the text. A value below the F16 reading on four passages gives little evidence of a general improvement.
+
+The [complete report](../../data/large-cache.json) includes the four cumulative readings from every run. The [exporter](large_results.py) checks the file and protocol identifiers, peak memory, each KV allocation and the exact sum of the context components. To recover the comparison on each passage, we used the [same rounding bounds](mixed.md) as in the smaller study.
+
+```sh
+python3 tools/cache_study/large_results.py
+python3 -m unittest tests.test_large_results
+```
+
+These two checks use the saved results. They need PyArrow and no model weights. To recreate the tables from a fresh run, add `--report ./cache-runs/report.json --write` to the first command.
+
+## Study design
+
 In the small-model [cache experiment](mixed.md) two Qwen checkpoints gave much lower perplexity with Q8 keys and Q4 values than with the opposite settings. Other small models showed much less difference. Does the order matter on these two larger files?
 
 This is an exploratory follow-up. We chose the models after seeing the first four complete grids and part of the fifth, before running either large grid. Both checkpoints were already on the test machine. They have different attention designs and different weight formats. A comparison within a file can tell us what changing the cache did on that file. Comparing the two files cannot tell us what increasing parameter count does.

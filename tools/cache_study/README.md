@@ -6,6 +6,8 @@
 
 **[How small can the KV cache go?](controls.md)** With a 2% perplexity cutoff, Q8 keys and Q4 values saved 59.4% of KV memory on two small Qwens. SmolLM2 reached the same cutoff with Q5 keys. [Change the cutoff](https://paul-cch.github.io/which-gguf/kv-cache/#precision) or compare the 33 follow-up measurements, including six rotation controls per file.
 
+**[What changes at 30B and 35B?](large.md)** Swapping Q8 keys and Q4 values changed perplexity by less than 0.1% on Muse Glimmer and compact Qwen4. Both used 2,048 tokens of context and four WikiText-2 passages. [Compare the 18 runs](https://paul-cch.github.io/which-gguf/kv-cache/#large).
+
 ## Results
 
 **Q8_0 cache stayed closest to the reference in all 48 model-window comparisons.** This uses the lowest mean forward KL divergence, our [original primary measure](https://github.com/paul-cch/which-gguf/blob/db7fb6da79539b8f22899c71781c6bae5a409a23/tools/cache_study/README.md). Q4_0 cache freed more memory. On two of the six models, it changed the most likely token more than half the time.

@@ -7,7 +7,11 @@
     if (cls) node.className = cls;
     return node;
   };
-  const {results,formats} = window.KV_STUDY;
+  const {results:small,formats,corpus,runtime} = window.KV_STUDY;
+  const followup = window.KV_LARGE;
+  if (followup && (followup.corpus!==corpus || followup.runtime!==runtime ||
+       followup.formats.join()!==formats.join())) throw Error('Different experiment');
+  const results = [...small,...(followup?.results ?? [])];
   const labels = ['F16','Q8','Q4'];
   const nice = m => m.name.replace(/^gemma-3-(270m|1b)-it$/, (_,size) => 'Gemma 3 ' + size.toUpperCase() + ' IT')
     .replaceAll('-', ' ');
@@ -26,17 +30,23 @@
     model = m;
     selected = index;
     $('models').value = slug(m);
-    $('which').textContent = nice(m) + ' · Q4_K_M weights · 2,048 tokens';
+    const large = !!m.files;
+    $('which').textContent = nice(m) + ' · ' + (m.quant ?? 'Q4_K_M') + ' weights · 2,048 tokens';
     const [a,b] = [m.cells[5],m.cells[7]];
-    $('sample').textContent = 'Same file · ' + bytes(a.context) + ' for context · 8,184 predictions per setting';
+    const cost = a.context===b.context ? bytes(a.context) + ' for context' :
+      'Context ' + component(a.context) + ' vs ' + component(b.context);
+    $('sample').textContent = (large ? m.quant : 'Same file') + ' · ' + cost +
+      (large ? ' · 4,092 predictions per setting' : ' · 8,184 predictions per setting');
     for (const [id,cell] of [['keys',a],['values',b]]) {
-      $(id + '-ppl').textContent = cell.ppl.toFixed(2);
+      $(id + '-ppl').textContent = cell.ppl.toFixed(large?4:2);
       $(id + '-bar').style.width = 100 * cell.ppl / Math.max(a.ppl,b.ppl) + '%';
       $(id + '-cost').textContent = component(cell.key) + ' keys · ' + component(cell.value) + ' values';
     }
     const {ratio,lower,higher,unresolved} = m.paired;
     const factor = Math.max(ratio,1/ratio);
-    const verdict = factor < 1.01 ?
+    const verdict = large ?
+      'The swap changed perplexity by ' + Math.abs(100*(ratio-1)).toFixed(3) + '%.' :
+      factor < 1.01 ?
       'The two readings differ by less than 1%.' :
       'Perplexity with ' + (ratio < 1 ? 'Q4' : 'Q8') + ' keys was ' + factor.toFixed(2) +
       ' times the reading with ' + (ratio < 1 ? 'Q8' : 'Q4') + ' keys.';
@@ -87,21 +97,33 @@
       segment.style.width = 100*n/cell.context + '%';
       $('split').append(segment);
     }
+    const large = !!m.files, parts = m.files ?? [m];
+    const split = parts.length>1;
+    const path = parts[0].path, filename = path.split('/').at(-1);
     const repo = 'https://huggingface.co/' + m.repo;
-    const file = repo + '/blob/' + m.revision + '/' + m.path;
+    const file = repo + '/blob/' + m.revision + '/' + path;
     $('weights').href = file;
-    $('weights').textContent = m.path;
+    $('weights').textContent = filename;
+    $('parts-note').textContent = split ? ' and the matching second shard' : '';
     const inspector = window.OFFLINE_KIT ? 'check-gguf.html' :
       window.OFFLINE_KV ? 'https://paul-cch.github.io/which-gguf/inspect.html' : '../inspect.html';
     $('inspect').href = inspector + '#' + new URLSearchParams({url:file,ctx:2048,kv:k===v?key:key+':'+value});
-    const flags = ' -ngl 0 -fa on -t 2 -tb 2 -c 2048 -b 512 -ub 128 -ctk ' + key + ' -ctv ' + value;
-    $('command').textContent = 'llama-cli --offline -m ./' + m.path + flags;
-    $('replay').textContent = 'llama-perplexity --offline -m ./' + m.path + ' -f "$CORPUS" --fit off' +
-      flags + ' --verbosity 4 --chunks 8';
-    $('download-label').textContent = 'Get the exact test file (' + (m.bytes/1e6).toFixed(1) + ' MB)';
-    $('download').textContent = 'MODEL="$(hf download --quiet ' + m.repo + ' ' + m.path +
-      ' --revision ' + m.revision + ')" &&\nllama-cli --offline -m "$MODEL"' + flags;
-    $('digest').textContent = m.sha256;
+    const threads = large ? '4' : '2';
+    const flags = ' --fit off -ngl 0 -fa on -t ' + threads + ' -tb ' + threads +
+      ' -c 2048 -b 512 -ub 128 -ctk ' + key + ' -ctv ' + value + (large ? ' --no-repack' : '');
+    $('command').textContent = 'llama-cli --offline -m ./' + filename + flags;
+    $('replay').textContent = 'llama-perplexity --offline -m ./' + filename + ' -f "$CORPUS"' +
+      flags + ' --verbosity 4 --log-colors off --chunks ' + (large ? '4' : '8');
+    $('detail-sample').textContent = large ? 'This run peaked at ' + (cell.peak/2**30).toFixed(2) +
+      ' GiB of resident memory during scoring. It used four CPU threads with repacking off.' : '';
+    const total = parts.reduce((n,f)=>n+f.bytes,0);
+    const size = total>=1e9 ? (total/1e9).toFixed(2) + ' GB' : (total/1e6).toFixed(1) + ' MB';
+    $('download-label').textContent = (split ? 'Get both test files' : 'Get the exact test file') + ' (' + size + ')';
+    const pinned = 'hf download --quiet ' + m.repo + ' ' + parts.map(f=>f.path).join(' ') + ' --revision ' + m.revision;
+    const target = split ? 'SNAPSHOT' : 'MODEL';
+    $('download').textContent = target + '="$(' + pinned + ')" &&\nllama-cli --offline -m "$' +
+      target + (split ? '/' + path : '') + '"' + flags;
+    $('digest').textContent = parts.map(f=>f.sha256).join('\n');
     $('manual').hidden = true;
     $('manual').value = '';
     $('feedback').textContent = '';
@@ -135,10 +157,15 @@
       $('models').focus({preventScroll:true});
       $('comparison').scrollIntoView();
     };
+    if (m.files) {
+      button.textContent = m.name.startsWith('Qwen4') ? 'Qwen4' : 'Glimmer';
+      button.setAttribute('aria-label',nice(m) + ' ' + m.quant);
+    }
     title.append(button);
+    if (m.files) title.append(el('small',m.quant));
     tr.append(title);
-    for (const i of [0,5,7,8]) tr.append(el('td',m.cells[i].ppl.toFixed(2)));
-    $('all-models').append(tr);
+    for (const i of [0,5,7,8]) tr.append(el('td',m.cells[i].ppl.toFixed(m.files?4:2)));
+    $(m.files?'large-models':'all-models').append(tr);
   }
   $('models').onchange = e => choose(results.find(m => slug(m) === e.target.value),selected);
   $('copy').onclick = () => copy($('command').textContent);

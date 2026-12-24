@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Q8 keys or Q8 values? KV cache quality and memory in llama.cpp</title>
-  <meta name="description" content="Try nine llama.cpp KV cache settings on six small GGUFs. Compare perplexity at equal memory, see the exact buffer costs and copy the -ctk and -ctv flags.">
+  <meta name="description" content="Compare llama.cpp KV cache perplexity and memory on eight GGUFs, including Glimmer 30B and Qwen4 35B. Copy the -ctk and -ctv flags or test your own model.">
   <link rel="canonical" href="https://paul-cch.github.io/which-gguf/kv-cache/">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#103b35">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Q8 keys or Q8 values?">
-  <meta property="og:description" content="Swapping two llama.cpp flags changed perplexity from 12.53 to 114.87 on one small Qwen. Both settings used the same memory. See six models side by side.">
+  <meta property="og:description" content="Swapping two llama.cpp flags changed perplexity from 12.53 to 114.87 on one small Qwen. On two larger models the swap barely moved the score.">
   <meta property="og:url" content="https://paul-cch.github.io/which-gguf/kv-cache/">
   <meta property="og:image" content="https://paul-cch.github.io/which-gguf/kv-cache/preview.png">
   <meta property="og:image:alt" content="Qwen2.5 0.5B Instruct at 2K with Q8 keys and Q4 values, compared with Q4 keys and Q8 values">
@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="../style.css">
   <link rel="stylesheet" href="cache.css">
   <script defer src="results.js"></script>
+  <script defer src="large-data.js"></script>
   <script defer src="cache.js"></script>
   <script defer src="control-data.js"></script>
   <script defer src="precision.js"></script>
@@ -38,9 +39,9 @@
       <div class="kicker">llama.cpp &nbsp; / &nbsp; KV cache test</div>
       <h1>Q8 keys or Q8 values?</h1>
       <p class="lead">On Qwen2.5 0.5B Instruct, swapping two flags raised perplexity from <strong>12.53 to 114.87</strong>. Both runs used exactly <strong>10.50 MiB</strong> for context. On Gemma 3 270M IT the difference was just 0.01 perplexity points.</p>
-      <p>Each model uses a fixed Q4_K_M file. Only the cache changes. Lower perplexity means the model gave the actual next tokens higher probability on average.</p>
+      <p>On <a href="#large">Glimmer 30B and Qwen4 35B</a>, the two readings differed by less than 0.1%. Each model uses the same weights across all nine settings. Lower perplexity means the model gave the actual next tokens higher probability on average.</p>
     </header>
-    <noscript><p>Enable JavaScript for the interactive comparison or <a href="mixed-cache.csv">download all 54 results</a>.</p></noscript>
+    <noscript><p>Enable JavaScript for the interactive comparison or <a href="mixed-cache.csv">get the first 54 results</a> and the <a href="large-cache.csv">18 larger runs</a>.</p></noscript>
     <section class="pair" id="comparison" aria-labelledby="pair-title">
       <div class="pair-top">
         <h2 id="pair-title">Swap the precision</h2>
@@ -65,11 +66,12 @@
       <p class="caption">Bars start at zero and use the larger reading as the scale. Lower is better. Each passage contributes 1,023 predictions.</p>
     </section>
     <div class="links">
-      <a href="#six">Compare all six</a>
+      <a href="#six">Six small models</a>
+      <a href="#large">Glimmer and Qwen4</a>
       <a href="#precision">Try a smaller cache</a>
       <a href="#budget">Check a larger model</a>
       <a href="#method">How I measured it</a>
-      <a href="mixed-cache.csv" download>Get the CSV ↓</a>
+      <a href="mixed-cache.csv" download>54 original runs ↓</a>
     </div>
     <section id="explore" aria-labelledby="explore-title">
       <h2 id="explore-title">Try a pair of settings</h2>
@@ -90,18 +92,19 @@
           <div id="split" aria-hidden="true"></div>
           <dl id="memory"></dl>
           <p class="caption">Weights and compute buffers are separate.</p>
+          <p id="detail-sample"></p>
           <a id="inspect" class="arrow" href="../inspect.html">Check the full RAM budget ↗</a>
         </div>
       </div>
       <div class="commands">
         <div class="command-head"><h3>Run this setting</h3><button class="outline" type="button" id="copy">Copy command</button></div>
         <pre tabindex="0" aria-label="Local llama.cpp command"><code id="command"></code></pre>
-        <p>Run it from the folder containing <a id="weights">the GGUF</a>. Already have another quant? Use your filename. The scores above apply only to the tested file.</p>
+        <p>Run it from the folder containing <a id="weights">the GGUF</a><span id="parts-note"></span>. Already have another quant? Use your filename. The scores above apply only to the tested file.</p>
         <details>
           <summary id="download-label">Get the exact test file</summary>
           <p>Check the model terms and available disk space first. The Hugging Face CLI can reuse a matching file in its cache.</p>
           <pre tabindex="0" aria-label="Pinned download command"><code id="download"></code></pre>
-          <p class="digest">File SHA-256 <code id="digest"></code></p>
+          <p class="digest">SHA-256 in download order <code id="digest"></code></p>
         </details>
         <div class="row"><button id="share" type="button" class="text-btn">Copy link to this setting</button><span id="feedback" role="status"></span></div>
         <textarea id="manual" readonly hidden aria-label="Select and copy"></textarea>
@@ -119,6 +122,24 @@
       <div class="reading-notes">
         <p>On Qwen2.5, changing just the keys to Q4 gave <b>112.62</b>. Changing just the values gave <b>12.38</b>. The same pattern showed up on Qwen3 0.6B, with <b>63.00</b> and <b>15.95</b> respectively.</p>
         <p>For these two files, I’d keep the keys at Q8 before trying Q4 on both sides. Check your own prompts before using these settings for a larger model or a different task.</p>
+      </div>
+    </section>
+    <section id="large" aria-labelledby="large-title">
+      <div class="kicker">Glimmer 30B and Qwen4 35B · 2,048 tokens</div>
+      <h2 id="large-title">Does the order still matter on bigger models?</h2>
+      <p>The swap changed perplexity by less than <b>0.1%</b> on each of these files. Each order did better on two of four passages. Select a model to see all nine settings and the commands for the exact build.</p>
+      <table class="comparison-table">
+        <caption class="sr">Perplexity on the larger models by cache format, with keys listed first</caption>
+        <thead><tr><th scope="col">Model</th><th scope="col">F16<br>F16</th><th scope="col">Q8<br>Q4</th><th scope="col">Q4<br>Q8</th><th scope="col">Q4<br>Q4</th></tr></thead>
+        <tbody id="large-models"></tbody>
+      </table>
+      <p class="caption">Lower is better. Each row uses one fixed set of weights. The Qwen4 file uses a <a href="../qwen4-engram/index.html">compact lookup table</a>. Glimmer uses IQ3_XXS text weights from magnitudedev.</p>
+      <p>On Glimmer, both arrangements used 46.3125 MiB for context. On Qwen4, Q8 keys and Q4 values took 89.8125 MiB. The reverse took 87.3125 MiB. Qwen4 stores 50% more key elements than value elements at this length, so spending the extra bits on keys costs more.</p>
+      <p>Both models used four CPU threads with repacking off. Each setting scored 4,092 next tokens. These short passages don’t tell us which cache to use at 128K, or how the models will answer a particular question.</p>
+      <div class="more-tools">
+        <a href="large-cache.csv" download>18 larger-model runs ↓</a>
+        <a href="https://github.com/paul-cch/which-gguf/blob/main/tools/cache_study/large.md">Method and results</a>
+        <a href="https://github.com/paul-cch/which-gguf/blob/b8400062cbc73e08997939d8db1d9d5cbf2a5cf7/tools/cache_study/large.md">Original plan</a>
       </div>
     </section>
     <section id="precision" aria-labelledby="precision-title">
@@ -175,7 +196,7 @@
     <section id="budget" aria-labelledby="larger-title">
       <h2 id="larger-title">Check the memory cost on your model</h2>
       <p>Swapping the formats can change the memory bill on larger models. At 128K, Qwen4 35B uses <b>160 MiB more</b> with Q8 keys and Q4 values than with the reverse. That figure is <b>64 MiB</b> for NemoChonk Nano.</p>
-      <p>These are CPU memory plans from model metadata. Choose a pair in the first column to see its command. The six small models above are the only ones with prediction tests here.</p>
+      <p>These are CPU memory plans from model metadata. Choose a pair in the first column to see its command. Only the eight files above have prediction results. The Qwen4 experiment used the compact Engram build. Its lookup table differs from the original in this calculator.</p>
       <div id="size-panel">
         <p id="load-text" role="status">Loading the local memory table…</p>
         <div id="size-controls" hidden>
@@ -211,10 +232,10 @@
     </section>
     <section class="methods" id="method" aria-labelledby="method-title">
       <h2 id="method-title">How I measured it</h2>
-      <p>I ran <a href="https://github.com/ggml-org/llama.cpp/releases/tag/b13638">llama.cpp b13638</a> on a Linux x86-64 CPU with two threads, Flash Attention and CPU repacking. I crossed three key formats with three value formats on six files. That gives 54 runs and 441,936 scored predictions. Each model saw the same positions nine times.</p>
-      <p>The <a href="https://github.com/ggml-org/llama.cpp/blob/cbe12fcefd4a7380bc3fafce8b91f6309e0f79f4/tools/perplexity/perplexity.cpp#L442-L650">stock evaluator</a> read the first eight consecutive 2,048-token chunks of the <a href="https://huggingface.co/datasets/Salesforce/wikitext">WikiText-2</a> raw test split. It cleared the cache between chunks and scored the last 1,023 tokens in each. Set <code>CORPUS</code> to the raw test file and run this command for the selected setting.</p>
+      <p>For the six small models I ran <a href="https://github.com/ggml-org/llama.cpp/releases/tag/b13638">llama.cpp b13638</a> on a Linux x86-64 CPU with two threads, Flash Attention and CPU repacking. I crossed three key formats with three value formats on six files. That gives 54 runs and 441,936 scored predictions. Each model saw the same positions nine times. The <a href="#precision">format and rotation tests</a> added 33 runs on three of those files.</p>
+      <p>The <a href="https://github.com/ggml-org/llama.cpp/blob/cbe12fcefd4a7380bc3fafce8b91f6309e0f79f4/tools/perplexity/perplexity.cpp#L442-L650">stock evaluator</a> read the first eight consecutive 2,048-token chunks of the <a href="https://huggingface.co/datasets/Salesforce/wikitext">WikiText-2</a> raw test split. It cleared the cache between chunks and scored the last 1,023 tokens in each. On Glimmer and Qwen4 I used four chunks, four CPU threads and no weight repacking. That adds 18 runs with 73,656 predictions. Set <code>CORPUS</code> to the raw test file and run this command for the selected setting.</p>
       <pre tabindex="0" aria-label="Reproduction command"><code id="replay"></code></pre>
-      <p>I checked published file hashes, the formats that loaded and the totals in the logs. I also loaded all six full GGUFs with the <a href="https://github.com/paul-cch/which-gguf/blob/main/tools/planner.cpp">native memory planner</a> for F16 and both Q8/Q4 arrangements. <a href="https://github.com/paul-cch/which-gguf/blob/main/data/mixed-loaded.csv">See those 18 checks</a>.</p>
+      <p>I checked published file hashes, the formats that loaded and the totals in the logs. I also loaded the six small GGUFs with the <a href="https://github.com/paul-cch/which-gguf/blob/main/tools/planner.cpp">native memory planner</a> for F16 and both Q8/Q4 arrangements. <a href="https://github.com/paul-cch/which-gguf/blob/main/data/mixed-loaded.csv">See those 18 checks</a>.</p>
       <details>
         <summary>Why does the memory map show more than the KV buffer?</summary>
         <p>With Qwen3 0.6B at 2K, Q8 keys and Q4 values use 91 MiB. The CPU also reserves 2.1875 MiB for <a href="https://github.com/ggml-org/llama.cpp/blob/cbe12fcefd4a7380bc3fafce8b91f6309e0f79f4/src/llama-kv-cache.cpp#L470-L507">rotation matrices</a>. That brings the context allocation to 93.1875 MiB. Qwen3.5 has a separate recurrent state too.</p>
@@ -226,7 +247,7 @@
         <p>Each chunk has equal weight. I recovered chunk comparisons from the cumulative readings, allowing one unit in the last displayed decimal in either direction. A chunk counts only when the two ranges don’t overlap. Passages, tokens and models may be correlated.</p>
         <p>I chose these comparisons after the <a href="../cache-vs-weights/index.html#quality">8K experiment</a>. Both use WikiText-2, so the texts can overlap. The <a href="https://github.com/paul-cch/which-gguf/blob/7617ac8871e01b174a5089fd3967a0047cfe3299/tools/cache_study/mixed.md">original protocol</a> specified the six files and all nine settings before this run.</p>
       </details>
-      <p><a href="https://github.com/paul-cch/which-gguf/blob/main/tools/cache_study/mixed.md">Reproduce the study</a> · <a href="https://huggingface.co/datasets/paulccg/which-gguf">Explore the Hugging Face dataset</a></p>
+      <p><a href="https://github.com/paul-cch/which-gguf/blob/main/tools/cache_study/mixed.md">Reproduce the first study</a> · <a href="https://github.com/paul-cch/which-gguf/blob/main/tools/cache_study/large.md">Glimmer and Qwen4 results</a> · <a href="https://huggingface.co/datasets/paulccg/which-gguf">Explore the Hugging Face dataset</a></p>
     </section>
   </article>
 </main>
