@@ -31,7 +31,7 @@
       ['Powered by Loyal Puli 1.5 by ','. The CPU runner reads the packed weights in place and quantizes activations.'];
     $('credit').replaceChildren(credit[0], link, credit[1]);
   }
-  function render() {
+  function render(updateURL = true) {
     const s = state(), isGguf = s.layout === 'gguf';
     const valid = F.validate(s);
     $('feedback').textContent = '';
@@ -85,14 +85,89 @@
     }
     $('requirements').textContent = req;
     $('command').textContent = F.command(s,data);
-    try { history.replaceState(null,'','#'+new URLSearchParams(s)); } catch (_) { /* Static iframes can restrict history. */ }
+    if (updateURL) {
+      try { history.replaceState(null,'','#'+new URLSearchParams(s)); } catch (_) { /* Static iframes can restrict history. */ }
+    }
   }
-  function restore() {
+  function restore(event) {
+    const jumping = location.hash === '#cuda';
+    if (jumping && event) return;
     const {state:s,invalid} = F.parse(location.hash);
     for (const k of fields) $(k).value = String(s[k]);
     choose(s.layout);
-    render();
+    render(!jumping);
     if (invalid.length) $('feedback').textContent = 'Unsupported settings were reset. Review the command before running it.';
+  }
+  function setupCuda() {
+    const prompt = $('cuda-prompt'), cap = $('cuda-cap'), off = $('cuda-unlimited');
+    const count = n => n.toLocaleString('en-US');
+    const size = n => {
+      const [div,unit] = n >= F.unit ? [F.unit,'GiB'] : n >= 2**20 ? [2**20,'MiB'] : [1024,'KiB'];
+      return (n/div).toLocaleString('en-US',{maximumFractionDigits:unit==='GiB'?3:2})+' '+unit;
+    };
+    function update() {
+      $('cuda-feedback').textContent = $('cuda-command').textContent = '';
+      off.setAttribute('aria-pressed',String(cap.disabled));
+      off.textContent = cap.disabled ? 'Set a cap' : 'Omit the cap';
+      $('cuda-fill').disabled = !prompt.validity.valid || prompt.valueAsNumber >= 131072;
+      const valid = prompt.validity.valid && (cap.disabled || cap.validity.valid);
+      $('cuda-error').hidden = valid;
+      $('cuda-values').hidden = !valid;
+      $('cuda-example').hidden = true;
+      if (!valid) {
+        $('cuda-error').textContent = 'Use 1 to 1,048,575 whole prompt tokens and a reply cap of 1 to 1,048,576.';
+        return;
+      }
+      const n = prompt.valueAsNumber, limit = cap.disabled ? null : cap.valueAsNumber;
+      const b = F.cuda(n,limit);
+      $('cuda-positions').textContent = count(b.positions);
+      $('cuda-bytes').textContent = size(b.bytes);
+      $('cuda-saved').textContent = b.saved ? size(b.saved) : '0 MiB';
+      $('cuda-values').classList.toggle('warn',b.above);
+      const note = b.above ? 'This exceeds Loyal’s advertised 131,072 tokens. Reduce the prompt or set a smaller cap to get a command.' :
+        'Each position costs 13,312 bytes. The runner reserves the whole budget before it knows how long the reply will be.';
+      $('cuda-note').textContent = (b.clipped ? 'The configured limit leaves room for '+count(b.reply)+' reply '+(b.reply===1?'token':'tokens')+'. ' : '') + note;
+      if (b.above) return;
+      $('cuda-example').hidden = false;
+      $('cuda-run').textContent = (n === 157 ? 'The example question took 157 tokens with Loyal’s template.' :
+        'Save your question in prompt.txt. Include the template when estimating prompt length.') +
+        ' Use the full Puli1.5 folder from Loyal and run from its parent directory.';
+      $('cuda-command').textContent = F.cudaCommand(n,limit);
+    }
+    for (const field of [prompt,cap]) field.addEventListener('input',update);
+    $('cuda-reset').onclick = () => {
+      cap.disabled = false;
+      for (const field of [prompt,cap]) field.value = field.defaultValue;
+      update();
+    };
+    $('cuda-fill').onclick = () => {
+      cap.disabled = false;
+      cap.value = 131072 - prompt.valueAsNumber;
+      update();
+    };
+    off.onclick = () => {
+      cap.disabled = !cap.disabled;
+      update();
+      if (!cap.disabled) cap.focus();
+    };
+    $('cuda-copy').onclick = async () => {
+      const block = $('cuda-command'), content = block.textContent;
+      if (!content) return;
+      try {
+        await navigator.clipboard.writeText(content);
+        if (block.textContent===content) $('cuda-feedback').textContent = 'CUDA command copied.';
+      } catch (_) {
+        if (block.textContent!==content) return;
+        block.focus();
+        const range = document.createRange();
+        range.selectNodeContents(block);
+        window.getSelection().removeAllRanges();
+        window.getSelection().addRange(range);
+        $('cuda-feedback').textContent = 'Command selected. Use your device’s Copy action.';
+      }
+    };
+    update();
+    $('cuda-tools').hidden = false;
   }
   async function copy(what) {
     const s = state();
@@ -182,7 +257,9 @@
     restore();
     $('loading').hidden = true;
     $('interactive').hidden = false;
+    if (location.hash === '#cuda') $('cuda').scrollIntoView();
   }
+  setupCuda();
   init().catch(()=>{
     $('loading').textContent='The calculator could not load. Use the CPU instructions and GGUF card linked below.';
   });

@@ -41,6 +41,8 @@ models:
   - ggml-org/Qwen3.5-0.8B-GGUF
   - ggml-org/gemma-4-E2B-it-GGUF
   - unsloth/Qwen3.8-Flash-Next-GGUF
+  - LoyalAI/Loyal-Puli-1.5-30B
+  - paulccg/Loyal-Puli-1.5-30B-GGUF
   - LoyalAI/Loyal-Puli-30B
   - paulccg/Loyal-Puli-30B-AVX2
   - paulccg/Loyal-Puli-30B-GGUF
@@ -158,6 +160,8 @@ For another example, open [gpt-oss-120b Q8_0](https://paulccg-which-gguf.static.
 **[Qwen4-35B-A3B in 15.23 GiB on disk](https://paulccg-which-gguf.static.hf.space/qwen4-engram/index.html)** with a smaller lookup table. Compare 4,096 predictions per version, check CPU memory and get the command for [the smaller files](https://huggingface.co/paulccg/Qwen4-35B-A3B-Engram-GGUF). You can reuse Unsloth’s UD-IQ2_XXS or UD-Q3_K_XL first file.
 
 **[Run Loyal Puli 1.5 on a CPU](https://paulccg-which-gguf.static.hf.space/loyal-puli-1-5/index.html)**. Identify a file on your device, then choose the 6.98 GB packed download or 19.25 GB llama.cpp conversion. Get the Linux command for the files you have.
+
+**[Why can Puli 1.5 reserve 13 GiB for a short prompt?](https://paulccg-which-gguf.static.hf.space/loyal-puli-1-5/index.html#cuda)** On a 157-token prompt, `--max-tokens 512` cuts the packed CUDA runner’s full-attention cache to 8.49 MiB. Change either token count to see what the cache needs. We checked tensor shapes on CPU. Other allocations add to peak VRAM.
 
 Powered by Loyal Puli 1.5 by [Loyal](https://loyal.ai) with the original weights and quantized activations. The [mixed Q4_K_M GGUF](https://huggingface.co/paulccg/Loyal-Puli-1.5-30B-GGUF) is based on Loyal Puli 1.5 by [Loyal](https://loyal.ai).
 

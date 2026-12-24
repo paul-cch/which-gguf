@@ -7,6 +7,40 @@ const P = require('../docs/loyal-puli-1-5/plan.js');
 const data = require('../docs/loyal-puli-1-5/results.json');
 const Fit = require('../docs/engine.js');
 
+test('packed CUDA cache matches the first prefill step with the pinned Puli 1.5 files', () => {
+  const proof = require('../tools/puli/context/results.json');
+  const model = proof.cases.find(x => x.release === '1.5');
+  assert.equal(model.results.length,5);
+  for (const row of model.results) {
+    const b = P.cuda(model.prompt_tokens,row.reply_cap);
+    assert.equal(b.positions,row.total_positions);
+    assert.equal(b.bytes,row.full_kv_bytes);
+    assert.equal(b.bytes+b.saved,13*2**30);
+    assert.equal(b.above,row.total_positions>131072);
+  }
+  const clipped = P.cuda(1048575,512);
+  assert.equal(clipped.clipped,true);
+  assert.equal(clipped.reply,1);
+  assert.equal(P.cuda(131071,1).above,false);
+  for (const [n,cap] of [[0,1],[1,-1],[157,0],[1048576,1],[1,1048577],[1,1.5],[1.5,2],[1,NaN],[1,Infinity],[1,'1;echo'],['2',1]]) {
+    assert.throws(()=>P.cudaCommand(n,cap));
+  }
+});
+
+test('CUDA example only offers a capped command within the advertised window', () => {
+  for (const [n,cap] of [[157,512],[157,130915],[100,4096],[131071,1]]) {
+    const cmd = P.cudaCommand(n,cap);
+    assert.equal(spawnSync('bash',['-n'],{input:cmd}).status,0);
+    assert.match(cmd,/Powered by Loyal Puli 1\.5 by Loyal/);
+    assert.ok(cmd.endsWith(' --max-tokens '+cap));
+    assert.equal(cmd.includes('--file prompt.txt'),n!==157);
+    assert.equal(cmd.includes('Why does ice float?'),n===157);
+  }
+  for (const [n,cap] of [[157,null],[157,130916],[1048575,1]]) {
+    assert.equal(P.cudaCommand(n,cap),'');
+  }
+});
+
 test('Puli 1.5 uses exact bytes from the planner and caps the picker at 131072', () => {
   const csv = fs.readFileSync(require.resolve('../data/puli-1.5-memory.csv'),'utf8');
   let cases = 0;

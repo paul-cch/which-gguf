@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Loyal Puli 1.5 on CPU · 6.98 GB packed or 19.25 GB GGUF?</title>
-  <meta name="description" content="Run Loyal Puli 1.5 on a Linux CPU. Identify a Puli checkpoint locally, compare RAM for llama.cpp and the packed AVX2 runner, then copy a tested setup.">
+  <meta name="description" content="Identify your Puli file locally, compare CPU memory for GGUF and packed weights, or check how much CUDA cache a reply cap saves on Puli 1.5.">
   <meta name="theme-color" content="#113c36">
   <link rel="canonical" href="https://paul-cch.github.io/which-gguf/loyal-puli-1-5/">
   <meta property="og:type" content="website">
@@ -30,7 +30,7 @@
   <div class="intro">
     <p class="eyebrow">Linux &nbsp; / &nbsp; Text only &nbsp; / &nbsp; 30B</p>
     <h1>Run Loyal Puli 1.5 on a CPU</h1>
-    <p>Keep the original 6.98 GB download on Linux with AVX2 and FMA. For llama.cpp, use the 19.25 GB GGUF. Both run without a GPU.</p>
+    <p>Keep the original 6.98 GB download on Linux with AVX2 and FMA. For llama.cpp, use the 19.25 GB GGUF. Both run without a GPU. <a href="#cuda">Using NVIDIA? Check the CUDA cache ↓</a></p>
   </div>
   <p id="loading" role="status">Loading the CPU plans…</p>
   <noscript><p>Use the <a href="https://github.com/paul-cch/which-gguf/tree/puli-cpu-v0.2.0/puli-cpu">packed runner instructions</a> or the <a href="https://huggingface.co/paulccg/Loyal-Puli-1.5-30B-GGUF">GGUF launcher</a> without JavaScript.</p></noscript>
@@ -88,6 +88,38 @@
       <p id="feedback" role="status"></p>
     </section>
   </div>
+  <section class="picker card" id="cuda" aria-labelledby="cuda-title">
+    <div class="top"><h2 id="cuda-title">How much GPU memory does a reply cap save?</h2><span>Puli 1.5 · Packed CUDA</span></div>
+    <p>Loyal advertises <strong>131K</strong> tokens. Without <code>--max-tokens</code>, its packed <a href="https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B/blob/a3a0fa4d2e87904e685058327d790f532a07efcf/chat.py#L62-L65">chat.py</a> uses the full <strong>1,048,576</strong> positions in the configuration. That reserves <strong>13 GiB</strong> for full attention alone, even for a short prompt.</p>
+    <p class="credit">Powered by Loyal Puli 1.5 by <a href="https://loyal.ai">Loyal</a>. This calculation applies to the original packed weights on CUDA. <a href="../loyal-puli-30b/cuda.html#cache">Use the Puli 1.0 calculator</a> for the first release.</p>
+    <div id="cuda-tools" hidden>
+      <div class="controls">
+        <label>Prompt with template, tokens<input id="cuda-prompt" type="number" step="1" min="1" max="1048575" required inputmode="numeric" value="157"></label>
+        <label>Reply cap, tokens<input id="cuda-cap" type="number" step="1" min="1" max="1048576" required inputmode="numeric" value="512"></label>
+      </div>
+      <div class="buttons" role="group" aria-label="Example reply limits">
+        <button type="button" class="outline" id="cuda-reset">Short example</button>
+        <button type="button" class="outline" id="cuda-fill">Fill 131K</button>
+        <button type="button" class="outline" id="cuda-unlimited" aria-pressed="false">Omit the cap</button>
+      </div>
+      <p class="issue" id="cuda-error" role="alert" hidden></p>
+      <div class="calculation" id="cuda-values" role="status" aria-atomic="true">
+        <div class="totals">
+          <div><small>Total positions</small><strong id="cuda-positions"></strong></div>
+          <div><small>Full-attention KV</small><strong id="cuda-bytes"></strong></div>
+          <div><small>Saved vs uncapped</small><strong id="cuda-saved"></strong></div>
+        </div>
+        <p id="cuda-note"></p>
+      </div>
+      <div id="cuda-example">
+        <p id="cuda-run"></p>
+        <pre id="cuda-command" aria-label="Example for the original packed CUDA runner" tabindex="0"></pre>
+        <div class="buttons"><button type="button" class="primary" id="cuda-copy">Copy CUDA command</button><a href="https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B#run-it-packed-on-cuda">CUDA requirements ↗</a></div>
+        <p id="cuda-feedback" role="status"></p>
+      </div>
+    </div>
+    <p class="terms">Only the 13 full-attention layers are counted here. The weights, 39 sliding-window layers and work buffers use more VRAM. I checked the BF16 tensor shapes on CPU. Peak GPU use and long-context quality are untested. <a href="https://github.com/paul-cch/which-gguf/tree/486013202b7d4eabe46e5c37cbf730103706e8c7/tools/puli/context">Reproduce the check without weights</a>.</p>
+  </section>
   <section class="evidence" aria-labelledby="proof">
     <h2 id="proof">What ran on a CPU?</h2>
     <p><strong>Packed weights.</strong> I asked the model to add 17 and 25 and name Japan’s capital. It got both right. Under a 2,100 MiB memory limit, checking files, loading and answering took <strong>341 seconds</strong>. Compact mode can keep working by rereading weights from disk. Leave enough RAM for the weights if you want to chat.</p>
@@ -99,7 +131,7 @@
     </details>
     <details>
       <summary>How far can I increase the context?</summary>
-      <p>The packed runner supports 8,192 total tokens. The GGUF picker stops at the 131,072 tokens Loyal advertises. Its configuration lists 1,048,576 positions. A memory allocation cannot tell you how well the model will answer at that length. The GGUF figures cover one sequence with Flash Attention, a batch of 512, a microbatch of 128 and repacking off.</p>
+      <p>The packed CPU runner supports 8,192 total tokens. The GGUF picker stops at the 131,072 tokens Loyal advertises. Its configuration lists 1,048,576 positions. A memory allocation cannot tell you how well the model will answer at that length. The GGUF figures cover one sequence with Flash Attention, a batch of 512, a microbatch of 128 and repacking off.</p>
     </details>
     <details>
       <summary>What does the local file check prove?</summary>

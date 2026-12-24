@@ -24,6 +24,8 @@ tags:
 
 **Choose this 19.25 GB file for llama.cpp.** At a 2K context with an F16 cache, the CPU planner allocates 18.13 GiB for weights, cache and compute buffers. A 24 GiB machine leaves room for the rest of the process and your OS.
 
+[Check your RAM and copy a command](https://paul-cch.github.io/which-gguf/loyal-puli-1-5/#layout=gguf&ram=24&reserve=3&ctx=2048&kv=f16) · [Identify a local Puli file](https://paul-cch.github.io/which-gguf/loyal-puli-1-5/)
+
 **Already have [Loyal’s original](https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B)?** On Linux with AVX2 and FMA, you can [use the 6.98 GB download directly](https://github.com/paul-cch/which-gguf/tree/puli-cpu-v0.2.0/puli-cpu) or [open the CPU notebook](https://colab.research.google.com/github/paul-cch/which-gguf/blob/puli-cpu-v0.2.0/puli-cpu/quickstart-1.5.ipynb). The packed CPU runner needs neither CUDA nor PyTorch.
 
 ## Run the GGUF on a CPU
@@ -58,6 +60,8 @@ Loyal stores up to five ternary weights per byte. To use standard llama.cpp oper
 | 131,072 | 19.77 GiB |
 
 [All 24 plans](./memory.csv) cover F16, Q8_0 and Q4_0 caches with one sequence, Flash Attention, 512 batch tokens and a 128-token microbatch. The figures exclude other process memory. [Loyal advertises 131K](https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B), while the [configuration](https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B/blob/a3a0fa4d2e87904e685058327d790f532a07efcf/config.json) specifies 1,048,576 positions. The 256K entries only show what the allocator reserved. I tested short prompts at 2K on a Linux CPU. GPU and Mac performance remain untested.
+
+**Using the original packed weights on CUDA?** [Check the reply cap](https://paul-cch.github.io/which-gguf/loyal-puli-1-5/#cuda). On a 157-token prompt, `--max-tokens 512` brings full-attention KV storage down from 13 GiB to 8.49 MiB in Loyal’s `chat.py`. I [checked the tensor shapes on CPU](https://github.com/paul-cch/which-gguf/tree/486013202b7d4eabe46e5c37cbf730103706e8c7/tools/puli/context). The table above covers the separate llama.cpp runtime.
 
 ## File and license
 

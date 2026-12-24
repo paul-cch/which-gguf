@@ -44,6 +44,26 @@ const PuliPlan = (() => {
     const target = s.layout === 'packed' ? 8 * unit : plan;
     return {available,weights,kv,compute,plan,target,margin:available-target};
   }
+  // Loyal's packed chat.py uses the configured maximum, including the prompt.
+  // Only 13 of the 52 layers reserve keys and values for that entire budget.
+  function cuda(prompt, cap) {
+    const maximum = 1048576;
+    if (!Number.isSafeInteger(prompt) || prompt < 1 || prompt >= maximum ||
+        (cap !== null && (!Number.isSafeInteger(cap) || cap < 1 || cap > maximum))) {
+      throw Error('Check the input length and reply cap.');
+    }
+    const positions = cap === null ? maximum : Math.min(maximum, prompt + cap);
+    const bytes = 13 * 2 * 2 * 128 * 2;
+    return {positions, bytes:positions*bytes, saved:(maximum-positions)*bytes,
+      reply:positions-prompt, above:positions>131072, clipped:cap!==null && prompt+cap>maximum};
+  }
+  function cudaCommand(prompt, cap) {
+    const plan = cuda(prompt,cap);
+    if (plan.above) return '';
+    const input = prompt === 157 ? "'Why does ice float?'" : '--file prompt.txt';
+    return "printf '%s\\n' 'Powered by Loyal Puli 1.5 by Loyal (https://loyal.ai).' >&2\n" +
+      'python3 Puli1.5/chat.py '+input+' --strength low --max-tokens '+cap;
+  }
   function command(s, data) {
     if (!validate(s)) throw Error('Invalid settings');
     if (s.layout === 'packed') {
@@ -82,6 +102,6 @@ const PuliPlan = (() => {
     const [,,release,layout,kind] = match;
     return {release,layout,kind,prefixOnly:file.size > limit};
   }
-  return {unit,contexts,caches,defaults,parse,validate,budget,command,identify};
+  return {unit,contexts,caches,defaults,parse,validate,budget,command,identify,cuda,cudaCommand};
 })();
 if (typeof module !== 'undefined') module.exports = PuliPlan;

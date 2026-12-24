@@ -57,7 +57,17 @@ a:not(.outline,.primary,.brand,.quiet){text-decoration:underline;text-underline-
 #switch{color:#0a6550;margin-top:9px;text-decoration:underline;text-underline-offset:3px}
 .launch{margin:29px 0 13px}
 #requirements{font-size:14px;line-height:1.52;margin:13px 0 7px;color:#364f49}
-#command{background:#102f2c;color:#edfaf2;white-space:pre-wrap;overflow-wrap:anywhere;line-break:anywhere;font:500 13px/1.62 var(--mono);padding:19px 21px;border-radius:12px;margin:16px 0;border:1px solid #0d2624}
+#command,#cuda-command{background:#102f2c;color:#edfaf2;white-space:pre-wrap;overflow-wrap:anywhere;line-break:anywhere;font:500 13px/1.62 var(--mono);padding:19px 21px;border-radius:12px;margin:16px 0;border:1px solid #0d2624}
+#cuda{margin-top:24px;scroll-margin-top:16px}
+#cuda p:not(:empty){margin-top:13px;line-height:1.55}
+#cuda .controls{margin-top:20px}
+#cuda .controls input{margin-top:auto}
+#cuda p code{white-space:nowrap}
+#cuda-command{line-break:auto}
+#cuda .buttons{margin-top:14px}
+#cuda .outline[aria-pressed=true]{background:var(--dark);color:white}
+#cuda input:disabled{background:#edf1ef;color:#788982}
+#cuda-feedback{color:var(--green)}
 .buttons{gap:10px}
 .buttons .primary,.buttons .outline{height:42px}
 .buttons a{font-size:13px;margin-left:auto}
@@ -118,7 +128,7 @@ footer p{max-width:630px}
   .buttons a{width:100%;margin:8px 0 0}
   .buttons :is(.primary,.outline){padding:0 12px;font-size:13px}
   #key{gap:6px 12px}
-  #command{font-size:12px;padding:14px}
+  #command,#cuda-command{font-size:12px;padding:14px}
   .evidence{margin:37px auto}
   .evidence h2{font-size:26px}
   .evidence p,summary{font-size:16px}
@@ -138,5 +148,5 @@ footer p{max-width:630px}
   #formats strong{font-size:16px}
   .buttons{gap:7px}
   .buttons :is(.primary,.outline){font-size:12px;padding:0 9px}
-  .four,#budget{grid-template-columns:1fr}
+  .four,#budget,#cuda .controls{grid-template-columns:1fr}
 }

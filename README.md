@@ -140,6 +140,8 @@ hf gguf diff unsloth/DeepSeek-V4.1-Flash-1214-GGUF:UD-IQ1_S UD-IQ1_M
 
 **[Run Puli 1.5 on an AVX2 Linux CPU](https://paul-cch.github.io/which-gguf/loyal-puli-1-5/)** using the original 6.98 GB download. Compact mode reads the packed weights in place. [Try the notebook](puli-cpu/quickstart-1.5.ipynb) or use the [19.25 GB llama.cpp conversion](https://huggingface.co/paulccg/Loyal-Puli-1.5-30B-GGUF). The [eight-prompt check](data/puli-1.5-batch.json) matched seven targets and missed the copying instruction.
 
+**[Why does Puli 1.5 say 131K when Glimmer says 1M?](tools/puli/context/)** The configuration files match byte for byte. On a 157-token prompt, `--max-tokens 512` reduces the packed CUDA runner’s full-attention cache from 13 GiB to 8.49 MiB. [Try your own token counts](https://paul-cch.github.io/which-gguf/loyal-puli-1-5/#cuda). We checked tensor shapes on CPU. Peak VRAM remains untested.
+
 Powered by Loyal Puli 1.5 by [Loyal](https://loyal.ai) with the original weights. The mixed Q4_K_M conversion is based on Loyal Puli 1.5 by [Loyal](https://loyal.ai).
 
 **[Run Loyal Puli 30B on a Linux CPU](puli-cpu/)** with the original 7.00 GB checkpoint or the [8.51 GB memory-mapped download](https://huggingface.co/paulccg/Loyal-Puli-30B-AVX2). The mapped layout peaked at 7.73 GiB on eight short prompts. The [standard llama.cpp GGUF](https://huggingface.co/paulccg/Loyal-Puli-30B-GGUF) peaked at 18.16 GiB. [Compare all three layouts on your machine’s memory budget](https://paul-cch.github.io/which-gguf/loyal-puli-30b/). [Open the CPU notebook](https://colab.research.google.com/github/paul-cch/which-gguf/blob/puli-cpu-v0.1.0/puli-cpu/quickstart.ipynb).
