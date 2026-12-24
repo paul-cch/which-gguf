@@ -30,6 +30,7 @@ def build(source, *, kit=False):
                 .replace('<script defer src="../inspect-core.js"', '<script defer src="inspect-core.js"')
                 .replace('href="../"', 'href="' + ('which-gguf.html' if kit else home) + '"')
                 .replace('href="../device/index.html"', 'href="' + ('llama-memory.html' if kit else home + 'device/') + '"')
+                .replace('href="ram-or-vram/index.html"', 'href="' + home + 'moe/ram-or-vram/"')
                 .replace('href="moe.css"', 'href="moe/moe.css"'))
     if source == "context-length/index.html":
         home = "https://paul-cch.github.io/which-gguf/"

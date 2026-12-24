@@ -92,6 +92,7 @@
     $('budget-error').hidden=!bad;
     if (bad) {
       for (const id of ['result','options','alternatives','csv','jump']) $(id).hidden=true;
+      $('upgrade').hidden=true;
       $('sweep-note').textContent='Enter both available memory amounts to compare requests.';
       $('warnings').hidden=$('auto').hidden=$('back-result').hidden=true;
       return;
@@ -330,6 +331,10 @@
 
   function render() {
     for (const id of ['result','options','alternatives','csv','jump']) $(id).hidden=false;
+    const upgrade=new URLSearchParams({vram:s.vram,ram:s.ram,ctx:s.ctx,kv:s.kv,pick:M.key(s)});
+    $('upgrade').hidden=!!invalid.length || Math.max(s.vram,s.ram)>4092;
+    $('upgrade').href=(window.OFFLINE_MOE ? home+'moe/ram-or-vram/' : 'ram-or-vram/index.html')+
+      '#'+upgrade.toString().replaceAll('%2F','/');
     current=M.lookup(selectedFile(),s);
     renderPlan();
     sweep();

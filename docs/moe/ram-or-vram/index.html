@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RAM or VRAM for local LLMs? Compare upgrades on 614 GGUF builds</title>
+  <meta name="description" content="An 8 GiB GPU and 16 GiB PC can run into two different limits. Compare extra RAM, extra VRAM and a smaller KV cache with llama.cpp memory plans for 614 MoE builds.">
+  <meta name="theme-color" content="#113e38">
+  <meta name="referrer" content="no-referrer">
+  <link rel="canonical" href="https://paul-cch.github.io/which-gguf/moe/ram-or-vram/">
+  <link rel="icon" href="../../icon.svg" type="image/svg+xml">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="RAM or VRAM for local LLMs?">
+  <meta property="og:description" content="At 32K with 7 GiB of VRAM and 13 GiB of RAM free, another 4 GiB of RAM lets 83 more GGUF builds fit. Try your own numbers.">
+  <meta property="og:image" content="https://paul-cch.github.io/which-gguf/moe/ram-or-vram/preview.png">
+  <meta property="og:image:alt" content="With 4 GiB more RAM, 246 builds fit instead of 163. With 4 GiB more VRAM, 117 can use a larger expert cache.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="../moe.css">
+  <link rel="stylesheet" href="upgrade.css">
+  <script defer src="../plan.js"></script>
+  <script defer src="compare.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+<header class="wrap top">
+  <a class="brand" href="../../"><img src="../../icon.svg" alt="" width="34" height="34">Which GGUF?</a>
+  <nav aria-label="Project">
+    <a href="../index.html">MoE calculator</a>
+    <a class="home" href="https://huggingface.co/datasets/paulccg/which-gguf/viewer/moe_plans/train">Data ↗</a>
+    <a class="home" href="https://github.com/paul-cch/which-gguf">GitHub ↗</a>
+  </nav>
+</header>
+<main class="wrap">
+  <div class="lead">
+    <p class="eyebrow">llama.cpp <span>·</span> Mixture of experts</p>
+    <h1>More RAM or more VRAM?</h1>
+    <p>Keep expert weights in RAM. See which models fit and how many can cache more experts on the GPU.</p>
+  </div>
+  <p id="loading" role="status">Reading 614 builds…</p>
+  <noscript><p>Enable JavaScript to change the budgets. The examples below work without it.</p></noscript>
+  <div id="interactive" hidden>
+    <div class="compare">
+      <section class="card limits" aria-labelledby="budget">
+        <h2 id="budget">Available memory</h2>
+        <p id="reserve" class="hint">Subtract what the OS, driver and other apps need. Use separate memory pools.</p>
+        <div class="pair">
+          <label>GPU VRAM<span class="unit"><input id="vram" type="number" step="any" min="0" max="4095" inputmode="decimal" aria-describedby="reserve" required>GiB</span></label>
+          <label>System RAM<span class="unit"><input id="ram" type="number" step="any" min="0" max="4095" inputmode="decimal" aria-describedby="reserve" required>GiB</span></label>
+          <label>Context<select id="ctx"></select></label>
+          <label>KV cache<select id="kv"></select></label>
+        </div>
+        <label class="extra">Extra memory to compare<select id="add"></select></label>
+        <p id="error" class="notice" role="alert" hidden>Enter both free amounts. Each must be at least zero and at most 4,096 GiB after the increase.</p>
+        <div id="presets" role="group" aria-label="Example setups">
+          <button type="button" data-preset="desktop">8 GiB card</button>
+          <button type="button" data-preset="small">4 GiB card</button>
+          <button type="button" data-preset="long">6 GiB at 64K</button>
+        </div>
+      </section>
+      <section class="report" id="report" aria-labelledby="headline">
+        <div class="row"><p class="eyebrow" id="conditions"></p><button id="copy" type="button">Copy link</button></div>
+        <h2 id="headline" aria-live="polite" aria-atomic="true"></h2>
+        <div id="bars"></div>
+        <div class="key"><span><i></i>Fit now</span><span><i></i>New fits</span><span><i></i>Fit now with room for a larger cache</span></div>
+        <p id="cache-finding"></p>
+        <p class="caveat">Software Vulkan plans · llama.cpp b13638. We measured buffer sizes. Check speed and peak memory on your GPU.</p>
+      </section>
+    </div>
+    <p id="warning" class="notice" role="alert" hidden>We couldn’t read those settings. The 8 GiB example is shown.</p>
+    <div id="results">
+      <div class="observations">
+        <section>
+          <h2>Can I just add the two numbers?</h2>
+          <p id="trap"></p>
+          <button type="button" id="show-trap">See those files ↓</button>
+        </section>
+        <section>
+          <h2>What if I change the KV cache?</h2>
+          <p id="precision"></p>
+          <div id="switch" role="group" aria-label="Compare KV formats"></div>
+        </section>
+      </div>
+      <section class="card explorer" id="builds" aria-labelledby="list-title">
+        <div class="row">
+          <h2 id="list-title" tabindex="-1">Which builds change?</h2>
+          <button id="export" type="button">Save all 614 as CSV</button>
+        </div>
+        <p class="hint">Each number is the largest tested GPU expert cache request that fits. Zero keeps all experts in RAM without a GPU cache. Select a name to isolate one build or a result to check the plan on your GPU.</p>
+        <div class="lookup">
+          <label>Find a build<input type="search" id="search" placeholder="Model, publisher or quantization" autocomplete="off" maxlength="200"></label>
+          <label>Show<select id="view">
+            <option value="changed">New fits or larger caches</option>
+            <option value="ram">New with more RAM</option>
+            <option value="vram">New with more VRAM</option>
+            <option value="cache">Larger cache available</option>
+            <option value="fits">Fits now</option>
+            <option value="sum">Within the sum but over budget</option>
+            <option value="over">Neither upgrade is enough</option>
+            <option value="missing">No plan at this context</option>
+            <option value="all">All builds</option>
+          </select></label>
+        </div>
+        <div id="examples" role="group" aria-label="Inspect a single build">
+          <button type="button" id="ink">Inkling 2 Mini · IQ4</button>
+          <button type="button" id="oss">gpt-oss-20b · Q8</button>
+          <button type="button" id="clear">Show all</button>
+        </div>
+        <div class="row tally"><p id="count" role="status"></p><button type="button" id="share-list">Copy comparison</button></div>
+        <div id="summary"></div>
+        <div id="list"></div>
+        <div id="pages" class="pages"><button type="button" id="previous">Previous</button><span id="page"></span><button type="button" id="next">Next</button></div>
+        <p id="sharing" class="hint">The link includes the budgets, filters and any build you select. Search text stays on this page.</p>
+      </section>
+    </div>
+  </div>
+  <article id="example">
+    <p class="eyebrow">Worked example <span>·</span> 8 GiB GPU and 16 GiB PC</p>
+    <h2>Why a bigger GPU can leave the same files out of reach</h2>
+    <p>Suppose the GPU has 7 GiB free and the PC has 13 GiB free. We used llama.cpp to plan a 32K context with F16 keys and values. Of 614 builds, 163 fit. Giving the PC 4 GiB more RAM raised that to 246. Giving the GPU 4 GiB more VRAM left the count at 163.</p>
+    <p><a href="../index.html#repo=unsloth/Inkling-2-Mini-GGUF&amp;quant=UD-IQ4_XS&amp;vram=7&amp;ram=17&amp;ctx=32768&amp;kv=f16&amp;cache=auto">Inkling 2 Mini UD-IQ4_XS</a> explains why. Its 15.73 GB download looks small enough for 20 GiB split across two devices. But the CPU keeps the expert weights. Even with the GPU expert cache off, the plan needs 14.08 GiB of system RAM. Giving the GPU extra space leaves that shortfall intact.</p>
+    <p>Extra VRAM helped in a different way. For 117 of the 163 builds that fit, we could request a larger GPU cache for copies of frequently used experts. For <a href="../index.html#repo=unsloth/gpt-oss-20b-GGUF&amp;quant=Q8_0&amp;vram=11&amp;ram=13&amp;ctx=32768&amp;kv=f16&amp;cache=auto">gpt-oss-20b Q8_0</a>, the largest tested request that fit went from 5 to 8 GiB. Planned GPU use went from 6.43 to 9.42 GiB.</p>
+    <p>The answer changes on a smaller card. With 3 GiB of VRAM and 20 GiB of RAM available, 226 builds fit. Four more GiB of VRAM brought in 70 builds. Four more GiB of RAM brought in 41.</p>
+    <p><a href="example.csv" download>Download the 8 GiB example CSV ↓</a> · <a href="https://github.com/paul-cch/which-gguf/blob/main/tools/moe/ram-or-vram.md">Reproduce both comparisons ↗</a></p>
+  </article>
+  <details class="method">
+    <summary>What can these plans tell me?</summary>
+    <p>We compared 614 combinations of repository and quantization across 30 model names. Some have many more builds than others. These counts describe the snapshot. They say nothing about how many distinct models you’ll like or how well a quantization answers questions.</p>
+    <p>We used a single software Vulkan device on Linux. We kept the routed experts on the CPU and requested GPU placement for other eligible layers with <code>--cpu-moe --no-repack -ngl all</code>. We held Flash Attention on, batch size at 512, microbatch at 128 and CPU threads at two. Each row has one sequence and a fixed <code>--moe-cache-mib</code> budget, including zero.</p>
+    <p>For each pool we add the model, context and compute allocations in bytes. We skip partial, disabled and ineffective cache requests. A whole expert slot may leave part of the request unused. The KV cache holds conversation state and competes with the expert cache for VRAM.</p>
+    <p>Physical GPUs and drivers allocate differently. Peak memory, speed and output quality require a real run. A different layer split or a shorter context can change the answer. These plans exclude image projectors, draft models and shared memory systems such as Apple silicon.</p>
+    <p><a href="https://github.com/paul-cch/which-gguf/tree/main/tools/moe">Source and checks ↗</a> · <a href="https://huggingface.co/datasets/paulccg/which-gguf/viewer/moe_plans/train">Browse all 102,789 plans ↗</a></p>
+  </details>
+  <p id="toast" role="status" hidden></p>
+  <dialog id="manual"><h2>Copy this comparison</h2><textarea id="clipboard" aria-label="Link" readonly></textarea><form method="dialog"><button>Close</button></form></dialog>
+</main>
+<footer class="wrap row"><a href="../index.html">MoE calculator</a><a href="https://github.com/paul-cch/which-gguf">Star on GitHub ↗</a></footer>
+</body>
+</html>

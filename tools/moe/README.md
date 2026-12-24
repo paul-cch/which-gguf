@@ -8,6 +8,12 @@
 
 A mixture-of-experts model uses only some of its experts for each token. llama.cpp can keep the routed weights on the host and cache copies of frequently used experts on the GPU. The more room a long conversation takes up, the less room you have for those copies.
 
+## Where would another 4 GiB help?
+
+With 7 GiB of VRAM and 13 GiB of system RAM available at 32K F16, extra RAM let **83 more builds** fit. Extra VRAM let **117 of the 163** that already fit use a larger expert cache request. On a smaller card with more host memory, extra VRAM brought more builds within reach.
+
+[Compare your own budgets](https://paul-cch.github.io/which-gguf/moe/ram-or-vram/) · [Reproduce the counts from Parquet](ram-or-vram.md)
+
 ## How long is your conversation?
 
 These examples all use one sequence, F16 keys and values and the same two memory budgets at both context lengths. The last two columns give the largest tested expert cache request that fit without a warning. A larger cache can still be slower. We measured buffer sizes with **software Vulkan**. We did not measure speed, peak memory or answer quality.
