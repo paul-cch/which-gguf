@@ -12,6 +12,9 @@
 #include <string>
 #include <utility>
 #include <vector>
+#ifndef __EMSCRIPTEN__
+#include <charconv>
+#endif
 
 // The official GGUF reader calls this in file order. Keep only the prefix
 // through the tensor directory. A short HTTP response must fail closed.
@@ -53,7 +56,8 @@ static int header(uint64_t file_bytes) {
 }
 
 static int plan(const char * path, int load_ctx = 0, const std::string & load_cache = "",
-                uint32_t ubatch = 128, bool mixed = false) {
+                uint32_t ubatch = 128, bool mixed = false,
+                const std::vector<int> & lengths = {}) {
     llama_backend_init();
     auto mp = llama_model_default_params();
     mp.no_alloc = load_ctx == 0;
@@ -81,7 +85,15 @@ static int plan(const char * path, int load_ctx = 0, const std::string & load_ca
     for (const auto & [k, v] : pairs) {
         std::string label = ggml_type_name(k);
         if (k != v) label += std::string(":") + ggml_type_name(v);
+#ifdef __EMSCRIPTEN__
         for (int n = 2048; n <= 262144 && n <= limit; n *= 2) {
+#else
+        // Explicit sizes are native-only. The browser inspector retains its
+        // small, fixed workload when it opens an arbitrary local header.
+        const std::vector<int> defaults{2048, 4096, 8192, 16384, 32768, 65536, 131072, 262144};
+        for (int n : lengths.empty() ? defaults : lengths) {
+            if (n > limit) break;
+#endif
             if (load_ctx && (n != load_ctx || load_cache != label)) continue;
             auto cp = llama_context_default_params();
             cp.n_ctx = n;
@@ -133,6 +145,22 @@ int main(int argc, char ** argv) {
         return plan(argv[2], 0, "", 128, std::string(argv[1]) == "--inspect-kv");
     }
 #ifndef __EMSCRIPTEN__
+    if (argc == 4 && (std::string(argv[1]) == "--contexts" || std::string(argv[1]) == "--contexts-kv")) {
+        std::vector<int> sizes;
+        const char * begin = argv[2];
+        const char * end = begin + std::strlen(begin);
+        for (;;) {
+            int n = 0;
+            const auto part = std::from_chars(begin, end, n);
+            if (part.ec != std::errc{} || n < 2048 || n > 262144 || n % 256 ||
+                    (!sizes.empty() && sizes.back() >= n)) return 2;
+            sizes.push_back(n);
+            if (part.ptr == end) break;
+            if (*part.ptr != ',') return 2;
+            begin = part.ptr + 1;
+        }
+        return plan(argv[3], 0, "", 128, std::string(argv[1]) == "--contexts-kv", sizes);
+    }
     if (argc == 4 && std::string(argv[1]) == "--ubatch") {
         std::string value(argv[2]);
         if (value != "512" && value != "1024" && value != "2048") return 2;
@@ -142,7 +170,7 @@ int main(int argc, char ** argv) {
     if (argc == 2) return plan(argv[1]);
     std::cerr << "usage: planner FILE.gguf | planner (--inspect|--inspect-kv) FIRST.gguf [PART.gguf ...] | "
 #ifndef __EMSCRIPTEN__
-                 "planner --ubatch SIZE FILE.gguf | "
+                 "planner --ubatch SIZE FILE.gguf | planner (--contexts|--contexts-kv) N[,N...] FILE.gguf | "
 #endif
                  "planner --load FILE.gguf CONTEXT CACHE | planner --header FILE_BYTES < prefix > header\n";
     return 1;
