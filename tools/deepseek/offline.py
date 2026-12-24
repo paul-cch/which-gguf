@@ -35,17 +35,20 @@ def csp(code):
 
 
 def bundle(web=WEB):
+    styles, scripts = {
+        "mtp-speed": ("speed.css", ("timings.js", "example.js", "app.js")),
+    }.get(web.name, ("style.css", ("plans.js", "planner.js", "app.js")))
     page = (web / "index.html").read_text()
     page = page.replace("../icon.svg", uri(DOC / "icon.svg", "image/svg+xml"))
     page = page.replace('href="../"', 'href="https://paul-cch.github.io/which-gguf/"')
-    css = (web / "style.css").read_text()
+    css = (web / styles).read_text()
     for name in ("inter.woff2", "plex.woff2"):
         css = single(css, "../fonts/" + name, uri(DOC / "fonts" / name, "font/woff2"))
     page = single(
-        page, '<link rel="stylesheet" href="style.css">', "<style>" + css + "</style>"
+        page, f'<link rel="stylesheet" href="{styles}">', "<style>" + css + "</style>"
     )
     code = []
-    for name in ("plans.js", "planner.js", "app.js"):
+    for name in scripts:
         script = (web / name).read_text()
         if "</script" in script.lower():
             raise ValueError("Unexpected script end")
@@ -86,7 +89,7 @@ if __name__ == "__main__":
     cli.add_argument("out", type=Path)
     cli.add_argument(
         "--page",
-        choices=(WEB.name, "nemotron-dory-2"),
+        choices=(WEB.name, "nemotron-dory-2", "mtp-speed"),
         default=WEB.name,
         help="Calculator directory in docs (default: DeepSeek)",
     )

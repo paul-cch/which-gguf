@@ -27,6 +27,8 @@ It reads your RAM locally and downloads a small index. Use `hf gguf --cached` to
 
 **[Does this GGUF include MTP?](https://paul-cch.github.io/which-gguf/mtp/)** Check a file before trying speculative decoding. Of 2,185 builds, 169 include prediction weights and 199 more pair with a separate draft. [Qwen3.5 0.8B Q8_0](https://paul-cch.github.io/which-gguf/mtp/#repo=ggml-org/Qwen3.5-0.8B-GGUF&quant=Q8_0) has the block, while [Q4_0](https://paul-cch.github.io/which-gguf/mtp/#repo=ggml-org/Qwen3.5-0.8B-GGUF&quant=Q4_0) leaves it out. Get the exact llama-server command and [test the speed on your own CPU](https://github.com/paul-cch/which-gguf/blob/main/tools/mtp/benchmark.md).
 
+**[Does MTP speed up llama.cpp?](https://paul-cch.github.io/which-gguf/mtp-speed/)** On Loyal 6GB, a two-token draft sped up a list of powers of two by 17.9% and slowed down a library notice by 23.3%. The output tokens matched in both cases. Explore [100 timed CPU requests](tools/mtp/benchmark.md#loyal-6gb-results) or [open your own timings offline](https://github.com/paul-cch/which-gguf/releases/tag/mtp-speed-v1.0).
+
 **Gemma 4 memory correction.** If you saved the v1.5.0 MTP table or offline tools, [get v1.5.1](https://github.com/paul-cch/which-gguf/releases/tag/v1.5.1). The old table reserved a full cache for sliding-window layers. The corrected plans use llama-server’s default window. The text picker already used that setting.
 
 ## Compare cache settings and image inputs

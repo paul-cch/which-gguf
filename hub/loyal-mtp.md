@@ -25,7 +25,7 @@ Add multi-token prediction (MTP) to [Loyal AI’s 27B model](https://huggingface
 
 [Download the GGUF](https://huggingface.co/paulccg/Loyal-6GB-MTP-GGUF/resolve/main/Loyal-6GB-TQ1_0-MTP.gguf?download=true) · [Add MTP to a local copy with a 239 MB download](https://paul-cch.github.io/which-gguf/loyal-6gb/#convert) · [Compare memory use](https://paul-cch.github.io/which-gguf/loyal-6gb/#mtp)
 
-**Experimental.** The prediction layer suggests tokens for the main model to check. It can cost more time than it saves. For a first chat we recommend the smaller [6.16 GB version](https://huggingface.co/paulccg/Loyal-6GB-TQ1_0-GGUF). Try this version if you want to measure MTP on your machine.
+**Should you enable MTP?** On this Linux CPU, the built-in two-token draft made little difference to the median decode rate. Five prompts ran faster and five ran slower. The model accepted 705 of 1,058 suggestions. For a first chat we’d use the smaller [6.16 GB file](https://huggingface.co/paulccg/Loyal-6GB-TQ1_0-GGUF). [See each prompt](https://paul-cch.github.io/which-gguf/mtp-speed/) or [run the benchmark offline](https://github.com/paul-cch/which-gguf/releases/tag/mtp-speed-v1.0).
 
 ![Loyal 6GB with MTP. The combined GGUF needs 6.28 GiB of planned CPU buffers at 2K with an F16 cache.](./cover.png)
 
@@ -69,6 +69,26 @@ To work offline replace `--download` with the path to `mtp-Qwen3.8-27B-Q4_0.gguf
 The [192 allocation plans](./memory.csv) use llama-server b13638, CPU, one sequence, no repacking and a fixed F16 draft cache. The table uses an F16 target cache and at most two draft tokens. The [pilot](./pilot.json) used two CPU threads, greedy decoding and no warmup. Peak RAM is the server’s resident high-water mark. Leave extra memory for the OS, larger prompts and other programs.
 
 All three runs returned the same token IDs for a sum and a counting prompt. With the combined file, the model accepted 22 of 23 proposed tokens. With the separate draft it accepted 22 of 22. The counting reply hit its 32-token cap. These easy prompts check the wiring. They tell us little about acceptance in a real conversation. We have no GPU, mobile or long-context test results.
+
+## Does MTP speed up decoding?
+
+We ran 100 timed requests with llama.cpp b13638 on a Linux x86-64 CPU. We used four threads, a 2K context, F16 cache and a single slot. The [protocol](https://github.com/paul-cch/which-gguf/blob/3d4397e4d9f8a825202224a250723c34917a3a21/tools/mtp/benchmark.md#fixed-loyal-protocol) fixed the two-token comparison before the run. Each of ten prompts ran twice per setting, up to 64 tokens per request. We used greedy decoding with thinking off. Each setting in each round had a new server and one warmup.
+
+| Draft limit | Median decode ratio | Pooled tokens/s | Faster prompts | Accepted / proposed | Peak RAM |
+|---|---:|---:|---:|---:|---:|
+| Off | 1.0000 | 2.017 | — | — | 6.31 GiB |
+| Built-in · 1 | 1.0196 | 2.008 | 6 / 10 | 539 / 693 | 6.62 GiB |
+| Built-in · 2 | 0.9995 | 1.859 | 5 / 10 | 705 / 1,058 | 6.62 GiB |
+| Built-in · 4 | 0.8660 | 1.502 | 4 / 10 | 813 / 1,666 | 6.64 GiB |
+| Separate · 2 | 0.9750 | 1.838 | 4 / 10 | 705 / 1,054 | 8.01 GiB |
+
+A ratio above 1 means faster. On the list of powers of two, decoding sped up by 17.9% with the built-in two-token draft. On the library notice it slowed by 23.3%. The generated tokens matched in both examples. At a limit of four the median decode rate fell 13.4%.
+
+The two-token result depends on which prompts you include. Each draft setting reproduced 16 of 20 output token sequences exactly. The same two prompts changed on both repetitions, the night train story and the garden update. On the eight prompts with matching outputs, the two-token draft was 5.2% faster by the median decode ratio. That smaller group omits two slow prompts. We kept all ten for the primary comparison.
+
+The median compares each prompt with drafting off. The pooled rate divides total decode steps by total decode time. The longest requests have more influence on that rate. Peak RAM is the highest resident memory we observed for a server in that setting. We did not measure CUDA, long prompts or answer quality.
+
+[All 100 requests](./timings.csv) · [Settings and results](./results.json) · [Verify the numbers](https://github.com/paul-cch/which-gguf/blob/main/tools/mtp/benchmark.md#check-the-published-numbers)
 
 ## How the file was built
 

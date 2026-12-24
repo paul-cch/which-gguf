@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+  <title>Does MTP speed up llama.cpp? Compare 100 CPU requests</title>
+  <meta name="description" content="See where multi-token prediction helped or hurt Loyal 6GB. Compare draft limits, speed, token matches and peak RAM, or open your own timings.csv locally.">
+  <meta name="theme-color" content="#113c36">
+  <link rel="canonical" href="https://paul-cch.github.io/which-gguf/mtp-speed/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Does MTP speed up llama.cpp?">
+  <meta property="og:description" content="Two draft tokens sped up five prompts and slowed down five. See what happened on a Linux CPU and test your own model.">
+  <meta property="og:image" content="https://paul-cch.github.io/which-gguf/mtp-speed/cover.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="speed.css">
+  <script defer src="timings.js"></script>
+  <script defer src="example.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="frame">
+    <a class="brand" target="_blank" rel="noopener" href="https://huggingface.co/spaces/paulccg/which-gguf"><img src="../icon.svg" alt="" width="34" height="34">Which GGUF?</a>
+    <nav aria-label="Benchmark">
+      <a href="#run">Test my model</a>
+      <button type="button" class="primary" id="open" disabled>Open timings.csv</button>
+    </nav>
+    <input id="file" type="file" accept=".csv,text/csv" hidden>
+  </header>
+
+  <main class="frame">
+    <p class="eyebrow">llama.cpp &nbsp; / &nbsp; Multi-token prediction</p>
+    <h1>Does MTP speed up llama.cpp?</h1>
+    <p class="lede" id="lead">With a two-token draft, Loyal 6GB decoded faster on five prompts and slower on five. Change the draft limit to see where it helped.</p>
+    <div id="status" role="status"></div>
+    <noscript>Enable JavaScript to compare prompts or <a href="https://github.com/paul-cch/which-gguf/blob/main/tools/mtp/benchmark.md">read the results</a>.</noscript>
+
+    <section class="study" id="study" aria-label="Measurements" hidden>
+      <div class="top">
+        <p id="run-name"></p>
+        <div class="actions">
+          <button type="button" id="example" hidden>Restore example</button>
+          <a id="raw" href="https://github.com/paul-cch/which-gguf/blob/main/data/loyal-mtp-timings.csv" target="_blank" rel="noopener">View all requests ↗</a>
+        </div>
+      </div>
+      <div id="warning" hidden></div>
+      <div class="layout">
+        <div class="pick">
+          <h2>Draft limit</h2>
+          <p>Compare with drafting off</p>
+          <div role="group" id="modes" aria-label="Select a draft setting"></div>
+          <div class="baseline" id="baseline"></div>
+        </div>
+        <div class="plot">
+          <div class="heading">
+            <h2 id="heading">Change by prompt</h2>
+            <label><span class="sr">What to compare</span>
+              <select id="measure">
+                <option value="decode">Decode rate</option>
+                <option value="request">Request time</option>
+              </select>
+            </label>
+          </div>
+          <div class="axis" aria-hidden="true">
+            <span>Prompt</span><span class="directions"><span>← Slower</span><span>Faster →</span></span><span>Change</span>
+          </div>
+          <ul id="chart" aria-labelledby="heading"></ul>
+          <div class="chart-foot">
+            <p id="key"></p>
+            <label><input id="matched" type="checkbox"> Only identical outputs</label>
+          </div>
+        </div>
+        <div class="summary" aria-live="polite" aria-atomic="true">
+          <h2 id="metric"></h2>
+          <p id="ratio"></p>
+          <p id="wins"></p>
+          <div id="metrics"></div>
+        </div>
+      </div>
+      <p class="small" id="scope"></p>
+      <details>
+        <summary>Show the prompt text and timings</summary>
+        <div id="breakdown"></div>
+      </details>
+    </section>
+
+    <section class="note" id="method">
+      <h2>Should I turn it on?</h2>
+      <p>For a first chat with Loyal 6GB on this CPU, we’d start with <a target="_blank" rel="noopener" href="https://huggingface.co/paulccg/Loyal-6GB-TQ1_0-GGUF">the smaller 6.16 GB file</a>. The <a target="_blank" rel="noopener" href="https://huggingface.co/paulccg/Loyal-6GB-MTP-GGUF">6.40 GB file</a> lets the model suggest several tokens and check them together. That extra work can cost more time than it saves.</p>
+      <p>With a limit of two, the main model accepted 705 of 1,058 suggestions. The median decode rate hardly changed. It rose 17.9% on a list of powers of two and fell 23.3% on a library notice. On those two prompts, the output tokens matched with drafting on and off.</p>
+      <p>With a limit of four, the median decode rate fell 13.4%. The separate two-token draft needed about 1.38 GiB more peak RAM than the built-in two-token draft. These results cover one CPU and short requests. Test your own workload before choosing.</p>
+      <details>
+        <summary>How we measured speed and memory</summary>
+        <p>We ran llama.cpp b13638 on a Linux x86-64 CPU with four threads, AVX2, one slot, F16 cache and a 2K context. Each of ten rounds used five settings. Every setting had a fresh server, a warmup and two timed requests. Prompts ran twice per setting, up to 64 tokens per request. We used greedy decoding with thinking off.</p>
+        <p>For decode rate, add up the generated tokens excluding the first token of each request and divide by the total decode time. For each prompt compare that rate with the rate without drafting. The headline is the median of those ratios. The pooled rate uses all the tokens and seconds, so longer requests carry more weight.</p>
+        <p>Request time includes processing the prompt and sending back the answer. It excludes server startup, warmup and template rendering. The time change shows the share of the original duration saved. The speed ratio divides the original duration by the new duration. A ratio above 1 means faster in either view.</p>
+        <p>Peak RAM is the highest resident memory the server reported across all requests in that setting, including mapped weights. This is separate from the <a target="_blank" rel="noopener" href="https://paul-cch.github.io/which-gguf/loyal-6gb/#mtp">allocation plans</a>. We compared token IDs, without judging answer quality. A match means the token sequences were identical.</p>
+      </details>
+    </section>
+
+    <section class="note" id="run">
+      <h2>Test your own model</h2>
+      <p>Use Linux, Python 3.11 or newer, llama-server b13638 and a trusted GGUF with MTP weights. <a target="_blank" rel="noopener" href="https://paul-cch.github.io/which-gguf/mtp/">Check which files include MTP</a> or see the <a target="_blank" rel="noopener" href="https://github.com/paul-cch/which-gguf/blob/main/tools/mtp/benchmark.md">instructions for a separate draft</a>.</p>
+      <p>Save the <a target="_blank" rel="noopener" href="https://github.com/paul-cch/which-gguf/releases/download/v1.5.1/gguf-mtp-bench.pyz">benchmark program</a> in a new directory. Check its digest and replace both paths in this command. The program opens a private local socket. It downloads nothing.</p>
+      <pre tabindex="0" aria-label="Linux command to check and run the benchmark"><code>echo 'd4a2a7f85f72195cb6f5006e0a5c5283f0b3b2039d87fdfc8f34dcbdfc902d38  gguf-mtp-bench.pyz' | sha256sum --check - &amp;&amp;
+python3 gguf-mtp-bench.pyz --server /path/to/llama-server \
+    --embedded /path/to/model-with-mtp.gguf --out my-test</code></pre>
+      <p>Choose <button type="button" id="again" disabled>Open timings.csv</button> and select <code>my-test/timings.csv</code>. Your browser reads the file locally. It stays in this tab until you close it or restore the example.</p>
+      <p class="small">For a startup check, add <code>--quick</code> and choose a different output directory. That checks two prompts once. Use a full run to compare speed.</p>
+    </section>
+  </main>
+  <footer class="frame">
+    <a target="_blank" rel="noopener" href="https://github.com/paul-cch/which-gguf/blob/main/tools/mtp/benchmark.md">Protocol and results</a>
+    <a target="_blank" rel="noopener" href="https://github.com/paul-cch/which-gguf/tree/main/docs/mtp-speed">Source on GitHub</a>
+    <a target="_blank" rel="noopener" href="https://huggingface.co/spaces/paulccg/which-gguf">Which GGUF?</a>
+  </footer>
+</body>
+</html>

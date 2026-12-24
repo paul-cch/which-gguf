@@ -39,6 +39,7 @@
       <button type="button" data-example="gemma">Gemma 4 E2B</button>
       <button type="button" data-example="loose">Qwen3.8 27B</button>
       <a href="../loyal-6gb/index.html#mtp">Loyal 6GB ↗</a>
+      <a href="../mtp-speed/index.html">100 timed requests ↗</a>
     </div>
   </section>
   <p id="loading" role="status">Opening the file index…</p>
@@ -147,6 +148,8 @@
           <details id="test-speed">
             <summary>Does MTP speed up this model on your CPU?</summary>
             <p>Stop other model servers first. This test runs the same two prompts with drafting off and at limits of 1, 2 and 4 tokens. It uses four CPU threads and a 2K F16 cache, regardless of the settings above.</p>
+            <p><a href="../mtp-speed/index.html">View a benchmark or open your timings.csv locally</a>. A two-token draft helped five prompts and slowed down five on our Loyal 6GB CPU test.</p>
+
             <p id="bench-size"></p>
             <p>Save the <a href="https://github.com/paul-cch/which-gguf/releases/download/v1.5.1/gguf-mtp-bench.pyz" target="_blank" rel="noopener">benchmark script</a> beside your download folder. Use Linux, Python 3.11 or later and <a href="https://github.com/ggml-org/llama.cpp/releases/tag/b13638" target="_blank" rel="noopener">llama.cpp b13638</a>. Replace the server path below with your own.</p>
             <div class="instruct"><h3 id="title-bench">Quick check</h3><button class="outline" type="button" data-copy="bench">Copy test</button></div>

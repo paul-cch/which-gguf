@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://paul-cch.github.io/which-gguf/</loc>
-    <lastmod>2026-12-23</lastmod>
+    <lastmod>2026-12-24</lastmod>
   </url>
   <url>
     <loc>https://paul-cch.github.io/which-gguf/identify/</loc>
@@ -14,7 +14,7 @@
   </url>
   <url>
     <loc>https://paul-cch.github.io/which-gguf/mtp/</loc>
-    <lastmod>2026-12-23</lastmod>
+    <lastmod>2026-12-24</lastmod>
   </url>
   <url>
     <loc>https://paul-cch.github.io/which-gguf/vision.html</loc>
@@ -46,7 +46,7 @@
   </url>
   <url>
     <loc>https://paul-cch.github.io/which-gguf/loyal-6gb/</loc>
-    <lastmod>2026-12-23</lastmod>
+    <lastmod>2026-12-24</lastmod>
   </url>
   <url>
     <loc>https://paul-cch.github.io/which-gguf/coding-models/</loc>
@@ -67,5 +67,9 @@
   <url>
     <loc>https://paul-cch.github.io/which-gguf/nemotron-dory-2/</loc>
     <lastmod>2026-12-23</lastmod>
+  </url>
+  <url>
+    <loc>https://paul-cch.github.io/which-gguf/mtp-speed/</loc>
+    <lastmod>2026-12-24</lastmod>
   </url>
 </urlset>

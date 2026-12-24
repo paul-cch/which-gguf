@@ -4,6 +4,54 @@ A prediction head adds memory and work. A draft can pay for that work when the m
 
 This is the protocol for the [Loyal 6GB experiment](../loyal/mtp/). It also includes a smaller test for your own GGUF. The script starts one local server at a time through a private Unix socket. It makes no downloads. Use trusted model files and a trusted llama-server binary.
 
+## Loyal 6GB results
+
+On this Linux CPU, the built-in two-token draft made little difference to the median decode rate. Five prompts ran faster and five ran slower. The model accepted 705 of 1,058 suggestions. For a first chat we’d use the smaller [6.16 GB file](https://huggingface.co/paulccg/Loyal-6GB-TQ1_0-GGUF).
+
+[Explore all ten prompts](https://paul-cch.github.io/which-gguf/mtp-speed/) · [Open your own CSV offline](https://github.com/paul-cch/which-gguf/releases/tag/mtp-speed-v1.0) · [100 requests](../../data/loyal-mtp-timings.csv) · [Settings and results](../../data/loyal-mtp-results.json)
+
+| Draft limit | Median decode ratio | Pooled tokens/s | Faster prompts | Accepted / proposed | Peak RAM |
+|---|---:|---:|---:|---:|---:|
+| Off | 1.0000 | 2.017 | — | — | 6.31 GiB |
+| Built-in · 1 | 1.0196 | 2.008 | 6 / 10 | 539 / 693 | 6.62 GiB |
+| Built-in · 2 | 0.9995 | 1.859 | 5 / 10 | 705 / 1,058 | 6.62 GiB |
+| Built-in · 4 | 0.8660 | 1.502 | 4 / 10 | 813 / 1,666 | 6.64 GiB |
+| Separate · 2 | 0.9750 | 1.838 | 4 / 10 | 705 / 1,054 | 8.01 GiB |
+
+A ratio above 1 means faster. On the list of powers of two, decoding sped up by 17.9% with the built-in two-token draft. On the library notice it slowed by 23.3%. The generated tokens matched in both examples. At a limit of four the median decode rate fell 13.4%.
+
+| Draft limit | Median request speed ratio | Identical outputs | Matched prompts | Median decode ratio on matches |
+|---|---:|---:|---:|---:|
+| Off | 1.0000 | 20 / 20 | 10 / 10 | 1.0000 |
+| Built-in · 1 | 0.9957 | 16 / 20 | 8 / 10 | 1.0402 |
+| Built-in · 2 | 0.9931 | 16 / 20 | 8 / 10 | 1.0516 |
+| Built-in · 4 | 0.8893 | 16 / 20 | 8 / 10 | 0.9475 |
+| Separate · 2 | 0.9715 | 16 / 20 | 8 / 10 | 1.0262 |
+
+The two-token result depends on which prompts you include. Each draft setting reproduced 16 of 20 output token sequences exactly. The same two prompts changed on both repetitions, the night train story and the garden update. On the eight prompts with matching outputs, the two-token draft was 5.2% faster by the median decode ratio. That smaller group omits two slow prompts. We kept all ten for the primary comparison.
+
+We ran 100 timed requests with llama.cpp b13638 on a Linux x86-64 CPU. We used four threads, a 2K context, F16 cache and a single slot. The [protocol](https://github.com/paul-cch/which-gguf/blob/3d4397e4d9f8a825202224a250723c34917a3a21/tools/mtp/benchmark.md#fixed-loyal-protocol) fixed the two-token comparison before the run. Each of ten prompts ran twice per setting, up to 64 tokens per request. We used greedy decoding with thinking off. Each setting in each round had a new server and one warmup.
+
+All five settings generated 1,264 tokens each across their 20 requests. The pooled rate counts 1,244 decode steps per setting because the first token of each request comes from prompt processing. Longer requests weigh more heavily in the pooled rate. Each prompt counts equally toward the median ratio. The two statistics answer different questions.
+
+### Check the published numbers
+
+Run this from the repository root with Python 3.11 or newer. [The independent checker](check_timings.py) uses the CSV alone to recompute the measurements and checks them against the JSON, including the per-prompt entries. It also checks the trial order, rendered prompt digests, pinned settings and model hashes.
+
+```sh
+python3 tools/mtp/check_timings.py data/loyal-mtp-timings.csv data/loyal-mtp-results.json --loyal
+```
+
+The [browser version](../../docs/mtp-speed/timings.js) calculates the statistics from the same CSV. You can also choose your own `timings.csv`. The browser checks the columns, prompt consistency and schedule, but cannot infer your model file or hardware from a CSV. It uses the standard benchmark’s prompt labels. For a model change, confirm the hashes in your own `results.json`.
+
+```sh
+python3 tools/mtp/example.py
+node tools/mtp/check_speed.cjs
+python3 tools/deepseek/offline.py mtp-speed.html --page mtp-speed
+```
+
+The HTML viewer embeds the example, fonts, licenses and scripts. It can run with networking disabled. To compare both the Python and browser calculations with another run, pass its output directory to `node tools/mtp/check_speed.cjs my-test` and use the Python command above with your own paths and without `--loyal`.
+
 ## Run a quick check
 
 Use Linux, Python 3.11 or later and [llama.cpp b13638](https://github.com/ggml-org/llama.cpp/releases/tag/b13638). Run from the repository root. Choose a new output directory. Allow enough memory for the largest setting and close other intensive programs first.

@@ -1,0 +1,573 @@
+{
+  "modes": {
+    "embedded-1": {
+      "acceptance": 0.7777777777777778,
+      "accepted": 539,
+      "decode_tps": 2.007770465508587,
+      "faster_prompts": 6,
+      "generated": 1264,
+      "identical": 16,
+      "matched_median_decode_ratio": 1.0401518235686926,
+      "matched_prompts": 8,
+      "median_decode_ratio": 1.019568337684593,
+      "median_wall_ratio": 0.9956799983023483,
+      "peak_kib": 6937844,
+      "per_prompt": [
+        {
+          "decode_ratio": 1.0235724138727977,
+          "decode_tps": 2.1162960438835148,
+          "identical": 2,
+          "kind": "list",
+          "prompt": 0,
+          "runs": 2,
+          "wall_ratio": 0.9912888588373535
+        },
+        {
+          "decode_ratio": 1.0711427846338208,
+          "decode_tps": 2.1853803328396686,
+          "identical": 2,
+          "kind": "code",
+          "prompt": 1,
+          "runs": 2,
+          "wall_ratio": 1.0463773449990112
+        },
+        {
+          "decode_ratio": 0.9179434219047105,
+          "decode_tps": 1.8335559866934477,
+          "identical": 2,
+          "kind": "prose",
+          "prompt": 2,
+          "runs": 2,
+          "wall_ratio": 0.934192330969904
+        },
+        {
+          "decode_ratio": 1.0155642614963882,
+          "decode_tps": 2.048958330724706,
+          "identical": 2,
+          "kind": "data",
+          "prompt": 3,
+          "runs": 2,
+          "wall_ratio": 1.000071137767343
+        },
+        {
+          "decode_ratio": 0.946325851828737,
+          "decode_tps": 1.879919589344896,
+          "identical": 2,
+          "kind": "rewrite",
+          "prompt": 4,
+          "runs": 2,
+          "wall_ratio": 0.9511548285770052
+        },
+        {
+          "decode_ratio": 1.1309049158635902,
+          "decode_tps": 2.2650319655332605,
+          "identical": 2,
+          "kind": "list",
+          "prompt": 5,
+          "runs": 2,
+          "wall_ratio": 1.088872475987458
+        },
+        {
+          "decode_ratio": 1.0609806067649956,
+          "decode_tps": 2.159219436004686,
+          "identical": 2,
+          "kind": "code",
+          "prompt": 6,
+          "runs": 2,
+          "wall_ratio": 1.041944720146134
+        },
+        {
+          "decode_ratio": 0.9172569450797691,
+          "decode_tps": 1.8297352895817482,
+          "identical": 0,
+          "kind": "prose",
+          "prompt": 7,
+          "runs": 2,
+          "wall_ratio": 0.9236023726612108
+        },
+        {
+          "decode_ratio": 1.0567312332645877,
+          "decode_tps": 2.1428266403758847,
+          "identical": 2,
+          "kind": "data",
+          "prompt": 8,
+          "runs": 2,
+          "wall_ratio": 1.0355644084654623
+        },
+        {
+          "decode_ratio": 0.8760197064054148,
+          "decode_tps": 1.7493652719671544,
+          "identical": 0,
+          "kind": "rewrite",
+          "prompt": 9,
+          "runs": 2,
+          "wall_ratio": 0.9085934701800501
+        }
+      ],
+      "proposed": 693,
+      "runs": 20
+    },
+    "embedded-2": {
+      "acceptance": 0.666351606805293,
+      "accepted": 705,
+      "decode_tps": 1.859040790484229,
+      "faster_prompts": 5,
+      "generated": 1264,
+      "identical": 16,
+      "matched_median_decode_ratio": 1.0515555616831505,
+      "matched_prompts": 8,
+      "median_decode_ratio": 0.9994778226646948,
+      "median_wall_ratio": 0.9930713237171085,
+      "peak_kib": 6946172,
+      "per_prompt": [
+        {
+          "decode_ratio": 1.0762298350961288,
+          "decode_tps": 2.2251683529704733,
+          "identical": 2,
+          "kind": "list",
+          "prompt": 0,
+          "runs": 2,
+          "wall_ratio": 1.0238034426808078
+        },
+        {
+          "decode_ratio": 1.0931553270793495,
+          "decode_tps": 2.2302910375807756,
+          "identical": 2,
+          "kind": "code",
+          "prompt": 1,
+          "runs": 2,
+          "wall_ratio": 1.0677169584495383
+        },
+        {
+          "decode_ratio": 0.8328506225978917,
+          "decode_tps": 1.6635864571229009,
+          "identical": 2,
+          "kind": "prose",
+          "prompt": 2,
+          "runs": 2,
+          "wall_ratio": 0.8683498118810085
+        },
+        {
+          "decode_ratio": 1.028560812216075,
+          "decode_tps": 2.075179606794968,
+          "identical": 2,
+          "kind": "data",
+          "prompt": 3,
+          "runs": 2,
+          "wall_ratio": 1.0108293520382647
+        },
+        {
+          "decode_ratio": 0.766687009655542,
+          "decode_tps": 1.5230588127360558,
+          "identical": 2,
+          "kind": "rewrite",
+          "prompt": 4,
+          "runs": 2,
+          "wall_ratio": 0.8261043351803912
+        },
+        {
+          "decode_ratio": 1.179076943687542,
+          "decode_tps": 2.3615132711985454,
+          "identical": 2,
+          "kind": "list",
+          "prompt": 5,
+          "runs": 2,
+          "wall_ratio": 1.1206120017808028
+        },
+        {
+          "decode_ratio": 1.074550311150226,
+          "decode_tps": 2.1868353690977185,
+          "identical": 2,
+          "kind": "code",
+          "prompt": 6,
+          "runs": 2,
+          "wall_ratio": 1.0424687418314518
+        },
+        {
+          "decode_ratio": 0.7393952824464625,
+          "decode_tps": 1.4749385638338253,
+          "identical": 0,
+          "kind": "prose",
+          "prompt": 7,
+          "runs": 2,
+          "wall_ratio": 0.7813987266986653
+        },
+        {
+          "decode_ratio": 0.9703948331133144,
+          "decode_tps": 1.9677547465445993,
+          "identical": 2,
+          "kind": "data",
+          "prompt": 8,
+          "runs": 2,
+          "wall_ratio": 0.9753132953959521
+        },
+        {
+          "decode_ratio": 0.725837048136088,
+          "decode_tps": 1.449458403540516,
+          "identical": 0,
+          "kind": "rewrite",
+          "prompt": 9,
+          "runs": 2,
+          "wall_ratio": 0.788230289640464
+        }
+      ],
+      "proposed": 1058,
+      "runs": 20
+    },
+    "embedded-4": {
+      "acceptance": 0.4879951980792317,
+      "accepted": 813,
+      "decode_tps": 1.50160307716421,
+      "faster_prompts": 4,
+      "generated": 1264,
+      "identical": 16,
+      "matched_median_decode_ratio": 0.9474732106150365,
+      "matched_prompts": 8,
+      "median_decode_ratio": 0.8660284316842926,
+      "median_wall_ratio": 0.8893243010040733,
+      "peak_kib": 6960688,
+      "per_prompt": [
+        {
+          "decode_ratio": 1.008079432005803,
+          "decode_tps": 2.084263394518705,
+          "identical": 2,
+          "kind": "list",
+          "prompt": 0,
+          "runs": 2,
+          "wall_ratio": 0.984598359671163
+        },
+        {
+          "decode_ratio": 1.1248823186754988,
+          "decode_tps": 2.295021477302775,
+          "identical": 2,
+          "kind": "code",
+          "prompt": 1,
+          "runs": 2,
+          "wall_ratio": 1.091110411338644
+        },
+        {
+          "decode_ratio": 0.6301227759770878,
+          "decode_tps": 1.2586455337817315,
+          "identical": 2,
+          "kind": "prose",
+          "prompt": 2,
+          "runs": 2,
+          "wall_ratio": 0.692360436452719
+        },
+        {
+          "decode_ratio": 0.88686698922427,
+          "decode_tps": 1.789304305705197,
+          "identical": 2,
+          "kind": "data",
+          "prompt": 3,
+          "runs": 2,
+          "wall_ratio": 0.9024895053135074
+        },
+        {
+          "decode_ratio": 0.5223780451346345,
+          "decode_tps": 1.0377278800896754,
+          "identical": 2,
+          "kind": "rewrite",
+          "prompt": 4,
+          "runs": 2,
+          "wall_ratio": 0.6170237578068312
+        },
+        {
+          "decode_ratio": 1.1404648278940896,
+          "decode_tps": 2.2841790273534244,
+          "identical": 2,
+          "kind": "list",
+          "prompt": 5,
+          "runs": 2,
+          "wall_ratio": 1.095614162844444
+        },
+        {
+          "decode_ratio": 1.0169442446887775,
+          "decode_tps": 2.0696002966164286,
+          "identical": 2,
+          "kind": "code",
+          "prompt": 6,
+          "runs": 2,
+          "wall_ratio": 1.0007574825659924
+        },
+        {
+          "decode_ratio": 0.5130085981006676,
+          "decode_tps": 1.0233445937245211,
+          "identical": 0,
+          "kind": "prose",
+          "prompt": 7,
+          "runs": 2,
+          "wall_ratio": 0.5768015709981084
+        },
+        {
+          "decode_ratio": 0.8451898741443152,
+          "decode_tps": 1.7138656656312834,
+          "identical": 2,
+          "kind": "data",
+          "prompt": 8,
+          "runs": 2,
+          "wall_ratio": 0.8761590966946393
+        },
+        {
+          "decode_ratio": 0.5093358208459436,
+          "decode_tps": 1.0171168413698035,
+          "identical": 0,
+          "kind": "rewrite",
+          "prompt": 9,
+          "runs": 2,
+          "wall_ratio": 0.6017810347870588
+        }
+      ],
+      "proposed": 1666,
+      "runs": 20
+    },
+    "off": {
+      "acceptance": null,
+      "accepted": 0,
+      "decode_tps": 2.0167818394735457,
+      "faster_prompts": 0,
+      "generated": 1264,
+      "identical": 20,
+      "matched_median_decode_ratio": 1.0,
+      "matched_prompts": 10,
+      "median_decode_ratio": 1.0,
+      "median_wall_ratio": 1.0,
+      "peak_kib": 6613520,
+      "per_prompt": [
+        {
+          "decode_ratio": 1.0,
+          "decode_tps": 2.067558694627455,
+          "identical": 2,
+          "kind": "list",
+          "prompt": 0,
+          "runs": 2,
+          "wall_ratio": 1.0
+        },
+        {
+          "decode_ratio": 1.0,
+          "decode_tps": 2.040232510726158,
+          "identical": 2,
+          "kind": "code",
+          "prompt": 1,
+          "runs": 2,
+          "wall_ratio": 1.0
+        },
+        {
+          "decode_ratio": 1.0,
+          "decode_tps": 1.9974607834640432,
+          "identical": 2,
+          "kind": "prose",
+          "prompt": 2,
+          "runs": 2,
+          "wall_ratio": 1.0
+        },
+        {
+          "decode_ratio": 1.0,
+          "decode_tps": 2.0175565529508277,
+          "identical": 2,
+          "kind": "data",
+          "prompt": 3,
+          "runs": 2,
+          "wall_ratio": 1.0
+        },
+        {
+          "decode_ratio": 1.0,
+          "decode_tps": 1.9865457397280506,
+          "identical": 2,
+          "kind": "rewrite",
+          "prompt": 4,
+          "runs": 2,
+          "wall_ratio": 1.0
+        },
+        {
+          "decode_ratio": 1.0,
+          "decode_tps": 2.00284916420548,
+          "identical": 2,
+          "kind": "list",
+          "prompt": 5,
+          "runs": 2,
+          "wall_ratio": 1.0
+        },
+        {
+          "decode_ratio": 1.0,
+          "decode_tps": 2.035116779927107,
+          "identical": 2,
+          "kind": "code",
+          "prompt": 6,
+          "runs": 2,
+          "wall_ratio": 1.0
+        },
+        {
+          "decode_ratio": 1.0,
+          "decode_tps": 1.99479033589942,
+          "identical": 2,
+          "kind": "prose",
+          "prompt": 7,
+          "runs": 2,
+          "wall_ratio": 1.0
+        },
+        {
+          "decode_ratio": 1.0,
+          "decode_tps": 2.027787741028524,
+          "identical": 2,
+          "kind": "data",
+          "prompt": 8,
+          "runs": 2,
+          "wall_ratio": 1.0
+        },
+        {
+          "decode_ratio": 1.0,
+          "decode_tps": 1.996947396475077,
+          "identical": 2,
+          "kind": "rewrite",
+          "prompt": 9,
+          "runs": 2,
+          "wall_ratio": 1.0
+        }
+      ],
+      "proposed": 0,
+      "runs": 20
+    },
+    "separate-2": {
+      "acceptance": 0.6688804554079696,
+      "accepted": 705,
+      "decode_tps": 1.8378676179374904,
+      "faster_prompts": 4,
+      "generated": 1264,
+      "identical": 16,
+      "matched_median_decode_ratio": 1.0262381089509123,
+      "matched_prompts": 8,
+      "median_decode_ratio": 0.9750188736738215,
+      "median_wall_ratio": 0.9715338373240142,
+      "peak_kib": 8394388,
+      "per_prompt": [
+        {
+          "decode_ratio": 1.1149578383354772,
+          "decode_tps": 2.305240772793548,
+          "identical": 2,
+          "kind": "list",
+          "prompt": 0,
+          "runs": 2,
+          "wall_ratio": 1.0587806373128206
+        },
+        {
+          "decode_ratio": 1.0914180181648439,
+          "decode_tps": 2.226746523452227,
+          "identical": 2,
+          "kind": "code",
+          "prompt": 1,
+          "runs": 2,
+          "wall_ratio": 1.0697698792507053
+        },
+        {
+          "decode_ratio": 0.8398469355774382,
+          "decode_tps": 1.6775613179283855,
+          "identical": 2,
+          "kind": "prose",
+          "prompt": 2,
+          "runs": 2,
+          "wall_ratio": 0.8702489995488268
+        },
+        {
+          "decode_ratio": 0.994489712739209,
+          "decode_tps": 2.0064392367791775,
+          "identical": 2,
+          "kind": "data",
+          "prompt": 3,
+          "runs": 2,
+          "wall_ratio": 0.9878063320635336
+        },
+        {
+          "decode_ratio": 0.7601230347151899,
+          "decode_tps": 1.5100191762826176,
+          "identical": 2,
+          "kind": "rewrite",
+          "prompt": 4,
+          "runs": 2,
+          "wall_ratio": 0.819842812546711
+        },
+        {
+          "decode_ratio": 1.1523983296241633,
+          "decode_tps": 2.308080031319547,
+          "identical": 2,
+          "kind": "list",
+          "prompt": 5,
+          "runs": 2,
+          "wall_ratio": 1.1013299877181373
+        },
+        {
+          "decode_ratio": 1.0579865051626154,
+          "decode_tps": 2.153126089592875,
+          "identical": 2,
+          "kind": "code",
+          "prompt": 6,
+          "runs": 2,
+          "wall_ratio": 1.0318003688416297
+        },
+        {
+          "decode_ratio": 0.7505442094720746,
+          "decode_tps": 1.4971783357201642,
+          "identical": 0,
+          "kind": "prose",
+          "prompt": 7,
+          "runs": 2,
+          "wall_ratio": 0.7928612481981219
+        },
+        {
+          "decode_ratio": 0.9555480346084337,
+          "decode_tps": 1.9376485905428815,
+          "identical": 2,
+          "kind": "data",
+          "prompt": 8,
+          "runs": 2,
+          "wall_ratio": 0.9552613425844948
+        },
+        {
+          "decode_ratio": 0.6815405087391952,
+          "decode_tps": 1.3610005445190354,
+          "identical": 0,
+          "kind": "rewrite",
+          "prompt": 9,
+          "runs": 2,
+          "wall_ratio": 0.7552023938369594
+        }
+      ],
+      "proposed": 1054,
+      "runs": 20
+    }
+  },
+  "settings": {
+    "ctx": 2048,
+    "gguf_sha256": {
+      "draft": [
+        "98a72f16e648f77e15b3dcfc7828702e2211f05b95777cb27dc85cb87e621db4"
+      ],
+      "embedded": [
+        "e0bd18e63f0930f6714c7443fc4784244367e18b1cc11a4292220f566ae2d205"
+      ],
+      "plain": [
+        "a1affbb388bcb199bb728271bf091f2bc1dba11fe6da183c06ccc01dcb0a3b1f"
+      ]
+    },
+    "kv": "f16",
+    "max_tokens": 64,
+    "modes": [
+      "off",
+      "embedded-1",
+      "embedded-2",
+      "embedded-4",
+      "separate-2"
+    ],
+    "program_sha256": [
+      "d4a2a7f85f72195cb6f5006e0a5c5283f0b3b2039d87fdfc8f34dcbdfc902d38"
+    ],
+    "prompts_sha256": "07960112f07c80c5252cd1a86856cff2c795eafea3c518fe45682b661eab0ad7",
+    "quick": false,
+    "schema": 1,
+    "seed": 44,
+    "server_sha256": "70ed81e32ded506c82d4a8681719333684382f4cc65d6d5c8a459663d8871357",
+    "temperature": 0,
+    "threads": 4,
+    "warmup_tokens": 12
+  }
+}

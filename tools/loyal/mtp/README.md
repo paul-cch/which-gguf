@@ -78,4 +78,8 @@ The [six pilot records](../../../data/loyal-mtp-pilot.json) use a Linux AVX2 CPU
 
 The model returned 42 and began counting correctly. The second completion hit its limit. Each prompt produced the same token IDs under all three conditions. Peak server RSS was 6.24 GiB plain, 6.61 GiB combined and 8.00 GiB separate. These checks cover very short prompts and provide no speed or general quality estimate.
 
+## Did the combined model run faster?
+
+In [100 timed requests](../../mtp/benchmark.md#loyal-6gb-results), a limit of two changed median decode speed by less than 0.1% compared with the plain file. A limit of four slowed it by 13.4%. This run used four threads and a warmup. [Compare the ten prompts](https://paul-cch.github.io/which-gguf/mtp-speed/) or [download the offline viewer](https://github.com/paul-cch/which-gguf/releases/tag/mtp-speed-v1.0).
+
 The weights retain [Apache 2.0](https://huggingface.co/paulccg/Loyal-6GB-MTP-GGUF/blob/main/LICENSE). See [NOTICE](https://huggingface.co/paulccg/Loyal-6GB-MTP-GGUF/blob/main/NOTICE) for sources, changes and credit to Mogra AI. The converter and measurement tools use the repository’s MIT license.
