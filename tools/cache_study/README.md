@@ -2,6 +2,8 @@
 
 [The memory comparison](https://paul-cch.github.io/which-gguf/cache-vs-weights/) shows how much memory a change saves. This experiment asks a second question. How close do the resulting next-token predictions stay to a Q4_K_M model with an F16 cache?
 
+**[Q8 keys or Q8 values?](mixed.md)** The follow-up tests all nine combinations of F16, Q8 and Q4 at 2K context. On Qwen2.5 0.5B Instruct, compressing only the keys to Q4 raised perplexity from 12.32 to 112.62. Compressing only the values gave 12.38. [Compare your settings](https://paul-cch.github.io/which-gguf/kv-cache/) or [run the check locally](local.md).
+
 ## Results
 
 **Q8_0 cache stayed closest to the reference in all 48 model-window comparisons.** This uses the lowest mean forward KL divergence, our [original primary measure](https://github.com/paul-cch/which-gguf/blob/db7fb6da79539b8f22899c71781c6bae5a409a23/tools/cache_study/README.md). Q4_0 cache freed more memory. On two of the six models, it changed the most likely token more than half the time.

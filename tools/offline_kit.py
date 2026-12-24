@@ -1,4 +1,4 @@
-"""Bundle the five browser tools together, including links between local pages."""
+"""Bundle the browser tools together, including links between local pages."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from offline import ROOT, build
 README = """Which GGUF? Offline browser tools
 
 Extract the whole folder, then open which-gguf.html in a current desktop
-browser. Keep the five HTML files together. No installation or server is
+browser. Keep the six HTML files together. No installation or server is
 required.
 
 1. which-gguf.html finds a model for your memory budget.
@@ -19,6 +19,7 @@ required.
 3. mtp.html checks for prediction weights and separate drafts.
 4. vision.html compares image projectors.
 5. llama-memory.html reads llama.cpp memory reports.
+6. kv-cache.html compares key and value formats and their memory costs.
 
 The calculators use a saved snapshot. Local files and logs stay on your
 device. Choose the inspector's public URL option only when online. Model
@@ -37,6 +38,7 @@ def pages():
     yield "check-gguf.html", build("inspect.html", kit=True)
     yield "mtp.html", build("mtp/index.html", kit=True)
     yield "vision.html", build("vision.html", kit=True)
+    yield "kv-cache.html", build("kv-cache/index.html", kit=True)
     yield "llama-memory.html", device.replace(
         'href="https://huggingface.co/spaces/paulccg/which-gguf"',
         'href="which-gguf.html"',

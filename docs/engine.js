@@ -117,10 +117,17 @@ const Fit = (() => {
     }
     return check;
   }
+  function cachePair(kv) {
+    const parts = typeof kv === 'string' ? kv.split(':') : [];
+    if (!parts.length || parts.length > 2 || parts[0] === parts[1] ||
+        !parts.every(v => caches.includes(v))) throw Error('Invalid cache format');
+    return [parts[0],parts[1] || parts[0]];
+  }
   function command(source, build, s, pinned = false) {
+    const [key,value] = cachePair(s.kv);
     if (![source.repo, ...build.files.map(f => f.path)].every(pathOK) ||
         !/^[0-9a-f]{40}$/.test(source.revision) || !contexts.includes(s.ctx) ||
-        !devices.includes(s.device) || !caches.includes(s.kv)) throw Error('Invalid command fields');
+        !devices.includes(s.device)) throw Error('Invalid command fields');
     let start = 'llama-cli -hf ' + source.repo + ' -hff ' + build.files[0].path + ' --no-mmproj';
     if (pinned) {
       const files = build.files.map(f => f.path).join(' ');
@@ -128,7 +135,7 @@ const Fit = (() => {
       start = 'hf download ' + source.repo + ' ' + files + ' --revision ' + source.revision +
         ' --local-dir ' + dir + ' && llama-cli -m ' + dir + '/' + build.files[0].path;
     }
-    return start + ' -c ' + s.ctx + ' -fa on -ctk ' + s.kv + ' -ctv ' + s.kv +
+    return start + ' -c ' + s.ctx + ' -fa on -ctk ' + key + ' -ctv ' + value +
       ' -b 512 -ub 128 -ngl ' + (s.device === 'cpu' ? '0' : 'auto');
   }
   function guide(source, build, s) {
@@ -203,7 +210,7 @@ const Fit = (() => {
     return variants.filter(v => keep.has(v));
   }
   function badge(link) {
-    if (!/^https:\/\/paulccg-which-gguf\.static\.hf\.space\/(?:inspect\.html)?#[\w%=&.\-/:+]+$/.test(link)) {
+    if (!/^https:\/\/(?:paulccg-which-gguf\.static\.hf\.space\/(?:inspect\.html)?|paul-cch\.github\.io\/which-gguf\/inspect\.html)#[\w%=&.\-/:+]+$/.test(link)) {
       throw Error('Use a public Which GGUF link');
     }
     return '[![Check GGUF memory](https://paul-cch.github.io/which-gguf/check-ram.svg)](' + link + ')';
@@ -219,7 +226,7 @@ const Fit = (() => {
         new Set(rows.map(r => r[0])).size !== rows.length) throw Error('Inconsistent totals');
     return {rows,bytes,elements,count,overhead:size(build)-bytes};
   }
-  return {GiB, contexts, caches, devices, defaults, size, pathOK, bitDepth, available, reserveFor, choiceKey,
+  return {GiB, contexts, caches, cachePair, devices, defaults, size, pathOK, bitDepth, available, reserveFor, choiceKey,
     memoryState, parseNum, catalog, encode, command, hfCheck, guide, familyGuides, compactRows, badge, tensorSummary};
 })();
 if (typeof module !== 'undefined') module.exports = Fit;

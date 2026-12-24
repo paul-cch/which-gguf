@@ -1,4 +1,4 @@
-"""Follow all five pages in an extracted offline download, without a network."""
+"""Follow the pages in an extracted offline download, without a network."""
 
 import argparse
 import tempfile
@@ -9,7 +9,7 @@ from urllib.parse import urlparse
 from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
-PAGES = {"which-gguf", "mtp", "vision", "llama-memory", "check-gguf"}
+PAGES = {"which-gguf", "mtp", "vision", "llama-memory", "check-gguf", "kv-cache"}
 
 
 def exercise(browser, folder, model):
@@ -24,7 +24,7 @@ def exercise(browser, folder, model):
     p.goto(home + "#repo=unsloth/Qwen4-35B-A3B-GGUF&quant=UD-Q4_K_M&ctx=16384&kv=q8_0")
     expect(p.locator("#tool")).to_be_visible()
     links = {}
-    for key in ("vision", "mtp"):
+    for key in ("vision", "mtp", "kv-cache"):
         links[key] = p.locator("#add-" + key).evaluate("a=>a.href")
     p.locator("[data-action=files]").click()
     links["llama-memory"] = p.get_by_role(
@@ -37,6 +37,16 @@ def exercise(browser, folder, model):
         if name == "mtp":
             expect(p.locator("#route")).to_have_text("Built in")
             expect(p.locator("#run")).to_contain_text("-c 16384 -ctk q8_0")
+        elif name == "kv-cache":
+            expect(p.locator("#kv-quant")).to_have_value("UD-Q4_K_M")
+            expect(p.locator("#kv-ctx")).to_have_value("16384")
+            expect(p.locator("#sizing button[aria-pressed=true]")).to_have_text("Q8 / Q8")
+            expect(p.locator("#status-note")).to_contain_text("20 MiB")
+            expect(p.locator("#sizing tbody tr")).to_have_count(9)
+            assert p.locator("#open-build").evaluate("a=>a.href").startswith(home + "#")
+            assert p.locator("#inspect").evaluate("a=>a.href").startswith(
+                (folder / "check-gguf.html").as_uri() + "#"
+            )
         elif name == "llama-memory":
             expect(p.locator("#quant")).to_have_value("UD-Q4_K_M")
             expect(p.locator("#ctx")).to_have_value("16384")

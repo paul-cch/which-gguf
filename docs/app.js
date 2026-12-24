@@ -85,6 +85,18 @@
     return page + '#' + params;
   }
 
+  function cacheLink(source, build) {
+    const page = window.OFFLINE_KIT ? 'kv-cache.html' :
+      window.OFFLINE_INDEX ? 'https://paul-cch.github.io/which-gguf/kv-cache/' : 'kv-cache/index.html';
+    const params = new URLSearchParams({repo:source.repo,quant:build.quant,pair:s.kv});
+    if (s.ctx <= Math.min(build.context_limit,262144)) params.set('ctx',s.ctx);
+    if (s.device === 'cpu') {
+      params.set('ram',s.memory);
+      params.set('keep',s.reserve);
+    }
+    return page + '#budget?' + params;
+  }
+
   function mtpLink(source, build) {
     const page = window.OFFLINE_INDEX ? 'mtp.html' : 'mtp/index.html';
     const params = new URLSearchParams({repo:source.repo,revision:source.revision,quant:build.quant,kv:s.kv});
@@ -251,6 +263,7 @@
       <div class="related">
         ${guide ? link(guide.href,guide.text) : ''}
         <a id="add-vision" hidden></a>
+        <a id="add-kv-cache" href="${esc(cacheLink(source,build))}">Compare key and value cache sizes on CPU →</a>
         <a id="add-mtp" href="${esc(mtpLink(source,build))}">Check MTP and draft files →</a>
         <a class="result-coding" href="${esc(codingLink())}">Compare coding scores on CPU →</a>
       </div>

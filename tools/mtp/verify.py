@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import csv
 import hashlib
 import json
@@ -145,6 +146,9 @@ def smoke(verified, observed, *, gemma=False):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--web", type=Path, help="Explicit browser replay report")
+    args = parser.parse_args()
     dataset = ROOT / "data"
     rows = read(BIN / "plans.csv")
     tiny = compare(read(BIN / "tiny-plans.csv"), rows, TINY)
@@ -202,8 +206,9 @@ def main():
         "cpu": saved,
         "gemma_cpu": gemma,
     }
-    if (BIN / "web.json").is_file():
-        replay = json.loads((BIN / "web.json").read_bytes())
+    web = args.web or BIN / "web.json"
+    if args.web is not None or web.is_file():
+        replay = json.loads(web.read_bytes())
         for file in (
             "planner.wasm",
             "planner.js",

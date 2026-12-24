@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>GGUF inspector · Check RAM, context and built-in MTP</title>
-  <meta name="description" content="Drop a GGUF or paste a public Hugging Face link. Check for embedded multi-token prediction weights and plan llama.cpp memory at 2K to 256K. No file uploads.">
+  <meta name="description" content="Check GGUF memory without uploading your file. Compare up to nine llama.cpp key and value cache settings from 2K to 256K and check for embedded MTP weights.">
   <meta name="theme-color" content="#f5f6f3">
   <meta name="referrer" content="no-referrer">
   <meta property="og:title" content="How much memory does this GGUF need?">
@@ -99,7 +99,11 @@
     </div>
     <section class="card grid-card" aria-labelledby="map-title">
       <h2 id="map-title">Memory map <span>GiB</span></h2>
-      <p>Pick a cell to compare context lengths and cache types. All cells use this file.</p>
+      <p id="cache-explanation">Pick a cell to compare context lengths and cache types. All cells use this file.</p>
+      <div id="mix" hidden>
+        <p id="mix-note"></p>
+        <button class="outline" type="button" id="try-mix"></button>
+      </div>
       <div class="scrollable" tabindex="0" aria-label="Scroll for longer contexts"><table class="grid" id="map"></table></div>
       <div class="map-key">
         <span><i class="swatch ok"></i>Fits</span><span><i class="swatch tight"></i>Under 0.5 GiB spare</span>

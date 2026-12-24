@@ -73,6 +73,14 @@ configs:
     data_files:
       - split: train
         path: data/vision_plans.parquet
+  - config_name: cache_mixed_plans
+    data_files:
+      - split: train
+        path: data/cache_mixed_plans.parquet
+  - config_name: mixed_cache
+    data_files:
+      - split: test
+        path: data/mixed_cache.parquet
   - config_name: cache_quality
     data_files:
       - split: test
@@ -129,6 +137,8 @@ hf gguf unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M -m 16 -c 128K --kv q8_0 --jso
 ```
 
 ## Choose a table
+
+**[Q8 keys or Q8 values?](https://paul-cch.github.io/which-gguf/kv-cache/)** On Qwen2.5 0.5B Instruct, Q8 keys and Q4 values gave a perplexity of 12.53. Swapping them raised it to 114.87. Both used 10.50 MiB of context memory. [See the six models](https://paul-cch.github.io/which-gguf/kv-cache/#six) or [check the memory cost for your own GGUF](https://paul-cch.github.io/which-gguf/kv-cache/#budget).
 
 **[What changes between two GGUFs?](https://paul-cch.github.io/which-gguf/gguf-diff/)** The Q8 download of Unsloth’s NemoChonk Nano adds 4.64 GB. All of it comes from 394 tensors switching from Q8_0 to BF16. The routed experts use MXFP4 in both files. Compare 2,185 builds, open a public Hugging Face URL or [check two files offline](https://github.com/paul-cch/which-gguf/releases/download/gguf-diff-v1.1/gguf-diff.html).
 
@@ -229,6 +239,23 @@ for (repo, kv), (nll, n) in totals.items():
 Sum the loss or KL before dividing by the total prediction count. The three prefix ranges contain different numbers of positions. Join matched settings on `repo_id`, `revision`, `window`, `input_sha256` and `prefix_from`. The table contains hashes and aggregate measurements. The original text belongs to Wikipedia contributors. See [WikiText-2 and its licenses](https://github.com/paul-cch/which-gguf/tree/main/tools/cache_study#data-credit).
 
 [Download the CSV](https://huggingface.co/datasets/paulccg/which-gguf/resolve/main/verification/cache-study.csv) · [See the interactive results](https://paul-cch.github.io/which-gguf/cache-vs-weights/#quality) · [Read the original design](https://github.com/paul-cch/which-gguf/blob/db7fb6da79539b8f22899c71781c6bae5a409a23/tools/cache_study/README.md)
+
+## Separate formats for keys and values
+
+For a memory estimate, select a pinned file, context, `key_type` and `value_type` in [cache_mixed_plans](https://huggingface.co/datasets/paulccg/which-gguf/viewer/cache_mixed_plans/train). The 89,832 rows cover all six ordered pairs of different formats from F16, Q8_0 and Q4_0 on 2,135 builds. Join to the default table by repository, revision, quantization and context to compare against matching formats. The other 50 builds have matching formats only in the pinned planner. The byte counts describe planned CPU buffers.
+
+[Mixed-cache measurements](https://huggingface.co/datasets/paulccg/which-gguf/viewer/mixed_cache/test) give the full nine settings for each of six Q4_K_M models. Each setting scores the same 8,184 next tokens within a model across eight 2K chunks of WikiText-2. The 54 runs include 441,936 scored predictions. Lower perplexity means higher geometric mean probability for the text. A change in that score does not tell us how a chat response will change.
+
+```python
+from datasets import load_dataset
+
+rows = load_dataset("paulccg/which-gguf", "mixed_cache", split="test")
+for row in rows:
+    if row["repo_id"].endswith("/Qwen2.5-0.5B-Instruct-GGUF"):
+        print(row["key_type"], row["value_type"], row["context_bytes"], row["ppl"])
+```
+
+`context_bytes` includes the KV buffer, rotation matrices and any recurrent state. Compare the [18 checks with full model files](https://huggingface.co/datasets/paulccg/which-gguf/blob/main/verification/mixed-loaded.csv) and [see the protocol](https://github.com/paul-cch/which-gguf/blob/main/tools/cache_study/mixed.md). The settings and scored positions differ from the 8K study above.
 
 ## Multi-token prediction
 

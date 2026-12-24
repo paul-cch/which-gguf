@@ -8,7 +8,8 @@
     return node;
   };
   const ctxLabel = n => n / 1024 + 'K';
-  const kvLabel = kv => ({f16:'F16',q8_0:'Q8',q4_0:'Q4'})[kv];
+  const kvLabel = kv => kv.split(':').map(x => ({f16:'F16',q8_0:'Q8',q4_0:'Q4'})[x]).join(' / ');
+  const mixed = kv => kv.includes(':');
   const gib = bytes => (bytes / Fit.GiB).toFixed(2);
   const unit = n => n < 0.1 * Fit.GiB ? (n / 2**20).toFixed(1) + ' MiB' : gib(n) + ' GiB';
   const sum = numbers => numbers.reduce((a,b) => a+b,0);
@@ -71,7 +72,7 @@
         else resolve(data);
       };
       const cancel = () => finish('Cancelled.');
-      const timeout = setTimeout(() => finish('The browser took too long to plan this model. Try the native tools.'), 60000);
+      const timeout = setTimeout(() => finish('The browser took too long to plan this model. Try the native tools.'), 90000);
       signal.addEventListener('abort',cancel,{once:true});
       worker.onmessage = ({data}) => finish(data.error,data);
       worker.onerror = event => {
@@ -156,11 +157,16 @@
         ['wasm','linux'].includes(params.get('planner'));
       $('exception').textContent = 'These headers match an indexed build. The Linux planner reserved ' +
         unit(linux) + ' for weights and the browser reserved ' + unit(browser) +
-        '. Context and compute buffers matched. ' + (restored ?
+        '. The weight choice leaves the browser’s context and compute estimates unchanged. ' + (restored ?
           'The shared link chose the initial estimate.' : 'The larger estimate is selected first.');
       applyWeights(restored ? params.get('planner') === 'linux' : linux > browser);
     }
     $('report').hidden = false;
+    const hasMixed = result.plans.some(p => mixed(p.kv));
+    $('map').classList.toggle('mixed',hasMixed);
+    $('cache-explanation').textContent = hasMixed ?
+      'Read each pair as keys / values. A single format applies to both. Pick a cell to see the memory breakdown and command.' :
+      'This build returned only matching key and value formats. Pick a cell to change the context or cache.';
     $('busy').hidden = true;
     $('start').hidden = true;
     render(true);
@@ -209,7 +215,7 @@
         new URL('https://paul-cch.github.io/which-gguf/mtp/');
       if (result.remote) {
         url.hash = new URLSearchParams({repo:result.remote.repo,revision:result.remote.revision,
-          file:result.name,ctx:selected.ctx,kv:selected.kv,ram:memory,reserve});
+          file:result.name,ctx:selected.ctx,...(mixed(selected.kv) ? {} : {kv:selected.kv}),ram:memory,reserve});
       } else url.hash = 'lookup';
       link.href = url.href;
     }
@@ -234,23 +240,41 @@
     const longest = fitting.reduce((n,p) => Math.max(n,p.ctx),0);
     $('budget-note').textContent = (longest ? 'Longest sampled fit with this cache is ' + ctxLabel(longest) + '. ' :
       'No sampled window fits with this cache. ') + 'Actual peak memory varies.' +
-      (selected.kv !== 'f16' ? ' Compressed caches can affect quality and require backend support.' : '');
+      (selected.kv !== 'f16' ? ' Compressed caches can affect quality and require backend support.' : '') +
+      (mixed(selected.kv) && !$('nextn-link').hidden ? ' The separate MTP calculator uses matching formats.' : '');
+    compareCache();
     matrix(center);
     $('copy-status').replaceChildren();
     if (!$('command-box').hidden) command();
+  }
+  function compareCache() {
+    const at = kv => result.plans.find(p => p.ctx === selected.ctx && p.kv === kv);
+    const base = at('f16'), candidate = at('q8_0:q4_0');
+    $('mix').hidden = !base || !candidate || base.total <= candidate.total;
+    if ($('mix').hidden) return;
+    const swap = selected === candidate ? base : candidate;
+    $('mix-note').textContent = 'At ' + ctxLabel(selected.ctx) + ', Q8 keys and Q4 values save ' +
+      unit(base.total - candidate.total) + ' compared with F16. The model file stays the same.';
+    $('try-mix').textContent = swap === base ? 'Compare F16' : 'Try Q8 / Q4';
+    $('try-mix').onclick = () => { selected = swap; render(true); };
   }
   function matrix(center) {
     const area = $('map').parentElement, previousX = area.scrollLeft;
     const focused = $('map').contains(document.activeElement);
     const head = el('thead'), tr = el('tr'), body = el('tbody');
     const columns = Fit.contexts.filter(n => result.plans.some(p => p.ctx === n));
-    for (const text of ['Cache',...columns.map(ctxLabel)]) {
+    for (const text of [$('map').classList.contains('mixed') ? 'K / V' : 'Cache',...columns.map(ctxLabel)]) {
       const th = el('th',text); th.scope = 'col'; tr.append(th);
     }
     head.append(tr);
-    for (const kv of Fit.caches) {
+    let firstMixed = true;
+    for (const kv of GGUFInput.cachePairs) {
       if (!result.plans.some(p => p.kv === kv)) continue;
       const row = el('tr'), title = el('th',kvLabel(kv));
+      if (firstMixed && mixed(kv)) {
+        row.className = 'start-mixed';
+        firstMixed = false;
+      }
       title.scope = 'row'; row.append(title);
       for (const ctx of columns) {
         const p = result.plans.find(p => p.kv === kv && p.ctx === ctx);
@@ -260,7 +284,8 @@
         const button = el('button',gib(p.total),'cell '+state);
         button.style.setProperty('--shade',0.10 + 0.24 * Math.max(0,1-p.total/Fit.available(pool())));
         button.setAttribute('aria-pressed',p===selected);
-        const text = ctxLabel(ctx) + ' · ' + kvLabel(kv) + ' · ' + unit(p.total) + ' · ' +
+        const [key,value] = Fit.cachePair(kv);
+        const text = ctxLabel(ctx) + ' · ' + kvLabel(key) + ' keys, ' + kvLabel(value) + ' values · ' + unit(p.total) + ' · ' +
           ({over:'over budget',tight:'tight',fits:'fits'})[state];
         button.title = text;
         button.setAttribute('aria-label',text);
@@ -285,8 +310,9 @@
     } else {
       const safe = GGUFInput.safePath(result.name) && !result.name.includes('/');
       const file = safe ? result.name : 'model.gguf';
-      $('command-text').value = 'llama-cli -m ./' + file + ' -c ' + s.ctx + ' -fa on -ctk ' + s.kv +
-        ' -ctv ' + s.kv + ' -b 512 -ub 128 -ngl 0';
+      const [key,value] = Fit.cachePair(s.kv);
+      $('command-text').value = 'llama-cli -m ./' + file + ' -c ' + s.ctx + ' -fa on -ctk ' + key +
+        ' -ctv ' + value + ' -b 512 -ub 128 -ngl 0';
       $('command-note').textContent = warning + 'Run from the folder containing the model with a recent llama.cpp.' +
         (safe ? '' : ' Replace ./model.gguf with the quoted path to your first file.');
     }
@@ -304,10 +330,10 @@
     }
   }
   function save() {
-    const rows = ['context_tokens,kv_type,model_bytes,context_bytes,compute_bytes,total_bytes,available_bytes,spare_bytes,planner'];
+    const rows = ['context_tokens,kv_type,model_bytes,context_bytes,compute_bytes,total_bytes,available_bytes,spare_bytes,planner,key_type,value_type'];
     for (const p of result.plans) {
       rows.push([p.ctx,p.kv,p.model,p.state,p.compute,p.total,Fit.available(pool()),Fit.available(pool())-p.total,
-        result.linux ? 'linux-x86-64' : 'wasm'].join(','));
+        result.linux ? 'linux-x86-64' : 'wasm',...Fit.cachePair(p.kv)].join(','));
     }
     const a = el('a');
     a.href = URL.createObjectURL(new Blob([rows.join('\n')+'\n'],{type:'text/csv;charset=utf-8'}));
@@ -378,6 +404,8 @@
   $('cancel').onclick = stop;
   $('reset').onclick = () => {
     result = null; selected = null;
+    $('try-mix').onclick = null;
+    $('map').replaceChildren();
     $('file-name').textContent = '';
     $('command-text').value = '';
     $('copy-status').replaceChildren();
@@ -399,7 +427,8 @@
     const url = 'https://huggingface.co/' + repo + '/blob/' + revision + '/' + files[0].path;
     const entries = {url,ctx:selected.ctx,kv:selected.kv,memory,reserve};
     if (result.weights) entries.planner = result.linux ? 'linux' : 'wasm';
-    return inspector + '#' + new URLSearchParams(entries);
+    const page = mixed(selected.kv) ? 'https://paul-cch.github.io/which-gguf/inspect.html' : inspector;
+    return page + '#' + new URLSearchParams(entries);
   }
   $('share-file').onclick = () => copy(shareURL());
   $('share-badge').onclick = () => copy(Fit.badge(shareURL()));

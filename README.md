@@ -43,6 +43,8 @@ hf gguf diff unsloth/DeepSeek-V4.1-Flash-1214-GGUF:UD-IQ1_S UD-IQ1_M
 
 ## Compare cache settings and image inputs
 
+**[Q8 keys or Q8 values?](https://paul-cch.github.io/which-gguf/kv-cache/)** On Qwen2.5 0.5B Instruct, Q8 keys and Q4 values gave a perplexity of 12.53. Swapping them raised it to 114.87. Both used 10.50 MiB of context memory. [See the six models](https://paul-cch.github.io/which-gguf/kv-cache/#six) or [check the memory cost for your own GGUF](https://paul-cch.github.io/which-gguf/kv-cache/#budget).
+
 **[What changes when you compress the KV cache?](https://paul-cch.github.io/which-gguf/cache-vs-weights/#quality)** In 172,032 next-token predictions, Q8 stayed closest to the F16 cache on all six small models. With Q4 cache the top choice changed 63.9% of the time on Qwen2.5 0.5B and 6.5% on Qwen3.5 0.8B. [Compare the trade-off at your RAM budget](https://paul-cch.github.io/which-gguf/cache-vs-weights/?test=Qwen2.5-0.5B-Instruct&free=50&prefix=all#quality-panel).
 
 **[How much RAM does image input add?](https://paulccg-which-gguf.static.hf.space/vision.html)** A 469 MiB Qwen4 vision file adds 717 MiB to the CPU plan at the default image size. Compare files, change the image budget and copy the command for both downloads.
@@ -146,6 +148,8 @@ The picker runs locally in the browser. The hosted version fetches a public inde
 2. **Public links** can point to an ungated Hugging Face model, its file list or a GGUF. Select **Find files** to look up the revision, then **Check memory** to request up to 20 MiB from the first part and 256 KiB from each additional part. A prefix can include weight bytes. Shared links prefill the form and leave both requests up to you.
 3. **Results** estimate CPU buffers. For example, the 258 MiB SmolLM2-360M file above needs 605 MiB of planned buffers at 8K with an F16 cache. All nine browser plans for that file matched the native planner. The inspector reads the header and tensor directory. It cannot verify the weights or predict the model’s accuracy.
 
+**Mixed KV cache.** On supported models the inspector now shows up to nine combinations of F16, Q8_0 and Q4_0. The first format is for keys and the second for values. Pick a cell to get the matching `-ctk` and `-ctv` flags. [Download the offline inspector and six-page kit](https://github.com/paul-cch/which-gguf/releases/tag/kv-cache-v1.0).
+
 The inspector needs a current browser with WebAssembly memory64. It accepts up to 32 standard GGUF parts and limits Wasm memory to 512 MiB. It can reject unusual splits, oversized headers and unsupported architectures. Browser support was checked in Chromium, Firefox and WebKit with a real local file and networking disabled.
 
 ### Have a draft file already?
@@ -155,6 +159,8 @@ Paste its name, Hugging Face URL or SHA-256 into the [MTP finder](https://paul-c
 ### How close are the two planners?
 
 The [browser replay](data/browser-checks.csv) covered every indexed build. Context and compute buffers matched Linux x86-64 byte for byte in all 46,032 plans. Weight buffers matched in 2,127 of 2,185 builds. Linux reserved an extra 140.625 to 756 MiB for the other 58, spread across Gemma 4, Gemma 3n, LFM2 MoE and Qwen3.5. The biggest gap was on Gemma 4 31B.
+
+We also checked [89,832 mixed-cache plans](data/cache_mixed_plans.parquet) against the browser using the same model headers. Of 2,185 builds, 2,135 support all six additional pairs. The other 50 have matching formats only. The [full-file check](data/mixed-loaded.csv) covers three settings on each of six small models. See the [method and limits](tools/cache_study/mixed.md).
 
 When a file matches one of those 58 builds, switch between **Linux x86-64** and **Browser** to see how the difference affects fit. The larger estimate appears first unless a shared link specifies a view. The CSV records your choice. The match checks each shard’s length and header digest locally, then checks the browser’s weight total. A changed header or unavailable Web Crypto leaves the browser estimate alone. A header match says nothing about the contents of the weights or peak RAM during inference.
 

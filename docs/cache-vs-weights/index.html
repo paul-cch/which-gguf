@@ -134,6 +134,7 @@
     </section>
     <div class="prose">
       <h2>What this test can tell you</h2>
+      <p>These 8K tests use the same format for keys and values. In a <a href="../kv-cache/index.html">separate 2K experiment</a> we changed them independently. Qwen2.5 0.5B Instruct gave perplexity 12.53 with Q8 keys and Q4 values, and 114.87 with the two settings reversed.</p>
       <p>Each setting got 7,168 predictions per model, spread over eight 8K windows of <a href="https://huggingface.co/datasets/Salesforce/wikitext">WikiText-2</a>. We scored every eighth position after the first 1,024 tokens. Longer ranges contain more predictions and count proportionally more in the overall average.</p>
       <p>We built <a href="https://github.com/ggml-org/llama.cpp/tree/5c9cd370bbf6c9fa4aaf4a73fd28c89df47d6098">llama.cpp at 5c9cd37</a> for a Linux CPU and used two threads, Flash Attention, 512 batch tokens and 128 microbatch tokens. The starting point already uses quantized weights. KL measures similarity to that reference. A setting can move away from the reference and still predict the text better.</p>
       <p>All six qualifying pairs had at most one billion tensor entries per file and supported an 8K context. The 56-pair memory chart above uses a different sample because it requires 128K. The prediction tests cover short English passages on one CPU build of llama.cpp. Longer chats, larger models, other languages and generation speed need their own tests.</p>

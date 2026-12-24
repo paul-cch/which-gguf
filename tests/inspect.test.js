@@ -94,6 +94,27 @@ test('parse only consistent planner rows and never display an invented context',
   }
 });
 
+test('nine cache pairs retain the order of the llama.cpp flags, including split downloads', () => {
+  const rows = ['qwen3 262144 4000000000 36 0'];
+  const names = ['f16','q8_0','q4_0'];
+  for (const k of names) for (const v of names) {
+    const kv = k === v ? k : k + ':' + v;
+    assert.deepEqual(Fit.cachePair(kv),[k,v]);
+    const cmd = Fit.command({repo,revision},{files:[{path:first},{path:second}]},{...Fit.defaults,kv},true);
+    assert.ok(cmd.includes(first + ' ' + second + ' --revision ' + revision));
+    assert.ok(cmd.includes(' -ctk ' + k + ' -ctv ' + v + ' '));
+    for (const n of Fit.contexts) rows.push([kv,n,100,200,300,0].join(' '));
+  }
+  const {plans} = Input.decodePlan(rows);
+  assert.equal(plans.length,72);
+  assert.equal(new Set(plans.map(p => p.kv)).size,9);
+  for (const bad of [null,'','q4_0:q4_0','q4_0:','q4_0:q5_0','q4_0:q8_0:f16','q8_0:q4_0;pwd','q8_0:q4_0\n']) {
+    assert.throws(() => Fit.cachePair(bad));
+    assert.throws(() => Input.decodePlan([rows[0],bad + ' 2048 100 200 300 0']));
+  }
+  assert.throws(() => Input.decodePlan([...rows,rows[2]]));
+});
+
 test('model-card badges point to the public setup and reject other URLs', () => {
   const host = 'https://paulccg-which-gguf.static.hf.space/';
   const app = host + '#' + Fit.encode({...Fit.defaults,quant:'Q4_K_M'});
@@ -101,6 +122,9 @@ test('model-card badges point to the public setup and reject other URLs', () => 
     url: Input.publicURL({repo,revision,path:first}), ctx:8192, kv:'q8_0', memory:16, reserve:3,
   });
   for (const link of [app,inspector]) assert.ok(Fit.badge(link).endsWith(']('+link+')'));
+  const mixed = 'https://paul-cch.github.io/which-gguf/inspect.html#ctx=2048&kv=q8_0%3Aq4_0';
+  assert.ok(Fit.badge(mixed).endsWith(']('+mixed+')'));
+  assert.throws(() => Fit.badge(mixed.replace('/which-gguf/', '/other/')));
   assert.throws(() => Fit.badge('https://example.com/'));
   assert.throws(() => Fit.badge(app+') [other](https://example.com/'));
 });

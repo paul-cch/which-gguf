@@ -54,7 +54,7 @@ self.onmessage = async ({data}) => {
       return path;
     });
     message = 'This llama.cpp build could not plan the file. Check the parts and format, or try the native planner for very large models.';
-    const status = module.callMain(['--inspect', ...paths]);
+    const status = module.callMain(['--inspect-kv', ...paths]);
     const draft = lines[0]?.startsWith('nextn ') ? lines.shift() : undefined;
     if (status === 9 && draft?.startsWith('nextn draft ')) {
       message = 'This looks like a standalone MTP draft. Select the main text model to plan its memory.';

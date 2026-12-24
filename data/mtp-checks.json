@@ -2,14 +2,17 @@
   "browser": {
     "archive": "7eb29190219f2be2aa27cfb6976ec1dc8e5278cc007bda00060ea804d9fe1799",
     "builds": 2185,
-    "checker": "71f675c1c01c59651431972db849bed34e229c87d4ae55e5ae42d98b3dc74c39",
+    "checker": "e5fa862fd99cf466e88b8ba0de18b40cf8a4cb5f2363ddb8de503ebfbed62800",
     "chromium": "161.0.8219.4",
     "embedded": 169,
-    "inspect-core.js": "23a91cc2110b3126d181b56f8310cdfae74601377c828fe526a6268e1a1c5da9",
-    "inspect-worker.js": "0db77351f706f857585369f850f870046045b2b3f56ef17a101479f9f7e85192",
+    "inspect-core.js": "d04f4f4262a82138fa11742f7b3f75a7ff8a9e33af13e8c3cff1de5bdfcdf874",
+    "inspect-worker.js": "c1149c4183ebb41b61836f7d2ed5031bc69592f33d22f147c1ccf58bbd2439ab",
     "llama_cpp": "5c9cd370bbf6c9fa4aaf4a73fd28c89df47d6098",
+    "mixed_plans": 89832,
+    "mixed_sha256": "27c64f91b317fe2db29e0ddc2216b3239dfcd967af1d7e0d19df0ac2fe1cb87b",
+    "page_sha256": "8a7ddb053feb5f9bb3b49d36a300a56296989a2d28bc24565ba15d272697f674",
     "planner.js": "615ee56c99d3b03677f6ad219d2fd57fef6b4a6486a6f3baf15eb1d376526596",
-    "planner.wasm": "5945130462779bc476184043ed5711597de7ce770baf9deb6198dcf0914b2f7c",
+    "planner.wasm": "20456dd3b459e77338dccb67b92c9679e269bd24ca9229fa083fb898a35c4e35",
     "plans": 46032
   },
   "controls": [

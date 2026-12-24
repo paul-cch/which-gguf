@@ -97,7 +97,10 @@ def inspect(page, variant, profiles):
             raise ValueError(f"Different {key}")
     profile = profiles[variant["profile"]]
     expected = {(kv, int(n)): sizes for kv, ctx in profile.items() for n, sizes in ctx.items()}
-    actual = {(p["kv"], p["ctx"]): [p["state"], p["compute"]] for p in report["plans"]}
+    # This file covers the original, matching-format snapshot. The complete
+    # mixed-format replay is checked against native templates in mtp/check_web.py.
+    actual = {(p["kv"], p["ctx"]): [p["state"], p["compute"]]
+              for p in report["plans"] if ":" not in p["kv"]}
     models = {p["model"] for p in report["plans"]}
     if len(models) != 1:
         raise ValueError("Weight buffers vary by context or cache")

@@ -1,4 +1,4 @@
-"""Bundle the picker, inspector, MTP and vision calculators for offline use."""
+"""Bundle the browser tools and their data for offline use."""
 
 import base64
 import html
@@ -24,6 +24,17 @@ def read(name):
 
 def build(source, *, kit=False):
     page = read(source)
+    if source == "kv-cache/index.html":
+        home = "https://paul-cch.github.io/which-gguf/"
+        page = (page.replace('"../icon.svg"', '"icon.svg"')
+                .replace('href="../"', 'href="' + ('which-gguf.html' if kit else home) + '"')
+                .replace('href="../inspect.html"', 'href="' + ('check-gguf.html' if kit else home + 'inspect.html') + '"')
+                .replace('href="../cache-vs-weights/index.html', 'href="' + home + 'cache-vs-weights/')
+                .replace('href="../style.css"', 'href="style.css"')
+                .replace('href="cache.css"', 'href="kv-cache/cache.css"')
+                .replace('href="mixed-cache.csv" download', 'href="mixed-cache.csv"')
+                .replace('href="mixed-cache.csv"',
+                         f'download="mixed-cache.csv" href="{uri("kv-cache/mixed-cache.csv", "text/csv")}"'))
     if source == "mtp/index.html":
         page = (page.replace('"../icon.svg"', '"icon.svg"')
                 .replace('href="../"', 'href="which-gguf.html"')
@@ -49,7 +60,12 @@ def build(source, *, kit=False):
             raise ValueError("Unexpected inline closing tag")
         page = page.replace(f'<link rel="stylesheet" href="{sheet}">', f"<style>{css}</style>")
     licenses = [ROOT / "LICENSE", ROOT / "data/LICENSE.md", *sorted((DOCS / "fonts").glob("*.txt"))]
-    if source == "mtp/index.html":
+    if source == "kv-cache/index.html":
+        scripts = ["kv-cache/" + name for name in scripts]
+        catalog = read("catalog.json").replace("<", "\\u003c")
+        mixed = read("kv-cache/memory.json").replace("<", "\\u003c")
+        script = f"window.OFFLINE_KV={{catalog:{catalog},mixed:{mixed}}};\n"
+    elif source == "mtp/index.html":
         scripts = ["mtp/" + name for name in scripts]
         script = "window.OFFLINE_MTP=" + read("mtp/plans.json").replace("<", "\\u003c") + ";\n"
     elif source == "inspect.html":
@@ -73,6 +89,8 @@ def build(source, *, kit=False):
         script = f"window.OFFLINE_INDEX={catalog};\nwindow.OFFLINE_VISION={vision};\n"
         if source == "index.html":
             page = page.replace('href="mtp/index.html"', 'href="mtp.html"')
+            if kit:
+                page = page.replace('href="kv-cache/index.html"', 'href="kv-cache.html"')
             # Other guides are separate from the offline calculators.
             page = re.sub(
                 r'href="([a-z0-9-]+)/index.html([#a-z0-9-]*)"',
@@ -98,6 +116,7 @@ if __name__ == "__main__":
     for name, source in (
         ("which-gguf.html", "index.html"),
         ("check-gguf.html", "inspect.html"),
+        ("kv-cache.html", "kv-cache/index.html"),
         ("mtp.html", "mtp/index.html"),
         ("vision.html", "vision.html"),
     ):

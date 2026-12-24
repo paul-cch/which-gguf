@@ -10,6 +10,7 @@
 #include <iostream>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 // The official GGUF reader calls this in file order. Keep only the prefix
@@ -52,7 +53,7 @@ static int header(uint64_t file_bytes) {
 }
 
 static int plan(const char * path, int load_ctx = 0, const std::string & load_cache = "",
-                uint32_t ubatch = 128) {
+                uint32_t ubatch = 128, bool mixed = false) {
     llama_backend_init();
     auto mp = llama_model_default_params();
     mp.no_alloc = load_ctx == 0;
@@ -65,9 +66,23 @@ static int plan(const char * path, int load_ctx = 0, const std::string & load_ca
     const auto limit = llama_model_n_ctx_train(model);
     std::cout << arch << ' ' << limit << ' ' << llama_model_n_params(model) << ' '
               << llama_model_n_layer(model) << ' ' << llama_model_lazy_size(model) << '\n';
-    for (auto cache : {GGML_TYPE_F16, GGML_TYPE_Q8_0, GGML_TYPE_Q4_0}) {
+    // Keep the original three rows by default. Some architectures share
+    // storage between K and V and reject asymmetric types at context creation.
+    constexpr ggml_type formats[] = {GGML_TYPE_F16, GGML_TYPE_Q8_0, GGML_TYPE_Q4_0};
+    std::vector<std::pair<ggml_type, ggml_type>> pairs;
+    for (auto k : formats) pairs.emplace_back(k, k);
+    if (mixed || load_cache.find(':') != std::string::npos) {
+        for (auto k : formats) {
+            for (auto v : formats) {
+                if (k != v) pairs.emplace_back(k, v);
+            }
+        }
+    }
+    for (const auto & [k, v] : pairs) {
+        std::string label = ggml_type_name(k);
+        if (k != v) label += std::string(":") + ggml_type_name(v);
         for (int n = 2048; n <= 262144 && n <= limit; n *= 2) {
-            if (load_ctx && (n != load_ctx || load_cache != ggml_type_name(cache))) continue;
+            if (load_ctx && (n != load_ctx || load_cache != label)) continue;
             auto cp = llama_context_default_params();
             cp.n_ctx = n;
             cp.n_seq_max = 1;
@@ -76,7 +91,8 @@ static int plan(const char * path, int load_ctx = 0, const std::string & load_ca
             cp.n_threads = cp.n_threads_batch = 2;
             cp.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_ENABLED;
             cp.swa_full = false;
-            cp.type_k = cp.type_v = cache;
+            cp.type_k = k;
+            cp.type_v = v;
             llama_context * ctx = llama_init_from_model(model, cp);
             if (!ctx) continue;
             llama_memory_breakdown_data total{};
@@ -89,7 +105,7 @@ static int plan(const char * path, int load_ctx = 0, const std::string & load_ca
             }
             if (llama_n_ctx(ctx) == uint32_t(n) && total.model && total.compute &&
                     (ubatch == 128 || llama_n_ubatch(ctx) == ubatch)) {
-                std::cout << ggml_type_name(cache) << ' ' << n << ' ' << total.model << ' '
+                std::cout << label << ' ' << n << ' ' << total.model << ' '
                           << total.context << ' ' << total.compute << ' ' << repack << '\n';
             }
             llama_free(ctx);
@@ -106,14 +122,15 @@ int main(int argc, char ** argv) {
     }, nullptr);
     if (argc == 3 && std::string(argv[1]) == "--header") return header(std::stoull(argv[2]));
     if (argc == 5 && std::string(argv[1]) == "--load") return plan(argv[2], std::stoi(argv[3]), argv[4]);
-    if (argc >= 3 && argc <= 34 && std::string(argv[1]) == "--inspect") {
+    if (argc >= 3 && argc <= 34 && (std::string(argv[1]) == "--inspect" ||
+                                   std::string(argv[1]) == "--inspect-kv")) {
         nextn::Directory report;
         if (nextn::inspect(argc-2, argv+2, report)) {
             report.print(std::cout);
             std::cout.flush();
             if (std::string(report.status()) == "draft") return 9;
         }
-        return plan(argv[2]);
+        return plan(argv[2], 0, "", 128, std::string(argv[1]) == "--inspect-kv");
     }
 #ifndef __EMSCRIPTEN__
     if (argc == 4 && std::string(argv[1]) == "--ubatch") {
@@ -123,7 +140,7 @@ int main(int argc, char ** argv) {
     }
 #endif
     if (argc == 2) return plan(argv[1]);
-    std::cerr << "usage: planner FILE.gguf | planner --inspect FIRST.gguf [PART.gguf ...] | "
+    std::cerr << "usage: planner FILE.gguf | planner (--inspect|--inspect-kv) FIRST.gguf [PART.gguf ...] | "
 #ifndef __EMSCRIPTEN__
                  "planner --ubatch SIZE FILE.gguf | "
 #endif

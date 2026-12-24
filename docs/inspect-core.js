@@ -143,9 +143,11 @@ const GGUFInput = (() => {
     }
     return null;
   }
+  const formats = ['f16','q8_0','q4_0'];
+  const cachePairs = [...formats, ...formats.flatMap(k => formats.filter(v => v !== k).map(v => k + ':' + v))];
   function decodePlan(lines) {
     const [meta,...rows] = lines;
-    if (!meta || !rows.length || rows.length > 24) error('No supported text plan for this GGUF.');
+    if (!meta || !rows.length || rows.length > cachePairs.length * 8) error('No supported text plan for this GGUF.');
     const [architecture,limit,parameters,layers,lazy] = meta.split(' ');
     const plans = [];
     const key = new Set();
@@ -155,7 +157,7 @@ const GGUFInput = (() => {
       const [kv,...values] = line.split(' ');
       const [ctx,model,state,compute,repacked] = values.map(Number);
       const total = model + state + compute;
-      if (values.length !== 5 || !values.every(v => /^\d+$/.test(v)) || !['f16','q8_0','q4_0'].includes(kv) ||
+      if (values.length !== 5 || !values.every(v => /^\d+$/.test(v)) || !cachePairs.includes(kv) ||
           ctx<2048 || ctx>262144 || ctx>Number(limit) || (ctx & (ctx-1)) ||
           ![ctx,model,state,compute,repacked,total].every(n => Number.isSafeInteger(n) && n>=0) ||
           model === 0 || compute === 0 || repacked > model || key.has(kv+ctx)) error('Inconsistent plan output.');
@@ -180,6 +182,6 @@ const GGUFInput = (() => {
     return {status, count, tensors, bytes, ownEmbedding:!!ownEmbedding, ownNorm:!!ownNorm, ownOutput:!!ownOutput};
   }
   return {parseLink, publicURL, localFiles, manifest, fetchManifest, remoteBudget, prefix,
-    matchingWeights, decodePlan, decodeNextn, safePath};
+    matchingWeights, decodePlan, decodeNextn, safePath, cachePairs};
 })();
 if (typeof module !== 'undefined') module.exports = GGUFInput;

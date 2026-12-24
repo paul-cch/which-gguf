@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import argparse
 import csv
 import hashlib
 import json
 import os
+import shutil
 import tempfile
 from pathlib import Path
 
@@ -45,7 +47,7 @@ RUN = """async lengths => {
 }"""
 
 
-def check(page, paths, build, expected, profile, weights):
+def check(page, paths, build, expected, profile, weights, mixed=None):
     lengths = [x["header_bytes"] + x["payload_bytes"] for x in build["parts"]]
     page.locator("#files").set_input_files(
         [paths[x["template"]] for x in build["parts"]]
@@ -78,15 +80,36 @@ def check(page, paths, build, expected, profile, weights):
     actual_plans = {
         (r["kv"], r["ctx"]): [r["model"], r["state"], r["compute"]] for r in p["plans"]
     }
+    original = {key: val for key, val in actual_plans.items() if ":" not in key[0]}
     require(
-        expected_plans == actual_plans,
+        expected_plans == original,
         "Browser result differs from the original header run",
     )
-    return len(actual_plans)
+    extra = {key: val for key, val in actual_plans.items() if ":" in key[0]}
+    if mixed is not None:
+        expected_extra = {
+            (kv, int(n)): [weights, *parts]
+            for kv, contexts in mixed.items()
+            for n, parts in contexts.items()
+        }
+        require(
+            extra == expected_extra, "Mixed cache plans differ from the native replay"
+        )
+    return len(original), len(extra) if mixed is not None else 0
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--mixed", type=Path, help="plans.json from cache_study/plan_grid.py"
+    )
+    parser.add_argument("--page", type=Path, default=PAGE)
+    parser.add_argument("--out", type=Path, default=BIN / "web.json")
+    parser.add_argument("--reserve-gib", type=int, default=1)
+    args = parser.parse_args()
     os.umask(0o077)
+    require(args.reserve_gib >= 1, "Invalid disk reserve")
+    require(not args.out.exists(), "Use a fresh output file")
     builds, data = snapshot()
     inventory = list(scan(builds, data))
     catalog = json.loads((ROOT / "docs/catalog.json").read_bytes())
@@ -103,17 +126,46 @@ def main():
         }
     require(set(weights) == set(profiles), "Browser baseline missing")
     info = {"archive": device.SHA256, "llama_cpp": catalog["llama_cpp"]}
+    mixed = {}
+    if args.mixed:
+        raw = args.mixed.read_bytes()
+        results = json.loads(raw)
+        require(
+            results["inputs"]["archive"] == device.SHA256
+            and results["inputs"]["runtime"] == catalog["llama_cpp"]
+            and results["inputs"]["catalog"]
+            == hashlib.sha256((ROOT / "docs/catalog.json").read_bytes()).hexdigest(),
+            "Different native replay inputs",
+        )
+        mixed = {tuple(r["model"]): r["plans"] for r in results["records"]}
+        require(
+            len(mixed) == len(results["records"]) and set(mixed) == set(profiles),
+            "Missing or duplicate native replay",
+        )
+        info["mixed_sha256"] = hashlib.sha256(raw).hexdigest()
     for name in ("planner.wasm", "planner.js", "inspect-worker.js", "inspect-core.js"):
         info[name] = hashlib.sha256((ROOT / "docs" / name).read_bytes()).hexdigest()
     info["checker"] = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
-    with sync_playwright() as pw, tempfile.TemporaryDirectory(dir=BIN) as tmp:
+    info["page_sha256"] = hashlib.sha256(args.page.read_bytes()).hexdigest()
+
+    def room():
+        require(
+            shutil.disk_usage(args.out.parent).free > args.reserve_gib * 2**30,
+            "Low disk space",
+        )
+
+    room()
+    with (
+        sync_playwright() as pw,
+        tempfile.TemporaryDirectory(dir=args.out.parent) as tmp,
+    ):
         browser = pw.chromium.launch()
         info["chromium"] = browser.version
         key = hashlib.sha256(json.dumps(info, sort_keys=True).encode()).hexdigest()[:16]
-        cache = BIN / ("web-" + key)
+        cache = args.out.parent / ("web-" + key)
         cache.mkdir(exist_ok=True, mode=0o700)
         page = browser.new_page(offline=True)
-        page.goto(PAGE.as_uri())
+        page.goto(args.page.resolve().as_uri())
         page.evaluate("document.querySelector('#files').onchange = null")
         paths = {}
         for i, (digest, value) in enumerate(data.items()):
@@ -126,8 +178,9 @@ def main():
         order = list(priority.values()) + [
             i for i in range(len(builds)) if i not in priority.values()
         ]
-        total = 0
+        total = extra_total = 0
         for pos, i in enumerate(order, 1):
+            room()
             b, d = builds[i], inventory[i]
             name = cache / f"{i}.json"
             tag = identity(b)
@@ -138,17 +191,26 @@ def main():
                     "Wrong checkpoint",
                 )
                 size = rec["plans"]
+                extra = rec["mixed"]
             else:
                 try:
-                    size = check(page, paths, b, d, profiles[tag], weights[tag])
+                    size, extra = check(
+                        page, paths, b, d, profiles[tag], weights[tag], mixed.get(tag)
+                    )
                 except Exception:
                     print("Mismatch", *tag, flush=True)
                     raise
-                rec = {"model": tag, "status": d["status"], "plans": size}
+                rec = {
+                    "model": tag,
+                    "status": d["status"],
+                    "plans": size,
+                    "mixed": extra,
+                }
                 work = name.with_suffix(".partial")
                 work.write_text(json.dumps(rec))
                 work.replace(name)
             total += size
+            extra_total += extra
             if pos == len(priority) or pos % 100 == 0 or pos == len(builds):
                 print(
                     "Verified",
@@ -157,17 +219,27 @@ def main():
                     len(builds),
                     "builds and",
                     total,
-                    "plans",
+                    "matching-format plans and",
+                    extra_total,
+                    "mixed plans",
                     flush=True,
                 )
         browser.close()
     require(total == catalog["counts"]["plans"], "Unexpected plan count")
+    require(
+        info["page_sha256"] == hashlib.sha256(args.page.read_bytes()).hexdigest(),
+        "Offline inspector changed",
+    )
+    if args.mixed:
+        require(extra_total == results["count"], "Unexpected mixed plan count")
+        info["mixed_plans"] = extra_total
     info.update(
         plans=total,
         builds=len(builds),
         embedded=sum(d["status"] == "embedded" for d in inventory),
     )
-    (BIN / "web.json").write_text(json.dumps(info, indent=2, sort_keys=True) + "\n")
+    with args.out.open("x") as stream:
+        stream.write(json.dumps(info, indent=2, sort_keys=True) + "\n")
 
 
 if __name__ == "__main__":

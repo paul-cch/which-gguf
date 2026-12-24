@@ -41,6 +41,13 @@ input,select,textarea,.setting strong{display:block;width:100%;margin-top:7px;bo
 .explain{padding:30px 34px 26px}
 .explain h2{font-size:18px}
 .explain p,.grid-card>p{margin-top:9px}
+#mix{display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap;padding:14px 16px;margin-top:16px;border-radius:12px;background:#eef6ef}
+#mix p{flex:1 1 270px;color:#254942;line-height:1.55}
+#mix button{background:white;min-height:40px}
+#map.mixed th:first-child{min-width:88px;white-space:nowrap}
+#map tr.start-mixed th,#map tr.start-mixed td{border-top:1px solid #c1d6cd;padding-top:9px}
+#cache-explanation a{color:#086250;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:400px){#map.mixed th:first-child{min-width:72px;font-size:12px}#mix button{width:100%}}
 details{margin-top:15px}
 summary{font-size:14px;color:#0e6553;cursor:pointer;font-weight:600}
 #report{display:grid;gap:16px}

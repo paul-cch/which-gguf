@@ -45,6 +45,25 @@ def check(browser, file, case, width):
     )
     assert [int(row[k]) for k in ("model_bytes", "context_bytes", "compute_bytes")] == case["loaded_bytes"]
     assert int(row["total_bytes"]) == sum(case["loaded_bytes"])
+    formats = {"f16", "q8_0", "q4_0"}
+    assert {(p["key_type"], p["value_type"]) for p in rows} == {
+        (k, v) for k in formats for v in formats
+    }
+    assert all(
+        p["kv_type"] == (p["key_type"] if p["key_type"] == p["value_type"]
+                         else p["key_type"] + ":" + p["value_type"])
+        for p in rows
+    )
+    page.locator("#try-mix").click()
+    expect(page.locator("#active-plan")).to_contain_text("Q8 / Q4")
+    assert " -ctk q8_0 -ctv q4_0 " in page.locator("#command-text").input_value()
+    page.locator("#try-mix").click()
+    expect(page.locator("#active-plan")).to_contain_text("F16")
+    reverse = page.get_by_role("button", name="2K · Q4 keys, Q8 values", exact=False)
+    reverse.click()
+    expect(page.locator("#active-plan")).to_have_text("2K · Q4 / Q8 cache")
+    assert " -ctk q4_0 -ctv q8_0 " in page.locator("#command-text").input_value()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.locator("#memory").fill("1")
     page.locator("#memory").press("Tab")
     expect(page.locator("#reserve")).to_have_value("0.5")
