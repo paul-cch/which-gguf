@@ -545,7 +545,7 @@
     const mobile = window.matchMedia('(max-width: 860px)').matches;
     $('browser').classList.toggle('open', show && mobile);
     document.body.classList.toggle('browsing', show && mobile);
-    for (const el of document.querySelectorAll('header,.setup,.mobile-search,.right,footer')) el.inert = show && mobile;
+    for (const el of document.querySelectorAll('header,.setup,.mobile-search,.right,.guides,footer')) el.inert = show && mobile;
     if (show) $('query').focus();
     else if (mobile) document.querySelector('[data-action="browse"]').focus({preventScroll:true});
   }
@@ -569,6 +569,10 @@
     const {source, build} = index ? selection() : {};
     switch (action) {
       case 'method': methodDialog(); break;
+      case 'guides':
+        $('guides').scrollIntoView({block:'start'});
+        $('guide-filter').focus({preventScroll:true});
+        break;
       case 'close': $('dialog').close(); break;
       case 'reserve': openDialog('How much should I keep free?', '<p>Set aside room for the runtime, display, operating system and other apps that use this memory pool. The defaults are starting points. Adjust them if your machine is already busy.</p><p>For example, 16 GiB with 3 GiB kept free leaves 13 GiB for the model, context and compute buffers. Even a plan under budget can run out of memory.</p>'); break;
       case 'cache': openDialog('What does the KV cache do?', '<p>The key and value cache keeps information from previous tokens. A longer context usually needs a larger cache. The context column also includes recurrent state where applicable.</p><p><b>F16</b> is the baseline. <b>Q8</b> and <b>Q4</b> request q8_0 and q4_0 for both keys and values. These settings affect memory and sometimes accuracy. Savings depend on the architecture and backend. Keep the weights fixed to compare.</p>'); break;
@@ -637,6 +641,28 @@
     }
   });
   $('query').addEventListener('input', () => { renderModels(); $('models').scrollTop = 0; });
+  // Keep the guide directory usable even if the calculator index is unavailable.
+  function filterGuides() {
+    const clean = text => text.toLowerCase().replace(/[^a-z0-9]+/g, ' ');
+    const words = clean($('guide-filter').value).split(' ').filter(Boolean);
+    let count = 0;
+    for (const section of document.querySelectorAll('.guide-list section')) {
+      const before = count;
+      for (const row of section.querySelectorAll('p')) {
+        const name = clean([row.textContent, row.dataset.terms].join(' '));
+        row.hidden = !words.every(word => name.includes(word));
+        if (!row.hidden) count++;
+      }
+      section.hidden = count === before;
+    }
+    $('guide-total').textContent = count + (count === 1 ? ' link' : ' links');
+    $('guide-empty').hidden = count !== 0;
+  }
+  if ($('guide-filter')) {
+    $('go-guides').hidden = $('guide-search').hidden = false;
+    $('guide-filter').addEventListener('input', filterGuides);
+    filterGuides();
+  }
   $('dialog').addEventListener('click', e => {
     if (e.target !== $('dialog')) return;
     const r = e.target.getBoundingClientRect();

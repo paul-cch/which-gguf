@@ -44,6 +44,7 @@
   <nav aria-label="Project">
     <a class="quiet nav-coding" href="coding-models/index.html"><svg aria-hidden="true"><use href="#i-compare"/></svg>Coding scores</a>
     <a class="quiet nav-inspect" href="inspect.html"><svg aria-hidden="true"><use href="#i-file"/></svg>Check a file</a>
+    <button class="quiet" id="go-guides" data-action="guides" aria-controls="guides" hidden>Guides</button>
     <button class="quiet" aria-label="Method and limits" data-action="method"><svg><use href="#i-info"/></svg><span>Method</span></button>
     <a class="quiet nav-data" target="_blank" rel="noopener" href="https://huggingface.co/datasets/paulccg/which-gguf"><svg><use href="#i-db"/></svg>Dataset</a>
     <a class="quiet nav-git" target="_blank" rel="noopener" href="https://github.com/paul-cch/which-gguf"><svg><use href="#i-star"/></svg>Star on GitHub</a>
@@ -105,38 +106,65 @@
           </div>
           <a class="outline" id="example" href="#example">Compare them<svg><use href="#i-up"/></svg></a>
         </section>
-        <section class="card guides" aria-labelledby="guides-title">
-          <h2 id="guides-title">Guides and comparisons</h2>
-          <div class="guide-list">
-            <p><a href="cascade-3/index.html">Does your Cascade 3 GGUF add an extra token?</a></p>
-            <p><a href="https://github.com/paul-cch/hf-gguf#do-i-have-the-same-gguf-twice">Check the Hub and Ollama caches for duplicate GGUFs</a></p>
-            <p><a href="gguf-diff/index.html">Compare two GGUFs tensor by tensor</a></p>
-            <p><a href="expert-cpu/index.html">How fast are IQ3_S and Q3_K on CPU? Test nine formats.</a></p>
-            <p><a href="https://paul-cch.github.io/which-gguf/identify/#reuse">Switch GGUF publishers and keep matching files</a></p>
-            <p><a target="_blank" rel="noopener" href="https://huggingface.co/spaces/paulccg/ollama-gguf-finder">Which GGUF is this file or Ollama ID?</a></p>
-            <p><a target="_blank" rel="noopener" href="https://huggingface.co/spaces/paulccg/nemotron-dory2-gguf">How much RAM do four Nemotron Dory 2.0 loops need?</a></p>
-            <p><a target="_blank" rel="noopener" href="https://huggingface.co/spaces/paulccg/deepseek-v4-1-flash-gguf">Which DeepSeek V4.1 Flash file can I skip?</a></p>
-            <p><a target="_blank" rel="noopener" href="https://huggingface.co/spaces/paulccg/mistral-5-nano-gguf-check">Can Mistral 5 Nano see your tools?</a></p>
-            <p><a href="mtp/index.html">Does this GGUF include MTP or need a draft file?</a></p>
-            <p><a href="mtp-speed/index.html">Does MTP speed up llama.cpp? Compare 100 CPU requests.</a></p>
-            <p><a href="muse-glimmer/index.html">How much RAM does Glimmer need at 256K?</a></p>
-            <p><a href="muse-glimmer/index.html?a=q8&amp;b=bf16#answers">Does Q8 vision change Glimmer’s chart answers?</a></p>
-            <p><a class="nav-coding" href="coding-models/index.html">Which coding model fits my RAM?</a></p>
-            <p><a href="kv-cache/index.html">Q8 keys or Q8 values? Compare nine KV caches</a></p>
-            <p><a href="cache-vs-weights/index.html#quality">What changed in 172,032 next-token predictions?</a></p>
-            <p><a href="cache-vs-weights/index.html">Which saves more RAM, Q8 cache or Q3 weights?</a></p>
-            <p><a target="_blank" rel="noopener" href="https://paul-cch.github.io/which-gguf/qwen4-gguf-sizes/">Why two Qwen4 Q8_0 downloads differ by 10 GiB</a></p>
-            <p><a href="vision.html">How much RAM does image input add?</a></p>
-            <p><a href="loyal-6gb/index.html">Can I run Loyal 6GB with or without MTP?</a></p>
-            <p><a href="qwen4-engram/index.html">Qwen4 in 15.23 GiB on disk</a></p>
-            <p><a href="loyal-puli-30b/index.html">Can a 16 GiB laptop run Loyal Puli 30B?</a> · <a href="loyal-puli-30b/index.html#layout=original&amp;run=api&amp;files=folder">Local API without vLLM</a> · <a href="loyal-puli-30b/cuda.html">Try Puli on NVIDIA and fix the README checksum</a></p>
-            <p><a href="qwen4-vision/index.html#answers">How much does a smaller projector change chart answers?</a></p>
-          </div>
-        </section>
       </div>
     </div>
     <p id="announce" class="sr" role="status"></p>
   </div>
+    <section class="card guides" aria-labelledby="guides-title" id="guides">
+      <div class="row">
+        <h2 id="guides-title">Tools and guides <span id="guide-total" role="status"></span></h2>
+        <div class="search" id="guide-search" hidden><svg aria-hidden="true"><use href="#i-search"/></svg><input id="guide-filter" type="search" autocomplete="off" placeholder="Try Qwen4, disk or MTP" aria-label="Filter tools and guides"></div>
+      </div>
+      <p id="guide-empty" hidden>No matches. Try a model family or a shorter search.</p>
+      <div class="guide-list">
+        <section>
+          <h3>Files and disk space</h3>
+          <p><a href="inspect.html">Check a local GGUF or a Hugging Face URL</a></p>
+          <p data-terms="ollama list identify hash"><a target="_blank" rel="noopener" href="https://huggingface.co/spaces/paulccg/ollama-gguf-finder">Which GGUF is this file or Ollama ID?</a></p>
+          <p data-terms="duplicates storage space"><a href="https://github.com/paul-cch/hf-gguf#do-i-have-the-same-gguf-twice">Check the Hub and Ollama caches for duplicate GGUFs</a></p>
+          <p data-terms="shards reuse download disk space"><a href="https://paul-cch.github.io/which-gguf/identify/#reuse">Switch GGUF publishers and keep matching files</a></p>
+          <p data-terms="diff compare layouts disk space"><a href="gguf-diff/index.html">Compare two GGUFs tensor by tensor</a></p>
+        </section>
+        <section>
+          <h3>RAM and KV cache</h3>
+          <p data-terms="vram split memory"><a href="device/index.html">Plan GPU offload and check a llama.cpp memory log</a></p>
+          <p data-terms="benchmarks scores openevals"><a class="nav-coding" href="coding-models/index.html">Which coding model fits my RAM?</a></p>
+          <p data-terms="q4 perplexity quality mixed cache keys values"><a href="kv-cache/index.html">Q8 keys or Q8 values? Compare nine KV caches</a></p>
+          <p data-terms="compression"><a href="cache-vs-weights/index.html">Which saves more RAM, Q8 cache or Q3 weights?</a></p>
+          <p data-terms="quality perplexity accuracy"><a href="cache-vs-weights/index.html#quality">What changed in 172,032 next-token predictions?</a></p>
+        </section>
+        <section>
+          <h3>Vision and speed</h3>
+          <p data-terms="vision mmproj projector images memory"><a href="vision.html">How much RAM does image input add?</a></p>
+          <p data-terms="multi token prediction speculative decoding"><a href="mtp/index.html">Does this GGUF include MTP or need a draft file?</a></p>
+          <p data-terms="benchmark latency speculative decoding"><a href="mtp-speed/index.html">Does MTP speed up llama.cpp? Compare 100 CPU requests.</a></p>
+          <p data-terms="experts benchmark moe speed"><a href="expert-cpu/index.html">How fast are IQ3_S and Q3_K on CPU? Test nine formats.</a></p>
+        </section>
+        <section>
+          <h3>Model guides</h3>
+          <p data-terms="nvidia nemotron prompt template bos"><a href="cascade-3/index.html">Does your Cascade 3 GGUF add an extra token?</a></p>
+          <p data-terms="deepseek 1214 engram"><a target="_blank" rel="noopener" href="https://huggingface.co/spaces/paulccg/deepseek-v4-1-flash-gguf">Which DeepSeek V4.1 Flash file can I skip?</a></p>
+          <p data-terms="mistral nemochonk chat template"><a target="_blank" rel="noopener" href="https://huggingface.co/spaces/paulccg/mistral-5-nano-gguf-check">Can Mistral 5 Nano see your tools?</a></p>
+          <p data-terms="nvidia recurrent"><a target="_blank" rel="noopener" href="https://huggingface.co/spaces/paulccg/nemotron-dory2-gguf">How much RAM do four Nemotron Dory 2.0 loops need?</a></p>
+          <p data-terms="hf gguf extension"><a href="https://github.com/paul-cch/hf-gguf">Find a model with the Hugging Face CLI</a></p>
+        </section>
+        <section>
+          <h3>Qwen4 and Glimmer</h3>
+          <p data-terms="storage size"><a target="_blank" rel="noopener" href="https://paul-cch.github.io/which-gguf/qwen4-gguf-sizes/">Why two Qwen4 Q8_0 downloads differ by 10 GiB</a></p>
+          <p data-terms="compact table engram"><a href="qwen4-engram/index.html">Qwen4 in 15.23 GiB on disk</a></p>
+          <p data-terms="qwen4 mmproj vision chartqa"><a href="qwen4-vision/index.html#answers">How much does a smaller projector change chart answers?</a></p>
+          <p data-terms="muse glimmer dflash"><a href="muse-glimmer/index.html">How much RAM does Glimmer need at 256K?</a></p>
+          <p data-terms="muse glimmer chartqa projector"><a href="muse-glimmer/index.html?a=q8&amp;b=bf16#answers">Does Q8 vision change Glimmer’s chart answers?</a></p>
+        </section>
+        <section>
+          <h3>Loyal and Puli</h3>
+          <p data-terms="tq1 conversion"><a href="loyal-6gb/index.html">Can I run Loyal 6GB with or without MTP?</a></p>
+          <p data-terms="cpu laptop"><a href="loyal-puli-30b/index.html">Can a 16 GiB laptop run Loyal Puli 30B?</a></p>
+          <p data-terms="loyal puli server api chat completions"><a href="loyal-puli-30b/index.html#layout=original&amp;run=api&amp;files=folder">Serve Puli locally without vLLM</a></p>
+          <p data-terms="nvidia cuda gpu"><a href="loyal-puli-30b/cuda.html">Try Puli on NVIDIA and fix the README checksum</a></p>
+        </section>
+      </div>
+    </section>
   <footer>
     <span id="snapshot"></span>
     <nav aria-label="More"><button class="quiet" aria-label="How it works" data-action="method">How it works</button><a href="https://huggingface.co/spaces/paulccg/which-gguf" target="_blank" rel="noopener">Space</a><a href="https://huggingface.co/datasets/paulccg/which-gguf" target="_blank" rel="noopener">Data</a><a href="https://github.com/paul-cch/which-gguf/releases/latest/download/which-gguf-offline.zip" target="_blank" rel="noopener">Offline ZIP</a><a href="https://github.com/paul-cch/which-gguf" target="_blank" rel="noopener">Source</a></nav>

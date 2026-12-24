@@ -2,9 +2,19 @@
 
 **Find a local LLM that fits your memory before you download it.** Pick your RAM, context length and KV cache. The picker shows which files fit, how much memory is left and the exact llama.cpp command to run.
 
-[Open on Hugging Face](https://huggingface.co/spaces/paulccg/which-gguf) · [Check a GGUF file or URL](https://paulccg-which-gguf.static.hf.space/inspect.html) · [Add vision](#add-image-input) · [Check RAM and VRAM](#device-check) · [CLI](#command-line) · [MCP](#offline-mcp-server) · [Agent skill](#agent-skill) · [Dataset](https://huggingface.co/datasets/paulccg/which-gguf)
+[Open on Hugging Face](https://huggingface.co/spaces/paulccg/which-gguf) · [Check a file](https://paulccg-which-gguf.static.hf.space/inspect.html) · [Download the offline kit](https://github.com/paul-cch/which-gguf/releases/latest/download/which-gguf-offline.zip) · [Dataset](https://huggingface.co/datasets/paulccg/which-gguf)
 
 [![Which GGUF showing a 6.47 GiB CPU plan for Qwen3.5-9B and a grid of file sizes and context windows](media/preview.png)](https://huggingface.co/spaces/paulccg/which-gguf)
+
+Browse 2,185 GGUF builds, paste a Hugging Face file link or open a local GGUF. The picker downloads a small index. Your files stay on your machine.
+
+| What are you trying to do? | Where to start |
+| --- | --- |
+| Find a model for your computer | [CPU and RAM](#find-a-file) · [GPU offload](#device-check) · [Coding scores](https://paul-cch.github.io/which-gguf/coding-models/) |
+| Check a big download | [Compare two files](https://paul-cch.github.io/which-gguf/gguf-diff/) · [Find duplicates](https://github.com/paul-cch/hf-gguf#do-i-have-the-same-gguf-twice) · [Reuse shards](https://paul-cch.github.io/which-gguf/identify/#reuse) |
+| Fit more tokens | [Cache or weights](#why-check-the-context-window) · [Q8 keys or Q8 values](https://paul-cch.github.io/which-gguf/kv-cache/) |
+| Try an image or a draft model | [Vision](#add-image-input) · [Multi-token prediction](#add-multi-token-prediction) · [Measure speed](https://paul-cch.github.io/which-gguf/mtp-speed/) |
+| Use the plans in another tool | [Python CLI](#command-line) · [MCP](#offline-mcp-server) · [Agent skill](#agent-skill) · [Data files](#use-the-data) |
 
 With the [Hugging Face CLI](https://huggingface.co/docs/huggingface_hub/guides/cli), install the [community extension](https://github.com/paul-cch/hf-gguf) and check your machine in two commands.
 
@@ -15,7 +25,25 @@ hf gguf
 
 It reads your RAM locally and downloads a small index. Use `hf gguf --cached` to see which complete models you already have. Use `hf gguf --keep-free 20` to check which downloads would leave at least 20 GiB free on the Hugging Face cache drive. The check never downloads weights.
 
+## Why check the context window?
+
+The smaller of these two downloads needs three times the memory at 128K tokens. Both files use `Q4_K_M` weights. With an F16 cache, Qwen3 reserves 18 GiB for context state alone. Qwen3.5 reserves 4.05 GiB.
+
+| Unsloth GGUF | Disk | 8K | 32K | 128K |
+|---|---:|---:|---:|---:|
+| Qwen3-4B-Instruct-2507 | 2.33 | 3.53 | 6.91 | **20.43** |
+| Qwen3.5-4B | 2.55 | 2.97 | 3.72 | **6.75** |
+
+Sizes are in GiB. Context columns show planned CPU buffers. [Compare these files](https://paulccg-which-gguf.static.hf.space/#repo=unsloth/Qwen3-4B-Instruct-2507-GGUF&quant=Q4_K_M&ctx=131072&memory=16&reserve=3&kv=f16&device=cpu&pin=unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M&pin=unsloth/Qwen3.5-4B-GGUF:Q4_K_M), then change the cache to Q8. The same two plans drop to 12.00 and 4.87 GiB. Compressed caches can affect quality and require backend support.
+
+**[Q8 KV cache or Q3 weights?](https://paul-cch.github.io/which-gguf/cache-vs-weights/)** Across 56 matched model pairs, changing the cache saved more memory in 7 cases at 8K tokens and 42 at 128K. Explore each pair in the interactive guide, [download all 392 comparisons](docs/cache-vs-weights/pairs.csv), or reproduce them with `python3 tools/compare_cache.py`.
+
+**[Why two Qwen4 Q8_0 downloads differ by 10 GiB](https://paul-cch.github.io/which-gguf/qwen4-gguf-sizes/)**. A single embedding table accounts for 93% of the gap. Compare storage formats, split files and CPU plans across four publishers.
+
 ## Check a file before you download it
+
+<details>
+<summary>Shards, tensor types, drafts and prompt templates</summary>
 
 **[Do I have the same model twice?](https://github.com/paul-cch/hf-gguf#do-i-have-the-same-gguf-twice)** Run `hf gguf scan --hub --ollama` to check both caches. Add `--verify` to compare matching sizes by SHA-256. Hard links count once. The scan never deletes or uploads files.
 
@@ -45,9 +73,12 @@ hf gguf diff unsloth/DeepSeek-V4.1-Flash-1214-GGUF:UD-IQ1_S UD-IQ1_M
 
 **[Does MTP speed up llama.cpp?](https://paul-cch.github.io/which-gguf/mtp-speed/)** On Loyal 6GB, a two-token draft sped up a list of powers of two by 17.9% and slowed down a library notice by 23.3%. The output tokens matched in both cases. Explore [100 timed CPU requests](tools/mtp/benchmark.md#loyal-6gb-results) or [open your own timings offline](https://github.com/paul-cch/which-gguf/releases/tag/mtp-speed-v1.0).
 
-**Gemma 4 memory correction.** If you saved the v1.5.0 MTP table or offline tools, [get v1.5.1](https://github.com/paul-cch/which-gguf/releases/tag/v1.5.1). The old table reserved a full cache for sliding-window layers. The corrected plans use llama-server’s default window. The text picker already used that setting.
+</details>
 
 ## Compare cache settings and image inputs
+
+<details>
+<summary>Cache precision, prediction quality and vision</summary>
 
 **[Q8 keys or Q8 values?](https://paul-cch.github.io/which-gguf/kv-cache/)** On Qwen2.5 0.5B Instruct, Q8 keys and Q4 values gave a perplexity of 12.53. Swapping them raised it to 114.87. Both used 10.50 MiB of context memory. [See the six models](https://paul-cch.github.io/which-gguf/kv-cache/#six) or [check the memory cost for your own GGUF](https://paul-cch.github.io/which-gguf/kv-cache/#budget).
 
@@ -57,7 +88,12 @@ hf gguf diff unsloth/DeepSeek-V4.1-Flash-1214-GGUF:UD-IQ1_S UD-IQ1_M
 
 **[What changes when the vision file shrinks by 117 MiB?](https://paul-cch.github.io/which-gguf/qwen4-vision/)** Qwen4 gave the same answer with both Q8 projectors on 94 of 100 chart questions. [Inspect all 300 scores](https://paul-cch.github.io/which-gguf/qwen4-vision/#answers), then explore 3,992 image tokens on the map.
 
+</details>
+
 ## Run a specific model
+
+<details>
+<summary>Dory, Mistral, Glimmer, Qwen4, Loyal and Puli</summary>
 
 **[How much RAM do four Nemotron Dory 2.0 loops need?](https://huggingface.co/spaces/paulccg/nemotron-dory2-gguf)** At 128K, the same Q4_K_M goes from 10.40 GiB to 5.90 GiB of planned CPU memory when you keep only the last loop’s F16 cache. This can change the answers. Compare 57 downloads, identify your file locally or [get the Linux CPU kit and offline calculator](https://github.com/paul-cch/which-gguf/releases/tag/dory-v1.1). [See the six server checks](tools/dory/#full-file-checks) or [compare the 2.49 GB Last Loop file on WikiText-2](tools/dory/last_loop/perplexity.md).
 
@@ -81,20 +117,7 @@ hf gguf diff unsloth/DeepSeek-V4.1-Flash-1214-GGUF:UD-IQ1_S UD-IQ1_M
 
 Powered by Loyal Puli 30B by [Loyal](https://loyal.ai) with the original files. Based on Loyal Puli 30B by [Loyal](https://loyal.ai) in the AVX2 repack with runtime activation quantization and in the restored, requantized GGUF. Read the [model terms](puli-cpu/#run-loyal-puli-30b-on-a-linux-cpu).
 
-## Why check the context window?
-
-The smaller of these two downloads needs three times the memory at 128K tokens. Both files use `Q4_K_M` weights. With an F16 cache, Qwen3 reserves 18 GiB for context state alone. Qwen3.5 reserves 4.05 GiB.
-
-| Unsloth GGUF | Disk | 8K | 32K | 128K |
-|---|---:|---:|---:|---:|
-| Qwen3-4B-Instruct-2507 | 2.33 | 3.53 | 6.91 | **20.43** |
-| Qwen3.5-4B | 2.55 | 2.97 | 3.72 | **6.75** |
-
-Sizes are in GiB. Context columns show planned CPU buffers. [Compare these files](https://paulccg-which-gguf.static.hf.space/#repo=unsloth/Qwen3-4B-Instruct-2507-GGUF&quant=Q4_K_M&ctx=131072&memory=16&reserve=3&kv=f16&device=cpu&pin=unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M&pin=unsloth/Qwen3.5-4B-GGUF:Q4_K_M), then change the cache to Q8. The same two plans drop to 12.00 and 4.87 GiB. Compressed caches can affect quality and require backend support.
-
-**[Q8 KV cache or Q3 weights?](https://paul-cch.github.io/which-gguf/cache-vs-weights/)** Across 56 matched model pairs, changing the cache saved more memory in 7 cases at 8K tokens and 42 at 128K. Explore each pair in the interactive guide, [download all 392 comparisons](docs/cache-vs-weights/pairs.csv), or reproduce them with `python3 tools/compare_cache.py`.
-
-**[Why two Qwen4 Q8_0 downloads differ by 10 GiB](https://paul-cch.github.io/which-gguf/qwen4-gguf-sizes/)**. A single embedding table accounts for 93% of the gap. Compare storage formats, split files and CPU plans across four publishers.
+</details>
 
 ## Add image input
 
@@ -115,6 +138,8 @@ The [Q8 projector](https://huggingface.co/paulccg/Qwen4-35B-A3B-mmproj-GGUF) use
 [Browse 234,984 combined plans](https://huggingface.co/datasets/paulccg/which-gguf/viewer/vision_plans/train) · [See the individual vision files](https://huggingface.co/datasets/paulccg/which-gguf/viewer/vision/train) · [Download the offline calculator](https://github.com/paul-cch/which-gguf/releases/latest/download/vision.html). Save the offline pages in the same folder to follow links between them.
 
 ## Add multi-token prediction
+
+**Gemma 4 memory correction.** If you saved the v1.5.0 MTP table or offline tools, [get v1.5.1](https://github.com/paul-cch/which-gguf/releases/tag/v1.5.1). The old table reserved a full cache for sliding-window layers. The corrected plans use llama-server’s default window. The text picker already used that setting.
 
 [Compare CPU memory with MTP on and off](https://paul-cch.github.io/which-gguf/mtp/). At 32K with an F16 cache and a limit of two draft tokens, [Gemma 4 E2B Q4_0](https://paul-cch.github.io/which-gguf/mtp/#repo=ggml-org/gemma-4-E2B-it-GGUF&quant=Q4_0) needs an extra 41.6 MiB with its Q4_0 assistant. [Unsloth’s Qwen4 35B UD-Q4_K_M](https://paul-cch.github.io/which-gguf/mtp/#repo=unsloth/Qwen4-35B-A3B-GGUF&quant=UD-Q4_K_M) needs an extra 651.4 MiB with its built-in block.
 
