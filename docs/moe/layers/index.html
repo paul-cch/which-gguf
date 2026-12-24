@@ -28,6 +28,7 @@
   <a class="brand" href="../../"><img src="../../icon.svg" alt="" width="34" height="34">Which GGUF?</a>
   <nav aria-label="Project">
     <a class="home" href="../index.html">MoE calculator</a>
+    <a class="home" id="offline" href="https://github.com/paul-cch/which-gguf/releases/download/moe-v0.2.0/qwen4-experts.html">Save offline</a>
     <a href="#local">Check my GPU</a>
     <a class="home" href="https://github.com/paul-cch/which-gguf">Star on GitHub ↗</a>
   </nav>
@@ -105,12 +106,12 @@
       <div>
         <p class="eyebrow">Local check <span>·</span> No model download</p>
         <h2 id="yourgpu">Check your own GPU</h2>
-        <p class="copy">Run this in a terminal with <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a> and <a href="https://github.com/ggml-org/llama.cpp/releases/tag/b13638">llama-fit-params</a> on your PATH. It runs the planner 41 times at 32K with Q8_0.</p>
+        <p class="copy" id="setup">Run this in a terminal with <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a> and <a href="https://github.com/ggml-org/llama.cpp/releases/tag/b13638">llama-fit-params</a> on your PATH. It runs the planner 41 times at 32K with Q8_0.</p>
         <label for="command" id="run-title">Command for this build</label>
         <textarea id="command" spellcheck="false" readonly></textarea>
         <div class="actions"><button id="copy" class="primary">Copy command</button>
           <a href="https://github.com/paul-cch/which-gguf/blob/40228380b551e9e52b3d4609c6df6863775c4de5/which_gguf_device.py">Read the script ↗</a></div>
-        <p class="hint">The first run fetches a pinned Python script and 4.78 MB of sizing templates. It needs a filesystem with sparse files. <a id="device" href="../../device/index.html">Use offline Python or change the context</a>.</p>
+        <p class="hint" id="install">The first run fetches a pinned Python script and 4.78 MB of sizing templates. It needs a filesystem with sparse files. <a id="device" href="../../device/index.html">Use offline Python or change the context</a>.</p>
       </div>
       <div>
         <h3>Compare your result with both examples</h3>

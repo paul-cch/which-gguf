@@ -317,8 +317,8 @@
     $('moe').disabled = $('moe').parentElement.hidden = split || sweep === 'expert';
     const counts = sweep === 'sample' ? [0,Math.floor(layers/4),Math.floor(layers/2),'all'].join(',') :
       (sweep==='all' || sweep==='expert' || split ? 'all' : '0');
-    const prefix = split ? ($('pyz').checked ? 'python3 which_gguf_device.py' : 'uv run --no-project ' + helper) :
-      $('pyz').checked ? 'python3 which-gguf-device.pyz' :
+    const prefix = $('pyz').checked ? 'python3 which-gguf-device.pyz' :
+      split ? 'uv run --no-project ' + helper :
       'uvx --from git+https://github.com/paul-cch/which-gguf.git@v1.7.0 which-gguf-device';
     const args = [prefix, repo,'--quant',quant,'--context',tokens(Number($('ctx').value)).toLowerCase(),
       '--kv',$('kv').value,'--gpu-layers',counts];
@@ -343,15 +343,9 @@
     splitLink();
     if (!$('plan').hidden) fitCommand();
     $('copy').textContent='Copy command';
-    if (split && $('pyz').checked) {
-      const link=el('a','which_gguf_device.py');
-      link.href=helper;
-      const archive=el('a','gguf-templates.tar.xz');
-      archive.href='https://huggingface.co/datasets/paulccg/which-gguf/resolve/v1.3.0/geometry/gguf-templates.tar.xz';
-      $('requirements').replaceChildren('Save ',link,' and ',archive,' together. Use Python 3.10+ in that folder.');
-    } else if ($('pyz').checked) {
+    if ($('pyz').checked) {
       const link=el('a','Download the Python bundle');
-      link.href='https://github.com/paul-cch/which-gguf/releases/download/v1.7.0/which-gguf-device.pyz';
+      link.href='https://github.com/paul-cch/which-gguf/releases/download/moe-v0.2.0/which-gguf-device.pyz';
       $('requirements').replaceChildren(link,' and run it with Python 3.10+ in the same folder.');
     } else {
       const link=el('a','uv');

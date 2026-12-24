@@ -1,6 +1,7 @@
 """Bundle the browser tools and their data for offline use."""
 
 import base64
+import hashlib
 import html
 import json
 import re
@@ -24,6 +25,17 @@ def read(name):
 
 def build(source, *, kit=False):
     page = read(source)
+    if source == "moe/layers/index.html":
+        home = "https://paul-cch.github.io/which-gguf/"
+        page = (page.replace('"../../icon.svg"', '"icon.svg"')
+                .replace('href="../../"', 'href="' + ('which-gguf.html' if kit else home) + '"')
+                .replace('href="../index.html"', 'href="' + ('moe.html' if kit else home + 'moe/') + '"')
+                .replace('href="../../device/index.html"', 'href="' + ('llama-memory.html' if kit else home + 'device/') + '"')
+                .replace('href="../../kv-cache/index.html"', 'href="' + ('kv-cache.html' if kit else home + 'kv-cache/') + '"')
+                .replace('href="../ram-or-vram/index.html"', 'href="' + home + 'moe/ram-or-vram/"')
+                .replace('src="../../device/report.js"', 'src="report.js"')
+                .replace('href="../moe.css"', 'href="moe/moe.css"')
+                .replace('href="layers.css"', 'href="moe/layers/layers.css"'))
     if source == "moe/index.html":
         home = "https://paul-cch.github.io/which-gguf/"
         page = (page.replace('"../icon.svg"', '"icon.svg"')
@@ -86,7 +98,10 @@ def build(source, *, kit=False):
             raise ValueError("Unexpected inline closing tag")
         page = page.replace(f'<link rel="stylesheet" href="{sheet}">', f"<style>{css}</style>")
     licenses = [ROOT / "LICENSE", ROOT / "data/LICENSE.md", *sorted((DOCS / "fonts").glob("*.txt"))]
-    if source == "moe/index.html":
+    if source == "moe/layers/index.html":
+        scripts = ["device/report.js" if n == "report.js" else "moe/layers/" + n for n in scripts]
+        script = "window.OFFLINE_EXPERTS=true;\n"
+    elif source == "moe/index.html":
         scripts = [name if name == "inspect-core.js" else "moe/" + name for name in scripts]
         script = "window.OFFLINE_MOE='" + encoded("moe/plans.json.gz") + "';\n"
     elif source == "context-length/index.html":
@@ -146,6 +161,10 @@ def build(source, *, kit=False):
         script += read(name) + "\n"
     if "</script" in script.lower():
         raise ValueError("Unexpected inline closing tag")
+    if source == "moe/layers/index.html":
+        digest = base64.b64encode(hashlib.sha256(script.encode("utf-8")).digest()).decode("ascii")
+        page = (page.replace("default-src 'self'", "default-src 'none'; font-src data:; img-src data:")
+                .replace("script-src 'self'", f"script-src 'sha256-{digest}'"))
     return page.replace(
         "</body>",
         f'<pre hidden id="licenses">{html.escape(notices)}</pre>\n<script>{script}</script>\n</body>',
@@ -159,6 +178,7 @@ if __name__ == "__main__":
         ("kv-cache.html", "kv-cache/index.html"),
         ("context-length.html", "context-length/index.html"),
         ("moe.html", "moe/index.html"),
+        ("qwen4-experts.html", "moe/layers/index.html"),
         ("mtp.html", "mtp/index.html"),
         ("vision.html", "vision.html"),
     ):

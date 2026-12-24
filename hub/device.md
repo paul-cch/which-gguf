@@ -62,16 +62,20 @@ Across [2,185 GGUF builds](https://huggingface.co/datasets/paulccg/which-gguf/bl
 
 ## Check whole layers offline
 
-Install a recent [llama.cpp](https://github.com/ggml-org/llama.cpp/releases/tag/b13638) with `llama-fit-params` and `--log-jsonl`. Download the [offline helper](https://github.com/paul-cch/which-gguf/releases/download/v1.7.0/which-gguf-device.pyz) and run it with Python 3.10+.
+Install a recent [llama.cpp](https://github.com/ggml-org/llama.cpp/releases/tag/b13638) with `llama-fit-params` and `--log-jsonl`. Download the [offline helper](https://github.com/paul-cch/which-gguf/releases/download/moe-v0.2.0/which-gguf-device.pyz) and run it with Python 3.10+.
 
 ```sh
 python3 which-gguf-device.pyz unsloth/Qwen3.5-9B-GGUF --quant Q4_K_M --context 32k --gpu-layers 0,8,16,all --offline --json
 ```
 
-This v1.7.0 bundle handles whole layers and the expert cache. For `-ncmoe`, choose **Use offline Python files** in the viewer and save the two files it links.
+To compare every CPU expert count, save [the Qwen4 comparison](https://github.com/paul-cch/which-gguf/releases/download/moe-v0.2.0/qwen4-experts.html) alongside the helper. Open it in your browser and choose the same publisher and weights as the command below. It works offline.
+
+```sh
+python3 which-gguf-device.pyz unsloth/Qwen4-35B-A3B-GGUF --quant UD-IQ4_XS -c 32k --kv q8_0 --n-cpu-moe 0..40 --offline --json
+```
 
 The templates describe the tensor shapes, storage types and offsets of the indexed builds. The helper creates temporary sparse files, calls the local planner in offline mode and removes the files. Use a temporary drive that supports sparse files. The helper also accepts a local GGUF with `--file`. Neither check runs inference.
 
-[Offline viewer](https://huggingface.co/spaces/paulccg/llama-cpp-gguf-vram-calculator/resolve/main/index.html?download=true) · [Pick a GGUF for your RAM budget](https://huggingface.co/spaces/paulccg/which-gguf) · [Source and validation](https://github.com/paul-cch/which-gguf#device-check) · [Report a mismatch](https://github.com/paul-cch/which-gguf/issues/new)
+[Offline viewer](https://github.com/paul-cch/which-gguf/releases/download/moe-v0.2.0/llama-memory.html) · [Pick a GGUF for your RAM budget](https://huggingface.co/spaces/paulccg/which-gguf) · [Source and validation](https://github.com/paul-cch/which-gguf#device-check) · [Report a mismatch](https://github.com/paul-cch/which-gguf/issues/new)
 
 Part of Which GGUF? Code is MIT licensed. The original measurements are CC0. The embedded Inter and IBM Plex Mono fonts use the SIL Open Font License.

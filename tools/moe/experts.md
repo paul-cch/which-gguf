@@ -29,6 +29,8 @@ At 256K with 14 layers of CPU experts, the sum on the Mac was 36,810 MiB with F1
 
 ## Check your own GPU
 
+For an offline check, save the [Python bundle](https://github.com/paul-cch/which-gguf/releases/download/moe-v0.2.0/which-gguf-device.pyz), [Qwen4 comparison](https://github.com/paul-cch/which-gguf/releases/download/moe-v0.2.0/qwen4-experts.html) and [device viewer](https://github.com/paul-cch/which-gguf/releases/download/moe-v0.2.0/llama-memory.html). Open the comparison, select a build and copy its command. Run it beside the Python bundle and paste the resulting JSON back into the comparison. The page checks the file revision and settings and leaves your local device totals out of shared links. You can also use the standalone script below.
+
 1. Put `llama-fit-params` from a compatible llama.cpp build on your PATH. We used builds 13368 and 13638. Run `llama-fit-params --list-devices` to check that it sees your GPU.
 2. Save [which_gguf_device.py](../../which_gguf_device.py) from this revision. It uses Python 3.10 or later and the standard library. The v1.7.0 Python bundle predates the layer option.
 3. Run this in the same folder. It compares five settings on the same weights.

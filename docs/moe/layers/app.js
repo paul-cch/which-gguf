@@ -50,8 +50,11 @@
     plans={metal:api.series(build.metal),vulkan:api.series(build.vulkan)};
     const {repo,revision,files}=build;
     $('which').textContent=api.owner(build)+' · '+build.quant;
-    $('command').value=api.command(build);
-    $('device').href='../../device/index.html#'+new URLSearchParams({repo,quant:build.quant,ctx:32768,kv:'q8_0',ncmoe:1});
+    const offline = window.OFFLINE_EXPERTS===true;
+    const cmd=api.command(build);
+    $('command').value=offline ? 'python3 which-gguf-device.pyz ' + cmd.slice(cmd.indexOf(build.repo)).replace(' --json',' --offline --json') : cmd;
+    const viewer = offline ? (window.OFFLINE_KIT ? 'llama-memory.html' : 'https://paul-cch.github.io/which-gguf/device/') : '../../device/index.html';
+    $('device').href=viewer+'#'+new URLSearchParams({repo,quant:build.quant,ctx:32768,kv:'q8_0',ncmoe:1});
     $('run-title').textContent='Command for '+api.owner(build)+' '+build.quant;
     $('source').href='https://huggingface.co/'+repo+'/blob/'+revision+'/'+files[0].path.split('/').map(encodeURIComponent).join('/');
     $('source').textContent=api.owner(build)+' · '+build.quant+' ↗';
@@ -243,5 +246,13 @@
     setTimeout(()=>URL.revokeObjectURL(a.href),1000);
   };
   window.addEventListener('hashchange',()=>{ if (location.hash.includes('=')) update(); });
+  if (window.OFFLINE_EXPERTS===true) {
+    $('offline').hidden=true;
+    $('setup').textContent='Use Python 3.10+ and a recent llama-fit-params. Run this in the folder with which-gguf-device.pyz. It checks all 41 settings without network access.';
+    const pyz=el('a','Download the Python bundle');
+    pyz.href='https://github.com/paul-cch/which-gguf/releases/download/moe-v0.2.0/which-gguf-device.pyz';
+    $('install').replaceChildren(pyz,' · ',$('device'));
+    $('device').textContent='Open the device viewer';
+  }
   update();
 })();
