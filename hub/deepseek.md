@@ -22,13 +22,18 @@ datasets:
 models:
   - deepseek-ai/DeepSeek-V4.1-Flash-1214
   - unsloth/DeepSeek-V4.1-Flash-1214-GGUF
+  - paulccg/DeepSeek-V4.1-Flash-1214-Engram-PTQ1_0-GGUF
 ---
 
 # Do I need all 507 GB of DeepSeek Q4?
 
 Unsloth’s `UD-Q4_K_XL` download includes a **208.90 GB Q8_0 lookup table**. Keep the other eight files and choose the IQ4_NL table instead. The download falls from 506.85 to 408.54 GB. That saves **98.31 GB** by reducing the precision of the table. The main weights stay the same.
 
-[Try the Q4 example](https://paul-cch.github.io/which-gguf/deepseek-v4-1-flash/) · [Save the offline calculator](https://huggingface.co/spaces/paulccg/deepseek-v4-1-flash-gguf/resolve/main/index.html?download=true) · [Download all 1,320 plans](https://huggingface.co/spaces/paulccg/deepseek-v4-1-flash-gguf/resolve/main/deepseek-1214.csv?download=true)
+[Try the Q4 example](https://paul-cch.github.io/which-gguf/deepseek-v4-1-flash/) · [Save the offline calculator](https://huggingface.co/spaces/paulccg/deepseek-v4-1-flash-gguf/resolve/main/index.html?download=true) · [Download all 1,584 plans](https://huggingface.co/spaces/paulccg/deepseek-v4-1-flash-gguf/resolve/main/deepseek-1214.csv?download=true)
+
+**What if I have less space?** [Try the experimental PTQ1_0 table](https://paul-cch.github.io/which-gguf/deepseek-v4-1-flash/#build=UD-Q4_K_XL&table=PTQ1_0&ctx=32768&kv=f16&have=0). It brings the same Q4 build down to **340.96 GB**. Skip part 8 and keep part 9. If you have the main weights already, the extra download is 43.01 GB. We checked CPU lookups and [measured the loss of precision](https://huggingface.co/paulccg/DeepSeek-V4.1-Flash-1214-Engram-PTQ1_0-GGUF#how-much-information-changes). We don’t yet know how it affects answers.
+
+Enter the free GiB on your drive and how much you want to keep free. The calculator shows the tables that fit and counts only the files you still need. Include space for temporary files in your reserve. Neither disk value appears in a shared link.
 
 ## Which file can I skip?
 
@@ -50,7 +55,7 @@ Select your build, table, context length and cache format. The app shows the par
 
 ## Why does Q8 cache take more RAM here?
 
-At [1,048,576 tokens](https://paul-cch.github.io/which-gguf/deepseek-v4-1-flash/#build=UD-Q4_K_XL&table=IQ4_NL&ctx=1048576&kv=q8_0&have=0), the context allocation drops by about 1,464 MiB when you change from F16 to Q8_0. The compute buffer grows by about 2,048 MiB. The server plan adds **583 MiB** overall. The same direction held at all eight tested context lengths. The 55 weight and table combinations shared one context and compute profile.
+At [1,048,576 tokens](https://paul-cch.github.io/which-gguf/deepseek-v4-1-flash/#build=UD-Q4_K_XL&table=IQ4_NL&ctx=1048576&kv=q8_0&have=0), the context allocation drops by about 1,464 MiB when you change from F16 to Q8_0. The compute buffer grows by about 2,048 MiB. The server plan adds **583 MiB** overall. The same direction held at all eight tested context lengths. The 66 weight and table combinations shared one context and compute profile.
 
 We used llama.cpp b13638 with one CPU chat slot, four threads, batch 512, microbatch 128, Flash Attention on and repacking off. Each estimate counts the entire lookup table. The OS can load pages on demand. Leave room for the rest of the system.
 

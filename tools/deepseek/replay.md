@@ -64,7 +64,7 @@ The scripts keep input rows and intermediate values local. Give each run fresh o
 
 ## Rebuild the calculator
 
-From the repository root, run the following after the stock memory sweep. The first command checks the public table and static data. To produce fresh copies from your own run, use `python3 "$t/export_plans.py" "$p/original-checked.csv" --write`.
+From the repository root, use the commands below to check the published grid and rebuild the offline calculator without downloading weights. The 1,320 plans for five Unsloth tables and 264 plans for the [PTQ1_0 conversion](ptq.json) share one context and compute profile. To regenerate the data after running both sweeps, use `python3 "$t/export_plans.py" "$p/original-checked.csv" --ptq "$p/converted-checked.csv" --write`.
 
 ```bash
 python3 "$t/export_plans.py"
@@ -72,7 +72,7 @@ node "$t/check.cjs"
 python3 "$t/offline.py" "$p/deepseek-1214.html"
 ```
 
-[check.cjs](check.cjs) tests all 2,640 links for fresh and existing downloads, including the files in the checksum list and the parameters sent to llama.cpp. The [offline app](https://huggingface.co/spaces/paulccg/deepseek-v4-1-flash-gguf) does no inference and sends no local information to a server.
+[check.cjs](check.cjs) tests all 3,168 links for fresh and existing downloads, including the files in the checksum list and the parameters sent to llama.cpp. It tests disk limits at the exact byte count and one byte short. The [offline app](https://huggingface.co/spaces/paulccg/deepseek-v4-1-flash-gguf) does no inference and sends no local information to a server.
 
 ## Recover a stopped conversion on Linux
 

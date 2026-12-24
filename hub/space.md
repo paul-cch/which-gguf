@@ -27,6 +27,7 @@ tags:
 datasets:
   - paulccg/which-gguf
 models:
+  - paulccg/DeepSeek-V4.1-Flash-1214-Engram-PTQ1_0-GGUF
   - nvidia/Nemotron-Labs-Cascade-3-30B-A3B
   - bartowski/Nemotron-Labs-Cascade-3-30B-A3B-GGUF
   - LoyalAI/loyal-6gb
@@ -106,9 +107,9 @@ hf gguf diff unsloth/DeepSeek-V4.1-Flash-1214-GGUF:UD-IQ1_S UD-IQ1_M
 
 **[Which GGUF is this file or Ollama ID?](https://huggingface.co/spaces/paulccg/ollama-gguf-finder)** Drop a file into GGUF ID or paste an ID from `ollama list`. The check runs locally. If you’re switching quantization, [compare the two downloads](https://paul-cch.github.io/which-gguf/identify/#reuse?repo=unsloth%2FDeepSeek-V4.1-Flash-1214-GGUF%40d84dcdef7b153330554f89c54070152486b12b8f&have=Q8_0%2FDeepSeek-V4.1-Flash-1214-Q8_0-00001-of-00009.gguf&want=UD-Q8_K_XL%2FDeepSeek-V4.1-Flash-1214-UD-Q8_K_XL-00001-of-00009.gguf) first. Two DeepSeek V4.1 Flash builds share eight of nine files, totalling 305.62 GB. The [MXFP8 table in UD-Q8_K_XL](https://huggingface.co/unsloth/DeepSeek-V4.1-Flash-1214-GGUF/blob/d84dcdef7b153330554f89c54070152486b12b8f/engram/README.md#mxfp8-note) needs a replacement for stock llama.cpp.
 
-**[Which DeepSeek V4.1 Flash file can I skip?](https://huggingface.co/spaces/paulccg/deepseek-v4-1-flash-gguf)** Keep eight parts of [Unsloth’s 1214 Q4 build](https://huggingface.co/unsloth/DeepSeek-V4.1-Flash-1214-GGUF/tree/d84dcdef7b153330554f89c54070152486b12b8f/UD-Q4_K_XL). Replace the Q8_0 lookup table with IQ4_NL and the download drops from 506.85 to 408.54 GB. The table loses precision. The other weights stay the same.
+**[Which DeepSeek V4.1 Flash file can I skip?](https://paul-cch.github.io/which-gguf/deepseek-v4-1-flash/)** Keep eight parts of [Unsloth’s 1214 Q4 build](https://huggingface.co/unsloth/DeepSeek-V4.1-Flash-1214-GGUF/tree/d84dcdef7b153330554f89c54070152486b12b8f/UD-Q4_K_XL). Replace the Q8_0 lookup table with IQ4_NL and the download drops from 506.85 to 408.54 GB. Our [experimental 43.01 GB table](https://huggingface.co/paulccg/DeepSeek-V4.1-Flash-1214-Engram-PTQ1_0-GGUF) brings it down to [340.96 GB](https://paul-cch.github.io/which-gguf/deepseek-v4-1-flash/#build=UD-Q4_K_XL&table=PTQ1_0&ctx=32768&kv=f16&have=0). Both options lose precision. The calculator shows which tables fit after you set aside free disk space.
 
-[Download 1,320 CPU plans for 11 builds and five tables](https://huggingface.co/spaces/paulccg/deepseek-v4-1-flash-gguf/resolve/v1.0/deepseek-1214.csv) · [Reproduce the measurements](https://github.com/paul-cch/which-gguf/blob/main/tools/deepseek/replay.md)
+[Download 1,584 CPU plans for 11 builds and six tables](https://github.com/paul-cch/which-gguf/releases/download/deepseek-v1.1/deepseek-1214.csv) · [Reproduce the measurements](https://github.com/paul-cch/which-gguf/blob/main/tools/deepseek/replay.md)
 
 **[Can I run four Nemotron Dory 2.0 loops in 8 GiB?](https://huggingface.co/spaces/paulccg/nemotron-dory2-gguf)** The 128K CPU plan for maternion’s Q4_K_M drops from 10.40 to 5.90 GiB with last-loop F16 caching. This can change the answers. Leave room for your OS and runtime. [Compare the two modes](https://paul-cch.github.io/which-gguf/nemotron-dory-2/) or [get the Linux CPU kit](https://github.com/paul-cch/which-gguf/releases/tag/dory-v1.1). The [2.49 GB Last Loop GGUF](https://huggingface.co/paulccg/Nemotron-Dory2.0-4B-Last-Loop-GGUF#short-text-test) includes results for both settings on 510 predictions.
 

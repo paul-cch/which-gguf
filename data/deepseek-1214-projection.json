@@ -1,0 +1,136 @@
+{
+  "lookup_report_sha256": "8ee2f7961180f19d1539a4b81d84e37a862639a3ff9a59cc9a921d2632e2d700",
+  "matrix_offsets": [
+    16205882432,
+    16520537152
+  ],
+  "matrix_sha256": "09e92afec42fcabf97caa833ca664cfb32a2f5f3073a26e12f11277a92b032fa",
+  "numpy": "2.5.5",
+  "output_sha256": "ea56ccb27a674f662025b2a9f7c71f252f198880d8a73d4d2c084692831f1ecd",
+  "outputs": {
+    "1": {
+      "keys": {
+        "ptq": {
+          "excluded_cosines": 0,
+          "median_cosine": 0.9908310996205871,
+          "reference_squares": 143409108.1297096,
+          "relative_rmse": 0.21898892378105705,
+          "squared_error": 6877348.519964943,
+          "vectors": 8192
+        },
+        "stock": {
+          "excluded_cosines": 0,
+          "median_cosine": 0.9720697218265386,
+          "reference_squares": 143409108.1297096,
+          "relative_rmse": 0.2462631272145513,
+          "squared_error": 8697121.057509048,
+          "vectors": 8192
+        }
+      },
+      "values": {
+        "ptq": {
+          "excluded_cosines": 0,
+          "median_cosine": 0.9117892646575061,
+          "reference_squares": 50026145.308563195,
+          "relative_rmse": 0.4077858996663531,
+          "squared_error": 8318814.68443905,
+          "vectors": 8192
+        },
+        "stock": {
+          "excluded_cosines": 0,
+          "median_cosine": 0.7846612175221062,
+          "reference_squares": 50026145.308563195,
+          "relative_rmse": 0.7133342035571983,
+          "squared_error": 25455588.22569972,
+          "vectors": 8192
+        }
+      }
+    },
+    "14": {
+      "keys": {
+        "ptq": {
+          "excluded_cosines": 0,
+          "median_cosine": 0.9944742698769682,
+          "reference_squares": 271205176.14834315,
+          "relative_rmse": 0.2083440886352829,
+          "squared_error": 11772273.396238253,
+          "vectors": 8192
+        },
+        "stock": {
+          "excluded_cosines": 0,
+          "median_cosine": 0.9830632376701991,
+          "reference_squares": 271205176.14834315,
+          "relative_rmse": 0.20728378357427807,
+          "squared_error": 11652755.353518084,
+          "vectors": 8192
+        }
+      },
+      "values": {
+        "ptq": {
+          "excluded_cosines": 0,
+          "median_cosine": 0.9038425572665092,
+          "reference_squares": 51342198.06018016,
+          "relative_rmse": 0.4279381872801398,
+          "squared_error": 9402352.803249666,
+          "vectors": 8192
+        },
+        "stock": {
+          "excluded_cosines": 0,
+          "median_cosine": 0.7681446751889801,
+          "reference_squares": 51342198.06018016,
+          "relative_rmse": 0.7569416765876571,
+          "squared_error": 29417061.830222137,
+          "vectors": 8192
+        }
+      }
+    },
+    "pooled": {
+      "keys": {
+        "ptq": {
+          "excluded_cosines": 0,
+          "median_cosine": 0.992415079410209,
+          "reference_squares": 414614284.27805275,
+          "relative_rmse": 0.2120864319255529,
+          "squared_error": 18649621.916203193,
+          "vectors": 16384
+        },
+        "stock": {
+          "excluded_cosines": 0,
+          "median_cosine": 0.9771228188402272,
+          "reference_squares": 414614284.27805275,
+          "relative_rmse": 0.22154337008386088,
+          "squared_error": 20349876.411027133,
+          "vectors": 16384
+        }
+      },
+      "values": {
+        "ptq": {
+          "excluded_cosines": 0,
+          "median_cosine": 0.9067938577188512,
+          "reference_squares": 101368343.36874336,
+          "relative_rmse": 0.41811427056435696,
+          "squared_error": 17721167.487688717,
+          "vectors": 16384
+        },
+        "stock": {
+          "excluded_cosines": 0,
+          "median_cosine": 0.7750878612535435,
+          "reference_squares": 101368343.36874336,
+          "relative_rmse": 0.7357441080617445,
+          "squared_error": 54872650.05592185,
+          "vectors": 16384
+        }
+      }
+    }
+  },
+  "per_token": {
+    "heads": 24,
+    "keys": 20480,
+    "row_width": 256,
+    "values": 5120
+  },
+  "positions_sha256": "2284a30d4929f227c568da77b439e83def8e7dfd81d74a1cbbee6e9b722fa6e6",
+  "precision": "float32 projection, float64 error and cosine reductions",
+  "sample_sha256": "83726541cc083ab92466d29331d7047d21698ae3da750f54cfa8f6ea181480f5",
+  "tokens": 8192
+}

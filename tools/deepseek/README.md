@@ -2,9 +2,19 @@
 
 [DeepSeek V4.1 Flash 1214](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214) looks up short token sequences in a table with 768,022,850 rows of 256 numbers. The [Unsloth distribution](https://huggingface.co/unsloth/DeepSeek-V4.1-Flash-1214-GGUF/tree/d84dcdef7b153330554f89c54070152486b12b8f/engram) stores this table separately. You can try another encoding with `--ple` in llama.cpp while keeping the main weights.
 
-This experiment targets the **1214** release. Its proposed file stores each row in two 28-byte PTQ1_0 blocks. It would occupy 43,009,279,792 bytes, including the header. Smaller files use less disk space. Operating systems can read this table on demand, so the file size alone cannot tell you how much physical memory it needs.
+This experiment targets the **1214** release. The [converted table](https://huggingface.co/paulccg/DeepSeek-V4.1-Flash-1214-Engram-PTQ1_0-GGUF) stores each row in two 28-byte PTQ1_0 blocks. It occupies 43,009,279,792 bytes, including the header. Smaller files use less disk space. Operating systems can read this table on demand, so the file size alone cannot tell you how much physical memory it needs.
 
-## What we know before the full run
+## Results
+
+A fresh Unsloth UD-Q4_K_XL download falls from **506.85 to 340.96 GB** with this replacement. Keep part 9, omit part 8 and load the separate file with `--ple`. [Choose a build](https://paul-cch.github.io/which-gguf/deepseek-v4-1-flash/#build=UD-Q4_K_XL&table=PTQ1_0&ctx=32768&kv=f16&have=0) to see the file list and commands.
+
+We checked the complete [input and output hashes](../../data/deepseek-1214-conversion.json). The relative root mean square error across all 768,022,850 rows was 0.43280, compared with decoded MXFP8. On [393,216 text lookups](../../data/deepseek-1214-audit.json), the new encoder gave 0.43278 and the reference encoder gave 0.76739. Both encoders use the same PTQ1_0 layout.
+
+After the [key and value projections](../../data/deepseek-1214-projection.json), the change depended on the layer. The new encoder reduced pooled value error from 0.73574 to 0.41811. Key error fell from 0.22154 to 0.21209 overall but rose from 0.20728 to 0.20834 in layer 14. These measurements stop before the gate. They can’t predict which table will give a better answer.
+
+[Original protocol](https://github.com/paul-cch/which-gguf/blob/9d026b775d18858044352a1e132cf05a949aa4ce/tools/deepseek/README.md) · [Reproduce the checks](replay.md) · [Download all 1,584 plans](../../data/deepseek-1214.csv)
+
+## Pilot before the full run
 
 The first 8,192 rows of the MXFP8 table decoded to exactly the same 2,097,152 numbers as the BF16 download. On this prefix the [encoder](encode.cpp) gave a relative root mean square error of 0.43263. The reference PTQ1_0 encoder in llama.cpp b13638 gave 0.76815. Both use the same space. These pilot rows come from the start of the table and may be unrepresentative.
 

@@ -1,0 +1,29 @@
+{
+  "elements": 196613849600,
+  "encoder_sha256": "19777495e4f7050021930640717c752d18702b5fc40a5776bd51a1dfb9e5def0",
+  "input_bytes": 202758032592,
+  "input_sha256": "74c016d8a6e0a60c42691bf811750b8de39001e46262bd93334d692270ebbb80",
+  "output_bytes": 43009279792,
+  "output_sha256": "ea56ccb27a674f662025b2a9f7c71f252f198880d8a73d4d2c084692831f1ecd",
+  "positions_sha256": "2284a30d4929f227c568da77b439e83def8e7dfd81d74a1cbbee6e9b722fa6e6",
+  "recovery": {
+    "checkpoint_rows": 151126016,
+    "source_sha256": "f18eb9af2a886152a63d9a1b89b624d7cfcdd7d496d2a67d3b3bbe24b96fadd6",
+    "verified_prefix_rows": 155189248,
+    "verified_prefix_sha256": "69b80fabc380bf7061f0965ee1cacaee0a01280fda85813a82787311d7e34ec3"
+  },
+  "relative_rmse": 0.4328015680272573,
+  "repo": "unsloth/DeepSeek-V4.1-Flash-1214-GGUF",
+  "revision": "d84dcdef7b153330554f89c54070152486b12b8f",
+  "rows": 768022850,
+  "sample_sha256": "83726541cc083ab92466d29331d7047d21698ae3da750f54cfa8f6ea181480f5",
+  "sampled_rows": 316912,
+  "source_sha256": "33037be6e31c9487ce67094d20a3bb70c68922d7a526a532e22469a03bd1b0ef",
+  "totals": {
+    "decoded": 123268862780.57121,
+    "empty_blocks": 0,
+    "error": 28412524767.5498,
+    "nonzero": 106302279333,
+    "squares": 151681346822.84195
+  }
+}

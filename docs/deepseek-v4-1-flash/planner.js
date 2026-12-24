@@ -9,12 +9,21 @@ class EngramPlanner {
         data.plans !== this.builds.length * this.tables.length * data.contexts.length * data.caches.length) {
       throw new Error('Incomplete memory plans');
     }
+    this.source(data);
     for (const [q, build] of Object.entries(data.builds)) {
       if (!/^[\w.-]+$/.test(q) || build.slot < 2 || build.slot > build.parts.length) throw new Error('Unexpected split');
       for (const p of build.parts) this.file(p, q + '/');
     }
-    for (const item of Object.values(data.tables)) this.file(item, '');
+    for (const item of Object.values(data.tables)) {
+      this.file(item, '');
+      if (item.repo !== undefined || item.revision !== undefined) this.source(item);
+    }
     this.initial = {build:'UD-Q4_K_XL', table:'IQ4_NL', ctx:32768, kv:'f16', have:false};
+  }
+  source(item) {
+    if (!/^[\w-]+\/[\w-][\w.-]*$/.test(item.repo) || !/^[0-9a-f]{40}$/.test(item.revision)) {
+      throw new Error('Invalid Hub source');
+    }
   }
   file(item, prefix) {
     if (!item.path.startsWith(prefix) || !/^[\w-][\w.-]*(\/[\w-][\w.-]*)?$/.test(item.path) ||
@@ -42,6 +51,19 @@ class EngramPlanner {
   link(z) {
     const hash = new URLSearchParams({build:z.build,table:z.table,ctx:z.ctx,kv:z.kv,have:Number(z.have)});
     return 'https://paul-cch.github.io/which-gguf/deepseek-v4-1-flash/#' + hash;
+  }
+  disk(z, free, reserve) {
+    // Count only whole available bytes. Never spend a fraction of the reserve.
+    const bytes = (s,round) => {
+      if (!/^(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)$/.test(s)) throw new Error('Invalid GiB');
+      const n = round(Number(s) * 2**30);
+      if (!Number.isSafeInteger(n)) throw new Error('Invalid GiB');
+      return n;
+    };
+    const budget = bytes(free.trim(),Math.floor) - bytes(reserve.trim() || '0',Math.ceil);
+    const choices = this.tables.map(table => this.plan({...z,table}))
+      .filter(p => p.need <= budget).sort((a,b) => a.need - b.need);
+    return {remaining:budget - this.plan(z).need,choices};
   }
   plan(z) {
     const {build:q,table:code,ctx,kv,have} = z;
@@ -89,7 +111,7 @@ class EngramPlanner {
     const fit = 'llama-fit-params \\\n' + model + flags + ' \\\n  -t 2 --fit-print on';
     return {q,code,b,ctx,kv,have,bundled,old,table,main,files,full,mainBytes,need,saved,weights,lazy,state,compute,all,
       original:mainBytes + old.bytes,base,tableUrl,list,setup,download,server,fit,
-      script:[setup,...download,server].join('\n\n')};
+      script:[setup,...download,server].join(' &&\n')};
   }
 }
 if (typeof module !== 'undefined') module.exports = EngramPlanner;

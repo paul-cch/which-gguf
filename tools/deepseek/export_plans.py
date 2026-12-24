@@ -8,7 +8,7 @@ import itertools
 import json
 from pathlib import Path
 
-from convert import HEADER, require
+from convert import FINAL, HEADER, TARGET, require
 from plans import CACHES, CONTEXTS, sources
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -22,6 +22,16 @@ def file_record(f):
 
 def row_data(rows, src):
     tables = {k: file_record(t) for k, t in src["tables"].items() if k != "MXFP8"}
+    ptq = json.loads(Path(__file__).with_name("ptq.json").read_bytes())
+    report = json.loads(DATA.with_name("deepseek-1214-conversion.json").read_bytes())
+    require(
+        ptq["sha256"] == report["output_sha256"]
+        and ptq["bytes"] == report["output_bytes"] == FINAL
+        and ptq["path"] == TARGET
+        and src["tables"]["MXFP8"]["sha256"] == report["input_sha256"],
+        "Different conversion",
+    )
+    tables["PTQ1_0"] = ptq
     builds = {
         k: {
             "slot": v["slot"],
@@ -96,9 +106,16 @@ def row_data(rows, src):
     }
 
 
-def export(path, write):
-    with path.open(newline="") as f:
-        rows = list(csv.DictReader(f))
+def export(path, write, ptq=None):
+    raw_csv = path.read_bytes()
+    if ptq:
+        title, body = ptq.read_bytes().split(b"\n", 1)
+        require(
+            raw_csv.startswith(title + b"\n") and raw_csv.endswith(b"\n"),
+            "Different CSV format",
+        )
+        raw_csv += body
+    rows = list(csv.DictReader(raw_csv.decode("ascii").splitlines()))
     data = row_data(rows, sources())
     target = WEB / "plans.js"
     raw = (
@@ -108,13 +125,12 @@ def export(path, write):
     )
     if write:
         WEB.mkdir(exist_ok=True, parents=True)
-        if path.resolve() != DATA.resolve():
-            DATA.write_bytes(path.read_bytes())
+        if raw_csv != (DATA.read_bytes() if DATA.exists() else None):
+            DATA.write_bytes(raw_csv)
         target.write_text(raw, encoding="ascii")
     else:
         require(
-            DATA.read_bytes() == path.read_bytes()
-            and target.read_text(encoding="ascii") == raw,
+            DATA.read_bytes() == raw_csv and target.read_text(encoding="ascii") == raw,
             "Regenerate the public files",
         )
     print(
@@ -129,6 +145,9 @@ def export(path, write):
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("csv", type=Path, nargs="?", default=DATA)
+    cli.add_argument(
+        "--ptq", type=Path, help="Append the separate converted-table sweep"
+    )
     cli.add_argument("--write", action="store_true")
     args = cli.parse_args()
-    export(args.csv, args.write)
+    export(args.csv, args.write, args.ptq)

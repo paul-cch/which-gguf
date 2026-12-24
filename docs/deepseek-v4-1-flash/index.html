@@ -7,7 +7,7 @@
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#f5f6f2">
   <title>DeepSeek V4.1 Flash 1214 GGUF calculator · Engram sizes, CPU RAM and --ple commands</title>
-  <meta name="description" content="See which DeepSeek V4.1 Flash 1214 shard to skip. Compare Engram table sizes, CPU memory and cache formats from 8K to 1M tokens. Get a pinned llama.cpp command.">
+  <meta name="description" content="Check which DeepSeek V4.1 Flash 1214 GGUF files fit your disk. Compare six Engram tables from PTQ1_0 to BF16, CPU memory and llama.cpp commands from 8K to 1M.">
   <meta property="og:title" content="Do you need all 507 GB of DeepSeek Q4?">
   <meta property="og:description" content="Compare the GGUF downloads, try smaller Engram tables and see a CPU memory plan for your context length.">
   <meta property="og:image" content="https://paul-cch.github.io/which-gguf/deepseek-v4-1-flash/cover.png">
@@ -22,8 +22,8 @@
 <body>
   <header class="frame">
     <a class="brand" href="../"><img src="../icon.svg" width="32" height="32" alt="">Which GGUF?</a>
-    <nav aria-label="Page links"><a href="#memory">CPU memory</a><a href="#run">Commands</a><a href="#method">Method</a></nav>
-    <a class="save" href="https://huggingface.co/spaces/paulccg/deepseek-v4-1-flash-gguf/resolve/main/index.html?download=true">Save offline <span aria-hidden="true">↓</span></a>
+    <nav aria-label="Page links"><a href="#disk">Disk space</a><a href="#memory">CPU memory</a><a href="#run">Commands</a><a href="#method">Method</a></nav>
+    <a class="save" href="https://github.com/paul-cch/which-gguf/releases/download/deepseek-v1.1/deepseek-1214.html">Save offline <span aria-hidden="true">↓</span></a>
   </header>
   <main class="frame">
     <div class="intro">
@@ -42,7 +42,8 @@
           <h2 id="selection">Your setup</h2>
           <div class="fields">
             <label>Main weights<select id="build"></select></label>
-            <label>Engram table<select id="table"></select></label>
+            <label>Engram table<select id="table" aria-describedby="experimental"></select></label>
+            <p id="experimental" hidden role="status"><strong>PTQ1_0 is experimental and lossy.</strong> We tested CPU lookups. Answer quality is unknown. <a href="https://huggingface.co/paulccg/DeepSeek-V4.1-Flash-1214-Engram-PTQ1_0-GGUF#how-much-information-changes">Read the measurements</a>.</p>
             <label>Context length<select id="ctx"></select></label>
             <label>KV cache<select id="kv"></select></label>
           </div>
@@ -52,6 +53,7 @@
             <button type="button" data-preset="small">Smallest main weights</button>
             <button type="button" data-preset="repair">Fix UD-Q8_K_XL</button>
             <button type="button" data-preset="q4">Q4 with a smaller table</button>
+            <button type="button" data-preset="ptq">Q4 + 43 GB table · experimental</button>
           </div>
         </section>
         <section class="result card" aria-labelledby="download-title">
@@ -68,7 +70,7 @@
             <div class="track" aria-hidden="true"><div class="main" id="new-main"></div><div class="table" id="new-table"></div></div>
             <div class="key"><span><i class="main"></i>Main weights <b id="weight-size"></b></span><span><i class="table"></i>Table <b id="table-size"></b></span></div>
           </div>
-          <div class="next"><a class="primary" href="#run">Get commands <span aria-hidden="true">↓</span></a><span id="file-summary"></span></div>
+          <div class="next"><a class="primary" href="#run">Get commands <span aria-hidden="true">↓</span></a><span id="file-summary"></span><a href="#disk">Check disk space</a></div>
         </section>
       </div>
       <div id="incompatible" class="warning" hidden><strong>Stock llama.cpp can’t read the original MXFP8 table correctly.</strong> Skip part 8 of UD-Q8_K_XL. Load a supported table with <code>--ple</code>. Earlier builds can give wrong output without an error. <a href="https://huggingface.co/unsloth/DeepSeek-V4.1-Flash-1214-GGUF/blob/d84dcdef7b153330554f89c54070152486b12b8f/engram/README.md#mxfp8-note">Read Unsloth’s warning</a>.</div>
@@ -77,6 +79,26 @@
         <p id="skip"></p>
         <p>Lower precision loses information. These plans tell you how much space you save. They can’t predict how well a model will answer.</p>
       </div>
+      <section id="disk" class="block" aria-labelledby="disk-title">
+        <div class="section-top">
+          <div><div class="eyebrow">Optional · stays on this device</div><h2 id="disk-title">Will the files fit?</h2></div>
+          <a href="#selection">Change setup ↑</a>
+        </div>
+        <div class="card capacity">
+          <div>
+            <div class="disk-fields">
+              <label>Free now (GiB)<input id="free" inputmode="decimal" autocomplete="off" placeholder="e.g. 360" aria-describedby="disk-info"></label>
+              <label>Keep free (GiB)<input id="reserve" inputmode="decimal" autocomplete="off" placeholder="0" aria-describedby="disk-info"></label>
+            </div>
+            <p class="note" id="disk-info">Use the free space on the download drive. Include room for temporary files in “Keep free”. We count only new files and leave existing tables in place. Shared links omit both numbers.</p>
+          </div>
+          <div>
+            <h3 id="disk-result" role="status" aria-atomic="true"></h3>
+            <p class="note" id="disk-detail"></p>
+            <div id="options" role="group" aria-label="Tables that fit this drive"></div>
+          </div>
+        </div>
+      </section>
       <section id="memory" class="block" aria-labelledby="memory-title">
         <div class="section-top">
           <div><div class="eyebrow">One CPU chat slot · llama.cpp b13638</div><h2 id="memory-title">How much RAM?</h2></div>
@@ -129,7 +151,7 @@
       <div class="eyebrow">What we checked</div>
       <h2 id="method-title">How the planner works</h2>
       <div class="notes">
-        <div><h3>Download size</h3><p>We used the published file sizes and checksums from <a href="https://huggingface.co/unsloth/DeepSeek-V4.1-Flash-1214-GGUF/tree/d84dcdef7b153330554f89c54070152486b12b8f">one Unsloth revision</a>. A client may reuse smaller chunks. You need space for both tables if you keep the original. GB uses decimal units. RAM uses binary GiB and MiB.</p></div>
+        <div><h3>Download size</h3><p>We used published file sizes and checksums for <a href="https://huggingface.co/unsloth/DeepSeek-V4.1-Flash-1214-GGUF/tree/d84dcdef7b153330554f89c54070152486b12b8f">Unsloth’s builds</a> and our <a href="https://huggingface.co/paulccg/DeepSeek-V4.1-Flash-1214-Engram-PTQ1_0-GGUF">experimental PTQ1_0 table</a>. A client may reuse smaller chunks. You need space for both tables if you keep the original. GB uses decimal units. GiB and MiB use binary units.</p></div>
         <div><h3>Memory estimates</h3><p>We omitted the bundled table, combined real GGUF headers with a separate table, then compared the CPU planner with a one-slot server allocation. We didn’t load the full model or measure speed, peak RAM or generated answers.</p></div>
       </div>
       <p class="note"><a href="https://github.com/paul-cch/which-gguf/blob/main/tools/deepseek/replay.md">Reproduce the measurements</a> · <a href="https://github.com/paul-cch/which-gguf/blob/main/data/deepseek-1214.csv">All memory plans</a> · <a href="https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214">DeepSeek model card</a></p>

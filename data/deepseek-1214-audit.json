@@ -1,0 +1,35 @@
+{
+  "cpu_rows": 321012,
+  "distinct_rows": 316912,
+  "extra_indices_sha256": "a1f0dd75d30e07be95e41bbc86f002f801ef2d468a71c53074f13844cb1e723d",
+  "libggml_base_sha256": "f13ad3bc7c8a72c680c201ad41fd1dabf9fb5f3524dad4a3217905858bee3902",
+  "lookup_sha256": "c33e71dc871e1137e337385e8ed901977b469786355cb0a860348e5f458194ce",
+  "lookups": 393216,
+  "optimal_blocks": 633824,
+  "output_sha256": "ea56ccb27a674f662025b2a9f7c71f252f198880d8a73d4d2c084692831f1ecd",
+  "positions_sha256": "2284a30d4929f227c568da77b439e83def8e7dfd81d74a1cbbee6e9b722fa6e6",
+  "relative_rmse": {
+    "distinct": {
+      "ptq": 0.43276554287191354,
+      "stock": 0.7673170443063607
+    },
+    "with_repeats": {
+      "ptq": 0.43277571755108907,
+      "stock": 0.767386640805375
+    }
+  },
+  "sample_sha256": "83726541cc083ab92466d29331d7047d21698ae3da750f54cfa8f6ea181480f5",
+  "sum_of_squares": {
+    "distinct": {
+      "norm": 48652156.97881567,
+      "ptq": 9111868.606446888,
+      "stock": 28645195.447565604
+    },
+    "with_repeats": {
+      "norm": 56706844.68416278,
+      "ptq": 10620898.364395337,
+      "stock": 33393654.655842535
+    }
+  },
+  "tokens": 8192
+}

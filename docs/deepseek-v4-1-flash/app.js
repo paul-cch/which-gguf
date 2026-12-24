@@ -38,7 +38,7 @@
       const original = d.builds[z.build].table;
       $('table').replaceChildren();
       for (const key of engine.tables) {
-        const suffix = key === original ? ' · bundled' : '';
+        const suffix = key === original ? ' · bundled' : key === 'PTQ1_0' ? ' · experimental' : '';
         $('table').add(new Option(key + ' · ' + gb(d.tables[key].bytes) + suffix, key));
       }
     }
@@ -81,6 +81,9 @@
       for (let j = 0;j < 3;j++) add(row,'td');
     }
     function downloads(p) {
+      $('experimental').hidden = p.code !== 'PTQ1_0';
+      if ($('experimental').hidden) $('table').removeAttribute('aria-describedby');
+      else $('table').setAttribute('aria-describedby','experimental');
       setAmount('need',gb(p.need),p.need);
       const msg = p.saved === 0 ? 'Bundled size' :
         gb(Math.abs(p.saved)) + (p.saved < 0 ? ' larger' : ' smaller');
@@ -116,6 +119,50 @@
         skip.append(' to load the separate table. You can leave the old file untouched.');
       }
     }
+    function disk() {
+      const free = $('free').value, reserve = $('reserve').value;
+      const options = $('options');
+      options.replaceChildren();
+      const result = $('disk-result');
+      result.classList.remove('short');
+      const required = gib(current.need) + ' to download';
+      result.title = number(current.need) + ' bytes to download';
+      if (!free.trim() && !reserve.trim()) {
+        result.textContent = required;
+        write('disk-detail','Enter your free space to compare tables for ' + current.q + '.');
+        return;
+      }
+      let fit;
+      try {
+        fit = engine.disk(z, free, reserve);
+      } catch {
+        result.classList.add('short');
+        result.textContent = !free.trim() ? 'Enter your free space' : 'Check the disk amounts';
+        write('disk-detail','Use zero or a positive number of GiB, for example 350.5.');
+        return;
+      }
+      const {remaining,choices} = fit;
+      result.classList.toggle('short',remaining < 0);
+      const delta = Math.abs(remaining) < 0.005 * 2**30 && remaining !== 0 ?
+        number(Math.abs(remaining)) + ' bytes' : gib(Math.abs(remaining));
+      result.textContent = remaining < 0 ? delta + ' short' : delta + ' left above your reserve';
+      write('disk-detail',current.code + ' · ' + required + '. ' + (choices.length ?
+        'Select a table that fits.' : 'No table fits this build within your budget.'));
+      for (const p of choices) {
+        const btn = add(options,'button',p.code + (p.code === 'PTQ1_0' ? ' (experimental)' : '') +
+          ' · ' + gib(p.need));
+        btn.type = 'button';
+        btn.dataset.table = p.code;
+        btn.setAttribute('aria-pressed',String(p.code === current.code));
+        btn.onclick = () => {
+          warn('');
+          z.table = p.code;
+          update();
+          options.querySelector('[aria-pressed=true]').focus({preventScroll:true});
+        };
+      }
+    }
+    $('free').oninput = $('reserve').oninput = disk;
     function commands(p) {
       write('command-title',p.have ? (p.bundled ? 'Run the local build' : 'Download one table and run') : 'Download and run');
       write('setup-text',p.have ?
@@ -140,6 +187,7 @@
       $('share').lastChild.textContent = 'Copy plan link';
       $('share-url').hidden = true;
       downloads(current);
+      disk();
       memory(current);
       commands(current);
     }
@@ -158,7 +206,8 @@
     const presets = {
       small:{...engine.initial,build:'UD-IQ1_S',ctx:8192},
       repair:{...engine.initial,build:'UD-Q8_K_XL',table:'Q8_0',have:true},
-      q4:{...engine.initial}
+      q4:{...engine.initial},
+      ptq:{...engine.initial,table:'PTQ1_0'}
     };
     for (const button of document.querySelectorAll('[data-preset]')) {
       button.onclick = () => {
@@ -214,7 +263,7 @@
     restore();
     window.addEventListener('hashchange',restore);
     $('calculator').hidden = $('share').hidden = false;
-    if (['#run','#memory','#method','#selection'].includes(location.hash)) $(location.hash.slice(1)).scrollIntoView();
+    if (['#run','#disk','#memory','#method','#selection'].includes(location.hash)) $(location.hash.slice(1)).scrollIntoView();
   }
   try {
     init();
