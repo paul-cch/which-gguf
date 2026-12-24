@@ -50,6 +50,17 @@
     }));
     $('scale').textContent = 'Full bar = ' + n(scale) + ' MiB';
     const notes = [];
+    if (run.expertMiB !== undefined) {
+      const base = current.runs.find(r => r.expertMiB === 0);
+      const gpu = r => r.rows.filter(x => x.kind === 'device').reduce((n,x) => n+x.self,0);
+      const delta = base && gpu(run) - gpu(base);
+      notes.push('Requested ' + n(run.expertMiB) + ' MiB for experts. The context column includes cache buffers.');
+      if (base && run.expertMiB) {
+        notes.push(delta > 0 ? 'Device use rose by ' + n(delta) + ' MiB from the uncached plan.' :
+          'No increase in device memory. Check that the backend can cache these experts.');
+      }
+      notes.push('Allow extra room for the runtime. These plans cannot predict speed.');
+    }
     const repack = run.rows.find(r => r.name === 'CPU_REPACK');
     if (repack) notes.push('Includes ' + n(repack.self) + ' MiB of repacked CPU weights in ' +
       (unified ? 'unified memory.' : 'system RAM.'));
@@ -76,7 +87,9 @@
     const details = [];
     if (current.ctx) details.push(tokens(current.ctx) + ' tokens');
     if (current.kv) details.push(current.kv.toUpperCase() + ' cache');
-    if (current.cpuMoe) details.push('Experts on CPU');
+    const isCache = current.runs[0].expertMiB !== undefined;
+    if (current.cpuMoe) details.push('Experts in RAM');
+    if (isCache) details.push('Repacking off');
     if (current.noKV) details.push('KV cache on CPU');
     if (own) {
       $('origin').textContent = 'Your report · processed locally';
@@ -86,14 +99,16 @@
       if (!details.length) details.push('Last memory table in the supplied log');
     } else {
       $('origin').textContent = 'Example · llama.cpp b13638';
-      $('heading').textContent = 'Qwen2.5 1.5B · Q4_K_M';
-      details.push(which === 'software' ? 'Software Vulkan, no physical GPU' : 'Linux x86-64 CPU');
+      $('heading').textContent = which === 'inkling' ? 'Inkling 2 Mini · UD-IQ4_XS' : 'Qwen2.5 1.5B · Q4_K_M';
+      details.push(which === 'release' ? 'Linux x86-64 CPU' : 'Software Vulkan, no physical GPU');
     }
     $('subtitle').textContent = details.join(' · ');
-    selected = which === 'software' ? 2 : 0;
+    selected = which === 'software' ? 2 : which === 'inkling' ? 4 : 0;
+    $('run-label').textContent = isCache ? 'Expert cache request (MiB)' : 'GPU layers (-ngl)';
+    $('steps').setAttribute('aria-label', $('run-label').textContent);
     $('run').hidden = current.runs.length === 1;
     $('steps').replaceChildren(...current.runs.map((r,i) => {
-      const btn = el('button', r.layers);
+      const btn = el('button', isCache ? String(r.expertMiB) : r.layers);
       btn.addEventListener('click',() => { selected=i;draw(); });
       return btn;
     }));
@@ -178,6 +193,22 @@
   $('back').onclick = () => { tab(false);$('log').focus(); };
   $('start-plan').onclick = () => { tab(true);$('repo').focus(); };
 
+  const inkling = 'unsloth/Inkling-2-Mini-GGUF';
+  const inkQuant = 'UD-IQ4_XS';
+  $('ink-example').onclick = () => {
+    show('inkling');
+    $('results').scrollIntoView({block:'start'});
+    $('results').focus();
+  };
+  $('ink-plan').onclick = () => {
+    $('repo').value = inkling;
+    $('kv').value = 'f16';
+    $('sweep').value = 'expert';
+    $('nocache').checked = false;
+    weights(inkQuant,32768);
+    tab(true);
+    $('repo').focus();
+  };
   const models = DeviceData.models;
   const windows = [2048,4096,8192,16384,32768,65536,131072,262144];
   function menu(id, items, wanted, label=String) {
@@ -188,16 +219,22 @@
   function build() {
     const repo=$('repo').value, quant=$('quant').value;
     if (!/^[\w.-]+\/[\w.-]+$/.test(repo) || !/^[\w.-]+$/.test(quant) || !models[repo]?.[quant]) return;
-    const [layers] = models[repo][quant];
+    const [layers,,expert] = models[repo][quant];
+    $('expert-choice').disabled = $('expert-choice').hidden = !expert;
+    if (!expert && $('sweep').value === 'expert') $('sweep').value = 'sample';
     const sweep = $('sweep').value;
+    $('expert-setting').hidden = sweep !== 'expert';
+    $('moe').disabled = sweep === 'expert';
+    $('moe').parentElement.hidden = sweep === 'expert';
     const counts = sweep === 'sample' ? [0,Math.floor(layers/4),Math.floor(layers/2),'all'].join(',') :
-      (sweep==='all' ? 'all' : '0');
+      (sweep==='all' || sweep==='expert' ? 'all' : '0');
     const prefix = $('pyz').checked ? 'python3 which-gguf-device.pyz' :
-      'uvx --from git+https://github.com/paul-cch/which-gguf.git@v1.3.0 which-gguf-device';
+      'uvx --from git+https://github.com/paul-cch/which-gguf.git@moe-v0.1.0 which-gguf-device';
     const args = [prefix, repo,'--quant',quant,'--context',tokens(Number($('ctx').value)).toLowerCase(),
       '--kv',$('kv').value,'--gpu-layers',counts];
     if (sweep==='none') args.push('--device','none');
-    if ($('moe').checked) args.push('--cpu-moe');
+    if (sweep==='expert') args.push('--moe-cache-mib','0,1024,2048,3072,4096,5120,6144');
+    else if ($('moe').checked) args.push('--cpu-moe');
     if ($('nocache').checked) args.push('--no-kv-offload');
     if ($('pyz').checked) args.push('--offline');
     args.push('--json');
@@ -206,7 +243,7 @@
     $('copy').textContent='Copy command';
     if ($('pyz').checked) {
       const link=el('a','Download the Python bundle');
-      link.href='https://github.com/paul-cch/which-gguf/releases/download/v1.3.0/which-gguf-device.pyz';
+      link.href='https://github.com/paul-cch/which-gguf/releases/download/moe-v0.1.0/which-gguf-device.pyz';
       $('requirements').replaceChildren(link,' and run it with Python 3.10+ in the same folder.');
     } else {
       const link=el('a','uv');
@@ -237,13 +274,27 @@
   }
   function init() {
     const p = new URLSearchParams(location.hash.slice(1));
-    const repo=p.get('repo');
+    const preset=location.hash === '#inkling';
+    const repo=preset ? inkling : p.get('repo');
     const selectedRepo = Object.hasOwn(models,repo) ? repo : 'unsloth/Qwen3.5-9B-GGUF';
     menu('repo',Object.keys(models),selectedRepo);
     $('kv').value=['f16','q8_0','q4_0'].includes(p.get('kv')) ? p.get('kv') : 'f16';
     const ctx = windows.includes(Number(p.get('ctx'))) ? p.get('ctx') : 32768;
-    weights(p.get('quant'),ctx);
+    $('sweep').value = preset || p.get('moe') === '1' ? 'expert' : 'sample';
+    $('nocache').checked = false;
+    $('moe').checked = false;
+    weights(preset ? inkQuant : p.get('quant'),ctx);
     tab(Object.hasOwn(models,repo));
+    const example = preset || (repo === inkling && p.get('quant') === inkQuant &&
+      p.get('moe') === '1' && Number(ctx) === 32768 && $('kv').value === 'f16');
+    // A link may prefill a fresh example. Keep the reader's budgets after that.
+    if (!current) {
+      const vram = Number(p.get('vram'));
+      if (vram >= 0.25 && vram <= 4096) $('vram').value = String(vram);
+      if (example) $('ram').value = '20';
+    }
+    if (example) show('inkling');
+    else if (!current) show('software');
   }
   $('repo').onchange = () => weights($('quant').value,$('ctx').value);
   $('quant').onchange = () => contexts($('ctx').value);
@@ -262,5 +313,4 @@
   window.addEventListener('hashchange',init);
   new ResizeObserver(() => { if (!$('plan').hidden) fitCommand(); }).observe($('repo'));
   init();
-  show('software');
 })();

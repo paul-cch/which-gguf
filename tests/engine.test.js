@@ -118,3 +118,11 @@ test('storage types reconcile to all builds and Qwen4 table sizes', () => {
   assert.equal(q('unsloth').disk-q('ggml-org').disk,10989265536);
   assert.equal(q('unsloth').table-q('ggml-org').table,10240229376);
 });
+
+test('expert links cover precisely the builds with routed tensors', () => {
+  const csv = require('node:fs').readFileSync(require.resolve('../data/moe-builds.csv'),'utf8');
+  const routed = new Set(csv.trim().split(/\r?\n/).slice(1).map(row => row.split(',').slice(0,2).join(':')));
+  const links = [...index.keys].filter(([,v])=>Fit.hasExperts(v.source)).map(([key])=>key);
+  assert.equal(links.length,614);
+  assert.deepEqual(new Set(links),routed);
+});

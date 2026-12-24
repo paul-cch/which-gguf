@@ -10,7 +10,7 @@ Browse 2,185 GGUF builds, paste a Hugging Face file link or open a local GGUF. T
 
 | What are you trying to do? | Where to start |
 | --- | --- |
-| Find a model for your computer | [CPU and RAM](#find-a-file) · [GPU offload](#device-check) · [Coding scores](https://paul-cch.github.io/which-gguf/coding-models/) |
+| Find a model for your computer | [CPU and RAM](#find-a-file) · [GPU offload](#device-check) · [MoE cache](tools/moe/inkling.md) · [Coding scores](https://paul-cch.github.io/which-gguf/coding-models/) |
 | Check a big download | [Compare two files](https://paul-cch.github.io/which-gguf/gguf-diff/) · [Find duplicates](https://github.com/paul-cch/hf-gguf#do-i-have-the-same-gguf-twice) · [Reuse shards](https://paul-cch.github.io/which-gguf/identify/#reuse) |
 | Fit more tokens | [Context length calculator](https://paul-cch.github.io/which-gguf/context-length/) · [Cache or weights](#why-check-the-context-window) · [Q8 keys or Q8 values](https://paul-cch.github.io/which-gguf/kv-cache/) |
 | Try an image or a draft model | [Vision](#add-image-input) · [Multi-token prediction](#add-multi-token-prediction) · [Measure speed](https://paul-cch.github.io/which-gguf/mtp-speed/) |
@@ -246,19 +246,23 @@ Use **Share → Copy Markdown badge** for an indexed setup or **Copy Markdown ba
 
 ## Device check
 
-**[Open the llama.cpp memory viewer](https://huggingface.co/spaces/paulccg/llama-cpp-gguf-vram-calculator)** to see what goes into RAM and what goes into each GPU. Paste the complete `memory breakdown [MiB]` table from a verbose llama.cpp log, or open a JSON report. The viewer processes the data in the tab. The [downloadable HTML file](https://github.com/paul-cch/which-gguf/releases/latest/download/llama-memory.html) also works offline.
+**[Can an 8 GiB GPU run a 15.73 GB model?](https://paul-cch.github.io/which-gguf/device/#inkling)** The picker compares all buffers with VRAM alone. If that estimate is too high, try keeping routed experts in system RAM. For Inkling 2 Mini UD-IQ4_XS at 32K with an F16 KV cache, a 4 GiB expert cache request gave 6,158 MiB on the device and 14,415 MiB on the host. A 5 GiB request went 5 MiB over a 7 GiB device budget.
+
+These are software Vulkan plans. [See the seven settings and original-header checks](tools/moe/inkling.md). The viewer can generate expert cache commands for [614 builds](data/moe-builds.csv). The device and backend determine which tensors it can actually cache.
+
+**[Open the llama.cpp memory viewer](https://huggingface.co/spaces/paulccg/llama-cpp-gguf-vram-calculator)** to see what goes into RAM and what goes into each GPU. Paste the complete `memory breakdown [MiB]` table from a verbose llama.cpp log, or open a JSON report. The viewer processes the data in the tab. The [downloadable HTML file](https://github.com/paul-cch/which-gguf/releases/download/moe-v0.1.0/llama-memory.html) also works offline.
 
 ### Before you download a model
 
 Choose **Plan a GGUF** in the viewer or use the following command. You need [uv](https://docs.astral.sh/uv/), Git and a recent [llama.cpp build](https://github.com/ggml-org/llama.cpp/releases/tag/b13638) with `llama-fit-params` and `--log-jsonl`. Put the binary on PATH or pass `--binary` with its path.
 
 ```sh
-uvx --from git+https://github.com/paul-cch/which-gguf.git@v1.3.0 which-gguf-device unsloth/Qwen3.5-9B-GGUF --quant Q4_K_M --context 32k --kv f16 --gpu-layers 0,8,16,all --json
+uvx --from git+https://github.com/paul-cch/which-gguf.git@moe-v0.1.0 which-gguf-device unsloth/Qwen3.5-9B-GGUF --quant Q4_K_M --context 32k --kv f16 --gpu-layers 0,8,16,all --json
 ```
 
 The command asks your installed planner for each layer setting, using Flash Attention, 512 batch tokens, 128 microbatch tokens and two CPU threads. Paste the JSON into the viewer to compare settings. Omit `--json` for a terminal table. Use `--device none --gpu-layers 0` for the CPU, `--cpu-moe` to keep expert weights on the CPU, or `--no-kv-offload` to keep the KV cache there. Supported options depend on the backend, architecture and build.
 
-For a fully offline check, download the [Python bundle](https://github.com/paul-cch/which-gguf/releases/download/v1.3.0/which-gguf-device.pyz). It includes the sizing data. Run with Python 3.10+ and a local copy of `llama-fit-params`.
+For a fully offline check, download the [Python bundle](https://github.com/paul-cch/which-gguf/releases/download/moe-v0.1.0/which-gguf-device.pyz). It includes the sizing data. Run with Python 3.10+ and a local copy of `llama-fit-params`.
 
 ```sh
 python3 which-gguf-device.pyz Qwen/Qwen2.5-1.5B-Instruct-GGUF --context 16k --device none --gpu-layers 0 --offline

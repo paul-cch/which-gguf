@@ -46,3 +46,20 @@ test('reject incomplete or inconsistent values and refuse raw Host-only summarie
       unit:'MiB',rows:[{...host,...bad}]}})));
   }
 });
+
+test('expert cache comparisons distinguish repeated all-layer plans and retain only numeric settings', () => {
+  const report = require('../data/inkling-moe.json');
+  const x = Report.parse(JSON.stringify(report));
+  assert.deepEqual(x.runs.map(r=>r.expertMiB),[0,1024,2048,3072,4096,5120,6144]);
+  assert.deepEqual(Report.pools(x.runs[4]).budgets.map(b=>b.self),[6158,14415]);
+  assert.equal(Report.pools(x.runs[5]).budgets[0].self - 7*1024,5);
+  assert.match(Report.csv(x),/^moe_cache_mib,gpu_layers,kind/);
+  assert.match(Report.csv(x),/4096,all,device,Vulkan0,776,5318,63,6158/);
+  for (const key of ['cpu_moe','no_repack']) {
+    assert.throws(()=>Report.parse(JSON.stringify({...report,[key]:false})));
+  }
+  for (const value of [-1,0,'=1+1',undefined,1.2,131073]) {
+    const runs = report.runs.map((r,i) => i===1 ? {...r,moe_cache_mib:value} : r);
+    assert.throws(()=>Report.parse(JSON.stringify({...report,runs})));
+  }
+});

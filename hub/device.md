@@ -15,10 +15,12 @@ tags:
   - memory-calculator
   - kv-cache
   - gpu-offload
+  - mixture-of-experts
   - local-llm
 datasets:
   - paulccg/which-gguf
 models:
+  - unsloth/Inkling-2-Mini-GGUF
   - Qwen/Qwen2.5-1.5B-Instruct-GGUF
   - unsloth/Qwen3.5-9B-GGUF
   - LiquidAI/LFM2.5-350M-GGUF
@@ -32,6 +34,14 @@ Find out how much llama.cpp puts in system RAM and how much goes to each GPU. Co
 2. **If you’re choosing a file**, select **Plan a GGUF**. The command uses your own `llama-fit-params` and a small set of sizing templates. It needs no model weights. Paste the resulting JSON into **Read a log**.
 3. **If you want to try an example**, change the GPU layer count and watch the two bars move. This example used a software Vulkan driver. Switch to **CPU example** to see a buffer that’s easy to miss.
 
+## Can an 8 GiB GPU run a 15.73 GB model?
+
+[Compare seven plans for Inkling 2 Mini](https://paulccg-llama-cpp-gguf-vram-calculator.static.hf.space/#inkling). Keep 1 GiB of VRAM free for other uses. At 32K context with F16 keys and values, requesting 4 GiB for the expert cache leaves 1,010 MiB of the remaining budget. Asking for 5 GiB goes over by 5 MiB. Both plans use 14,415 MiB of system RAM.
+
+These are software Vulkan plans from llama.cpp b13638. The expert weights stay in system RAM even when a GPU caches some of them. The context column includes that extra allocation. Physical devices can allocate differently. We did not measure speed.
+
+Choose **Plan a GGUF → Offload → Expert cache** for any of the [614 builds with routed tensors](https://github.com/paul-cch/which-gguf/blob/main/data/moe-builds.csv). The command runs on your hardware. [See the method and the 12 original-header checks](https://github.com/paul-cch/which-gguf/blob/main/tools/moe/inkling.md).
+
 ## Why count CPU_REPACK?
 
 For [Qwen2.5 1.5B](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF) at 16K with an F16 cache and Q4_K_M weights, the Host row reports 994 MiB. A separate CPU_REPACK row holds 596 MiB of weights. Together the rows add up to 1,590 MiB.
@@ -40,7 +50,7 @@ Across [2,185 GGUF builds](https://huggingface.co/datasets/paulccg/which-gguf/bl
 
 ## Run locally
 
-Install a recent [llama.cpp](https://github.com/ggml-org/llama.cpp/releases/tag/b13638) with `llama-fit-params` and `--log-jsonl`. Download the [offline helper](https://github.com/paul-cch/which-gguf/releases/download/v1.3.0/which-gguf-device.pyz) and run it with Python 3.10+.
+Install a recent [llama.cpp](https://github.com/ggml-org/llama.cpp/releases/tag/b13638) with `llama-fit-params` and `--log-jsonl`. Download the [offline helper](https://github.com/paul-cch/which-gguf/releases/download/moe-v0.1.0/which-gguf-device.pyz) and run it with Python 3.10+.
 
 ```sh
 python3 which-gguf-device.pyz unsloth/Qwen3.5-9B-GGUF --quant Q4_K_M --context 32k --gpu-layers 0,8,16,all --offline --json
@@ -48,6 +58,6 @@ python3 which-gguf-device.pyz unsloth/Qwen3.5-9B-GGUF --quant Q4_K_M --context 3
 
 The templates describe the tensor shapes, storage types and offsets of the indexed builds. The helper creates temporary sparse files, calls the local planner in offline mode and removes the files. Use a temporary drive that supports sparse files. The helper also accepts a local GGUF with `--file`. Neither check runs inference.
 
-[Offline viewer](https://github.com/paul-cch/which-gguf/releases/latest/download/llama-memory.html) · [Pick a GGUF for your RAM budget](https://huggingface.co/spaces/paulccg/which-gguf) · [Source and validation](https://github.com/paul-cch/which-gguf#device-check) · [Report a mismatch](https://github.com/paul-cch/which-gguf/issues/new)
+[Offline viewer](https://github.com/paul-cch/which-gguf/releases/download/moe-v0.1.0/llama-memory.html) · [Pick a GGUF for your RAM budget](https://huggingface.co/spaces/paulccg/which-gguf) · [Source and validation](https://github.com/paul-cch/which-gguf#device-check) · [Report a mismatch](https://github.com/paul-cch/which-gguf/issues/new)
 
 Part of Which GGUF? Code is MIT licensed. The original measurements are CC0. The embedded Inter and IBM Plex Mono fonts use the SIL Open Font License.

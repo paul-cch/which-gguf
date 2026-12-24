@@ -26,6 +26,17 @@
   const shareUrl = () => shareBase + '#' + Fit.encode(s);
   const deviceUrl = () => (window.OFFLINE_KIT ? 'llama-memory.html#' : 'https://paul-cch.github.io/which-gguf/device/#') +
     new URLSearchParams({repo:s.repo,quant:s.quant,ctx:s.ctx,kv:s.kv});
+  function splitPlan(source) {
+    if (s.device !== 'gpu' || !Fit.hasExperts(source)) return '';
+    const sample = s.repo === 'unsloth/Inkling-2-Mini-GGUF' && s.quant === 'UD-IQ4_XS' &&
+      s.ctx === 32768 && s.kv === 'f16';
+    const url = sample && Fit.available(s) === 7 * Fit.GiB ?
+      deviceUrl().split('#')[0] + '#inkling' : deviceUrl() + '&moe=1&vram=' + (s.memory - s.reserve);
+    const more = sample ? 'With a 4 GiB expert cache, the software Vulkan plan uses 6,158 MiB of VRAM and 14,415 MiB of system RAM.' :
+      'Keep the expert weights in system RAM and cache frequently used experts on the GPU.';
+    return `<div class="split-plan"><b>Split this model across RAM and VRAM</b>
+      <p>${more}</p>${link(url, sample ? 'Compare cache sizes and check your GPU' : 'Get the expert cache command for this file')}</div>`;
+  }
   function openDialog(title, html) {
     $('modal-title').textContent = title;
     $('modal-body').innerHTML = html;
@@ -58,7 +69,7 @@
     const note = [];
     if (s.device !== 'cpu') note.push('Rough ' + (s.device === 'mac' ? 'Mac' : 'GPU') +
       ' estimate using CPU buffers. ' + (s.device === 'mac' ? 'Metal can allocate differently.' :
-      'GPU buffers and offloading can change VRAM use.'));
+      'The grid and filters compare all buffers with VRAM alone. Larger models can still run with some weights in system RAM.'));
     if (s.kv !== 'f16') note.push('Compressed caches may affect quality and require backend support.');
     if (s.reserve < 0.5) note.push('Leave room for the runtime and other apps.');
     $('backend-note').hidden = !note.length;
@@ -181,7 +192,7 @@
       const hint = current ? `${esc(active.build.quant)} · ${selected ? unit(selected.total) : 'No plan'}` :
         pick ? `${esc(pick.build.quant)} · ${gib(pick.total, 1)} GiB` : 'Shorter context needed';
       const count = sources.reduce((n, r) => n + r.variants.length, 0);
-      return `<button class="model" data-repo="${esc(source.repo)}" aria-current="${current}" title="${esc(item.name)} · ${stats.count} of ${count} builds fit · select for a suggested build">
+      return `<button class="model" data-repo="${esc(source.repo)}" aria-current="${current}" title="${esc(item.name)} · ${stats.count} of ${count} builds fit${s.device === 'gpu' ? ' in VRAM alone' : ''} · select for a suggested build">
         <span class="model-name">${esc(item.name)}</span><span class="model-desc"><span class="dot ${status}"></span><span class="sr">${statuses[status]} </span>${hint}</span>
         <span class="model-count">${count} build${count === 1 ? '' : 's'}</span></button>`;
     }).join('') || `<div class="empty"><b>No matching models</b><p>Try a shorter name or clear the fit filter. This index covers ${index.data.counts.models} model names.</p><button class="outline" data-action="reset-search">Clear filters</button>
@@ -241,7 +252,8 @@
     const key = Fit.choiceKey(source, build);
     const size = Fit.size(build);
     const rest = p ? unit(Math.abs(p.spare)) + (p.spare < 0 ? ' over' : ' spare') : '';
-    const display = status === 'fits' && s.device !== 'cpu' ? 'Likely fits' : status === 'over' ? 'Too large' : statuses[status];
+    const display = status === 'fits' && s.device !== 'cpu' ? 'Likely fits' :
+      status === 'over' ? (s.device === 'gpu' ? 'VRAM alone' : 'Too large') : statuses[status];
     const compare = s.pins.includes(key);
     const res = p ? `<div class="numbers">
         <div><strong>${gib(p.total)}</strong> <b>GiB</b><span> / ${s.memory - s.reserve} GiB available</span></div>
@@ -260,8 +272,9 @@
         <span>${ctxText(s.ctx)} context</span><i></i><span>${kb(s.kv)} cache</span><i class="disk-divider"></i><span>${unit(size)} on disk${build.files.length > 1 ? ' · ' + build.files.length + ' parts' : ''}</span>
       </div>
       ${res}
+      ${splitPlan(source)}
       <div class="result-actions">
-        <button class="primary" data-action="copy" ${p ? '' : 'disabled'}>${icon('copy')}Copy run command</button>
+        <button class="primary" data-action="copy" ${p ? '' : 'disabled'}>${icon('copy')}${s.device === 'gpu' && Fit.hasExperts(source) ? 'Copy auto offload' : 'Copy run command'}</button>
         <button class="outline" data-action="files">${icon('file')}Files &amp; details</button>
         ${rec}
       </div>
@@ -429,7 +442,9 @@
       <span>${unit(file.bytes)}</span><code>SHA-256 · ${esc(file.sha256)}</code></div>`).join('');
     const warnings = [];
     if (!p) warnings.push('No plan for this context and cache. Choose a different configuration.');
-    if (p?.spare < 0) warnings.push('This exceeds your budget. A smaller file or context may fit.');
+    if (p?.spare < 0) warnings.push(s.device === 'gpu' ?
+      'The estimate exceeds VRAM alone. You may be able to split the model across RAM and VRAM.' :
+      'This exceeds your budget. A smaller file or context may fit.');
     if (build.files.length > 1) warnings.push('The command needs all ' + build.files.length + ' parts. llama.cpp resolves the other parts from the first filename.');
     if (s.device !== 'cpu') warnings.push('Automatic GPU offload can use system RAM. Check the startup report on your hardware.');
     openDialog('Files & command', `<p>${link(repoUrl, source.repo)} · ${esc(build.quant)}</p>

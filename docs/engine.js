@@ -10,6 +10,41 @@ const Fit = (() => {
     'QAD-Q4_0', 'MXFP4', 'MXFP4_MOE', 'NVFP4', 'IQ4_XS', 'IQ4_NL',
     'Q5_K_M', 'UD-Q5_K_XL', 'UD-Q5_K_M', 'Q6_K', 'UD-Q6_K', 'UD-Q6_K_XL', 'Q8_0',
     'UD-Q8_K_XL', 'Q3_K_M', 'UD-Q3_K_XL', 'Q2_K', 'UD-Q2_K_XL'];
+  // Every build of these models has routed tensors in data/moe-builds.csv.
+  // tests/engine.test.js checks both directions against every catalog build.
+  const mixtures = new Set([
+    'DeepSeek-V4.1-Flash-1214',
+    'GLM-4.7-Flash',
+    'GLM-5.3-Flash',
+    'Inkling-2-Mini',
+    'Inkling-2-Small',
+    'LFM2.5-24B-A2B',
+    'LFM2.5-8B-A1B',
+    'Mixtral-8x7B-Instruct-v0.1',
+    'NVIDIA-Nemotron-3.5-Bolt-74B-A9B',
+    'NVIDIA-Nemotron-3.5-Lightning-30B-A3B',
+    'NemoChonk-Nano-95B-A7B-Preview',
+    'Nemotron-3-Nano-30B-A3B',
+    'Ornith-1.5-122B',
+    'Qwen3-30B-A3B',
+    'Qwen3-30B-A3B-Instruct-2507',
+    'Qwen3-Coder-30B-A3B-Instruct',
+    'Qwen3-Coder-Next',
+    'Qwen3-Next-80B-A3B-Instruct',
+    'Qwen3-VL-30B-A3B-Instruct',
+    'Qwen3.5-122B-A10B',
+    'Qwen3.5-35B-A3B',
+    'Qwen3.6-35B-A3B',
+    'Qwen3.8-Flash-Next',
+    'Qwen4-35B-A3B',
+    'gemma-4-26B-A4B-it',
+    'gemma-4-26B-A4B-it-qat',
+    'gpt-oss-120b',
+    'gpt-oss-20b',
+    'granite-4.0-h-small',
+    'granite-4.0-h-tiny',
+  ]);
+  const hasExperts = source => mixtures.has(source.name);
   const rank = q => {
     const i = common.indexOf(q);
     return i < 0 ? 100 : i;
@@ -240,7 +275,7 @@ const Fit = (() => {
         new Set(rows.map(r => r[0])).size !== rows.length) throw Error('Inconsistent totals');
     return {rows,bytes,elements,count,overhead:size(build)-bytes};
   }
-  return {GiB, contexts, caches, cachePair, devices, defaults, size, pathOK, bitDepth, available, reserveFor, choiceKey,
+  return {GiB, contexts, caches, cachePair, devices, defaults, size, pathOK, bitDepth, available, reserveFor, hasExperts, choiceKey,
     memoryState, parseNum, catalog, encode, command, hfCheck, guide, familyGuides, compactRows, badge, tensorSummary};
 })();
 if (typeof module !== 'undefined') module.exports = Fit;

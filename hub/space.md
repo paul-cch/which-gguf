@@ -22,6 +22,8 @@ tags:
   - multi-token-prediction
   - speculative-decoding
   - vram
+  - mixture-of-experts
+  - gpu-offload
   - memory-calculator
   - webassembly
   - mmproj
@@ -85,6 +87,8 @@ Choose your memory and context window to see which of 2,185 GGUF builds fit. Pas
 **Why does scoring need so much RAM?** At 8,192 tokens, the stock llama.cpp b13638 scorer copies 768 MiB of scores for SmolLM2-135M. We tested a change that scores a batch at a time. Median peak memory dropped from 1,222 MiB to 467 MiB. Both builds printed 22.3733 perplexity on one chunk. [Compare the measurements](https://paulccg-which-gguf.static.hf.space/context-length/index.html#measured-scoring) · [Reproduce the test](https://github.com/paul-cch/which-gguf/blob/main/tools/cache_study/scoring.md).
 
 **Try the [two-model comparison](https://paulccg-which-gguf.static.hf.space/#repo=unsloth/Qwen3-4B-Instruct-2507-GGUF&quant=Q4_K_M&ctx=131072&memory=16&reserve=3&kv=f16&device=cpu&pin=unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M&pin=unsloth/Qwen3.5-4B-GGUF:Q4_K_M)**. Two four-bit files are close in size. At 128K tokens with an F16 cache, one needs 20.43 GiB and the other needs 6.75 GiB in planned CPU buffers.
+
+**[Can an 8 GiB GPU run Inkling 2 Mini?](https://paulccg-which-gguf.static.hf.space/device/index.html#inkling)** With the experts in system RAM, the 15.73 GB UD-IQ4_XS file has a 32K plan that uses 6,158 MiB of VRAM and 14,415 MiB of RAM. Compare seven expert cache requests. These are software Vulkan plans. Check your own GPU before downloading.
 
 **Checking a GPU or a Mac?** [Plan on your own hardware](https://huggingface.co/spaces/paulccg/llama-cpp-gguf-vram-calculator) with the local llama.cpp helper. You can compare offload settings before downloading weights, or paste a memory table to see how much each buffer uses. The viewer processes logs in your tab.
 
@@ -188,7 +192,7 @@ Powered by Loyal Puli 30B by [Loyal](https://loyal.ai) with the original files. 
 
 The [dataset](https://huggingface.co/datasets/paulccg/which-gguf) contains 46,032 native llama.cpp CPU plans for 2,185 builds. The picker uses the real file sizes and accounts for split downloads. Its default example uses Qwen3.5-9B. Other useful cases include Qwen4-35B-A3B for multi-file downloads, Qwen3.8-27B for long contexts and Gemma 4 12B for sliding-window attention.
 
-Mac and GPU estimates use the CPU plans as an approximation. Actual device allocations and peak process memory vary. The main grid covers text. The separate vision calculator combines text and image buffers on CPU. No inference runs when you visit the Space.
+In GPU mode the grid compares all planned buffers with VRAM alone. A file over that budget can still work with partial offload. For 614 mixture-of-experts builds, the result links to a command that keeps expert weights in RAM and varies the GPU cache. Mac and GPU estimates in the grid use CPU plans as an approximation. Actual device allocations and peak process memory vary. The main grid covers text. The separate vision calculator combines text and image buffers on CPU. No inference runs when you visit the Space.
 
 The picker reads a public, versioned data file. Searches and settings stay in your tab unless you share them. Across [all 46,032 plans](https://github.com/paul-cch/which-gguf#how-close-are-the-two-planners), the browser and Linux planners agreed on context and compute buffers. Linux reserved more memory for weights in 58 builds. When the inspector recognises those headers, you can switch between both estimates.
 

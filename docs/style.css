@@ -135,6 +135,10 @@ label,.label{display:flex;align-items:center;gap:5px;font-weight:570;color:var(-
 .legend strong{font-weight:600;color:var(--ink)}
 .legend span:last-child i{box-shadow:0 0 0 1px #172b2912 inset}
 .result-actions{gap:9px;flex-wrap:wrap}
+.split-plan{background:#edf7f3;border-left:3px solid #20937b;margin:0 0 18px;padding:12px 16px;border-radius:4px 10px 10px 4px;font-size:13px;line-height:1.55}
+.split-plan p{margin:3px 0;color:#435c54}
+.split-plan a{color:var(--green);font-weight:620}
+.split-plan svg{display:inline;width:14px;height:14px;vertical-align:-2px;margin-left:4px}
 #add-vision:not([hidden]),#add-context-length,#add-kv-cache,#add-mtp,.related .result-coding{margin-top:14px;font-size:13px;font-weight:600;color:var(--green)}
 .related{display:flex;gap:0 20px;align-items:center;flex-wrap:wrap}
 .related .result-coding{display:none}

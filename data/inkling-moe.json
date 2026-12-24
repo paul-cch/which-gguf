@@ -1,0 +1,169 @@
+{
+  "context_tokens": 32768,
+  "cpu_moe": true,
+  "kv_offload": true,
+  "kv_type": "f16",
+  "no_repack": true,
+  "quant": "UD-IQ4_XS",
+  "repo": "unsloth/Inkling-2-Mini-GGUF",
+  "revision": "8078d149286eec7193795413b9e0643da6d11fa1",
+  "runs": [
+    {
+      "gpu_layers": "all",
+      "moe_cache_mib": 0,
+      "rows": [
+        {
+          "compute": 63,
+          "context": 1227,
+          "kind": "device",
+          "model": 776,
+          "name": "Vulkan0",
+          "self": 2067
+        },
+        {
+          "compute": 198,
+          "context": 0,
+          "kind": "host",
+          "model": 14216,
+          "name": "Host",
+          "self": 14415
+        }
+      ]
+    },
+    {
+      "gpu_layers": "all",
+      "moe_cache_mib": 1024,
+      "rows": [
+        {
+          "compute": 63,
+          "context": 2238,
+          "kind": "device",
+          "model": 776,
+          "name": "Vulkan0",
+          "self": 3077
+        },
+        {
+          "compute": 198,
+          "context": 0,
+          "kind": "host",
+          "model": 14216,
+          "name": "Host",
+          "self": 14415
+        }
+      ]
+    },
+    {
+      "gpu_layers": "all",
+      "moe_cache_mib": 2048,
+      "rows": [
+        {
+          "compute": 63,
+          "context": 3266,
+          "kind": "device",
+          "model": 776,
+          "name": "Vulkan0",
+          "self": 4106
+        },
+        {
+          "compute": 198,
+          "context": 0,
+          "kind": "host",
+          "model": 14216,
+          "name": "Host",
+          "self": 14415
+        }
+      ]
+    },
+    {
+      "gpu_layers": "all",
+      "moe_cache_mib": 3072,
+      "rows": [
+        {
+          "compute": 63,
+          "context": 4290,
+          "kind": "device",
+          "model": 776,
+          "name": "Vulkan0",
+          "self": 5129
+        },
+        {
+          "compute": 198,
+          "context": 0,
+          "kind": "host",
+          "model": 14216,
+          "name": "Host",
+          "self": 14415
+        }
+      ]
+    },
+    {
+      "gpu_layers": "all",
+      "moe_cache_mib": 4096,
+      "rows": [
+        {
+          "compute": 63,
+          "context": 5318,
+          "kind": "device",
+          "model": 776,
+          "name": "Vulkan0",
+          "self": 6158
+        },
+        {
+          "compute": 198,
+          "context": 0,
+          "kind": "host",
+          "model": 14216,
+          "name": "Host",
+          "self": 14415
+        }
+      ]
+    },
+    {
+      "gpu_layers": "all",
+      "moe_cache_mib": 5120,
+      "rows": [
+        {
+          "compute": 63,
+          "context": 6333,
+          "kind": "device",
+          "model": 776,
+          "name": "Vulkan0",
+          "self": 7173
+        },
+        {
+          "compute": 198,
+          "context": 0,
+          "kind": "host",
+          "model": 14216,
+          "name": "Host",
+          "self": 14415
+        }
+      ]
+    },
+    {
+      "gpu_layers": "all",
+      "moe_cache_mib": 6144,
+      "rows": [
+        {
+          "compute": 63,
+          "context": 7362,
+          "kind": "device",
+          "model": 776,
+          "name": "Vulkan0",
+          "self": 8201
+        },
+        {
+          "compute": 198,
+          "context": 0,
+          "kind": "host",
+          "model": 14216,
+          "name": "Host",
+          "self": 14415
+        }
+      ]
+    }
+  ],
+  "schema": "which-gguf-device/1",
+  "source": "template",
+  "unit": "MiB"
+}

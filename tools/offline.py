@@ -116,7 +116,7 @@ def build(source, *, kit=False):
             if kit:
                 page = page.replace('href="context-length/index.html"', 'href="context-length.html"')
                 page = page.replace('href="kv-cache/index.html"', 'href="kv-cache.html"')
-                page = page.replace('href="device/index.html"', 'href="llama-memory.html"')
+                page = page.replace('href="device/index.html', 'href="llama-memory.html')
             # Other guides are separate from the offline calculators.
             page = re.sub(
                 r'href="([a-z0-9-]+/)(index\.html|[a-z0-9-]+\.html)(?=[?#"])',

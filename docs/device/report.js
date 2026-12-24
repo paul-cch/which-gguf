@@ -25,8 +25,19 @@ const DeviceReport = (() => {
   function normalized(report) {
     if (report?.schema !== 'which-gguf-device/1' || report.unit !== 'MiB' ||
         !Array.isArray(report.runs) || !report.runs.length || report.runs.length>32) reject();
-    const runs = report.runs.map(r => run(r.rows,r.gpu_layers));
-    if (new Set(runs.map(r => r.layers)).size !== runs.length) reject();
+    const isCache = report.runs.some(r => r && Object.hasOwn(r,'moe_cache_mib'));
+    if (isCache && (report.cpu_moe !== true || report.no_repack !== true)) reject();
+    const runs = report.runs.map(r => {
+      if (!r) reject();
+      const result = run(r.rows,r.gpu_layers);
+      if (isCache) {
+        if (result.layers !== 'all' || !count(r.moe_cache_mib) || r.moe_cache_mib > 131072 ||
+            !result.rows.some(x => x.kind === 'device' && x.self)) reject();
+        result.expertMiB = r.moe_cache_mib;
+      }
+      return result;
+    });
+    if (new Set(runs.map(r => r.expertMiB ?? r.layers)).size !== runs.length) reject();
     return {
       format:'device',runs,
       ctx:count(report.context_tokens) ? report.context_tokens : null,
@@ -100,9 +111,13 @@ const DeviceReport = (() => {
     return {budgets,extra};
   }
   function csv(report) {
-    const table=['gpu_layers,kind,buffer,model_mib,context_mib,compute_mib,total_mib'];
+    const isCache = report.runs[0].expertMiB !== undefined;
+    const table=[(isCache ? 'moe_cache_mib,' : '') +
+      'gpu_layers,kind,buffer,model_mib,context_mib,compute_mib,total_mib'];
     for (const r of report.runs) for (const x of r.rows) {
-      table.push([r.layers ?? '',x.kind,x.name,...keys.map(k=>x[k])].join(','));
+      const fields = [r.layers ?? '',x.kind,x.name,...keys.map(k=>x[k])];
+      if (isCache) fields.unshift(r.expertMiB);
+      table.push(fields.join(','));
     }
     return table.join('\n')+'\n';
   }

@@ -25,7 +25,7 @@
   <nav aria-label="Project">
     <a href="https://paulccg-which-gguf.static.hf.space/" target="_blank" rel="noopener">Model picker</a>
     <a href="https://github.com/paul-cch/which-gguf" target="_blank" rel="noopener">GitHub ↗</a>
-    <a class="button" id="offline" href="https://github.com/paul-cch/which-gguf/releases/latest/download/llama-memory.html">Offline version</a>
+    <a class="button" id="offline" href="https://github.com/paul-cch/which-gguf/releases/download/moe-v0.1.0/llama-memory.html">Offline version</a>
   </nav>
 </header>
 <main class="wrap">
@@ -60,8 +60,9 @@
           <div><label for="quant">Weights</label><select id="quant"></select></div>
           <div><label for="ctx">Context</label><select id="ctx"></select></div>
           <div><label for="kv">KV cache</label><select id="kv"><option value="f16">F16</option><option value="q8_0">Q8_0</option><option value="q4_0">Q4_0</option></select></div>
-          <div><label for="sweep">Offload</label><select id="sweep"><option value="sample">Four settings</option><option value="all">All layers</option><option value="none">CPU only</option></select></div>
+          <div><label for="sweep">Offload</label><select id="sweep"><option value="sample">Four settings</option><option id="expert-choice" value="expert" disabled hidden>Expert cache</option><option value="all">All layers</option><option value="none">CPU only</option></select></div>
         </div>
+        <p id="expert-setting" class="note" hidden>Keep expert weights in system RAM. Compare seven GPU cache requests from 0 to 6 GiB with repacking off. Paste the result to see which settings fit.</p>
         <p id="limit" class="note" role="status" hidden></p>
         <details>
           <summary>More options</summary>
@@ -81,12 +82,13 @@
         <div><p class="eyebrow" id="origin"></p><h2 id="heading"></h2></div>
         <select id="example" aria-label="Choose an example">
           <option value="software">Offload example</option>
+          <option value="inkling">Inkling 2 Mini · MoE</option>
           <option value="release">CPU example</option>
           <option id="personal" value="user" disabled hidden>Your report</option>
         </select>
       </div>
       <p class="subtitle" id="subtitle"></p>
-      <div class="run" id="run" hidden><span>GPU layers <code>-ngl</code></span><div id="steps" role="group" aria-label="GPU layers"></div></div>
+      <div class="run" id="run" hidden><span id="run-label">GPU layers <code>-ngl</code></span><div id="steps" role="group" aria-label="GPU layers"></div></div>
       <div class="graphic">
         <div id="bars"></div>
         <div class="legend"><span>Weights</span><span>Context</span><span>Compute</span><small id="scale"></small></div>
@@ -110,6 +112,13 @@
       <div class="row end"><p class="note">llama.cpp rounds down each value separately. Peak memory can differ.</p><button id="csv">Save CSV</button></div>
     </section>
   </div>
+  <section class="learn card">
+    <div><p class="eyebrow">Mixture of experts</p><h2>Can an 8 GiB GPU run a 15.73 GB model?</h2></div>
+    <div>
+      <p>With the experts in system RAM, <button class="link" id="ink-example">Inkling 2 Mini UD-IQ4_XS</button> has a plan below 7 GiB of VRAM at 32K context. Requesting a 4 GiB expert cache puts 6,158 MiB on the device and 14,415 MiB on the host. Requesting 5 GiB takes the device 5 MiB over that 7 GiB budget.</p>
+      <p>These are software Vulkan plans with F16 keys and values. Physical GPUs can allocate differently. We didn’t measure speed. <button class="link" id="ink-plan">Get the command for your machine</button> or <a href="https://github.com/paul-cch/which-gguf/blob/main/tools/moe/inkling.md" target="_blank" rel="noopener">inspect the checks ↗</a>.</p>
+    </div>
+  </section>
   <section class="learn card">
     <div><p class="eyebrow">From the 2,185-build study</p><h2>Why the Host row can be short by a gigabyte</h2></div>
     <div>

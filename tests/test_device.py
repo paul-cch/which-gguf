@@ -4,6 +4,7 @@ import io
 import json
 import os
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -96,6 +97,29 @@ class DeviceTest(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     planner.probe("planner", "ignored", args, "0")
                 self.assertEqual(run.call_count, count)
+
+    def test_expert_cache_sizes_and_shared_layout(self):
+        self.assertEqual(planner.cache_sizes("0,1024,4096,1024"), [0, 1024, 4096])
+        for bad in ["-1", "1.5", "3,all", "6GiB", "131073", "1,", "0," * 32 + "1"]:
+            with self.assertRaises(argparse.ArgumentTypeError):
+                planner.cache_sizes(bad)
+        args = argparse.Namespace(context=32768, kv="f16", device=None, cpu_moe=False, no_kv_offload=False)
+        gpu = {**HOST, "kind": "device", "name": "Vulkan0"}
+        for n in (0, 4096):
+            with patch.object(planner.subprocess, "run", return_value=process(event(gpu, HOST))) as call:
+                result = planner.probe("planner", "ignored", args, "all", n)
+                self.assertEqual(result["moe_cache_mib"], n)
+                cmd = call.call_args.args[0]
+                self.assertEqual(cmd[-4:], ["--cpu-moe", "--no-repack", "--moe-cache-mib", str(n)])
+        with patch.object(planner.subprocess, "run", return_value=process(event(HOST))):
+            with self.assertRaisesRegex(ValueError, "offload device"):
+                planner.probe("planner", "ignored", args, "all", 1024)
+
+    def test_cache_sweep_rejects_conflicting_device_or_layer_sweep(self):
+        for device, layers in (("none", ["all"]), (None, ["0", "all"])):
+            args = argparse.Namespace(binary=sys.executable, device=device, gpu_layers=layers, moe_cache_mib=[0, 1024])
+            with self.assertRaisesRegex(ValueError, "gpu-layers"):
+                planner.run(args)
 
     def test_digest_and_offline_archive(self):
         raw = planner.bundle(offline=True)

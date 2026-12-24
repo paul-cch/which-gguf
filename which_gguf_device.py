@@ -125,6 +125,15 @@ def layers(text):
     return list(dict.fromkeys(parts))
 
 
+def cache_sizes(text):
+    parts = text.split(",")
+    if len(parts) > 32 or any(
+        not re.fullmatch(r"0|[1-9][0-9]{0,5}", n) or int(n) > 131072 for n in parts
+    ):
+        raise argparse.ArgumentTypeError("Give up to 32 cache sizes in MiB from 0 to 131072, e.g. 0,2048,4096")
+    return list(dict.fromkeys(map(int, parts)))
+
+
 def context(text):
     suffix = text[-1:].lower()
     scale = {"k": 1024, "m": 1024**2}.get(suffix, 1)
@@ -172,7 +181,7 @@ def parse_report(stdout):
     return result
 
 
-def probe(binary, model, args, ngl):
+def probe(binary, model, args, ngl, expert_cache=None):
     key, _, value = args.kv.partition("/")
     cmd = [
         binary, "--offline", "--fit-print", "on", "--log-jsonl", "-m", str(model),
@@ -181,7 +190,11 @@ def probe(binary, model, args, ngl):
     ]
     if args.device:
         cmd.extend(["-dev", args.device])
-    if args.cpu_moe:
+    if expert_cache is not None:
+        # Keep the host layout constant for the uncached reference too.
+        # The expert cache cannot read back repacked CPU weights in b13638.
+        cmd.extend(["--cpu-moe", "--no-repack", "--moe-cache-mib", str(expert_cache)])
+    elif args.cpu_moe:
         cmd.append("--cpu-moe")
     if args.no_kv_offload:
         cmd.append("--no-kv-offload")
@@ -202,13 +215,22 @@ def probe(binary, model, args, ngl):
             break
         if attempt and not re.search(rb'(?m)^\{"type":"log",', result.stdout):
             break
-    return {"gpu_layers": ngl, "rows": parse_report(result.stdout)}
+    rows = parse_report(result.stdout)
+    run = {"gpu_layers": ngl, "rows": rows}
+    if expert_cache is not None:
+        if not any(row["kind"] == "device" and row["self"] for row in rows):
+            raise ValueError("An expert cache needs an offload device. No device allocation was reported.")
+        run["moe_cache_mib"] = expert_cache
+    return run
 
 
 def run(args):
     binary = shutil.which(args.binary)
     if not binary:
         raise ValueError(USAGE + " Put it on PATH or pass --binary.")
+    sizes = getattr(args, "moe_cache_mib", None)
+    if sizes is not None and (args.gpu_layers != ["all"] or (args.device or "").lower() == "none"):
+        raise ValueError("Use --moe-cache-mib with --gpu-layers all and an offload device.")
     out = {
         "schema": "which-gguf-device/1", "unit": "MiB", "context_tokens": args.context,
         "kv_type": args.kv, "cpu_moe": args.cpu_moe, "kv_offload": not args.no_kv_offload,
@@ -225,16 +247,26 @@ def run(args):
                 raise ValueError("Context exceeds this model’s declared limit.")
             out.update({k: build[k] for k in ("repo", "revision", "quant")})
             model = prepare(Path(tmp), build, data)
-        out["runs"] = [probe(binary, model, args, n) for n in args.gpu_layers]
+        if sizes is None:
+            out["runs"] = [probe(binary, model, args, n) for n in args.gpu_layers]
+        else:
+            out.update(cpu_moe=True, no_repack=True)
+            out["runs"] = [probe(binary, model, args, "all", size) for size in sizes]
     return out
 
 
 def render(result):
     print("llama.cpp planned buffers · MiB ·", result["context_tokens"], "tokens ·", result["kv_type"])
-    print(f"{'-ngl':>4}  {'Buffer':<18} {'Weights':>9} {'Context':>9} {'Compute':>9} {'Total':>9}")
+    sweep = "moe_cache_mib" in result["runs"][0]
+    if sweep:
+        print("Expert cache requested in MiB · --cpu-moe --no-repack -ngl all")
+        print("The context column includes expert cache allocations. Check for an increase over zero.")
+    label = "Cache" if sweep else "-ngl"
+    print(f"{label:>6}  {'Buffer':<18} {'Weights':>9} {'Context':>9} {'Compute':>9} {'Total':>9}")
     for run in result["runs"]:
+        setting = run["moe_cache_mib"] if sweep else run["gpu_layers"]
         for r in run["rows"]:
-            print(f"{run['gpu_layers']:>4}  {r['name']:<18} {r['model']:9} {r['context']:9} "
+            print(f"{setting:>6}  {r['name']:<18} {r['model']:9} {r['context']:9} "
                   f"{r['compute']:9} {r['self']:9}")
     if any(r["name"] == "CPU_REPACK" for run in result["runs"] for r in run["rows"]):
         print("Include CPU_REPACK alongside Host when budgeting system RAM.")
@@ -253,6 +285,9 @@ def main(argv=None):
                      help="Cache format for both tensors or q8_0/q4_0 for Q8 keys and Q4 values")
     cli.add_argument("--gpu-layers", type=layers, default=["all"], help="One or several -ngl values, e.g. 0,8,16,all")
     cli.add_argument("--cpu-moe", action="store_true", help="Keep expert weights on CPU")
+    cli.add_argument("--moe-cache-mib", type=cache_sizes, metavar="SIZES",
+                     help="Compare GPU expert cache sizes in MiB, e.g. 0,2048,4096. "
+                          "Uses --cpu-moe --no-repack with all layers offloaded.")
     cli.add_argument("--no-kv-offload", action="store_true", help="Keep KV cache on CPU")
     cli.add_argument("--device", help="An installed device name from llama-fit-params --list-devices or none")
     cli.add_argument("--binary", default=BINARY, help="Path to llama-fit-params")
