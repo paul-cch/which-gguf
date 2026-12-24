@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Loyal Puli 1.5 on CPU · 6.98 GB packed or 19.25 GB GGUF?</title>
-  <meta name="description" content="Identify your Puli file locally, compare CPU memory for GGUF and packed weights, or check how much CUDA cache a reply cap saves on Puli 1.5.">
+  <meta name="description" content="Identify your Puli file locally, compare GGUF and packed weights, start a local chat API on Linux or set a CUDA reply limit.">
   <meta name="theme-color" content="#113c36">
   <link rel="canonical" href="https://paul-cch.github.io/which-gguf/loyal-puli-1-5/">
   <meta property="og:type" content="website">
@@ -30,10 +30,10 @@
   <div class="intro">
     <p class="eyebrow">Linux &nbsp; / &nbsp; Text only &nbsp; / &nbsp; 30B</p>
     <h1>Run Loyal Puli 1.5 on a CPU</h1>
-    <p>Keep the original 6.98 GB download on Linux with AVX2 and FMA. For llama.cpp, use the 19.25 GB GGUF. Both run without a GPU. <a href="#cuda">Using NVIDIA? Check the CUDA cache ↓</a></p>
+    <p>Keep the original 6.98 GB download on Linux with AVX2 and FMA. For llama.cpp, use the 19.25 GB GGUF. Both support terminal chat and a local API. <a href="#cuda">Using NVIDIA? Check the CUDA cache ↓</a></p>
   </div>
   <p id="loading" role="status">Loading the CPU plans…</p>
-  <noscript><p>Use the <a href="https://github.com/paul-cch/which-gguf/tree/puli-cpu-v0.2.0/puli-cpu">packed runner instructions</a> or the <a href="https://huggingface.co/paulccg/Loyal-Puli-1.5-30B-GGUF">GGUF launcher</a> without JavaScript.</p></noscript>
+  <noscript><p>Use the <a href="https://github.com/paul-cch/which-gguf/tree/puli-cpu-v0.3.0/puli-cpu">packed runner instructions</a> or the <a href="https://huggingface.co/paulccg/Loyal-Puli-1.5-30B-GGUF">GGUF launcher</a> without JavaScript.</p></noscript>
   <div id="interactive" hidden>
     <section class="identify" aria-labelledby="check-title">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H5v20h7M14 2l5 5v4M14 2v6h5"/><circle cx="16" cy="16" r="4"/><path d="m19 19 3 3"/></svg>
@@ -79,13 +79,23 @@
         <label>Where are the files?<select id="files">
           <option value="download">Download them</option><option value="folder">In a local folder</option><option id="cache" value="cache">In the runner’s cache</option>
         </select></label>
-        <label>What should it do?<select id="run"><option value="chat">Verify and chat</option><option value="check">Verify only</option></select></label>
+        <label>What should it do?<select id="run"><option value="chat">Verify and chat</option><option value="api">Serve a local API</option><option value="check">Verify only</option></select></label>
       </div>
       <p id="requirements"></p>
       <p class="terms">For adults. Read the <a href="https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B/blob/a3a0fa4d2e87904e685058327d790f532a07efcf/LICENSE-NAL.txt">license</a> and <a href="https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B/blob/a3a0fa4d2e87904e685058327d790f532a07efcf/USAGE_POLICY.md">usage policy</a> first. Keep the model credit visible. Section 11 restricts integration with Anthropic products and use of the weights and outputs.</p>
+      <p class="terms" id="security" hidden>Any local program can connect by default. On a shared machine, <a href="https://github.com/paul-cch/which-gguf/tree/puli-api-v0.2.0/tools/puli/server#access-on-a-shared-computer">set a local key</a> before starting.</p>
       <pre id="command" aria-label="Linux command" tabindex="0"></pre>
-      <div class="buttons"><button class="primary" type="button" id="copy">Copy command</button><button class="outline" type="button" id="share">Copy settings link</button><a id="notebook" href="https://colab.research.google.com/github/paul-cch/which-gguf/blob/puli-cpu-v0.2.0/puli-cpu/quickstart-1.5.ipynb">Open notebook ↗</a></div>
+      <div class="buttons"><button class="primary" type="button" id="copy">Copy command</button><button class="outline" type="button" id="share">Copy settings link</button><a id="notebook" href="https://colab.research.google.com/github/paul-cch/which-gguf/blob/puli-cpu-v0.3.0/puli-cpu/quickstart-1.5.ipynb">Open notebook ↗</a></div>
       <p id="feedback" role="status"></p>
+      <div id="client" hidden>
+        <h3 id="client-title">Try a streamed answer</h3>
+        <p>Wait for <strong>Ready</strong>, then run this in another terminal. If you set a key, use the Python client below. Press Ctrl+C in the first terminal to stop the server.</p>
+        <pre id="request" tabindex="0" aria-labelledby="client-title">curl --noproxy '*' -iN http://127.0.0.1:8123/v1/chat/completions \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"loyal-puli-1.5-30b","messages":[{"role":"user","content":"What is 17 + 25? Reply with just the number."}],"stream":true,"max_tokens":16,"temperature":0,"seed":44}'</pre>
+        <div class="buttons"><button class="outline" type="button" id="copy-request">Copy request</button><a href="https://github.com/paul-cch/which-gguf/tree/puli-api-v0.2.0/tools/puli/server#python-client">Python client and API guide ↗</a></div>
+        <p id="client-status" role="status"></p>
+      </div>
     </section>
   </div>
   <section class="picker card" id="cuda" aria-labelledby="cuda-title">
@@ -114,7 +124,7 @@
       <div id="cuda-example">
         <p id="cuda-run"></p>
         <pre id="cuda-command" aria-label="Example for the original packed CUDA runner" tabindex="0"></pre>
-        <div class="buttons"><button type="button" class="primary" id="cuda-copy">Copy CUDA command</button><a href="https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B#run-it-packed-on-cuda">CUDA requirements ↗</a></div>
+        <div class="buttons"><button type="button" class="primary" id="cuda-copy">Copy CUDA command</button><a href="https://github.com/paul-cch/which-gguf/tree/puli-cuda-v0.2.0/tools/puli/cuda#before-downloading-weights">Test CUDA before downloading ↗</a></div>
         <p id="cuda-feedback" role="status"></p>
       </div>
     </div>
@@ -122,8 +132,9 @@
   </section>
   <section class="evidence" aria-labelledby="proof">
     <h2 id="proof">What ran on a CPU?</h2>
-    <p><strong>Packed weights.</strong> I asked the model to add 17 and 25 and name Japan’s capital. It got both right. Under a 2,100 MiB memory limit, checking files, loading and answering took <strong>341 seconds</strong>. Compact mode can keep working by rereading weights from disk. Leave enough RAM for the weights if you want to chat.</p>
+    <p><strong>Packed weights.</strong> I asked the model to add 17 and 25 and name Japan’s capital. It got both right. Under a 2,100 MiB memory limit, checking files, loading and answering took <strong>352.5 seconds</strong>. Compact mode can keep working by rereading weights from disk. Leave enough RAM for the weights if you want to chat.</p>
     <p><strong>GGUF.</strong> All eight short prompts produced answers in llama.cpp b13638. The model got seven right and missed a request to copy <code>K7Q9</code>. I used a 2K context, a shared prefix, greedy decoding and the direct answer channel. Those checks cover short answers on a Linux CPU. I haven’t tested a Mac or GPU.</p>
+    <p><strong>Local API.</strong> I tested the original weights and GGUF with the <a href="https://github.com/paul-cch/which-gguf/releases/tag/puli-api-v0.2.0">same server</a>. Both returned 42 directly and by stream, then Tokyo in a conversation with history. <a href="https://github.com/paul-cch/which-gguf/blob/puli-api-v0.2.0/data/puli-api-v0.2.0.json">See the request results</a>.</p>
     <ul class="checks" id="checks" aria-label="Eight GGUF prompt results" hidden></ul>
     <details>
       <summary>Why is the GGUF larger?</summary>
@@ -137,7 +148,7 @@
       <summary>What does the local file check prove?</summary>
       <p>It checks the size and SHA-256 of up to 64 KiB against these two releases. The GGUFs differ in length by 6,400 bytes. A match can identify the header even if you renamed the file. The rest could still be incomplete or damaged. Use “Verify only” to check the full file on Linux. No filename or file data enters a shared link.</p>
     </details>
-    <p class="sources"><a href="https://github.com/paul-cch/which-gguf/tree/puli-cpu-v0.2.0/puli-cpu">CPU source</a> · <a href="https://github.com/paul-cch/which-gguf/tree/puli-cpu-v0.2.0/tools/puli">Reproduce the checks</a> · <a href="https://huggingface.co/paulccg/Loyal-Puli-1.5-30B-GGUF/blob/main/memory.csv">24 memory plans</a> · <a href="https://github.com/paul-cch/which-gguf/blob/main/data/puli-signatures.csv">File signatures</a></p>
+    <p class="sources"><a href="https://github.com/paul-cch/which-gguf/tree/puli-cpu-v0.3.0/puli-cpu">CPU source</a> · <a href="https://github.com/paul-cch/which-gguf/tree/puli-cpu-v0.3.0/tools/puli">Reproduce the checks</a> · <a href="https://huggingface.co/paulccg/Loyal-Puli-1.5-30B-GGUF/blob/main/memory.csv">24 memory plans</a> · <a href="https://github.com/paul-cch/which-gguf/blob/main/data/puli-signatures.csv">File signatures</a></p>
   </section>
   <footer>
     <p>Powered by Loyal Puli 1.5 by <a href="https://loyal.ai">Loyal</a> using the original weights and quantized activations. The mixed Q4_K_M GGUF is based on Loyal Puli 1.5 by <a href="https://loyal.ai">Loyal</a>. Which GGUF? is independent.</p>

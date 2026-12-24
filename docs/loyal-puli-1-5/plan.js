@@ -5,8 +5,8 @@ const PuliPlan = (() => {
   const contexts = [2048,4096,8192,16384,32768,65536,131072];
   const caches = ['f16','q8_0','q4_0'];
   const defaults = {layout:'packed',ram:16,reserve:3,ctx:2048,kv:'f16',files:'download',run:'chat'};
-  const choices = {layout:['packed','gguf'],kv:caches,files:['download','folder','cache'],run:['chat','check']};
-  const wheel = 'https://github.com/paul-cch/which-gguf/releases/download/puli-cpu-v0.2.0/which_gguf_puli_cpu-0.2.0-cp312-cp312-linux_x86_64.whl#sha256=cbde9874d31988b2fff2600df674301da4f58495fbd4e5c76d5663c0a303c217';
+  const choices = {layout:['packed','gguf'],kv:caches,files:['download','folder','cache'],run:['chat','check','api']};
+  const wheel = 'https://github.com/paul-cch/which-gguf/releases/download/puli-cpu-v0.3.0/which_gguf_puli_cpu-0.3.0-cp312-cp312-linux_x86_64.whl#sha256=bdd1571ab0d02cabd235ae6320b5d50f8e5fb1cac0967e07520b4cf6e2a7e6ea';
   const name = 'Loyal-Puli-1.5-30B-Q4_K_M.gguf';
   const repo = 'paulccg/Loyal-Puli-1.5-30B-GGUF';
   const credit = 'Based on Loyal Puli 1.5 by Loyal (https://loyal.ai). Converted to mixed Q4_K_M GGUF by Which GGUF?';
@@ -30,18 +30,25 @@ const PuliPlan = (() => {
       state.files = 'folder';
       invalid.push('files');
     }
+    if (state.layout === 'gguf' && state.run === 'api') {
+      for (const key of ['ctx','kv']) {
+        if (state[key] !== defaults[key]) invalid.push(key);
+        state[key] = defaults[key];
+      }
+    }
     return {state,invalid};
   }
   function validate(s) {
     return Object.keys(defaults).every(key => valid(key,s[key])) &&
-      s.reserve < s.ram && !(s.layout === 'gguf' && s.files === 'cache');
+      s.reserve < s.ram && !(s.layout === 'gguf' && s.files === 'cache') &&
+      !(s.layout === 'gguf' && s.run === 'api' && (s.ctx !== 2048 || s.kv !== 'f16'));
   }
   function budget(s, data) {
     if (!validate(s)) throw Error('Check the RAM, reserve and launch options.');
     const available = Math.floor((s.ram - s.reserve) * unit);
     const [weights,kv,compute] = data.plans[s.kv][s.ctx];
     const plan = weights + kv + compute;
-    const target = s.layout === 'packed' ? 8 * unit : plan;
+    const target = s.layout === 'packed' ? (s.run === 'api' ? 10 : 8) * unit : plan;
     return {available,weights,kv,compute,plan,target,margin:available-target};
   }
   // Loyal's packed chat.py uses the configured maximum, including the prompt.
@@ -66,18 +73,29 @@ const PuliPlan = (() => {
   }
   function command(s, data) {
     if (!validate(s)) throw Error('Invalid settings');
+    const api = s.run === 'api', parts = [];
+    if (api) parts.push(
+      '(test -e puli-server-0.2.0.pyz || curl -fsSL https://github.com/paul-cch/which-gguf/releases/download/puli-api-v0.2.0/puli-server.pyz -o puli-server-0.2.0.pyz)',
+      "echo 'b27d7733580cb7452b165b67a8d9902bf60a702de79f28b87f89689cefdcba9f  puli-server-0.2.0.pyz' | sha256sum --check -"
+    );
     if (s.layout === 'packed') {
       const flags = {download:' --download',folder:' --model-dir ./Puli1.5',cache:''};
-      const mode = s.run === 'chat' ? '--compact -i' : '--check';
-      return 'wheel=\'' + wheel + '\'\n' +
-        'uvx --python 3.12 --from "$wheel" puli-cpu --release 1.5' + flags[s.files] + ' ' + mode;
+      parts.push("wheel='" + wheel + "'");
+      const start = api ? 'uv run --no-project --python 3.12 --with "$wheel" python3 -I puli-server-0.2.0.pyz' :
+        'uvx --python 3.12 --from "$wheel" puli-cpu';
+      const mode = {chat:'--compact -i',check:'--check',api:'--compact'};
+      parts.push(start + ' --release 1.5' + flags[s.files] + ' ' + mode[s.run]);
+      return parts.join(' &&\n');
     }
-    // Pin the digest in the command so an existing folder needs only the GGUF.
     if (!/^[a-f0-9]{64}$/.test(data.gguf)) throw Error('Missing checksum');
-    const parts = [];
     if (s.files === 'download') parts.push(
       'hf download ' + repo + ' ' + name + ' --revision v1.0 --local-dir Puli-GGUF'
     );
+    if (api) {
+      // The server verifies the complete file before invoking llama-server.
+      parts.push('python3 -I puli-server-0.2.0.pyz --release 1.5 --gguf "Puli-GGUF/' + name + '"');
+      return parts.join(' &&\n');
+    }
     parts.push("printf '%s\\n' '" + data.gguf + '  Puli-GGUF/' + name + "' | sha256sum -c -");
     if (s.run === 'chat') {
       parts.push("printf '%s\\n' '" + credit + "' >&2");

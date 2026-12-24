@@ -1,66 +1,73 @@
-# Serve Loyal Puli 30B on a Linux CPU
+# Serve Loyal Puli 1.5 or 1.0 on a Linux CPU
 
-Use the original 7 GB download with a local OpenAI Chat Completions client. The server also reads the 8.51 GB AVX2 layout or the 19.25 GB llama.cpp conversion. Choose one. If you have the files, you can skip the model download.
+Use an existing 7 GB packed download with a local OpenAI Chat Completions client. The server also reads the 19.25 GB Q4_K_M GGUF for either release and the 8.51 GB AVX2 layout for Puli 1.0. Choose one layout. All prompts stay on the host.
 
-[Choose files and copy a command](https://paul-cch.github.io/which-gguf/loyal-puli-30b/#layout=original&run=api&files=folder) · [Download the server, client and tests](https://github.com/paul-cch/which-gguf/releases/tag/puli-api-v0.1.0) · [Nine real requests](../../../data/puli-api.json)
+[Get the 64 KB server, client and tests](https://github.com/paul-cch/which-gguf/releases/tag/puli-api-v0.2.0) · [Puli 1.5 guide](https://paul-cch.github.io/which-gguf/loyal-puli-1-5/) · [Puli 1.0 guide](https://paul-cch.github.io/which-gguf/loyal-puli-30b/#layout=original&run=api&files=folder)
 
-**Powered by Loyal Puli 30B by [Loyal](https://loyal.ai)** with the original files. The CPU runner packs the weights for AVX2 and quantizes activations. **Based on Loyal Puli 30B by [Loyal](https://loyal.ai)** with the AVX2 repack or the restored and requantized Q4_K_M GGUF. These are independent community tools.
+| Model | Local model ID | Read before use |
+| --- | --- | --- |
+| Loyal Puli 1.5 | `loyal-puli-1.5-30b` | [License](https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B/blob/a3a0fa4d2e87904e685058327d790f532a07efcf/LICENSE-NAL.txt) and [usage policy](https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B/blob/a3a0fa4d2e87904e685058327d790f532a07efcf/USAGE_POLICY.md) |
+| Loyal Puli 30B (1.0) | `loyal-puli-30b` | [License](https://huggingface.co/LoyalAI/Loyal-Puli-30B/blob/c3f0671a235f6a97c7be62a547ed7cb2117b607a/LICENSE-NAL.txt) and [usage policy](https://huggingface.co/LoyalAI/Loyal-Puli-30B/blob/c3f0671a235f6a97c7be62a547ed7cb2117b607a/USAGE_POLICY.md) |
 
-Read the [model license](https://huggingface.co/LoyalAI/Loyal-Puli-30B/blob/4050012f91e3fb088446b4938b4fbb3553564bc0/LICENSE-NAL.txt) and [usage policy](https://huggingface.co/LoyalAI/Loyal-Puli-30B/blob/4050012f91e3fb088446b4938b4fbb3553564bc0/USAGE_POLICY.md) before use. The model is intended for adults. Sections 10 and 11 cover attribution and restrictions involving Anthropic products. Do not integrate Puli with those products. The server includes the model credit in the `X-Model-Credit` response header. If you build a UI, keep that credit visible next to the model selector or output.
+Powered by Loyal Puli 1.5 by [Loyal](https://loyal.ai) or Loyal Puli 30B by [Loyal](https://loyal.ai) with the original files. The CPU runner packs the weights for AVX2 and quantizes activations. The GGUF conversions are based on Loyal Puli 1.5 or Loyal Puli 30B by [Loyal](https://loyal.ai), restored and requantized to mixed Q4_K_M. The AVX2 repack is based on Loyal Puli 30B by [Loyal](https://loyal.ai). These are independent community tools.
+
+Both models are intended for adults. Sections 10 and 11 cover attribution and restrictions involving Anthropic products. Do not integrate Puli with those products. The server prints the model credit at startup and sends it in the `X-Model-Credit` response header. If you build a UI, keep that credit visible next to the model selector or output.
 
 ## Start the server
 
 Use a trusted directory on a single-user Linux machine. The server binds to `127.0.0.1` and accepts local requests without a key by default. [Set a key](#access-on-a-shared-computer) before starting on a shared machine. Keep the port local.
 
-Download and verify the 63 KB program. It contains the API and Waitress 3.0.2. The model files and inference engine are separate.
+Download and verify the program. It contains the API and Waitress 3.0.2. The model files and inference engine are separate.
 
 ```sh
-curl -fsSL https://github.com/paul-cch/which-gguf/releases/download/puli-api-v0.1.0/puli-server.pyz -o puli-server.pyz &&
-echo 'a050ee468ce053b10ccd3bbd31bdb183347ec0ebe7d62f2355e6a6b17887dfca  puli-server.pyz' | sha256sum --check -
+curl -fsSL https://github.com/paul-cch/which-gguf/releases/download/puli-api-v0.2.0/puli-server.pyz -o puli-server.pyz &&
+echo 'b27d7733580cb7452b165b67a8d9902bf60a702de79f28b87f89689cefdcba9f  puli-server.pyz' | sha256sum --check -
 ```
 
 ### Original or mapped weights
 
-Use [uv](https://docs.astral.sh/uv/) on x86-64 Linux with AVX2, FMA, glibc 2.34 or later and GNU OpenMP. Start with at least 10 GiB of available RAM. Long prompts can use more. Replace `./Puli` with the directory containing [Loyal’s original files](https://huggingface.co/LoyalAI/Loyal-Puli-30B/tree/4050012f91e3fb088446b4938b4fbb3553564bc0), including the license and checksums.
+Use [uv](https://docs.astral.sh/uv/) on x86-64 Linux with AVX2, FMA, glibc 2.34 or later and GNU OpenMP. Start with at least 10 GiB of available RAM. Long prompts can use more. Replace `./Puli1.5` with the directory containing the [1.5](https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B) or [1.0](https://huggingface.co/LoyalAI/Loyal-Puli-30B) packed files, license and checksums. The server identifies the version from the checksum list and verifies the files it uses.
 
 ```sh
-wheel=https://github.com/paul-cch/which-gguf/releases/download/puli-cpu-v0.1.0/which_gguf_puli_cpu-0.1.0-cp312-cp312-linux_x86_64.whl
-uv run --no-project --python 3.12 --with "$wheel" python3 -I puli-server.pyz --model-dir "./Puli"
+wheel='https://github.com/paul-cch/which-gguf/releases/download/puli-cpu-v0.3.0/which_gguf_puli_cpu-0.3.0-cp312-cp312-linux_x86_64.whl#sha256=bdd1571ab0d02cabd235ae6320b5d50f8e5fb1cac0967e07520b4cf6e2a7e6ea'
+uv run --no-project --python 3.12 --with "$wheel" python3 -I puli-server.pyz --compact --model-dir "./Puli1.5"
 ```
 
-For another source, replace the final `--model-dir "./Puli"` in the command.
+The compact mode maps the original weights read-only. Omit `--compact` to repack them once in RAM for repeated use. If the weights cannot stay in memory, paging can make even a short answer take minutes. For another source, replace everything after `puli-server.pyz` in the command.
 
 | Where are the weights? | Arguments |
 | --- | --- |
-| [Mapped AVX2 files](https://huggingface.co/paulccg/Loyal-Puli-30B-AVX2) in a folder | `--mapped --model-dir "./Puli-AVX2"` |
-| Original files in the default puli-cpu cache | Omit both the flag and the path |
+| Original 1.0 files in a folder | `--compact --model-dir "./Puli"` |
+| [Mapped AVX2 files for 1.0](https://huggingface.co/paulccg/Loyal-Puli-30B-AVX2) | `--mapped --model-dir "./Puli-AVX2"` |
+| 1.5 in the default puli-cpu cache | `--release 1.5 --compact` |
+| 1.0 in the default puli-cpu cache | `--release 1.0 --compact` |
 | Mapped files in the default puli-cpu cache | `--mapped` |
-| First download of the original | `--download` |
+| First download of the original | `--release 1.5 --download --compact` or `--release 1.0 --download --compact` |
 | First download of the mapped layout | `--mapped --download` |
 
-For a first download, leave 11 GiB free on the cache drive. Omit `--download` on later runs. Both layouts support 8,192 tokens in total, including the template, history and reply. The AVX2 runner checks the files at startup.
+For a first download, leave 11 GiB free on the cache drive. Omit `--download` on later runs. Without a local folder or release selection, the server uses Puli 1.0. Both releases support 8,192 tokens here, including the template, history and reply.
 
 ### GGUF with llama.cpp
 
-Use Python 3.11 or later and [llama-server b13638](https://github.com/ggml-org/llama.cpp/releases/tag/b13638). Put the binary on PATH or specify `--llama-server /path/to/llama-server`. Point to the [exact mixed Q4_K_M file](https://huggingface.co/paulccg/Loyal-Puli-30B-GGUF). The server checks its SHA-256 before starting a CPU-only process on a private Unix socket. It uses a 2,048-token context with F16 cache.
+Use Python 3.11 or later and [llama-server b13638](https://github.com/ggml-org/llama.cpp/releases/tag/b13638). Put the binary on PATH or specify `--llama-server /path/to/llama-server`. Point to the exact mixed Q4_K_M file for [1.5](https://huggingface.co/paulccg/Loyal-Puli-1.5-30B-GGUF) or [1.0](https://huggingface.co/paulccg/Loyal-Puli-30B-GGUF). The server checks its size and SHA-256 before starting a CPU-only process on a private Unix socket. It uses a 2,048-token context with F16 cache.
 
 ```sh
-python3 -I puli-server.pyz --gguf "./Puli-GGUF/Loyal-Puli-30B-Q4_K_M.gguf"
+python3 -I puli-server.pyz --gguf "./Puli-GGUF/Loyal-Puli-1.5-30B-Q4_K_M.gguf"
 ```
 
-On eight short terminal prompts at 2K, peak process memory reached 18.16 GiB. Allow extra room for the server and OS. See the [terminal measurements](../../../data/puli-comparisons.csv). We did not measure peak API memory.
+For 1.0, use `Loyal-Puli-30B-Q4_K_M.gguf`. On eight short 1.0 terminal prompts at 2K, peak process memory reached [18.16 GiB](../../../data/puli-comparisons.csv). The 1.5 [allocation estimate](https://paul-cch.github.io/which-gguf/loyal-puli-1-5/) is 18.13 GiB. Allow extra room for the server and OS. Neither figure measures peak API memory.
 
 ## Ask a question
 
-Wait for `Ready`. Keep that terminal open. Run this request in a second terminal on the same machine. The example uses the default port without a key. The `-i` option shows the credit in the response headers.
+Wait for `Ready`. Keep that terminal open. Run this request in a second terminal on the same machine. For 1.0, replace `loyal-puli-1.5-30b` with `loyal-puli-30b`. The example uses the default port without a key. The `-i` option shows the credit in the response headers.
 
 ```sh
 curl --noproxy '*' -iN http://127.0.0.1:8123/v1/chat/completions \
   -H 'Content-Type: application/json' \
-  -d '{"model":"loyal-puli-30b","messages":[{"role":"user","content":"What is 17 + 25? Reply with just the number."}],"stream":true,"max_tokens":16,"temperature":0,"seed":44}'
+  -d '{"model":"loyal-puli-1.5-30b","messages":[{"role":"user","content":"What is 17 + 25? Reply with just the number."}],"stream":true,"max_tokens":16,"temperature":0,"seed":44}'
 ```
 
-The example streamed `42` on each layout in our test. Omit `"stream":true,` for a single JSON response. Stop the server with Ctrl+C. Use `--port` to change the port and `--threads` to change CPU parallelism. The default uses up to four CPU threads.
+Omit `"stream":true,` for a single JSON response. Stop the server with Ctrl+C. Use `--port` to change the port and `--threads` to change CPU parallelism. The default uses up to four CPU threads.
 
 ### Python client
 
@@ -89,7 +96,7 @@ The Python client and [check.py](check.py) read this variable. For a key-protect
 | `GET /v1/models` | Model ID, context length, layout and credit |
 | `POST /v1/chat/completions` | One text answer as JSON or a stream of server-sent events |
 
-Use `loyal-puli-30b` as the model ID. Supply any history with each request. An optional system message can precede alternating user and assistant messages ending with a user message. Use plain strings or text parts. The template uses low reasoning strength and opens the visible answer channel.
+Send the model ID returned by `/v1/models`. Supply any history with each request. An optional system message can precede alternating user and assistant messages ending with a user message. Use plain strings or text parts. The template uses the low reasoning setting for the selected release and opens the visible answer channel. Both engines use the server’s startup date when the template calls for the current date.
 
 - Set `max_tokens` or `max_completion_tokens` to limit the reply. The default is 128 tokens. History and this limit must fit in the context.
 - Use `temperature` from 0 to 2, default 0. An optional integer `seed` can range from 0 to 4294967294.
@@ -99,15 +106,17 @@ Use `loyal-puli-30b` as the model ID. Supply any history with each request. An o
 
 ## What we verified
 
-On x86-64 Linux with Python 3.12.3 and four CPU threads, [check.py](check.py) sent three requests to each layout. Each returned 42 for 17 + 25, both directly and by stream. Each then returned Tokyo for a streamed follow-up after the client supplied a short history about Italy. The checker compared each pair of direct and streamed answers byte for byte and checked usage counts, credits, missing-key rejection and unsupported tools. [Results and binary hashes](../../../data/puli-api.json)
+[Version 0.2.0 results](../../../data/puli-api-v0.2.0.json) record direct and streamed requests against the compact 1.5, GGUF 1.5, compact 1.0 and in-memory 1.0 layouts. The test asks for 17 + 25 twice and then supplies a short history about Italy before asking “And Japan?” It checks usage counts, credits, missing-key rejection and unsupported tools. These two questions test the interface. They cannot establish general model quality.
 
-Run the same checks against a running server. Inspect `matched`, `stream_matches_direct` and `checked_auth` in the printed JSON. The checker tests authentication only when you set a key. These two questions test the interface. They cannot establish general model quality.
+For both releases we compared native and llama.cpp token IDs on ten inputs including Unicode and conversation history. The 1.0 API now supplies the same date to both engines. For 1.0 GGUF and the mapped layout, the [earlier nine requests](../../../data/puli-api.json) used version 0.1.0. We did not repeat generation on those two layouts with 0.2.0.
+
+Run the same checks against a running server. Inspect `matched`, `stream_matches_direct` and `checked_auth` in the printed JSON. The checker tests authentication only when you set a key.
 
 ```sh
 python3 -I check.py
 ```
 
-We separately checked the OpenAI Python client 3.76.1 against a deterministic test backend. Tests covered Unicode streaming, model listing, token counts, credit, authentication and overlapping requests. We used the Python standard library for the nine requests to real models.
+We separately checked the OpenAI Python client 3.76.1 against a deterministic test backend. Tests covered Unicode streaming, model listing, token counts, credit, authentication and overlapping requests. We used the Python standard library for the requests to real models.
 
 ## Rebuild the archive
 

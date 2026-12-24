@@ -1,0 +1,36 @@
+{
+  "check": "Existing files, one full tensor per release, independent rows and tokenizer checks",
+  "entire_conversion_repeated": false,
+  "results": [
+    {
+      "checked_rows": 198,
+      "compared_to_complete_gguf": false,
+      "credit": "Based on Loyal Puli 30B by Loyal (https://loyal.ai). Converted to mixed Q4_K_M GGUF by Which GGUF?",
+      "header": "cd56c0023f3bd091478e0970cc39dc3914cc2854a55b2373380c9bc988a4f575",
+      "manifests": 3,
+      "projection": "blk.0.attn_gate.weight",
+      "sha256": "88d56b8cf5f53c2f5a7d6c2091efa7e383da8b1d7dff467484993ee7b2b41170",
+      "source_unchanged": true,
+      "tokenizer": {
+        "prompts": 6,
+        "token_ids": 93
+      },
+      "version": "1.0"
+    },
+    {
+      "checked_rows": 198,
+      "compared_to_complete_gguf": true,
+      "credit": "Based on Loyal Puli 1.5 by Loyal (https://loyal.ai). Converted to mixed Q4_K_M GGUF by Which GGUF?",
+      "header": "3cb88809f3419eae4e3fb9a3f6dd2e406803e04789097a1a0cc5427cfb0d296a",
+      "manifests": 1,
+      "projection": "blk.0.attn_gate.weight",
+      "sha256": "e109817c157986460c05036f4f68fb6707735aab70c997f97b5920d560cfdf5f",
+      "source_unchanged": true,
+      "tokenizer": {
+        "prompts": 6,
+        "token_ids": 93
+      },
+      "version": "1.5"
+    }
+  ]
+}

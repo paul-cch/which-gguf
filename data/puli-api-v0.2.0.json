@@ -1,0 +1,314 @@
+{
+  "check_sha256": "f93dc72ac9b9f37598e8aeb40b0f98941616646ee7fdb103dcbc0366b5b90e23",
+  "client": "Python standard library, loopback HTTP",
+  "cpu": "0.3.0",
+  "cpu_cp312_sha256": "bdd1571ab0d02cabd235ae6320b5d50f8e5fb1cac0967e07520b4cf6e2a7e6ea",
+  "earlier": "See puli-api.json for mapped and GGUF generation on 1.0 using server 0.1.0.",
+  "measured": [
+    {
+      "checked_auth": true,
+      "context": 8192,
+      "credit": "Powered by Loyal Puli 1.5 by Loyal (https://loyal.ai). Which GGUF? CPU runner, with AVX2 packing and activation quantization.",
+      "elapsed_seconds": 574.735,
+      "layout": "compact",
+      "memory_limit": 2202009600,
+      "model": "loyal-puli-1.5-30b",
+      "peak_process_kib": 2127288,
+      "results": [
+        {
+          "case": "addition",
+          "completion": 2,
+          "matched": true,
+          "prompt": 169,
+          "reason": "stop",
+          "stream": false
+        },
+        {
+          "case": "addition",
+          "completion": 2,
+          "matched": true,
+          "prompt": 169,
+          "reason": "stop",
+          "stream": true
+        },
+        {
+          "case": "history",
+          "completion": 2,
+          "matched": true,
+          "prompt": 182,
+          "reason": "stop",
+          "stream": true
+        }
+      ],
+      "startup_seconds": 210.284,
+      "stream_matches_direct": true,
+      "swap_limit": 67108864,
+      "threads": 2
+    },
+    {
+      "checked_auth": true,
+      "context": 2048,
+      "credit": "Based on Loyal Puli 1.5 by Loyal (https://loyal.ai). Converted to mixed Q4_K_M GGUF by Which GGUF?",
+      "elapsed_seconds": 1192.125,
+      "layout": "gguf",
+      "memory_limit": 2202009600,
+      "model": "loyal-puli-1.5-30b",
+      "peak_process_kib": 2102172,
+      "results": [
+        {
+          "case": "addition",
+          "completion": 2,
+          "matched": true,
+          "prompt": 169,
+          "reason": "stop",
+          "stream": false
+        },
+        {
+          "case": "addition",
+          "completion": 2,
+          "matched": true,
+          "prompt": 169,
+          "reason": "stop",
+          "stream": true
+        },
+        {
+          "case": "history",
+          "completion": 2,
+          "matched": true,
+          "prompt": 182,
+          "reason": "stop",
+          "stream": true
+        }
+      ],
+      "startup_seconds": 154.485,
+      "stream_matches_direct": true,
+      "swap_limit": 67108864,
+      "threads": 2
+    },
+    {
+      "checked_auth": true,
+      "context": 8192,
+      "credit": "Powered by Loyal Puli 30B by Loyal (https://loyal.ai). Which GGUF? CPU runner, with AVX2 packing and activation quantization.",
+      "elapsed_seconds": 56.795,
+      "layout": "compact",
+      "model": "loyal-puli-30b",
+      "results": [
+        {
+          "case": "addition",
+          "completion": 2,
+          "matched": true,
+          "prompt": 73,
+          "reason": "stop",
+          "stream": false
+        },
+        {
+          "case": "addition",
+          "completion": 2,
+          "matched": true,
+          "prompt": 73,
+          "reason": "stop",
+          "stream": true
+        },
+        {
+          "case": "history",
+          "completion": 2,
+          "matched": true,
+          "prompt": 57,
+          "reason": "stop",
+          "stream": true
+        }
+      ],
+      "startup_seconds": 22.479,
+      "stream_matches_direct": true,
+      "threads": 4
+    },
+    {
+      "checked_auth": true,
+      "context": 8192,
+      "credit": "Powered by Loyal Puli 30B by Loyal (https://loyal.ai). Which GGUF? CPU runner, with AVX2 packing and activation quantization.",
+      "elapsed_seconds": 68.298,
+      "layout": "original",
+      "model": "loyal-puli-30b",
+      "results": [
+        {
+          "case": "addition",
+          "completion": 2,
+          "matched": true,
+          "prompt": 73,
+          "reason": "stop",
+          "stream": false
+        },
+        {
+          "case": "addition",
+          "completion": 2,
+          "matched": true,
+          "prompt": 73,
+          "reason": "stop",
+          "stream": true
+        },
+        {
+          "case": "history",
+          "completion": 2,
+          "matched": true,
+          "prompt": 57,
+          "reason": "stop",
+          "stream": true
+        }
+      ],
+      "startup_seconds": 32.936,
+      "stream_matches_direct": true,
+      "threads": 4
+    }
+  ],
+  "platform": "Linux x86-64 CPU",
+  "scope": "Two short questions. Direct and streamed addition, then a streamed follow-up with history. Timings include startup. Hosts and memory limits differ. Each run includes an access-key check. No GPU or long-context evaluation.",
+  "server": "0.2.0",
+  "server_sha256": "b27d7733580cb7452b165b67a8d9902bf60a702de79f28b87f89689cefdcba9f",
+  "templates": {
+    "1.0": [
+      {
+        "case": "addition",
+        "low": true,
+        "same": true,
+        "today": true,
+        "tokens": 73
+      },
+      {
+        "case": "copy",
+        "low": true,
+        "same": true,
+        "today": true,
+        "tokens": 73
+      },
+      {
+        "case": "capital",
+        "low": true,
+        "same": true,
+        "today": true,
+        "tokens": 69
+      },
+      {
+        "case": "spanish",
+        "low": true,
+        "same": true,
+        "today": true,
+        "tokens": 74
+      },
+      {
+        "case": "quantity",
+        "low": true,
+        "same": true,
+        "today": true,
+        "tokens": 81
+      },
+      {
+        "case": "field",
+        "low": true,
+        "same": true,
+        "today": true,
+        "tokens": 83
+      },
+      {
+        "case": "color",
+        "low": true,
+        "same": true,
+        "today": true,
+        "tokens": 74
+      },
+      {
+        "case": "sort",
+        "low": true,
+        "same": true,
+        "today": true,
+        "tokens": 77
+      },
+      {
+        "case": "history",
+        "low": true,
+        "same": true,
+        "today": false,
+        "tokens": 57
+      },
+      {
+        "case": "unicode",
+        "low": true,
+        "same": true,
+        "today": true,
+        "tokens": 68
+      }
+    ],
+    "1.5": [
+      {
+        "case": "addition",
+        "low": true,
+        "same": true,
+        "today": true,
+        "tokens": 169
+      },
+      {
+        "case": "copy",
+        "low": true,
+        "same": true,
+        "today": true,
+        "tokens": 169
+      },
+      {
+        "case": "capital",
+        "low": true,
+        "same": true,
+        "today": true,
+        "tokens": 165
+      },
+      {
+        "case": "spanish",
+        "low": true,
+        "same": true,
+        "today": true,
+        "tokens": 170
+      },
+      {
+        "case": "quantity",
+        "low": true,
+        "same": true,
+        "today": true,
+        "tokens": 177
+      },
+      {
+        "case": "field",
+        "low": true,
+        "same": true,
+        "today": true,
+        "tokens": 179
+      },
+      {
+        "case": "color",
+        "low": true,
+        "same": true,
+        "today": true,
+        "tokens": 170
+      },
+      {
+        "case": "sort",
+        "low": true,
+        "same": true,
+        "today": true,
+        "tokens": 173
+      },
+      {
+        "case": "history",
+        "low": true,
+        "same": true,
+        "today": true,
+        "tokens": 182
+      },
+      {
+        "case": "unicode",
+        "low": true,
+        "same": true,
+        "today": true,
+        "tokens": 164
+      }
+    ]
+  },
+  "token_check": "Prompt IDs compared between native and llama.cpp b13638 with a GGUF header fixture. A supplied system history overrides the 1.0 default date."
+}

@@ -5,15 +5,18 @@ from __future__ import annotations
 import io
 import json
 import unittest
+from datetime import date
+from unittest.mock import patch
 
-from app import MODEL, App, Finish, encode
-from engines import GGUF, Llama, Native, check_tokens, prompt_suffix
+from app import MODEL, MODEL_15, App, Finish, encode
+from engines import GGUF, Llama, Native, check_tokens, prompt_suffix, template_options
 
 KEY = b"x" * 32
 TURN = {"role": "user", "content": "Answer in Spanish."}
 
 
 class Fixture:
+    model_id = MODEL
     credit = GGUF
     layout = "test"
     context = 2048
@@ -64,6 +67,30 @@ class Chat(unittest.TestCase):
             self.assertEqual(events.pop(), b"[DONE]")
             return [json.loads(e) for e in events]
         return json.loads(body)
+
+    def test_template_date_and_effort(self):
+        with patch("engines.date") as dates:
+            dates.today.return_value = date(2026, 12, 24)
+            for release, key in (("1.0", "reasoning_strength"), ("1.5", "reasoning_effort")):
+                self.assertEqual(
+                    template_options(release),
+                    {"current_date": "2026-12-24", key: "low"},
+                )
+
+    def test_release_specific_model_names(self):
+        self.engine.model_id = MODEL_15
+        self.assertIn("error", self.send())
+        self.assertEqual(self.status, 404)
+        self.assertEqual(self.send({"model": MODEL_15})["model"], MODEL_15)
+        listing = self.send(
+            headers={"REQUEST_METHOD": "GET", "PATH_INFO": "/v1/models"}
+        )
+        self.assertEqual(listing["data"][0]["id"], MODEL_15)
+        stream = self.send({"model": MODEL_15, "stream": True})
+        self.assertTrue(all(x["model"] == MODEL_15 for x in stream))
+        self.engine.model_id = MODEL
+        self.assertIn("error", self.send({"model": MODEL_15}))
+        self.assertEqual(self.status, 404)
 
     def test_usage_and_content_match_the_stream(self):
         full = self.send()

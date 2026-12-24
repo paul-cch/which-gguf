@@ -23,8 +23,16 @@ def main():
         max_retries=0,
         timeout=1800,
     ) as client:
+        models = client.models.list().data
+        if len(models) != 1 or models[0].id not in (
+            "loyal-puli-30b",
+            "loyal-puli-1.5-30b",
+        ):
+            raise RuntimeError("Expected one local Puli model.")
+        model = models[0].id
+        label = "Loyal Puli 1.5" if model == "loyal-puli-1.5-30b" else "Loyal Puli 30B"
         response = client.chat.completions.with_raw_response.create(
-            model="loyal-puli-30b",
+            model=model,
             messages=[{"role": "user", "content": prompt}],
             temperature=0,
             max_completion_tokens=128,
@@ -32,7 +40,7 @@ def main():
         )
         with response.parse() as stream:
             credit = response.headers.get("x-model-credit", "")
-            if "Loyal Puli 30B by Loyal (https://loyal.ai)" not in credit:
+            if f"{label} by Loyal (https://loyal.ai)" not in credit:
                 raise RuntimeError("The server did not return the model credit.")
             print(credit, file=sys.stderr, flush=True)
             reason = None

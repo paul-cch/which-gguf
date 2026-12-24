@@ -45,9 +45,11 @@
     byId('clipped').hidden = prompt + limit <= base;
     put('clipped', 'The context limit leaves ' + readable(base - prompt, 0) + (base - prompt === 1 ? ' token' : ' tokens') + ' for the reply.');
     put('probe', probe + ' --prompt-tokens ' + prompt + ' --max-tokens ' + limit);
-    put('chat', chat + ' --max-tokens ' + limit);
+    const folder = byId('source').value === 'repaired' ? 'Puli-checked' : 'Puli';
+    put('chat', chat.replace('Puli/chat.py',folder+'/chat.py') + ' --max-tokens ' + limit);
     for (const [button, initial] of responses) button.textContent = initial;
   }
+  byId('source').addEventListener('change', update);
   for (const field of fields) field.addEventListener('input', update);
   for (const button of presets) button.addEventListener('click', () => {
     byId('cap').value = button.dataset.limit;

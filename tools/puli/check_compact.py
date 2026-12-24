@@ -1,4 +1,4 @@
-"""Check compact Puli 1.5 against the original AVX2 layout at two layers."""
+"""Check compact Puli 1.0 or 1.5 against the original AVX2 layout at two layers."""
 
 import argparse
 import json
@@ -6,16 +6,16 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from puli_cpu import PULI_15_CREDIT
-from puli_cpu.files import PULI_15, check_files, check_host
+from puli_cpu import CREDIT, PULI_15_CREDIT
+from puli_cpu.files import check_files, check_host, select_release, snapshot
 from puli_cpu.mapped import EMBED, PackedFile
 from puli_cpu.model import PROJ, embed_rows, embed_tables, load_layer
 from safetensors import safe_open
 
 
-def check(directory):
-    check_host()
-    check_files(directory, release="1.5")
+def compare(directory, release):
+    # The first release also stores some signed 8-bit projections in layer 49.
+    layers = [0, 49] if release == "1.0" else [0, 51]
     rng = np.random.default_rng(254)
     ids = [200000, 1, 2, 127, 128, 100025, 201998, 202047]
     source = PackedFile(directory / "embedding.st")
@@ -27,7 +27,7 @@ def check(directory):
     total = 0
     sizes = {}
     with safe_open(directory / "scales.st", framework="np") as old:
-        for i in [0, 51]:
+        for i in layers:
             a = load_layer(directory, old, i)
             b = load_layer(directory, compact, i, compact=True)
             size = orig = 0
@@ -49,8 +49,8 @@ def check(directory):
             sizes[str(i)] = {"compact": size, "repacked": orig}
             del a, b
     return {
-        "credit": PULI_15_CREDIT,
-        "source": PULI_15.revision,
+        "credit": CREDIT if release == "1.0" else PULI_15_CREDIT,
+        "source": snapshot(release, False).revision,
         "layers": sizes,
         "same_floats": total,
         "embedding_rows": len(ids),
@@ -61,8 +61,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
     args = parser.parse_args()
-    print(PULI_15_CREDIT, file=sys.stderr, flush=True)
-    print(json.dumps(check(args.directory), sort_keys=True, indent=2))
+    check_host()
+    release = select_release(args.directory)
+    print(CREDIT if release == "1.0" else PULI_15_CREDIT, file=sys.stderr, flush=True)
+    check_files(args.directory, release=release)
+    print(json.dumps(compare(args.directory, release), sort_keys=True, indent=2))
 
 
 if __name__ == "__main__":

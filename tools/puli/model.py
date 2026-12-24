@@ -30,6 +30,16 @@ if RELEASE == "1.5":
     REPO = "LoyalAI/Loyal-Puli-1.5-30B"
     REV = "a3a0fa4d2e87904e685058327d790f532a07efcf"
     MANIFEST = "ec050a1f22de9172e88a7d4a5b371649c4f59756fc738d239db758046d39b0cf"
+# The two alternative 1.0 manifests change only the unused README entry.
+# Preserve the original conversion revision in the GGUF metadata.
+MANIFESTS = {MANIFEST}
+if RELEASE == "1.0":
+    MANIFESTS.update(
+        {
+            "21507c0ac2432b6b07b52a54b263d9ec848880c1093ab4de5b957ea222f9913c",
+            "b27f69a8025511e55a0740a2b3ce112e934f89408a50e1f3af4d24f1f666726e",
+        }
+    )
 NAL = "a9ea0204df7b1a1c83b3bdef4019e388167688846f3dfa71f941ef53f0da8db3"
 BASE = f"https://huggingface.co/{REPO}"
 CREDIT = f"Based on {LABEL} by Loyal (https://loyal.ai). Converted to mixed Q4_K_M GGUF by Which GGUF?"
@@ -42,19 +52,40 @@ def sha(path):
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
-def fetch(name, expected, download):
+def source_directory(parser, args):
+    if args.source_dir is None:
+        return None
+    if args.download or getattr(args, "stream", False):
+        parser.error("Use --source-dir without --download or --stream.")
+    folder = args.source_dir.expanduser().resolve()
+    if not folder.is_dir() or WORK.resolve().is_relative_to(folder):
+        parser.error("Choose an existing source directory separate from the output.")
+    return folder
+
+
+def fetch(name, expected, download, source=None):
     if Path(name).name != name or name in {"", ".", ".."}:
         raise ValueError("Invalid input name")
-    path = WORK / name
+    if source is not None and download:
+        raise ValueError("An external model directory is read-only.")
+    path = (source or WORK) / name
+    # Hub snapshots and the CUDA preparation folder may link to shared blobs.
+    # Only follow them for a read-only source. Always verify the actual contents.
+    if path.is_symlink() and source is None:
+        raise ValueError(f"{name} must be a regular file in the conversion workspace")
     if path.exists():
-        if not path.is_file() or path.is_symlink() or sha(path) != expected:
+        if not path.is_file() or sha(path) != expected:
             raise ValueError(f"{name} checksum mismatch")
         return path
+    if source is not None:
+        raise FileNotFoundError(f"Missing {name} in the source directory.")
     if not download:
         raise FileNotFoundError(
             f"{name} missing. Read the license before using --download."
         )
     part = path.with_suffix(path.suffix + ".part")
+    if part.is_symlink():
+        raise ValueError(f"Unexpected link at {part.name}")
     for attempt in range(3):
         try:
             with (
@@ -80,10 +111,21 @@ def fetch(name, expected, download):
     raise RuntimeError("Download failed")
 
 
-def inputs(download=False):
+def inputs(download=False, source=None):
+    if source is not None and download:
+        raise ValueError("An external model directory is read-only.")
     WORK.mkdir(mode=0o700, parents=True, exist_ok=True)
-    fetch("LICENSE-NAL.txt", NAL, download)
-    listing = fetch("SHA256SUMS", MANIFEST, download).read_text().splitlines()
+    fetch("LICENSE-NAL.txt", NAL, download, source)
+    path = (source or WORK) / "SHA256SUMS"
+    if not path.exists():
+        fetch("SHA256SUMS", MANIFEST, download, source)
+    if not path.is_file() or (source is None and path.is_symlink()):
+        raise ValueError("Expected a regular SHA256SUMS file")
+    with path.open("rb") as stream:
+        raw = stream.read(65537)
+    if hashlib.sha256(raw).hexdigest() not in MANIFESTS:
+        raise ValueError("Unknown SHA256SUMS for this Puli release")
+    listing = raw.decode("utf-8").splitlines()
     hashes = {name: h for h, name in (line.split("  ") for line in listing)}
     for name in (
         "config.json",
@@ -94,7 +136,7 @@ def inputs(download=False):
         "LICENSE",
         "USAGE_POLICY.md",
     ):
-        fetch(name, hashes[name], download)
+        fetch(name, hashes[name], download, source)
     return hashes
 
 
@@ -158,8 +200,8 @@ def tensors():
         yield row("post_ffw_norm", "post_feedforward_layernorm", (h,))
 
 
-def vocabulary(writer):
-    doc = json.loads((WORK / "tokenizer.json").read_bytes())
+def vocabulary(writer, directory=WORK):
+    doc = json.loads((directory / "tokenizer.json").read_bytes())
     vocab = doc["model"]["vocab"]
     tokens = [None] * 202048
     types = [gguf.TokenType.NORMAL] * len(tokens)
@@ -186,13 +228,13 @@ def vocabulary(writer):
     writer.add_pad_token_id(200018)
     writer.add_add_bos_token(True)
     writer.add_add_sep_token(False)
-    writer.add_chat_template((WORK / "chat_template.jinja").read_text())
+    writer.add_chat_template((directory / "chat_template.jinja").read_text())
     writer.add_eot_token_id(200008)
 
 
-def header(dest):
-    cfg = json.loads((WORK / "config.json").read_bytes())["text_config"]
-    gen = json.loads((WORK / "generation_config.json").read_bytes())
+def header(dest, directory=WORK):
+    cfg = json.loads((directory / "config.json").read_bytes())["text_config"]
+    gen = json.loads((directory / "generation_config.json").read_bytes())
     writer = gguf.GGUFWriter(dest, "muse-glimmer")
     writer.add_type("model")
     writer.add_sampling_top_k(gen["top_k"])
@@ -229,7 +271,7 @@ def header(dest):
     writer.add_sliding_window_pattern(
         [x == "sliding_attention" for x in cfg["layer_types"]]
     )
-    vocabulary(writer)
+    vocabulary(writer, directory)
     writer.add_quantization_version(gguf.GGML_QUANT_VERSION)
     writer.add_file_type(gguf.LlamaFileType.MOSTLY_Q4_K_M)
     for t in tensors():

@@ -6,10 +6,10 @@ Powered by Loyal Puli 1.5 by [Loyal](https://loyal.ai). Which GGUF? reads the or
 
 Read the [license](https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B/blob/a3a0fa4d2e87904e685058327d790f532a07efcf/LICENSE-NAL.txt) and [usage policy](https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B/blob/a3a0fa4d2e87904e685058327d790f532a07efcf/USAGE_POLICY.md) first. The model is intended for adults. Section 10 requires attribution, including on private runs. Section 11 restricts integration with Anthropic products and use of the weights and outputs. The independent runner is MIT licensed.
 
-Use the [Linux wheel](https://github.com/paul-cch/which-gguf/releases/tag/puli-cpu-v0.2.0) with [uv](https://docs.astral.sh/uv/), glibc 2.34 or later and the GNU OpenMP runtime. Allow 9 GiB of free disk space for the model and environment. The first command downloads the program and the selected checkpoint. Leave off `--download` on later runs.
+Use the [Linux wheel](https://github.com/paul-cch/which-gguf/releases/tag/puli-cpu-v0.3.0) with [uv](https://docs.astral.sh/uv/), glibc 2.34 or later and the GNU OpenMP runtime. Allow 9 GiB of free disk space for the model and environment. The first command downloads the program and the selected checkpoint. Leave off `--download` on later runs.
 
 ```sh
-wheel=https://github.com/paul-cch/which-gguf/releases/download/puli-cpu-v0.2.0/which_gguf_puli_cpu-0.2.0-cp312-cp312-linux_x86_64.whl
+wheel=https://github.com/paul-cch/which-gguf/releases/download/puli-cpu-v0.3.0/which_gguf_puli_cpu-0.3.0-cp312-cp312-linux_x86_64.whl
 uvx --python 3.12 --from "$wheel" puli-cpu --release 1.5 --download --compact -i
 ```
 
@@ -22,7 +22,7 @@ uvx --python 3.12 --from "$wheel" puli-cpu --release 1.5 --model-dir ./Puli1.5 -
 
 1. **Use `--compact` for limited RAM.** The runner maps the 6.95 GB of packed weight files read-only. Each worker expands one ternary row at a time. This avoids a second checkpoint on disk. A machine that cannot keep the active weights in RAM will read them from disk repeatedly and can be very slow.
 2. **Leave off `--compact` for repeated use with more RAM.** The runner unpacks the same codes once into an AVX2 layout in memory. Both paths use the same tokenizer and arithmetic. Use `--precise` to reduce activation rounding error.
-3. **Keep `--release 1.5` on every invocation.** The default is still Puli 1.0 so existing commands keep working. Each release has its own pinned files and cache. The older `--mapped` download only works with Puli 1.0.
+3. **Select the version for downloads and cached runs.** Use `--release 1.5` for Puli 1.5. The default is 1.0. With an existing `--model-dir`, the runner can identify either release from its checksum list. An explicit choice must match. Each release has its own pinned files and cache. The older `--mapped` download only works with Puli 1.0.
 
 Puli 1.5 uses `reasoning_effort` in its chat template. The runner requests low effort and opens the answer channel directly. Use `--think low` to allow a separate reasoning step. Interactive mode caches only the fixed prompt prefix. Each input starts a new conversation. The limit is 8,192 tokens including the template and reply.
 
@@ -40,12 +40,21 @@ Use the original 7 GB download on an x86-64 Linux machine with AVX2 and FMA. The
 
 ### Try Puli 1.0
 
-[Open the CPU notebook in Colab](https://colab.research.google.com/github/paul-cch/which-gguf/blob/puli-cpu-v0.1.0/puli-cpu/quickstart.ipynb) · [Read the notebook](quickstart.ipynb) · [Linux wheels for Python 3.11–3.14](https://github.com/paul-cch/which-gguf/releases/tag/puli-cpu-v0.1.0)
+**Already have the model?** Version 0.3.0 accepts [Loyal’s corrected list](https://huggingface.co/LoyalAI/Loyal-Puli-30B/tree/c3f0671a235f6a97c7be62a547ed7cb2117b607a), the [earlier list](https://huggingface.co/LoyalAI/Loyal-Puli-30B/tree/4050012f91e3fb088446b4938b4fbb3553564bc0) and the [separate CUDA repair folder](../tools/puli/cuda/). The three lists differ only in the README entry. All 55 weight files still have to match. The CPU runner checks the files it uses and can reuse its previous cache. It never needs a README repair.
+
+```sh
+puli-cpu --model-dir ./Puli --check
+puli-cpu --model-dir ./Puli --compact -i
+```
+
+Add `--compact` for either generation of the original packed files. It maps the existing download directly and trades CPU work for a smaller weight layout. The separate `--mapped` format already contains prepacked AVX2 data and cannot be combined with `--compact`.
+
+[Open the CPU notebook in Colab](https://colab.research.google.com/github/paul-cch/which-gguf/blob/puli-cpu-v0.3.0/puli-cpu/quickstart.ipynb) · [Read the notebook](quickstart.ipynb) · [Linux wheels for Python 3.11–3.14](https://github.com/paul-cch/which-gguf/releases/tag/puli-cpu-v0.3.0)
 
 With [uv](https://docs.astral.sh/uv/), use the CPython 3.12 wheel on x86-64 Linux with glibc 2.34 or later and the GNU OpenMP runtime. The first run downloads the program, its Python dependencies and the model. Subsequent runs can omit `--download`.
 
 ```sh
-wheel=https://github.com/paul-cch/which-gguf/releases/download/puli-cpu-v0.1.0/which_gguf_puli_cpu-0.1.0-cp312-cp312-linux_x86_64.whl
+wheel=https://github.com/paul-cch/which-gguf/releases/download/puli-cpu-v0.3.0/which_gguf_puli_cpu-0.3.0-cp312-cp312-linux_x86_64.whl
 uvx --python 3.12 --from "$wheel" puli-cpu --download -i
 ```
 
@@ -95,7 +104,7 @@ New local repacks correct the base model name in NOTICE. The runner verifies bot
 | `-` | Read a single plain-text prompt from stdin. |
 | `--quiet` | Hide progress and timing. The required model credit still goes to stderr. |
 
-By default, the runner renders Loyal’s template with low reasoning strength and prefills the user-facing answer marker. This skips the separate thinking channel. When you select `--think`, the runner waits for that marker and displays only the answer. It never executes a tool. The current CLI supports one text prompt at a time and 8,192 total tokens, including the template and reply. It does not expose a server. Generated answers can be incomplete, repetitive or incorrect.
+By default, the runner renders Loyal’s template with low reasoning strength and prefills the user-facing answer marker. This skips the separate thinking channel. When you select `--think`, the runner waits for that marker and displays only the answer. It never executes a tool. The CLI supports one text prompt at a time and 8,192 total tokens, including the template and reply. It does not expose a server. Generated answers can be incomplete, repetitive or incorrect.
 
 ## Install from source
 

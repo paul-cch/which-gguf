@@ -12,17 +12,15 @@
   const gib = bytes => (bytes/F.unit).toFixed(2) + ' GiB';
   const mib = bytes => (bytes/2**20).toFixed(1) + ' MiB';
   function state() {
+    const fixed = layout === 'gguf' && $('run').value === 'api';
     return {layout,ram:$('ram').valueAsNumber,reserve:$('reserve').valueAsNumber,
-      ctx:Number($('ctx').value),kv:$('kv').value,files:$('files').value,run:$('run').value};
+      ctx:fixed ? 2048 : Number($('ctx').value),kv:fixed ? 'f16' : $('kv').value,files:$('files').value,run:$('run').value};
   }
   function choose(mode) {
     layout = mode;
     if (mode === 'gguf' && $('files').value === 'cache') $('files').value = 'folder';
     for (const button of presses) button.setAttribute('aria-pressed',String(button.dataset.layout === mode));
-    $('ctx-label').hidden = $('kv-label').hidden = mode === 'packed';
-    $('budget').classList.toggle('four',mode === 'gguf');
     $('cache').hidden = $('cache').disabled = mode === 'gguf';
-    $('notebook').hidden = mode === 'gguf';
     $('files-link').href = mode === 'gguf' ? model : original;
     const link = document.createElement('a');
     link.href = 'https://loyal.ai';
@@ -33,7 +31,14 @@
   }
   function render(updateURL = true) {
     const s = state(), isGguf = s.layout === 'gguf';
+    const api = s.run === 'api', fixed = isGguf && api;
+    $('ctx').disabled = $('kv').disabled = fixed;
+    $('ctx-label').hidden = $('kv-label').hidden = !isGguf || fixed;
+    $('budget').classList.toggle('four',isGguf && !fixed);
+    $('notebook').hidden = isGguf || api;
     const valid = F.validate(s);
+    $('client').hidden = $('security').hidden = !api || !valid;
+    $('client-status').textContent = '';
     $('feedback').textContent = '';
     $('copy').disabled = $('share').disabled = !valid;
     $('issue').hidden = valid;
@@ -58,31 +63,35 @@
         $('key').children[i].textContent = ['Weights '+gib(b.weights),'KV '+mib(b.kv),'Compute '+mib(b.compute)][i];
       }
     }
-    $('switch').hidden = !(isGguf && b.margin < 0 && b.available >= 8*F.unit);
+    $('switch').hidden = !(isGguf && b.margin < 0 && b.available >= (api ? 10 : 8)*F.unit);
     let tip;
     if (isGguf) {
       tip = b.margin < 0 ? 'The planned buffers exceed your budget. A shorter context or smaller cache reduces them.' :
         b.margin < F.unit ? 'Less than 1 GiB remains for other runtime allocations. Leave more headroom if you can.' :
         'The buffers fit this budget. Actual process memory also includes the tokenizer and other allocations.';
       if (b.available < b.weights) tip = 'The weights alone exceed your budget. Reducing the context won’t close that gap.';
+      if (fixed) tip += ' The API uses a fixed 2K F16 context. Allow extra RAM for the server.';
       if (s.ctx > 2048 || s.kv !== 'f16') tip += ' This setting has an allocation plan only. The generation check used 2K with F16.';
     } else {
-      tip = b.margin < 0 ? 'Below the 8 GiB recommendation for short prompts. Disk reads can make generation very slow.' :
-        'This budget meets the 8 GiB recommendation for short prompts. The runner supports 8,192 total tokens. Long prompts can use more RAM.';
+      const goal = (api ? '10 GiB for the API' : '8 GiB for short prompts');
+      tip = b.margin < 0 ? 'Below the suggested ' + goal + '. Rereading weights from disk can take minutes.' :
+        'This budget meets the suggested ' + goal + '. Allow extra RAM for long prompts. The limit is 8,192 tokens including the reply.';
     }
     $('advice').textContent = tip;
     let req;
     if (isGguf) {
       req = (s.files === 'download' ? 'Install the Hugging Face CLI and allow 20 GiB of free disk. ' :
         'Run from the parent of Puli-GGUF. Use the original GGUF filename shown below. ');
-      req += s.run === 'check' ? 'Checks the entire file against the release hash. No inference runs.' :
+      req += api ? 'Use Python 3.11+ with llama-server b13638 on your path. The server verifies the entire GGUF.' :
+        s.run === 'check' ? 'Checks the entire file against the release hash. No inference runs.' :
         'Put llama-cli b13638 on your path. The command checks the full file before opening chat.';
     } else {
       req = 'Use uv on x86-64 Linux with AVX2, FMA, glibc 2.34+ and GNU OpenMP. ';
-      req += {download:'Allow 9 GiB of free disk. For later runs choose the runner’s cache.',folder:'Run from the parent of Puli1.5 or edit the folder name.',cache:'Uses the 1.5 checkpoint already in your default cache.'}[s.files];
-      req += s.run === 'check' ? ' The runner verifies the pinned files without generating text.' :
+      req += {download:'Allow '+(api ? 11 : 9)+' GiB of free disk. For later runs choose the runner’s cache.',folder:'Run from the parent of Puli1.5 or edit the folder name.',cache:'Uses the 1.5 checkpoint already in your default cache.'}[s.files];
+      if (!api) req += s.run === 'check' ? ' The runner verifies the pinned files without generating text.' :
         ' Each line starts fresh. Type /quit to exit.';
     }
+    if (api) req += ' Use curl in a trusted directory. Keep port 8123 on this computer.';
     $('requirements').textContent = req;
     $('command').textContent = F.command(s,data);
     if (updateURL) {
@@ -172,19 +181,22 @@
   async function copy(what) {
     const s = state();
     if (!F.validate(s)) return;
-    const text = what === 'share' ? url+'#'+new URLSearchParams(s) : F.command(s,data);
+    const request = what === 'request', status = $(request ? 'client-status' : 'feedback');
+    const text = request ? $('request').textContent : what === 'share' ? url+'#'+new URLSearchParams(s) : F.command(s,data);
     try {
       await navigator.clipboard.writeText(text);
-      $('feedback').textContent = what === 'share' ? 'Settings link copied. Only the options above are included.' : 'Command copied.';
+      status.textContent = request ? 'Request copied.' : what === 'share' ? 'Settings link copied. Only the options above are included.' : 'Command copied.';
     } catch (_) {
       if (what === 'share') {
         $('feedback').textContent = text;
       } else {
         const range = document.createRange();
-        range.selectNodeContents($('command'));
+        const area = $(request ? 'request' : 'command');
+        area.focus();
+        range.selectNodeContents(area);
         window.getSelection().removeAllRanges();
         window.getSelection().addRange(range);
-        $('feedback').textContent = 'Command selected. Use your device’s Copy action.';
+        status.textContent = 'Selected. Use your device’s Copy action.';
       }
     }
   }
@@ -222,7 +234,7 @@
     const res = await fetch('results.json');
     if (!res.ok) throw Error();
     data = await res.json();
-    if (Object.keys(data.checks).length !== 8 || data.signatures.length !== 10 ||
+    if (Object.keys(data.checks).length !== 8 || data.signatures.length !== 12 ||
       F.caches.some(k=>F.contexts.some(n=>data.plans[k][n].length!==3))) throw Error();
     for (const [key,label] of Object.entries(labels)) {
       const li=document.createElement('li');
@@ -238,6 +250,7 @@
     $('switch').onclick=()=>{ choose('packed'); render(); presses[0].focus(); };
     $('copy').onclick=()=>copy('copy');
     $('share').onclick=()=>copy('share');
+    $('copy-request').onclick=()=>copy('request');
     $('open').onclick=()=>$('local').click();
     $('local').onchange=()=>{
       const file=$('local').files[0];

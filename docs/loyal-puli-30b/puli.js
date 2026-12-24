@@ -2,9 +2,9 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const url = 'https://paul-cch.github.io/which-gguf/loyal-puli-30b/';
-  const wheel = 'https://github.com/paul-cch/which-gguf/releases/download/puli-cpu-v0.1.0/which_gguf_puli_cpu-0.1.0-cp312-cp312-linux_x86_64.whl';
-  const apiUrl = 'https://github.com/paul-cch/which-gguf/releases/download/puli-api-v0.1.0/puli-server.pyz';
-  const sha = 'a050ee468ce053b10ccd3bbd31bdb183347ec0ebe7d62f2355e6a6b17887dfca';
+  const wheel = 'https://github.com/paul-cch/which-gguf/releases/download/puli-cpu-v0.3.0/which_gguf_puli_cpu-0.3.0-cp312-cp312-linux_x86_64.whl#sha256=bdd1571ab0d02cabd235ae6320b5d50f8e5fb1cac0967e07520b4cf6e2a7e6ea';
+  const apiUrl = 'https://github.com/paul-cch/which-gguf/releases/download/puli-api-v0.2.0/puli-server.pyz';
+  const sha = 'b27d7733580cb7452b165b67a8d9902bf60a702de79f28b87f89689cefdcba9f';
   const folders = {original:'./Puli',mapped:'./Puli-AVX2',gguf:'./Puli-GGUF'};
   const model = folders.gguf + '/Loyal-Puli-30B-Q4_K_M.gguf';
   const repo = {
@@ -20,13 +20,13 @@
     gguf:'Based on Loyal Puli 30B by <a href="https://loyal.ai">Loyal</a>. Which GGUF? restored the projections and converted them to mixed Q4_K_M.'
   };
   const intro = {
-    original:'The smallest download. The CPU runner unpacks the weights each time it starts. Select “Use my folder” to keep an existing download.',
+    original:'The smallest download. Repack once at startup for repeated questions, or choose compact mode to read the original weights in place.',
     mapped:'The same AVX2 calculation, with the weights already in the right order. The runner checks the files and maps them directly. Keep <code>--mapped</code> on later runs.',
     gguf:'One file for an unmodified llama.cpp build. The example uses the CPU and keeps weight repacking off.'
   };
   const cpu = 'Use <a href="https://docs.astral.sh/uv/">uv</a> on x86-64 Linux with AVX2, FMA, glibc 2.34 or later and GNU OpenMP.';
   const gguf = 'Use <a href="https://github.com/ggml-org/llama.cpp/releases/tag/b13638">llama.cpp b13638</a> on Linux.';
-  const apiNotice = 'Use curl and a trusted directory. The server listens on <code>127.0.0.1:8123</code>. Any local process can connect by default. On a shared machine, <a href="https://github.com/paul-cch/which-gguf/tree/main/tools/puli/server#access-on-a-shared-computer">set a key first</a>.';
+  const apiNotice = 'Use curl and a trusted directory. The server listens on <code>127.0.0.1:8123</code>. Any local process can connect by default. On a shared machine, <a href="https://github.com/paul-cch/which-gguf/tree/puli-api-v0.2.0/tools/puli/server#access-on-a-shared-computer">set a key first</a>.';
   const allowed = {context:[2048,4096,8192,16384,32768,65536,131072],kv:['f16','q8_0','q4_0']};
   const valid = (n,low,high) => Number.isFinite(n) && Number.isInteger(n * 4) && n >= low && n <= high;
   const gib = n => n.toFixed(2) + ' GiB';
@@ -47,23 +47,23 @@
     } else if (!isGguf) parts.push('Ask one question per line and type <code>/quit</code> to stop.');
     return parts.join(' ');
   }
-  function command(ctx,kv,api,files) {
+  function command(ctx,kv,api,files,compact) {
     if (!allowed.context.includes(ctx) || !allowed.kv.includes(kv)) throw Error('Unsupported settings');
     const steps = [];
     if (api) steps.push(
-      '(test -e puli-server.pyz || curl -fsSL ' + apiUrl + ' -o puli-server.pyz)',
-      "echo '" + sha + "  puli-server.pyz' | sha256sum --check -"
+      '(test -e puli-server-0.2.0.pyz || curl -fsSL ' + apiUrl + ' -o puli-server-0.2.0.pyz)',
+      "echo '" + sha + "  puli-server-0.2.0.pyz' | sha256sum --check -"
     );
     if (mode !== 'gguf') {
       const source = files === 'fetch' ? ' --download' : files === 'folder' ? ' --model-dir "' + folders[mode] + '"' : '';
-      steps.push('wheel=' + wheel, (api ?
-        'uv run --no-project --python 3.12 --with "$wheel" python3 -I puli-server.pyz' :
+      steps.push("wheel='" + wheel + "'", (api ?
+        'uv run --no-project --python 3.12 --with "$wheel" python3 -I puli-server-0.2.0.pyz' :
         'uvx --python 3.12 --from "$wheel" puli-cpu') +
-        (mode === 'mapped' ? ' --mapped' : '') + source + (api ? '' : ' -i'));
+        ' --release 1.0' + (mode === 'mapped' ? ' --mapped' : compact ? ' --compact' : '') + source + (api ? '' : ' -i'));
     } else {
       if (files === 'fetch') steps.push('hf download ' + repo.gguf +
         ' Loyal-Puli-30B-Q4_K_M.gguf --revision v1.0 --local-dir ' + folders.gguf);
-      if (api) steps.push('python3 -I puli-server.pyz --gguf "' + model + '"');
+      if (api) steps.push('python3 -I puli-server-0.2.0.pyz --release 1.0 --gguf "' + model + '"');
       else steps.push(
         'model="' + model + '"',
         'echo "4bcd1814593ed03f02246c11462d9ab690b297b81ec052760779e97e6ae05ea4  $model" | sha256sum --check -',
@@ -78,6 +78,7 @@
   function parameters() {
     const p = new URLSearchParams(location.hash.slice(1));
     mode = Object.hasOwn(repo,p.get('layout')) ? p.get('layout') : 'mapped';
+    $('packing').value = p.get('packing') === 'compact' ? 'compact' : 'repack';
     $('run').value = p.get('run') === 'api' ? 'api' : 'chat';
     $('files').value = ['fetch','cache','folder'].includes(p.get('files')) ? p.get('files') : 'fetch';
     const ram = Number(p.get('ram'));
@@ -93,6 +94,8 @@
   function render() {
     const isGguf = mode === 'gguf';
     const api = $('run').value === 'api';
+    const compact = mode === 'original' && $('packing').value === 'compact';
+    $('packing-choice').hidden = mode !== 'original';
     $('cached').disabled = isGguf;
     if (isGguf && $('files').value === 'cache') $('files').value = 'folder';
     const files = $('files').value;
@@ -107,11 +110,12 @@
     $('get-model').href = $('weights').href = 'https://huggingface.co/' + repo[mode];
     $('requirements').innerHTML = requirements(api,files);
     $('feedback').textContent = $('client-status').textContent = '';
-    const used = isGguf ? data.plans[kv][ctx]/2**30 : data.peak_rss_kib[mode]/2**20;
-    $('metric').textContent = isGguf ? 'Planned buffers' : 'Measured short-run peak';
+    const suggested = api ? 10 : 8;
+    const used = compact ? suggested : isGguf ? data.plans[kv][ctx]/2**30 : data.peak_rss_kib[mode]/2**20;
+    $('metric').textContent = compact ? 'Suggested free RAM' : isGguf ? 'Planned buffers' : 'Measured short-run peak';
     $('used').textContent = gib(used);
     const space = ram-reserve, delta = space-used;
-    const caution = !ready || (isGguf ? delta < .5 : space < 10);
+    const caution = !ready || (compact ? delta < 0 : isGguf ? delta < .5 : space < 10);
     $('usable').textContent = ready ? gib(space) : '—';
     $('margin-label').textContent = ready && delta < 0 ? 'Shortfall' : 'Difference';
     $('margin').textContent = ready ? gib(Math.abs(delta)) : '—';
@@ -120,18 +124,22 @@
     $('client').hidden = $('command').hidden || !api;
     $('command-title').textContent = $('command').hidden ? 'Linux requirements' : api ? 'Start the local API' : 'Run on Linux';
     $('share').disabled = !ready;
-    $('command').textContent = $('command').hidden ? '' : command(ctx,kv,api,files);
+    $('command').textContent = $('command').hidden ? '' : command(ctx,kv,api,files,compact);
     if (!ready) {
       $('advice').textContent = 'Enter 1 to 2,048 GiB of RAM in quarter-GiB steps. Keep less than the total free.';
       return;
     }
     const p = new URLSearchParams({layout:mode,ram,reserve});
     if (api) p.set('run','api');
+    if (compact) p.set('packing','compact');
     if (files !== 'fetch') p.set('files',files);
     if (isGguf && !api) { p.set('ctx',ctx); p.set('kv',kv); }
     link = url + '#' + p;
     try { history.replaceState(null,'','#'+p); } catch { /* Restricted frame */ }
-    if (delta < 0) {
+    if (compact) {
+      $('advice').textContent = (delta < 0 ? 'Below' : 'Meets') + ' the ' + suggested +
+        ' GiB recommendation for short prompts. Compact mode maps the original files. If the weights cannot stay in RAM, even short replies can take minutes.';
+    } else if (delta < 0) {
       $('advice').textContent = isGguf ? 'The planned buffers exceed this budget. Try the original or mapped weights on a compatible Linux CPU.' :
         'This budget is below the measured peak. Use a larger machine for this run.';
     } else if (isGguf) {
@@ -198,7 +206,7 @@
     for (const button of document.querySelectorAll('[data-layout]')) button.addEventListener('click',() => {
       mode = button.dataset.layout;render();
     });
-    for (const key of ['ram','reserve','context','kv','run','files']) $(key).addEventListener('input',render);
+    for (const key of ['ram','reserve','context','kv','run','files','packing']) $(key).addEventListener('input',render);
     window.addEventListener('hashchange',parameters);
     $('copy').onclick = () => copy('command');
     $('copy-request').onclick = () => copy('request');

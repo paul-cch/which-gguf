@@ -1,48 +1,51 @@
 {
-  "date": "2026-12-24",
-  "source": "LoyalAI/Loyal-Puli-30B",
-  "revision": "4050012f91e3fb088446b4938b4fbb3553564bc0",
-  "system": "Linux x86-64 CPU",
-  "check_sha256": "fde6b93a36ac8872bd44f20850cf0ffbc9ee80e485d5d23babf85a1bb9fae340",
-  "matrix_test_sha256": "bb4450f5f517a035b8d1126ca114fe8143c3eb45aaa5efa6c726a7ec722b85b5",
-  "loader": "unpack.py check() in isolation",
-  "loader_file_sha256": "f7639bc4d087ad6ee6f2a6883b44ebbd4cdde2965f089186793fb8eae5ca3b9d",
-  "original_error": "Checksum failed for README.md",
-  "manifest_sha256": "653cf2ffb831cb5c1bd9e1bedd394858b1ea7921a18c129bcb04260bf06a5f16",
-  "prepared_manifest_sha256": "b27f69a8025511e55a0740a2b3ce112e934f89408a50e1f3af4d24f1f666726e",
-  "card_before": "905a005975929276a8fd3ac64d2f611c745c1866eed9f22715022116896097f7",
-  "card_current": "bdabbf40dfbf68a6320190b45977e0046590b151bbe7addca483fdcdb4410441",
-  "changed_entries": [
-    "README.md"
-  ],
-  "verified_entries": 72,
-  "linked_files": 56,
-  "packed_file_bytes": 6969237368,
-  "original_folder_unchanged": true,
-  "template_input_tokens": 61,
-  "template_sample": "Why does ice float?",
-  "reasoning_strength": "low",
-  "global_cache_bytes_256_reply": 4219904,
-  "global_cache_bytes_default": 1744830464,
-  "offline_compilation": {
-    "kernels": [
-      "_mv",
-      "_expand"
+  "check_sha256": "a02c094284fd390d06e7fd3ea0294fa4d6c0bacd8ada0f5f90328454adb54108",
+  "gpu_executed": false,
+  "kernel_test_date_utc": "2026-12-24",
+  "legacy_10": {
+    "changed_entries": [
+      "README.md"
     ],
-    "sm": [
+    "linked_files": 56,
+    "manifest_sha256": "653cf2ffb831cb5c1bd9e1bedd394858b1ea7921a18c129bcb04260bf06a5f16",
+    "official_check_after_repair": true,
+    "original_error": "Checksum failed for README.md",
+    "prepared_manifest_sha256": "b27f69a8025511e55a0740a2b3ce112e934f89408a50e1f3af4d24f1f666726e",
+    "revision": "4050012f91e3fb088446b4938b4fbb3553564bc0",
+    "source_unchanged": true,
+    "verified_after_repair": 72
+  },
+  "loader_sha256": "f7639bc4d087ad6ee6f2a6883b44ebbd4cdde2965f089186793fb8eae5ca3b9d",
+  "matrix_test_sha256": "77e160762eab3324fa7bd2342143f7c66580a154e3b8039261c3eb89b27c455a",
+  "official_loader": "Isolated check() from unpack.py",
+  "platform": "Linux x86-64, Python 3.12, PyTorch 2.16.0+cpu, Triton 3.9.0, Transformers 5.27.1, tokenizers 0.23.3, safetensors 0.8.0",
+  "puli_10": {
+    "manifest_sha256": "21507c0ac2432b6b07b52a54b263d9ec848880c1093ab4de5b957ea222f9913c",
+    "official_check": true,
+    "packed_bytes": 6969237368,
+    "repair_needed": false,
+    "revision": "c3f0671a235f6a97c7be62a547ed7cb2117b607a",
+    "source_unchanged": true,
+    "verified": 72
+  },
+  "puli_15": {
+    "manifest_sha256": "ec050a1f22de9172e88a7d4a5b371649c4f59756fc738d239db758046d39b0cf",
+    "official_check": true,
+    "packed_bytes": 6953901944,
+    "repair_needed": false,
+    "revision": "a3a0fa4d2e87904e685058327d790f532a07efcf",
+    "source_unchanged": true,
+    "verified": 70
+  },
+  "triton_per_release": {
+    "cpu_cases": 8,
+    "offline_compile": 32,
+    "targets": [
       80,
       86,
       89,
       120
     ],
-    "builds": 32,
-    "triton": "3.9.0",
-    "packed_ops_sha256": "a64a90795bef1dd932663480d842c92406d66ab226644ee8c5928f9ab1541218"
-  },
-  "cpu_interpreter": {
-    "cases": 8,
-    "truncating_bf16_cases": 2
-  },
-  "gpu_execution": false,
-  "peak_vram_bytes": null
+    "ternary_bf16_truncated_store_cases": 2
+  }
 }

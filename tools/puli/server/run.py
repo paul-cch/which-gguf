@@ -9,16 +9,20 @@ import sys
 import time
 from pathlib import Path
 
-from app import MAX_BYTES, MODEL, App
-from engines import GGUF, MAPPED, ORIGINAL, load
+from app import MAX_BYTES, App
+from engines import identify, load
 from waitress import create_server
 
-TERMS = "https://huggingface.co/LoyalAI/Loyal-Puli-30B/blob/4050012f91e3fb088446b4938b4fbb3553564bc0/LICENSE-NAL.txt"
+TERMS = "https://huggingface.co/LoyalAI/Loyal-Puli-30B/blob/c3f0671a235f6a97c7be62a547ed7cb2117b607a/LICENSE-NAL.txt"
+
+
+TERMS_15 = "https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B/blob/a3a0fa4d2e87904e685058327d790f532a07efcf/LICENSE-NAL.txt"
 
 
 def arguments(argv=None):
     cli = argparse.ArgumentParser(
-        description=__doc__, epilog="Read the model terms before use. " + TERMS
+        description=__doc__,
+        epilog=f"Read the model terms before use. Puli 1.0 {TERMS} Puli 1.5 {TERMS_15}",
     )
     source = cli.add_mutually_exclusive_group()
     source.add_argument(
@@ -31,6 +35,17 @@ def arguments(argv=None):
         "--llama-server", help="Path or command for llama-server. Only with --gguf."
     )
     cli.add_argument(
+        "--release",
+        choices=("1.0", "1.5"),
+        help="Detect from local files, or choose a download or cache. Default download is 1.0.",
+    )
+    layout = cli.add_mutually_exclusive_group()
+    layout.add_argument(
+        "--compact",
+        action="store_true",
+        help="Map the original files read-only, with less working memory.",
+    )
+    layout.add_argument(
         "--mapped",
         action="store_true",
         help="Use the prepared AVX2 layout instead of the original.",
@@ -57,9 +72,11 @@ def arguments(argv=None):
         args.port == 0 or 1024 <= args.port <= 65535
     ):
         cli.error("Use 1 to 128 CPU threads and a port from 1024 to 65535, or 0.")
-    if args.gguf and (args.mapped or args.download):
+    if args.mapped and args.release == "1.5":
+        cli.error("--mapped only supports Puli 1.0.")
+    if args.gguf and (args.mapped or args.compact or args.download):
         cli.error(
-            "For --gguf, supply the existing file without --mapped or --download."
+            "For --gguf, supply the existing file without --mapped, --compact or --download."
         )
     if args.llama_server and not args.gguf:
         cli.error("Use --llama-server with --gguf.")
@@ -85,7 +102,7 @@ def serve(engine, key, port):
         if server.effective_host != "127.0.0.1":
             raise RuntimeError("Expected a loopback listener.")
         print(
-            f"Ready at http://127.0.0.1:{server.effective_port}/v1 · model {MODEL}",
+            f"Ready at http://127.0.0.1:{server.effective_port}/v1 · model {engine.model_id}",
             file=sys.stderr,
             flush=True,
         )
@@ -119,10 +136,21 @@ def main():
             file=sys.stderr,
         )
         return 2
-    credit = GGUF if args.gguf else MAPPED if args.mapped else ORIGINAL
+    try:
+        args.release, credit = identify(args)
+    except ImportError:
+        print(
+            "Install the Puli CPU 0.3.0 wheel for the original or AVX2 files.",
+            file=sys.stderr,
+        )
+        return 1
+    except (OSError, ValueError) as error:
+        print(f"Could not identify the model. {error}", file=sys.stderr)
+        return 1
     print(credit, file=sys.stderr, flush=True)
     print(
-        "Model terms apply. No integration with Anthropic products. " + TERMS,
+        "Model terms apply. No integration with Anthropic products. "
+        + (TERMS_15 if args.release == "1.5" else TERMS),
         file=sys.stderr,
         flush=True,
     )

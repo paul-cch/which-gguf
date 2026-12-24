@@ -176,7 +176,7 @@ For another example, open [gpt-oss-120b Q8_0](https://paulccg-which-gguf.static.
 
 **[Qwen4-35B-A3B in 15.23 GiB on disk](https://paulccg-which-gguf.static.hf.space/qwen4-engram/index.html)** with a smaller lookup table. Compare 4,096 predictions per version, check CPU memory and get the command for [the smaller files](https://huggingface.co/paulccg/Qwen4-35B-A3B-Engram-GGUF). You can reuse Unsloth’s UD-IQ2_XXS or UD-Q3_K_XL first file.
 
-**[Run Loyal Puli 1.5 on a CPU](https://paulccg-which-gguf.static.hf.space/loyal-puli-1-5/index.html)**. Identify a file on your device, then choose the 6.98 GB packed download or 19.25 GB llama.cpp conversion. Get the Linux command for the files you have.
+**[Run Loyal Puli 1.5 on a CPU](https://paulccg-which-gguf.static.hf.space/loyal-puli-1-5/index.html)**. Identify a file on your device, then choose the 6.98 GB packed download or 19.25 GB llama.cpp conversion. Get the Linux command for the files you have. [Serve a local Chat Completions API](https://paulccg-which-gguf.static.hf.space/loyal-puli-1-5/index.html#layout=packed&run=api&files=folder) without another model download.
 
 **[Why can Puli 1.5 reserve 13 GiB for a short prompt?](https://paulccg-which-gguf.static.hf.space/loyal-puli-1-5/index.html#cuda)** On a 157-token prompt, `--max-tokens 512` cuts the packed CUDA runner’s full-attention cache to 8.49 MiB. Change either token count to see what the cache needs. We checked tensor shapes on CPU. Other allocations add to peak VRAM.
 
@@ -184,9 +184,9 @@ Powered by Loyal Puli 1.5 by [Loyal](https://loyal.ai) with the original weights
 
 **[Can a 16 GiB laptop run Loyal Puli 30B?](https://paulccg-which-gguf.static.hf.space/loyal-puli-30b/index.html)** We measured 7.73 GiB peak process memory with the mapped Linux CPU files and 18.16 GiB with the llama.cpp GGUF on eight short prompts. Pick a layout and check the command for your machine.
 
-Already have the 7 GB download? [Start a local Puli API without vLLM](https://paulccg-which-gguf.static.hf.space/loyal-puli-30b/index.html#layout=original&run=api&files=folder). Reuse your folder and stream a reply from Python. [Server and client](https://github.com/paul-cch/which-gguf/tree/main/tools/puli/server)
+Already have the 7 GB download? [Start a local Puli 1.0 API without vLLM](https://paulccg-which-gguf.static.hf.space/loyal-puli-30b/index.html#layout=original&run=api&files=folder&packing=compact). Reuse your folder and stream a reply from Python. [Server and client](https://github.com/paul-cch/which-gguf/tree/main/tools/puli/server)
 
-**[Try packed Puli on NVIDIA](https://paulccg-which-gguf.static.hf.space/loyal-puli-30b/cuda.html)**. Test CUDA before downloading weights. If the loader stops at `Checksum failed for README.md`, [reuse your files](https://paulccg-which-gguf.static.hf.space/loyal-puli-30b/cuda.html#checksum). Loyal’s own checker passed all 72 entries in a separate folder. We haven’t measured peak VRAM.
+**[Try packed Puli on NVIDIA](https://paulccg-which-gguf.static.hf.space/loyal-puli-30b/cuda.html)**. Test CUDA before downloading weights. Current 1.0 and 1.5 files pass the checksum check. If an older 1.0 download stops at `Checksum failed for README.md`, [reuse your files](https://paulccg-which-gguf.static.hf.space/loyal-puli-30b/cuda.html#checksum). Loyal’s own checker passed all 72 entries in a separate folder. We haven’t measured peak VRAM.
 
 Powered by Loyal Puli 30B by [Loyal](https://loyal.ai) with the original files. Based on Loyal Puli 30B by [Loyal](https://loyal.ai) with the AVX2 repack or the mixed Q4_K_M conversion.
 

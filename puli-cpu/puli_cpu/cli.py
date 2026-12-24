@@ -19,6 +19,7 @@ from .files import (
     check_host,
     default_folder,
     download,
+    select_release,
     snapshot,
 )
 
@@ -190,8 +191,7 @@ def parser():
     cli.add_argument(
         "--release",
         choices=("1.0", "1.5"),
-        default="1.0",
-        help="Select the packed Puli checkpoint. Default is 1.0 for compatibility.",
+        help="Select the packed Puli checkpoint. Detects existing --model-dir files. New downloads default to 1.0.",
     )
     mode = cli.add_mutually_exclusive_group(required=True)
     mode.add_argument(
@@ -206,7 +206,7 @@ def parser():
     layout.add_argument(
         "--compact",
         action="store_true",
-        help="Map the original Puli 1.5 files directly. Reduces memory at the cost of extra decoding work.",
+        help="Map the original Puli 1.0 or 1.5 files directly. Reduces memory at the cost of extra decoding work.",
     )
     layout.add_argument(
         "--mapped",
@@ -263,8 +263,10 @@ def parser():
 def main():
     cli = parser()
     args = cli.parse_args()
-    if args.compact and args.release != "1.5":
-        cli.error("--compact needs --release 1.5.")
+    try:
+        args.release = select_release(args.model_dir, args.release)
+    except OSError as exc:
+        cli.error(f"Cannot read the model folder ({type(exc).__name__}).")
     if args.mapped and args.release != "1.0":
         cli.error("--mapped is only available for Puli 1.0.")
     credit = (

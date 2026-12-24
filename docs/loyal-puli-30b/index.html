@@ -33,7 +33,7 @@
       <h1>How much RAM does Loyal Puli 30B need?</h1>
       <p>Looking for the newer release? <a href="../loyal-puli-1-5/index.html">Check your files and run Puli 1.5 on a CPU</a>.</p>
       <p class="lead">On eight short prompts, the full 52-layer model peaked at 7.73 GiB with the mapped CPU files and 18.16 GiB with the llama.cpp GGUF. The original and mapped layouts produced the same 27 token IDs.</p>
-      <p>Already have the 7 GB download? <a href="#layout=original&amp;run=api&amp;files=folder">Start a local chat API with those files</a>. You can also <a href="https://colab.research.google.com/github/paul-cch/which-gguf/blob/puli-cpu-v0.1.0/puli-cpu/quickstart.ipynb">try the CPU notebook</a>. It checks the runtime before downloading weights.</p>
+      <p>Already have the 7 GB download? <a href="#layout=original&amp;run=api&amp;files=folder">Start a local chat API with those files</a>. You can also <a href="https://colab.research.google.com/github/paul-cch/which-gguf/blob/puli-cpu-v0.3.0/puli-cpu/quickstart.ipynb">try the CPU notebook</a>. It checks the runtime before downloading weights.</p>
       <p>Trying the packed model on NVIDIA? <a href="cuda.html">Check your GPU first</a> or <a href="cuda.html#checksum">fix the README checksum error</a> without downloading the weights again.</p>
     </div>
 
@@ -49,6 +49,7 @@
         <p id="explain"></p>
         <div class="options setup">
           <label>How will you use Puli?<select id="run"><option value="chat">Terminal chat</option><option value="api">Local API</option></select></label>
+          <label id="packing-choice" hidden>How to read the weights<select id="packing"><option value="repack">Repack at startup</option><option value="compact">Compact</option></select></label>
           <label>Model files<select id="files"><option value="fetch">Download weights</option><option value="folder">Use my folder</option><option id="cached" value="cache">Use puli-cpu cache</option></select></label>
         </div>
         <div class="options">
@@ -69,7 +70,7 @@
             <a id="weights" href="https://huggingface.co/paulccg/Loyal-Puli-30B-AVX2" rel="noopener" target="_blank">View files ↗</a>
           </div>
           <p id="requirements"></p>
-          <p>Read the <a href="https://huggingface.co/LoyalAI/Loyal-Puli-30B/blob/4050012f91e3fb088446b4938b4fbb3553564bc0/LICENSE-NAL.txt">model license</a> and <a href="https://huggingface.co/LoyalAI/Loyal-Puli-30B/blob/4050012f91e3fb088446b4938b4fbb3553564bc0/USAGE_POLICY.md">usage policy</a> before downloading. The model is intended for adults. Sections 10 and 11 cover attribution and restrictions involving Anthropic products.</p>
+          <p>Read the <a href="https://huggingface.co/LoyalAI/Loyal-Puli-30B/blob/c3f0671a235f6a97c7be62a547ed7cb2117b607a/LICENSE-NAL.txt">model license</a> and <a href="https://huggingface.co/LoyalAI/Loyal-Puli-30B/blob/c3f0671a235f6a97c7be62a547ed7cb2117b607a/USAGE_POLICY.md">usage policy</a> before downloading. The model is intended for adults. Sections 10 and 11 cover attribution and restrictions involving Anthropic products.</p>
           <pre id="command" aria-labelledby="command-title" tabindex="0"></pre>
           <div class="actions">
             <button type="button" class="primary" id="copy">Copy command</button>
@@ -78,13 +79,13 @@
           </div>
           <div id="client" hidden>
             <h3 id="client-title">Send a request</h3>
-            <p>Wait for <b>Ready</b>, then run this in another terminal. Keep the first terminal open. Stop the server with Ctrl+C.</p>
+            <p>Wait for <b>Ready</b>, then run this in another terminal. If you set a key, use the Python client below. Keep the first terminal open. Stop the server with Ctrl+C.</p>
             <pre tabindex="0" aria-labelledby="client-title" id="request">curl --noproxy '*' -iN http://127.0.0.1:8123/v1/chat/completions \
   -H 'Content-Type: application/json' \
   -d '{"model":"loyal-puli-30b","messages":[{"role":"user","content":"What is 17 + 25? Reply with just the number."}],"stream":true,"max_tokens":16,"temperature":0,"seed":44}'</pre>
             <div class="actions">
               <button type="button" class="outline" id="copy-request">Copy request</button>
-              <a href="https://github.com/paul-cch/which-gguf/tree/main/tools/puli/server">Python client and API guide ↗</a>
+              <a href="https://github.com/paul-cch/which-gguf/tree/puli-api-v0.2.0/tools/puli/server">Python client and API guide ↗</a>
               <span id="client-status" role="status"></span>
             </div>
           </div>
@@ -96,11 +97,11 @@
     <div class="prose">
       <h2>Can I serve Puli without vLLM?</h2>
       <p>Yes. Choose <b>Local API</b> above to use an OpenAI Chat Completions client on this computer. The server handles one text request at a time. It supports streaming and conversation history. It has no tools, image input or browser interface.</p>
-      <p>We sent the same three requests to each layout on a Linux CPU. All three returned 42 for 17 + 25, both directly and by stream, then Tokyo for a follow-up about Japan. The <a href="https://github.com/paul-cch/which-gguf/blob/main/data/puli-api.json">nine checks</a> also covered access keys and token counts. We used 8,192 tokens of context for the original and mapped weights and 2,048 for GGUF. The RAM measurements above come from separate short terminal runs.</p>
-      <p><a href="https://github.com/paul-cch/which-gguf/releases/tag/puli-api-v0.1.0">Download the 63 KB server and checker</a> · <a href="https://github.com/paul-cch/which-gguf/tree/main/tools/puli/server#access-on-a-shared-computer">Set an access key</a></p>
+      <p>With server 0.1.0 we sent three requests to each of the original, mapped and GGUF layouts on a Linux CPU. All three returned 42 for 17 + 25, both directly and by stream, then Tokyo for a follow-up about Japan. The <a href="https://github.com/paul-cch/which-gguf/blob/main/data/puli-api.json">nine checks</a> also covered access keys and token counts. We used 8,192 tokens of context for the original and mapped weights and 2,048 for GGUF. We repeated the requests with <a href="https://github.com/paul-cch/which-gguf/blob/puli-api-v0.2.0/data/puli-api-v0.2.0.json">version 0.2.0</a> on the original files, with and without compact mode. The RAM measurements above come from separate short terminal runs.</p>
+      <p><a href="https://github.com/paul-cch/which-gguf/releases/tag/puli-api-v0.2.0">Download the 64 KB server and checker</a> · <a href="https://github.com/paul-cch/which-gguf/tree/puli-api-v0.2.0/tools/puli/server#access-on-a-shared-computer">Set an access key</a></p>
 
       <h2>Which version should I download?</h2>
-      <p><b>Use <a href="https://huggingface.co/LoyalAI/Loyal-Puli-30B">Loyal’s original files</a> for the smallest download.</b> Our AVX2 runner converts the packed weights to an interleaved layout in memory each time it starts. On Apple silicon, see Loyal’s own MLX instructions.</p>
+      <p><b>Use <a href="https://huggingface.co/LoyalAI/Loyal-Puli-30B">Loyal’s original files</a> for the smallest download.</b> Choose <a href="#layout=original&amp;files=folder&amp;packing=compact">compact mode</a> to read your download directly. The default unpacks the weights once per session. On Apple silicon, see Loyal’s own MLX instructions.</p>
       <p><b>Use the <a href="https://huggingface.co/paulccg/Loyal-Puli-30B-AVX2">mapped layout</a> for repeated Linux runs.</b> The download is 1.51 GB larger. The runner can map it directly into memory. It still verifies the file hashes on each launch. Both options use the same <a href="https://github.com/paul-cch/which-gguf/tree/main/puli-cpu">CPU program</a>.</p>
       <p><b>Use the <a href="https://huggingface.co/paulccg/Loyal-Puli-30B-GGUF">GGUF</a> if you need standard llama.cpp.</b> It restores the input basis of each projection and quantizes the result a second time. This makes the file much larger and can change the answers.</p>
 
@@ -116,9 +117,9 @@
       <p>Each of the 52 layers also uses a learned transformation. The AVX2 runner keeps it in the calculation. The GGUF converter folds it back into the weights before applying the standard Q4_K and Q8_0 formats. The GGUF spends more bytes per weight to work in an unmodified llama.cpp build.</p>
 
       <h2>Code, data and terms</h2>
-      <p><a href="https://github.com/paul-cch/which-gguf/releases/tag/puli-cpu-v0.1.0">CPU wheels and notebook</a> · <a href="https://github.com/paul-cch/which-gguf/tree/main/tools/puli">GGUF conversion</a> · <a href="https://github.com/paul-cch/which-gguf/blob/main/tools/puli/probes.md">Protocol</a> · <a href="results.json">Measurements</a> · <a href="https://github.com/paul-cch/which-gguf/blob/main/data/puli-comparisons.csv">Case details</a> · <a href="https://github.com/paul-cch/which-gguf">Star the project</a></p>
+      <p><a href="https://github.com/paul-cch/which-gguf/releases/tag/puli-cpu-v0.3.0">CPU wheels and notebook</a> · <a href="https://github.com/paul-cch/which-gguf/tree/main/tools/puli">GGUF conversion</a> · <a href="https://github.com/paul-cch/which-gguf/blob/main/tools/puli/probes.md">Protocol</a> · <a href="results.json">Measurements</a> · <a href="https://github.com/paul-cch/which-gguf/blob/main/data/puli-comparisons.csv">Case details</a> · <a href="https://github.com/paul-cch/which-gguf">Star the project</a></p>
       <p>Powered by Loyal Puli 30B by <a href="https://loyal.ai">Loyal</a> with the original files. Based on Loyal Puli 30B by <a href="https://loyal.ai">Loyal</a> with the AVX2 repack or the restored and requantized GGUF. Both are independent community conversions.</p>
-      <p>Meta’s underlying Muse Glimmer model retains its <a href="https://huggingface.co/LoyalAI/Loyal-Puli-30B/blob/4050012f91e3fb088446b4938b4fbb3553564bc0/LICENSE">Apache 2.0 license</a>. Loyal’s modifications use the <a href="https://huggingface.co/LoyalAI/Loyal-Puli-30B/blob/4050012f91e3fb088446b4938b4fbb3553564bc0/LICENSE-NAL.txt">No Anthropic License v1.0</a>. Read the <a href="https://huggingface.co/LoyalAI/Loyal-Puli-30B/blob/4050012f91e3fb088446b4938b4fbb3553564bc0/USAGE_POLICY.md">usage policy</a>. The command builder runs in this tab. The model runs only when you execute a command on your own machine.</p>
+      <p>Meta’s underlying Muse Glimmer model retains its <a href="https://huggingface.co/LoyalAI/Loyal-Puli-30B/blob/c3f0671a235f6a97c7be62a547ed7cb2117b607a/LICENSE">Apache 2.0 license</a>. Loyal’s modifications use the <a href="https://huggingface.co/LoyalAI/Loyal-Puli-30B/blob/c3f0671a235f6a97c7be62a547ed7cb2117b607a/LICENSE-NAL.txt">No Anthropic License v1.0</a>. Read the <a href="https://huggingface.co/LoyalAI/Loyal-Puli-30B/blob/c3f0671a235f6a97c7be62a547ed7cb2117b607a/USAGE_POLICY.md">usage policy</a>. The command builder runs in this tab. The model runs only when you execute a command on your own machine.</p>
     </div>
   </article>
 </main>

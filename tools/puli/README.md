@@ -2,6 +2,8 @@
 
 ## Puli 1.5
 
+Already have the packed files? [Serve a local chat API](server/) with the original 6.98 GB, or [convert those files to GGUF](#reuse-a-local-checkpoint). For the API you can also use the published GGUF with llama-server b13638.
+
 **Using the packed CUDA runner?** [Why Puli 1.5 says 131K and how a reply cap changes cache memory](context/). The original runner can reserve 13 GiB for full attention alone on a short question.
 
 **Based on Loyal Puli 1.5 by [Loyal](https://loyal.ai).** Which GGUF? undoes the rotation of the packed projections and quantizes the restored weights to mixed Q4_K_M. This independent conversion runs the text model in stock llama.cpp. The [Linux CPU runner](../../puli-cpu/) can read the original packing directly.
@@ -23,7 +25,7 @@ The planned buffers use 18.13 GiB at 2K with an F16 cache. Leave room for your O
 
 Based on Loyal Puli 30B by [Loyal](https://loyal.ai). Which GGUF? restores the input basis of each packed projection and quantizes the result to mixed Q4_K_M for llama.cpp. This independent conversion supports text only.
 
-**Using the packed CUDA runner?** [Fix the README checksum error and test the GPU kernels](cuda/) with your existing download. The check keeps all 55 original weight files in place.
+**Using the packed CUDA runner?** [Check CUDA and your existing files](cuda/). Loyal fixed the README checksum for fresh downloads. The checker can prepare a separate run folder if you have the affected 23 December snapshot.
 
 **Already have the model?** [Serve the original files, the AVX2 layout or the GGUF](server/) with a local Chat Completions API on Linux. We tested history, direct replies and streaming on all three.
 
@@ -71,6 +73,24 @@ For the exact quantizer libraries used here, follow the [b13638 instructions](..
 
 With `--stream`, the converter discards only packed inputs it fetched for this run, after writing the corresponding checkpoint. The verifier may need to fetch four files again. Leave off `--stream` to retain all of them. Use a fresh working directory or one holding the exact pinned source. The tool refuses to replace a finished GGUF.
 
+### Reuse a local checkpoint
+
+Keep the original weights in place. In the build steps above, stop after `tools/puli/build.sh`. Run the following in the same shell, pointing `src` at the directory containing `SHA256SUMS`, the license, tokenizer and packed files. Choose a separate working directory with room for the 19.25 GB output and build files. A read-only folder or a Hugging Face cache snapshot with symbolic links works.
+
+```sh
+case "$PULI_RELEASE" in
+  1.0) src=./Puli; p="$WORKDIR/puli"; model="$p/Loyal-Puli-30B-Q4_K_M.gguf" ;;
+  1.5) src=./Puli1.5; p="$WORKDIR/puli-1.5"; model="$p/Loyal-Puli-1.5-30B-Q4_K_M.gguf" ;;
+esac
+python3 tools/puli/convert.py --source-dir "$src" &&
+python3 tools/puli/verify.py --source-dir "$src" --gguf "$model" --tokenizer "$LLAMA_LIB_DIR/llama-tokenize" &&
+(cd "$p" && sha256sum -c gguf-SHA256SUMS)
+```
+
+`--source-dir` verifies each input it uses. It rejects missing or changed files, a mismatched release and combinations with `--download` or `--stream`. For 1.0 it accepts the original list, [Loyal’s new list](https://huggingface.co/LoyalAI/Loyal-Puli-30B/blob/c3f0671a235f6a97c7be62a547ed7cb2117b607a/SHA256SUMS) and the separate [CUDA run folder](cuda/#prepare-a-run-folder). Only the README hash differs. The GGUF header keeps the original conversion revision. The conversion record includes the actual checksum list’s digest.
+
+In [the local-source checks](../../data/puli-local-conversion.json), we reproduced both GGUF headers and the full `blk.0.attn_gate.weight` tensor for each release. For each model we checked 198 selected rows and 93 token IDs. We compared the 1.5 rows with the complete GGUF. For 1.0, we repeated the independent arithmetic and token checks. We did not rebuild either entire file for this change. With the build dependencies installed, `python3 tools/puli/test_source.py` checks file handling without any weights.
+
 ## What the checks cover
 
 - `verification.json` reports byte lengths, digests and reconstruction errors for the finished tensors. Every encoded row goes through GGML validation. Matrix errors compare the stored weights with the restored BF16 rows.
@@ -98,11 +118,11 @@ All eight outputs were nonempty and stopped. Seven matched after normalization. 
 
 ## Compare the packed and repacked CPU paths
 
-**Powered by Loyal Puli 1.5 by [Loyal](https://loyal.ai).** The [CPU runner](../../puli-cpu/) quantizes activations. With `--compact`, it maps the unmodified checkpoint and decodes each ternary row as needed. This trades compute time for lower memory use. [Open the notebook](https://colab.research.google.com/github/paul-cch/which-gguf/blob/puli-cpu-v0.2.0/puli-cpu/quickstart-1.5.ipynb) or [read its code](../../puli-cpu/quickstart-1.5.ipynb). The notebook checks for 8 GiB of available RAM and 9 GiB of free disk.
+**Powered by Loyal Puli 1.5 by [Loyal](https://loyal.ai).** The [CPU runner](../../puli-cpu/) quantizes activations. With `--compact`, it maps the unmodified checkpoint and decodes each ternary row as needed. This trades compute time for lower memory use. [Open the notebook](https://colab.research.google.com/github/paul-cch/which-gguf/blob/puli-cpu-v0.3.0/puli-cpu/quickstart-1.5.ipynb) or [read its code](../../puli-cpu/quickstart-1.5.ipynb). The notebook checks for 8 GiB of available RAM and 9 GiB of free disk.
 
-[Our two-question test](../../data/puli-1.5-compact.json) used 2 CPU threads with a 2,100 MiB memory limit and a 64 MiB swap limit. Both answers matched. Peak process RSS was 2.04 GiB. It took **341 seconds** to check the files, prepare the model, process two questions and stop. A tight memory limit forces repeated disk reads. For everyday use, leave enough RAM for the 6.95 GB of weights, runtime and cache. This test shows that paging works. It gives no speed estimate for a machine with more RAM.
+[Our Puli 1.5 test with CPU runner 0.3.0](../../data/puli-1.5-compact-v0.3.0.json) used 2 CPU threads with a 2,100 MiB memory limit and a 64 MiB swap limit. Both answers matched. Peak process RSS was 2.05 GiB. It took **352.5 seconds** to check the files, prepare the model, process two questions and stop. A tight memory limit forces repeated disk reads. For everyday use, leave enough RAM for the 6.95 GB of weights, runtime and cache. This test shows that paging works. It gives no speed estimate for a machine with more RAM.
 
-To reproduce the arithmetic check, install the 0.2.0 CPU runner and point [check_compact.py](check_compact.py) at the verified original files. The check compares eight embedding rows and feeds the same five synthetic vectors into each projection of the first and last layers. All [1,239,040 output values](../../data/puli-1.5-kernels.json) matched across the two layouts in both activation modes. This covers selected layers. Whole-model outputs can differ between implementations.
+To reproduce the arithmetic check, install the 0.3.0 CPU runner and point [check_compact.py](check_compact.py) at the verified original files. The check compares eight embedding rows and feeds five synthetic vectors into each projection in two layers. We tested layers 0 and 51 for [1.5](../../data/puli-1.5-kernels.json), and 0 and 49 for [1.0](../../data/puli-1.0-kernels.json), including a signed 8-bit path in layer 49. Each comparison covered 1,239,040 outputs across two activation modes. All matched between compact and repacked layouts. This covers selected layers. Whole-model outputs can differ between implementations.
 
 ```sh
 python3 tools/puli/check_compact.py ./Puli1.5

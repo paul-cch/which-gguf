@@ -46,10 +46,10 @@ def guide():
         ):
             raise ValueError("Check signature size")
         signatures.append([size, digest, row["release"], row["layout"], row["kind"]])
-    if len(signatures) != 10 or len({t[1] for t in signatures}) != len(signatures):
+    if len(signatures) != 12 or len({t[1] for t in signatures}) != len(signatures):
         raise ValueError("Check identification table")
     batch = json.loads((DATA / "puli-1.5-batch.json").read_bytes())
-    compact = json.loads((DATA / "puli-1.5-compact.json").read_bytes())
+    compact = json.loads((DATA / "puli-1.5-compact-v0.3.0.json").read_bytes())
     for name, expected in compact["source"].items():
         src = ROOT / "puli-cpu" / "puli_cpu" / name
         if hashlib.sha256(src.read_bytes()).hexdigest() != expected:

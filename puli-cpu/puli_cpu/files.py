@@ -10,8 +10,13 @@ from pathlib import Path
 from typing import NamedTuple
 
 REPO = "LoyalAI/Loyal-Puli-30B"
-REV = "4050012f91e3fb088446b4938b4fbb3553564bc0"
-MANIFEST = "653cf2ffb831cb5c1bd9e1bedd394858b1ea7921a18c129bcb04260bf06a5f16"
+REV = "c3f0671a235f6a97c7be62a547ed7cb2117b607a"
+MANIFEST = "21507c0ac2432b6b07b52a54b263d9ec848880c1093ab4de5b957ea222f9913c"
+# These differ only in README.md, which the CPU runner never reads. Keep
+# accepting both the original release and our separate CUDA repair folder.
+LEGACY_REV = "4050012f91e3fb088446b4938b4fbb3553564bc0"
+ORIGINAL_MANIFEST = "653cf2ffb831cb5c1bd9e1bedd394858b1ea7921a18c129bcb04260bf06a5f16"
+PREPARED_MANIFEST = "b27f69a8025511e55a0740a2b3ce112e934f89408a50e1f3af4d24f1f666726e"
 NAL = "a9ea0204df7b1a1c83b3bdef4019e388167688846f3dfa71f941ef53f0da8db3"
 LICENSE = f"https://huggingface.co/{REPO}/blob/{REV}/LICENSE-NAL.txt"
 MAPPED_REPO = "paulccg/Loyal-Puli-30B-AVX2"
@@ -80,12 +85,19 @@ def required(mapped):
 
 def default_folder(mapped=False, release="1.0"):
     target = snapshot(release, mapped)
-    return (
+    cache = (
         Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache"))
         / "which-gguf"
         / "puli"
-        / ("avx2-" + MAPPED_MANIFEST[:12] if mapped else target.revision[:12])
     )
+    if mapped:
+        return cache / ("avx2-" + MAPPED_MANIFEST[:12])
+    fresh = cache / target.revision[:12]
+    # Keep an existing 1.0 cache in place instead of downloading a second copy.
+    old = cache / LEGACY_REV[:12]
+    if release == "1.0" and not fresh.exists() and (old / "SHA256SUMS").is_file():
+        return old
+    return fresh
 
 
 def check_host():
@@ -102,25 +114,55 @@ def check_host():
         )
 
 
-def verify(path, expected, *alternatives):
+def verify(path, expected):
     if not path.is_file():
         raise FileNotFoundError(
             f"Missing {path.name}. Use --download or point --model-dir to the packed model."
         )
     with path.open("rb") as f:
         digest = hashlib.file_digest(f, "sha256").hexdigest()
-    if digest != expected and digest not in alternatives:
+    if digest != expected:
         raise ValueError(
             f"{path.name} differs from the expected snapshot. No inference was run."
         )
 
 
+def read_manifest(directory):
+    path = directory / "SHA256SUMS"
+    if not path.is_file():
+        raise FileNotFoundError(
+            "Missing SHA256SUMS. Use --download or check --model-dir."
+        )
+    with path.open("rb") as f:
+        raw = f.read(65537)
+    return raw, hashlib.sha256(raw).hexdigest()
+
+
+def select_release(directory, release=None):
+    if release is not None:
+        return release
+    if directory is not None and (directory / "SHA256SUMS").is_file():
+        _, digest = read_manifest(directory)
+        if digest == PULI_15.manifest:
+            return "1.5"
+    return "1.0"
+
+
 def check_files(directory, *, mapped=False, release="1.0"):
     target = snapshot(release, mapped)
     verify(directory / "LICENSE-NAL.txt", NAL)
-    extra = (CORRECTED_MAPPED_MANIFEST,) if mapped else ()
-    verify(directory / "SHA256SUMS", target.manifest, *extra)
-    files = (directory / "SHA256SUMS").read_text().splitlines()
+    raw, digest = read_manifest(directory)
+    allowed = {target.manifest}
+    if mapped:
+        allowed.add(CORRECTED_MAPPED_MANIFEST)
+    elif release == "1.0":
+        allowed.update((ORIGINAL_MANIFEST, PREPARED_MANIFEST))
+    if digest not in allowed:
+        raise ValueError(
+            f"SHA256SUMS differs from the expected {target.repo} snapshot. Check --release and --model-dir."
+        )
+    # Parse the same bytes whose digest matched. Only the required files are used.
+    files = raw.decode("utf-8").splitlines()
     hashes = {name: h for h, name in (line.split("  ") for line in files)}
     for name in required(mapped):
         verify(directory / name, hashes[name])

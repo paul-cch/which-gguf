@@ -50,3 +50,11 @@ details p{font-size:16px;margin:0 0 10px}
  .masthead .brand img{width:29px;height:29px}
  .masthead{gap:6px}
 }
+
+#source{display:block;width:100%;margin:7px 0 16px;padding:10px 12px;min-height:44px;background:white;color:var(--ink);border:1px solid #81958e;border-radius:8px;font-size:16px}
+#source:focus-visible{outline:3px solid #076351;outline-offset:3px}
+@media(max-width:360px){
+ .masthead .brand{gap:5px;font-size:17px}
+ .masthead .brand img{width:26px;height:26px}
+ .masthead .primary{padding:7px 8px;font-size:12px}
+}

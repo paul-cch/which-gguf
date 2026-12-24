@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from http import HTTPStatus
 
 MODEL = "loyal-puli-30b"
+MODEL_15 = "loyal-puli-1.5-30b"
 MAX_BYTES = 512 * 1024
 ALLOWED = {
     "model",
@@ -102,13 +103,13 @@ def conversation(data):
     return messages
 
 
-def parse(data, context):
+def parse(data, context, model):
     if not isinstance(data, dict) or data.keys() - ALLOWED:
         raise Invalid(
             "Use only the documented chat options. Tools and images are unsupported."
         )
-    if data.get("model") != MODEL:
-        raise Invalid("Use model loyal-puli-30b.", 404)
+    if data.get("model") != model:
+        raise Invalid(f"Use model {model}.", 404)
     if "max_tokens" in data and "max_completion_tokens" in data:
         raise Invalid("Specify just one output limit.")
     limit = data.get("max_completion_tokens", data.get("max_tokens", 128))
@@ -208,7 +209,7 @@ class App:
             data = json.loads(env["wsgi.input"].read(n).decode("utf-8"))
         except (ValueError, RecursionError):
             raise Invalid("Could not read the JSON body.") from None
-        return parse(data, self.engine.context)
+        return parse(data, self.engine.context, self.engine.model_id)
 
     def __call__(self, env, start_response):
         # The WSGI server closes the iterator on disconnect, releasing the model.
@@ -231,7 +232,7 @@ class App:
             method, path = env["REQUEST_METHOD"], env["PATH_INFO"]
             if method == "GET" and path in ("/health", "/v1/models"):
                 model = {
-                    "id": MODEL,
+                    "id": self.engine.model_id,
                     "object": "model",
                     "owned_by": "LoyalAI",
                     "created": self.engine.created,
@@ -245,6 +246,7 @@ class App:
                     if path == "/v1/models"
                     else {
                         "status": "ok",
+                        "model": self.engine.model_id,
                         "busy": self.slot.locked(),
                         "layout": self.engine.layout,
                     }
@@ -266,7 +268,7 @@ class App:
                 base = {
                     "id": "chatcmpl-" + secrets.token_hex(12),
                     "created": int(time.time()),
-                    "model": MODEL,
+                    "model": self.engine.model_id,
                 }
                 chunk = {**base, "object": "chat.completion.chunk"}
                 if req.usage:

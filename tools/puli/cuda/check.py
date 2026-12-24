@@ -1,4 +1,4 @@
-"""Check Loyal Puli's packed CUDA runner locally, without fetching model weights.
+"""Check Loyal Puli 1.0 and 1.5 locally before running the packed CUDA model.
 
 Python 3.11+. Run with -I in a trusted environment. The default computes the
 global KV reservation using only the standard library. --gpu runs tiny kernels.
@@ -13,25 +13,60 @@ import os
 import shutil
 import sys
 from pathlib import Path
+from typing import NamedTuple
 
-REVISION = "4050012f91e3fb088446b4938b4fbb3553564bc0"
+
+class Release(NamedTuple):
+    name: str
+    repo: str
+    revision: str
+    manifest: str
+    context: int
+    prompt: int
+    cap: int
+    packed: int
+    download: int
+
+
+ORIGINAL = Release(
+    "Loyal Puli 30B",
+    "LoyalAI/Loyal-Puli-30B",
+    "c3f0671a235f6a97c7be62a547ed7cb2117b607a",
+    "21507c0ac2432b6b07b52a54b263d9ec848880c1093ab4de5b957ea222f9913c",
+    131_072,
+    61,
+    256,
+    6_969_237_368,
+    6_998_527_918,
+)
+PULI_15 = Release(
+    "Loyal Puli 1.5",
+    "LoyalAI/Loyal-Puli-1.5-30B",
+    "a3a0fa4d2e87904e685058327d790f532a07efcf",
+    "ec050a1f22de9172e88a7d4a5b371649c4f59756fc738d239db758046d39b0cf",
+    1_048_576,
+    157,
+    512,
+    6_953_901_944,
+    6_984_170_318,
+)
+RELEASES = {"1.0": ORIGINAL, "1.5": PULI_15}
+# Only the 23 December Puli 1.0 snapshot can use the separate repair folder.
+LEGACY_REV = "4050012f91e3fb088446b4938b4fbb3553564bc0"
 MANIFEST = "653cf2ffb831cb5c1bd9e1bedd394858b1ea7921a18c129bcb04260bf06a5f16"
 UPDATED = "b27f69a8025511e55a0740a2b3ce112e934f89408a50e1f3af4d24f1f666726e"
 OLD_CARD = "905a005975929276a8fd3ac64d2f611c745c1866eed9f22715022116896097f7"
 CARD = "bdabbf40dfbf68a6320190b45977e0046590b151bbe7addca483fdcdb4410441"
 LICENSE = "a9ea0204df7b1a1c83b3bdef4019e388167688846f3dfa71f941ef53f0da8db3"
 NCL = "8055b85ae95cf7145d2265bae1ef3ed5ea5d4c66ad3b8c1cccd77ffade1166af"
-DOWNLOAD = 6_998_527_378
-PACKED_FILES = 6_969_237_368
-CONTEXT = 131_072
 MIB, GIB = 2**20, 2**30
 
 
-def global_cache(prompt, reply):
+def global_cache(prompt, reply, context=ORIGINAL.context):
     """BF16 keys and values for all 13 full-attention layers in streaming.py."""
-    if not 0 < prompt < CONTEXT or (reply is not None and reply < 1):
+    if not 0 < prompt < context or (reply is not None and reply < 1):
         raise ValueError("Leave at least one token each for the prompt and reply.")
-    limit = min(CONTEXT, prompt + reply) if reply is not None else CONTEXT
+    limit = min(context, prompt + reply) if reply is not None else context
     return limit * 13 * 2 * 2 * 128 * 2
 
 
@@ -43,8 +78,26 @@ def check_file(path, expected):
             raise ValueError(f"Different {path.name}. Check the revision and download.")
 
 
+def read_manifest(path):
+    if not path.is_file():
+        raise ValueError("Missing SHA256SUMS. Use the complete model folder.")
+    with path.open("rb") as f:
+        raw = f.read(65537)
+    digest = hashlib.sha256(raw).hexdigest()
+    if digest in (MANIFEST, UPDATED):
+        return ORIGINAL._replace(
+            revision=LEGACY_REV, manifest=digest, download=6_998_527_378
+        ), raw
+    for release in RELEASES.values():
+        if digest == release.manifest:
+            return release, raw
+    raise ValueError("Unknown SHA256SUMS. Check the revision. No files changed.")
+
+
 def checked_manifest(raw):
     fingerprint = hashlib.sha256(raw).hexdigest()
+    if fingerprint in (ORIGINAL.manifest, PULI_15.manifest):
+        return raw
     if fingerprint not in (MANIFEST, UPDATED):
         raise ValueError("Different SHA256SUMS. Check the revision.")
     revised = raw.replace(
@@ -55,7 +108,7 @@ def checked_manifest(raw):
     return revised
 
 
-def check_directory(path, destination=None):
+def check_directory(path, destination=None, *, release=None):
     path = path.resolve(strict=True)
     if destination is not None and (
         destination.exists()
@@ -63,22 +116,23 @@ def check_directory(path, destination=None):
         or destination.resolve().is_relative_to(path)
     ):
         raise ValueError("Choose a new folder outside the source directory.")
-    manifest = path / "SHA256SUMS"
+    model, raw = read_manifest(path / "SHA256SUMS")
+    if release is not None and release != model:
+        raise ValueError("The selected release differs from the model folder.")
     check_file(path / "LICENSE-NAL.txt", LICENSE)
-    check_file(path / "LICENSE-NCL.txt", NCL)
-    if not manifest.is_file() or manifest.stat().st_size != 5629:
-        raise ValueError("Missing or unexpected SHA256SUMS. Check the revision.")
-    raw = manifest.read_bytes()
+    if model.repo == ORIGINAL.repo:
+        check_file(path / "LICENSE-NCL.txt", NCL)
     revised = checked_manifest(raw)
-    check_file(path / "README.md", CARD)
+    if model.revision == LEGACY_REV:
+        check_file(path / "README.md", CARD)
     if revised == raw:
         if destination is not None:
             raise ValueError(
-                "This manifest already matches the current README. Omit --prepare."
+                "This release needs no repair. Omit --prepare to check every file."
             )
     else:
         print(
-            "The published manifest expects an older README. The current card matches the pinned revision."
+            "The 23 December list expects an older README. The card matches the affected release."
         )
     entries = [line.split("  ") for line in revised.decode().splitlines()]
     for expected, name in entries:
@@ -200,7 +254,7 @@ def small_kernels(torch):
     )
 
 
-def gpu(cache):
+def gpu(cache, packed):
     import torch
 
     if sys.platform != "linux":
@@ -221,7 +275,7 @@ def gpu(cache):
         small_kernels(torch)
     free, total = torch.cuda.memory.mem_get_info()
     print(f"After these tests {free / GIB:.2f} GiB free of {total / GIB:.2f} GiB VRAM.")
-    difference = free - PACKED_FILES - cache
+    difference = free - packed - cache
     print(
         f"Free VRAM minus packed file sizes and global cache = {difference / GIB:+.2f} GiB."
     )
@@ -238,13 +292,17 @@ def gpu(cache):
 def main(argv=None):
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument(
-        "--prompt-tokens",
-        type=int,
-        default=61,
-        help="Include the template (default 61)",
+        "--release",
+        choices=RELEASES,
+        help="Defaults to 1.0. With --model-dir the manifest identifies the version.",
     )
     cli.add_argument(
-        "--max-tokens", type=int, default=256, help="Reply cap (default 256)"
+        "--prompt-tokens",
+        type=int,
+        help="Include the template. Default 61 for 1.0 or 157 for 1.5.",
+    )
+    cli.add_argument(
+        "--max-tokens", type=int, help="Reply cap. Default 256 for 1.0 or 512 for 1.5."
     )
     cli.add_argument(
         "--model-dir", type=Path, help="Verify an existing pinned Puli folder"
@@ -268,41 +326,56 @@ def main(argv=None):
         cli.error("Use --prepare with --model-dir alone.")
     if sys.version_info < (3, 11):  # noqa: UP036 - also distributed outside the project
         cli.error("Use Python 3.11 or later.")
-    if not 1 <= args.prompt_tokens < CONTEXT or not 1 <= args.max_tokens <= CONTEXT:
-        cli.error("Use 1–131071 prompt tokens and a reply cap of 1–131072.")
-    cache = global_cache(args.prompt_tokens, args.max_tokens)
-    print("Powered by Loyal Puli 30B by Loyal (https://loyal.ai)")
-    print(f"Checking settings for LoyalAI/Loyal-Puli-30B at {REVISION}")
-    print(
-        f"Global KV cache with {args.prompt_tokens} input tokens and --max-tokens {args.max_tokens}"
-    )
-    if args.prompt_tokens + args.max_tokens > CONTEXT:
-        print(
-            f"  The context limit leaves {CONTEXT - args.prompt_tokens} reply tokens."
+    model = RELEASES[args.release or "1.0"]
+    if args.model_dir is not None:
+        detected, _ = read_manifest(args.model_dir / "SHA256SUMS")
+        if args.release and model.repo != detected.repo:
+            cli.error(
+                f"This folder is for {detected.name}. Omit --release to detect it."
+            )
+        model = detected
+    prompt = model.prompt if args.prompt_tokens is None else args.prompt_tokens
+    cap = model.cap if args.max_tokens is None else args.max_tokens
+    if not 1 <= prompt < model.context or not 1 <= cap <= model.context:
+        cli.error(
+            f"Choose 1 to {model.context - 1} prompt tokens and a reply cap of 1 to {model.context}."
         )
-    print(
-        f"  {cache / MIB:.2f} MiB capped, {global_cache(args.prompt_tokens, None) / MIB:.0f} MiB uncapped"
-    )
+    cache = global_cache(prompt, cap, model.context)
+    default = global_cache(prompt, None, model.context)
+    print(f"Powered by {model.name} by Loyal (https://loyal.ai)")
+    print(f"Checking settings for {model.repo} at {model.revision}")
+    print(f"Global KV cache with {prompt} input tokens and --max-tokens {cap}")
+    if prompt + cap > model.context:
+        print(f"  The configured limit leaves {model.context - prompt} reply tokens.")
+    print(f"  {cache / MIB:.2f} MiB capped, {default / MIB:.0f} MiB uncapped")
+    if model == PULI_15:
+        print(
+            "  The uncapped runner uses 1,048,576 positions. Loyal advertises 131,072."
+        )
+        if prompt + cap > 131072:
+            print(
+                "  This setting exceeds the advertised context. Long-context quality is untested."
+            )
     print(
         "This counts 13 full-attention layers only. The 39 sliding layers use additional memory."
     )
     if args.model_dir is not None:
-        count = check_directory(args.model_dir, args.prepare)
+        count = check_directory(args.model_dir, args.prepare, release=model)
         print(
             f"Verified the model license, checksum manifest and {count} listed files."
         )
     else:
         free = shutil.disk_usage(".").free
         print(
-            f"Disk here has {free / GIB:.2f} GiB free. A fresh download takes {DOWNLOAD / GIB:.2f} GiB."
+            f"Disk here has {free / GIB:.2f} GiB free. A fresh download takes {model.download / GIB:.2f} GiB."
         )
-        if free <= DOWNLOAD:
+        if free <= model.download:
             print("Insufficient disk for a fresh download here. Use another drive.")
         print("Allow additional space for packages, caches and temporary files.")
     if args.gpu or args.imports:
         dependencies()
     if args.gpu:
-        gpu(cache)
+        gpu(cache, model.packed)
     else:
         print("No GPU test requested. Use --gpu to check a local NVIDIA environment.")
 

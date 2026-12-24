@@ -12,7 +12,7 @@ import gguf
 import ml_dtypes
 import numpy as np
 from convert import Projection, kernel, save
-from model import CREDIT, WORK, Q, fetch, inputs, tensors
+from model import CREDIT, WORK, Q, fetch, inputs, source_directory, tensors
 from safetensors import safe_open
 
 
@@ -68,16 +68,16 @@ def verify_stored(path, t, row, encoded):
             raise ValueError(f"{t.dst} differs on row {row}")
 
 
-def check_matrices(hashes, download, path):
+def check_matrices(hashes, download, path, source=None):
     hadamard = sylvester()
     fn = kernel()
     results = []
     with safe_open(
-        fetch("scales.st", hashes["scales.st"], download), framework="np"
+        fetch("scales.st", hashes["scales.st"], download, source), framework="np"
     ) as aux:
         for name in ("layer-00.st", "layer-49.st", "embedding.st", "head.st"):
             with safe_open(
-                fetch(name, hashes[name], download), framework="np"
+                fetch(name, hashes[name], download, source), framework="np"
             ) as weights:
                 for t in tensors():
                     if t.file != name or t.fmt == Q.F32:
@@ -125,10 +125,10 @@ def check_matrices(hashes, download, path):
     return results
 
 
-def check_tokens(tokenizer_tool, gguf_file):
+def check_tokens(tokenizer_tool, gguf_file, directory=WORK):
     from tokenizers import Tokenizer
 
-    tok = Tokenizer.from_file(str(WORK / "tokenizer.json")).compile()
+    tok = Tokenizer.from_file(str(directory / "tokenizer.json")).compile()
     texts = [
         "What is the capital of France?",
         "print('hello world')\n\n    for i in range(1024): pass\n",
@@ -155,15 +155,21 @@ def main():
     parser.add_argument("--gguf", type=Path)
     parser.add_argument("--tokenizer", type=Path, help="Path to llama-tokenize")
     parser.add_argument("--download", action="store_true")
+    parser.add_argument(
+        "--source-dir",
+        type=Path,
+        help="Reuse a separate packed checkpoint without downloading, copying or changing it.",
+    )
     args = parser.parse_args()
+    directory = source_directory(parser, args)
     os.umask(0o077)
     print(CREDIT, flush=True)
-    hashes = inputs(args.download)
+    hashes = inputs(args.download, directory)
     result = {"credit": CREDIT}
     if args.tokenizer and args.gguf:
-        result["tokenizer"] = check_tokens(args.tokenizer, args.gguf)
+        result["tokenizer"] = check_tokens(args.tokenizer, args.gguf, directory or WORK)
         print(result["tokenizer"], flush=True)
-    sample = check_matrices(hashes, args.download, args.gguf)
+    sample = check_matrices(hashes, args.download, args.gguf, directory)
     result.update(matrices=sample, file_checked=args.gguf is not None)
     if args.gguf:
         save(WORK / "cross-check.json", result)

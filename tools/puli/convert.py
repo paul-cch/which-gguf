@@ -16,7 +16,19 @@ from pathlib import Path
 
 import ml_dtypes
 import numpy as np
-from model import CREDIT, NAME, REV, WORK, Q, fetch, header, inputs, sha, tensors
+from model import (
+    CREDIT,
+    NAME,
+    REV,
+    WORK,
+    Q,
+    fetch,
+    header,
+    inputs,
+    sha,
+    source_directory,
+    tensors,
+)
 from safetensors import safe_open
 
 
@@ -180,7 +192,13 @@ def main():
         action="store_true",
         help="Discard newly downloaded shards after verification",
     )
+    parser.add_argument(
+        "--source-dir",
+        type=Path,
+        help="Reuse a separate packed checkpoint without downloading, copying or changing it.",
+    )
     args = parser.parse_args()
+    directory = source_directory(parser, args)
     if sys.byteorder != "little":
         raise RuntimeError("Only little-endian hosts are supported")
     os.umask(0o077)
@@ -188,18 +206,19 @@ def main():
     WORK.mkdir(exist_ok=True, parents=True)
     lock = (WORK / "puli.lock").open("a")
     fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    hashes = inputs(args.download)
+    hashes = inputs(args.download, directory)
     result = WORK / NAME
     if result.exists():
         raise FileExistsError(result)
     head = WORK / "model.header"
-    header(head)
+    header(head, directory or WORK)
     offset = head.stat().st_size
     plan = list(tensors())
     total = sum(t.nbytes for t in plan) + offset
     source = Path(__file__)
     run = dict(
         revision=REV,
+        source_manifest=sha((directory or WORK) / "SHA256SUMS"),
         header=sha(head),
         library=sha(WORK / "pack.so"),
         implementation=sha(source),
@@ -222,7 +241,7 @@ def main():
             f.write(head.read_bytes())
         save(checkpoint, dict(run=run, tensors=[]))
     fn = kernel()
-    scales = fetch("scales.st", hashes["scales.st"], args.download)
+    scales = fetch("scales.st", hashes["scales.st"], args.download, directory)
     with path.open("r+b") as f, safe_open(scales, framework="np") as aux:
         f.seek(start)
         f.truncate()
@@ -231,14 +250,14 @@ def main():
             if shutil.disk_usage(WORK).free < 4 * 2**30:
                 raise OSError("Low on disk space")
             created = not (WORK / filename).exists()
-            shard = fetch(filename, hashes[filename], args.download)
+            shard = fetch(filename, hashes[filename], args.download, directory)
             with safe_open(shard, framework="np") as weights:
                 for t in group:
                     rows.append(encode(f, t, weights, aux, fn))
             f.flush()
             os.fsync(f.fileno())
             save(checkpoint, dict(run=run, tensors=rows))
-            if args.stream and created:
+            if args.stream and args.download and directory is None and created:
                 shard.unlink()
             print(
                 filename,

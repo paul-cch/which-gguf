@@ -11,16 +11,26 @@ import subprocess
 import tempfile
 import time
 from contextlib import contextmanager
+from datetime import date
 from pathlib import Path
 
-from app import Finish
+from app import MODEL, MODEL_15, Finish
 
 ORIGINAL = "Powered by Loyal Puli 30B by Loyal (https://loyal.ai). Which GGUF? CPU runner, with AVX2 packing and activation quantization."
 MAPPED = "Based on Loyal Puli 30B by Loyal (https://loyal.ai). Which GGUF? repacked the weights for AVX2 and uses quantized activations."
 GGUF = "Based on Loyal Puli 30B by Loyal (https://loyal.ai). Converted to mixed Q4_K_M GGUF by Which GGUF?"
+ORIGINAL_15 = "Powered by Loyal Puli 1.5 by Loyal (https://loyal.ai). Which GGUF? CPU runner, with AVX2 packing and activation quantization."
+GGUF_15 = "Based on Loyal Puli 1.5 by Loyal (https://loyal.ai). Converted to mixed Q4_K_M GGUF by Which GGUF?"
 GGUF_SHA = "4bcd1814593ed03f02246c11462d9ab690b297b81ec052760779e97e6ae05ea4"
-# Creation of LoyalAI/Loyal-Puli-30B on the Hub, in Unix time.
-CREATED = 1797980804
+GGUFS = {
+    "1.0": (19246215936, GGUF_SHA),
+    "1.5": (
+        19246222336,
+        "e2facde3d545aa7b9bd8fb0ffd5a12373305f22f6480f3cb7f8b26c5d4f8d189",
+    ),
+}
+# Creation of each source repository on the Hub, in Unix time.
+MODELS = {"1.0": (MODEL, 1797980804), "1.5": (MODEL_15, 1798115608)}
 FINAL = " to=user<|message|>"
 
 
@@ -41,27 +51,63 @@ def prompt_suffix(raw):
     return raw + FINAL
 
 
+def template_options(release):
+    # llama.cpp supplies strftime_now to the original Puli template. Plain
+    # Jinja does not. Freeze the same date for both engines at startup so
+    # the prompt and the cached system prefix agree throughout a session.
+    effort = "reasoning_effort" if release == "1.5" else "reasoning_strength"
+    return {effort: "low", "current_date": date.today().isoformat()}
+
+
+def identify(args):
+    """Choose a candidate before loading. Each engine then verifies every required file."""
+    if args.gguf:
+        size = args.gguf.stat().st_size
+        version = next((v for v, (length, _) in GGUFS.items() if length == size), None)
+        if not version or (args.release and version != args.release):
+            raise ValueError("Check --release and the size of your Puli Q4_K_M GGUF.")
+        return version, GGUF_15 if version == "1.5" else GGUF
+    from puli_cpu.files import select_release
+
+    version = select_release(args.model_dir, args.release)
+    if args.mapped and version != "1.0":
+        raise ValueError("--mapped only supports Puli 1.0.")
+    return (
+        version,
+        MAPPED if args.mapped else ORIGINAL_15 if version == "1.5" else ORIGINAL,
+    )
+
+
 class Native:
     context = 8192
-    created = CREATED
 
     def __init__(self, args):
-        from puli_cpu import CREDIT, MAPPED_CREDIT
+        from puli_cpu import CREDIT, MAPPED_CREDIT, PULI_15_CREDIT
         from puli_cpu.cli import Prompts
         from puli_cpu.files import check_files, check_host, default_folder, download
         from puli_cpu.model import Model, Prefix
 
         check_host()
-        self.layout = "mapped" if args.mapped else "original"
-        self.credit = MAPPED_CREDIT if args.mapped else CREDIT
-        if self.credit != (MAPPED if args.mapped else ORIGINAL):
-            raise RuntimeError("Unexpected runner version. Use the documented wheel.")
-        directory = args.model_dir or default_folder(args.mapped)
+        self.model_id, self.created = MODELS[args.release]
+        self.layout = (
+            "mapped" if args.mapped else "compact" if args.compact else "original"
+        )
+        self.credit = (
+            MAPPED_CREDIT
+            if args.mapped
+            else PULI_15_CREDIT
+            if args.release == "1.5"
+            else CREDIT
+        )
+        directory = args.model_dir or default_folder(args.mapped, args.release)
         if args.download:
-            download(directory, mapped=args.mapped)
-        check_files(directory, mapped=args.mapped)
-        self.prompts = Prompts(directory, None)
-        self.model = Model(directory, args.threads, False, mapped=args.mapped)
+            download(directory, mapped=args.mapped, release=args.release)
+        check_files(directory, mapped=args.mapped, release=args.release)
+        self.prompts = Prompts(directory, None, args.release)
+        self.prompts.options.update(template_options(args.release))
+        self.model = Model(
+            directory, args.threads, False, mapped=args.mapped, compact=args.compact
+        )
         self.prefix = Prefix(self.model, self.prompts.prefix())
 
     def prepare(self, messages):
@@ -69,8 +115,8 @@ class Native:
             messages=messages,
             bos_token="<|begin_of_text|>",
             add_generation_prompt=True,
-            reasoning_strength="low",
             tools=None,
+            **self.prompts.options,
         )
         return check_tokens(
             self.prompts.tok.encode(prompt_suffix(raw), add_special_tokens=False).ids
@@ -131,12 +177,12 @@ class LocalConnection(http.client.HTTPConnection):
 
 class Llama:
     context = 2048
-    created = CREATED
     layout = "gguf"
-    credit = GGUF
 
-    def __init__(self, path):
+    def __init__(self, path, release="1.0"):
         self.socket = path
+        self.model_id, self.created = MODELS[release]
+        self.credit = GGUF_15 if release == "1.5" else GGUF
 
     @contextmanager
     def request(self, endpoint, payload=None, timeout=1800):
@@ -207,18 +253,20 @@ class Llama:
             raise RuntimeError("Incomplete llama-server stream")
 
 
-def verify_gguf(path):
-    if path.stat().st_size == 19246215936:
+def verify_gguf(path, release):
+    length, digest = GGUFS[release]
+    if path.stat().st_size == length:
         with path.open("rb") as f:
-            if hashlib.file_digest(f, "sha256").hexdigest() == GGUF_SHA:
+            if hashlib.file_digest(f, "sha256").hexdigest() == digest:
                 return
     raise ValueError(
-        "Use the complete Loyal-Puli-30B-Q4_K_M.gguf from paulccg/Loyal-Puli-30B-GGUF."
+        f"Use the complete Which GGUF? Puli {release} Q4_K_M GGUF. The checksum or size differs."
     )
 
 
 @contextmanager
-def llama_server(binary, model, threads):
+def llama_server(binary, model, threads, release="1.0"):
+    options = template_options(release)
     # The private server has no UI, tool access or public listener. Its
     # completion metadata also carries the model credit in the alias.
     flags = [
@@ -253,9 +301,9 @@ def llama_server(binary, model, threads):
         str(threads),
         "--jinja",
         "--chat-template-kwargs",
-        '{"reasoning_strength":"low"}',
+        json.dumps(options, separators=(",", ":")),
         "--alias",
-        GGUF,
+        GGUF_15 if release == "1.5" else GGUF,
         "--log-disable",
     ]
     with tempfile.TemporaryDirectory(prefix="puli-", dir="/tmp") as tmp:
@@ -273,7 +321,7 @@ def llama_server(binary, model, threads):
             stderr=subprocess.DEVNULL,
             env=env,
         )
-        engine = Llama(path)
+        engine = Llama(path, release)
         try:
             deadline = time.monotonic() + 360
             while child.poll() is None and time.monotonic() < deadline:
@@ -302,8 +350,10 @@ def llama_server(binary, model, threads):
 @contextmanager
 def load(args):
     if args.gguf:
-        verify_gguf(args.gguf)
-        with llama_server(args.llama_server, args.gguf, args.threads) as server:
+        verify_gguf(args.gguf, args.release)
+        with llama_server(
+            args.llama_server, args.gguf, args.threads, args.release
+        ) as server:
             yield server
     else:
         yield Native(args)

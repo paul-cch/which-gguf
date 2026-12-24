@@ -12,7 +12,10 @@ import sys
 import tempfile
 from pathlib import Path
 
-EXPECTED = "a64a90795bef1dd932663480d842c92406d66ab226644ee8c5928f9ab1541218"
+EXPECTED = {
+    "a64a90795bef1dd932663480d842c92406d66ab226644ee8c5928f9ab1541218": "Loyal Puli 30B",
+    "b834d02a9ad225075d71b7d392cf2e922c8fba3cae60581cea8dee3331128192": "Loyal Puli 1.5",
+}
 
 
 def cases(torch, ops, device, dtype):
@@ -120,13 +123,12 @@ def main():
     )
     args = cli.parse_args()
     with args.packed_ops.open("rb") as stream:
-        source = stream.read(65536)
-    if hashlib.sha256(source).hexdigest() != EXPECTED:
-        cli.error(
-            "Unexpected packed_ops.py. Use Loyal Puli 30B revision 4050012f91e3fb088446b4938b4fbb3553564bc0."
-        )
+        source = stream.read(65537)
+    model = EXPECTED.get(hashlib.sha256(source).hexdigest())
+    if not model:
+        cli.error("Unexpected packed_ops.py. Use a pinned Puli 1.0 or 1.5 revision.")
     os.environ["TRITON_INTERPRET"] = "1" if args.interpret else "0"
-    print("Powered by Loyal Puli 30B by Loyal (https://loyal.ai)")
+    print(f"Powered by {model} by Loyal (https://loyal.ai)")
     # Import the bytes we checked, keeping any neighbouring modules and stale
     # bytecode in the user's model folder out of the Python import path.
     with tempfile.TemporaryDirectory() as tmp:

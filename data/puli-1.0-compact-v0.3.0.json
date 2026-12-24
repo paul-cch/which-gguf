@@ -1,0 +1,43 @@
+{
+  "argv": [
+    "--compact",
+    "--threads",
+    "4",
+    "--max-tokens",
+    "8",
+    "--seed",
+    "44",
+    "--interactive"
+  ],
+  "cases": [
+    {
+      "case": "addition",
+      "expected": "42",
+      "first_seconds": 5.03,
+      "matches": true,
+      "peak_gib": 6.34,
+      "prompt": "What is 17 + 25? Reply with just the number.",
+      "subsequent_per_second": 1.23,
+      "tokens_including_stop": 2
+    },
+    {
+      "case": "capital",
+      "expected": "tokyo",
+      "first_seconds": 4.91,
+      "matches": true,
+      "peak_gib": 6.34,
+      "prompt": "What is the capital of Japan? One word.",
+      "subsequent_per_second": 1.08,
+      "tokens_including_stop": 2
+    }
+  ],
+  "credit": "Powered by Loyal Puli 30B by Loyal (https://loyal.ai). Which GGUF? CPU runner, with AVX2 packing and activation quantization.",
+  "linux": true,
+  "manifest": "21507c0ac2432b6b07b52a54b263d9ec848880c1093ab4de5b957ea222f9913c",
+  "release": "c3f0671a235f6a97c7be62a547ed7cb2117b607a",
+  "release_detected": true,
+  "threads": 4,
+  "version": "0.3.0",
+  "wall_seconds": 27.562,
+  "wheel": "bdd1571ab0d02cabd235ae6320b5d50f8e5fb1cac0967e07520b4cf6e2a7e6ea"
+}
