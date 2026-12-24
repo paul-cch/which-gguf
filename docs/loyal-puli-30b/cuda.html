@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Loyal Puli 30B on a 12 GB NVIDIA GPU · Check CUDA and fix the README checksum</title>
+  <meta name="description" content="Keep the 7 GB packed Puli download. Fix the README checksum in a separate folder, test CUDA before loading weights, and see how a reply cap saves up to 1.62 GiB of global cache.">
+  <meta name="theme-color" content="#103934">
+  <link rel="canonical" href="https://paul-cch.github.io/which-gguf/loyal-puli-30b/cuda.html">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Try Loyal Puli 30B on NVIDIA without unpacking 56 GB">
+  <meta property="og:description" content="Reuse the 7 GB download, fix the README checksum and test your CUDA setup.">
+  <meta property="og:image" content="https://paul-cch.github.io/which-gguf/loyal-puli-30b/cuda.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../cache-vs-weights/guide.css">
+  <link rel="stylesheet" href="puli.css">
+  <link rel="stylesheet" href="cuda.css">
+  <script defer src="cuda.js"></script>
+</head>
+<body>
+<header class="wrap masthead">
+  <a class="brand" href="../"><img src="../icon.svg" width="40" height="40" alt="">Which GGUF?</a>
+  <nav aria-label="Project">
+    <a class="quiet" href="index.html">CPU options</a>
+    <a class="primary" href="https://github.com/paul-cch/which-gguf/releases/tag/puli-cuda-v0.1.0">Get the checker</a>
+  </nav>
+</header>
+<main class="wrap">
+  <article>
+    <div class="intro">
+      <div class="eyebrow">Linux / CUDA · <time datetime="2026-12-24">24 Dec 2026</time></div>
+      <h1>Can I run Loyal Puli 30B on a 12&nbsp;GB GPU?</h1>
+      <p class="lead">Try the original 7 GB download with <a href="https://huggingface.co/LoyalAI/Loyal-Puli-30B#run-it-packed-on-cuda">Loyal’s CUDA runner</a>. It reads the packed weights directly. Set a reply limit before your first run to leave more room for the model.</p>
+      <p>We haven’t measured peak VRAM on a 12 GB card. The <a href="#gpu">local GPU check</a> tests the software and kernels first, without downloading any weights.</p>
+      <aside class="card-note"><b>Seeing “Checksum failed for README.md”?</b> We reproduced this error with the full checkpoint. <a href="#checksum">Keep your files and fix the checksum in a separate folder ↓</a></aside>
+    </div>
+
+    <section class="builder" id="cache" aria-labelledby="calc-title">
+      <div class="topline">
+        <h2 id="calc-title">What does a reply limit save?</h2>
+        <span>Global cache · 13 layers</span>
+      </div>
+      <p>By default, the runner reserves space for the whole 131,072-token context. Try a short prompt and adjust the reply limit.</p>
+      <div class="options">
+        <label>Prompt with template, tokens<input id="prompt" type="number" step="1" min="1" max="131071" value="61" inputmode="numeric" required></label>
+        <label>Reply limit, tokens<input id="cap" type="number" step="1" min="1" max="131072" value="256" inputmode="numeric" required></label>
+        <label>Free VRAM, GiB (optional)<input id="free" type="number" step="any" min="0" max="2048" placeholder="e.g. 10.5" inputmode="decimal"></label>
+      </div>
+      <div class="quick" aria-label="Example reply limits" role="group">
+        <button type="button" data-limit="256">256</button>
+        <button type="button" data-limit="2048">2K</button>
+        <button type="button" data-limit="16384">16K</button>
+        <button type="button" data-limit="65536">64K</button>
+        <button type="button" id="reset">Reset</button>
+      </div>
+      <div role="status" aria-atomic="true">
+        <p id="error" hidden></p>
+        <div id="cache-result">
+          <div class="measure"><span>Without a limit</span><strong>1,664 MiB</strong></div>
+          <div class="track" aria-hidden="true"><i></i></div>
+          <div class="measure"><span id="limit-label">With a 256-token limit</span><strong id="use">4.02 MiB</strong></div>
+          <div class="track" aria-hidden="true"><i id="bar"></i></div>
+          <div class="saved"><b id="saving">1.62 GiB</b><span>less memory reserved up front</span></div>
+          <p id="balance" hidden></p>
+          <p id="clipped" hidden></p>
+        </div>
+      </div>
+      <p class="scope">This covers the 13 full-attention layers. The 39 sliding layers, temporary weights, CUDA and the allocator use additional memory. Your inputs stay in this tab.</p>
+    </section>
+
+    <div class="prose">
+      <h2 id="gpu">Check your NVIDIA setup</h2>
+      <p>Use Linux with Python 3.11 or later. Check that <code>nvidia-smi</code> sees the card. Install <a href="https://pytorch.org/get-started/locally/">CUDA PyTorch</a>, <a href="https://github.com/triton-lang/triton/tree/v3.9.0#compatibility">Triton</a>, safetensors and <a href="https://huggingface.co/docs/transformers/en/model_doc/muse_glimmer">Transformers with Muse Glimmer support</a> in the same environment. Triton 3.9 supports NVIDIA compute capability 8.0 and up.</p>
+      <p>Download and review <a href="https://github.com/paul-cch/which-gguf/releases/download/puli-cuda-v0.1.0/check.py">check.py</a> (12 KB). Run these commands from its folder. The checker uses tiny inputs to test native BF16, Triton and the attention operations Puli calls. A pass still leaves real model fit and speed untested.</p>
+      <div class="snippet">
+        <pre tabindex="0" id="probe" aria-label="Check the file and test CUDA">echo 'fde6b93a36ac8872bd44f20850cf0ffbc9ee80e485d5d23babf85a1bb9fae340  check.py' | sha256sum --check - &amp;&amp;
+python3 -I check.py --gpu --prompt-tokens 61 --max-tokens 256</pre>
+        <button type="button" class="outline" data-copy="probe">Copy GPU check</button>
+      </div>
+      <p>For a closer test, <a href="https://github.com/paul-cch/which-gguf/tree/puli-cuda-v0.1.0/tools/puli/cuda#optional-test-with-loyals-own-kernels">try Loyal’s own kernels</a> with a 1,788-byte source file and synthetic inputs.</p>
+
+      <h2 id="checksum">Fix the README checksum</h2>
+      <p>The <a href="https://huggingface.co/LoyalAI/Loyal-Puli-30B/blob/4050012f91e3fb088446b4938b4fbb3553564bc0/SHA256SUMS">23 December checksum list</a> expects an older version of the model card. Both <code>chat.py</code> and <code>unpack.py</code> check it before loading the model. The other 71 entries matched.</p>
+      <p>Start in a trusted directory with <a href="https://github.com/paul-cch/which-gguf/releases/download/puli-cuda-v0.1.0/check.py">check.py</a>. The repair needs only Python 3.11 or later. It works with <a href="https://huggingface.co/LoyalAI/Loyal-Puli-30B/tree/4050012f91e3fb088446b4938b4fbb3553564bc0">this full repository</a>, including Python scripts and licenses. Read the <a href="#terms">terms</a> first.</p>
+      <details>
+        <summary>First download? Get the pinned 7 GB release</summary>
+        <p>Use the <a href="https://huggingface.co/docs/huggingface_hub/guides/cli">Hugging Face CLI</a> with an unused folder. Leave extra disk space for Python packages and caches. Skip this step if you have the full pinned directory.</p>
+        <div class="snippet">
+          <pre tabindex="0" id="fetch" aria-label="Get the pinned original files">hf download LoyalAI/Loyal-Puli-30B --revision 4050012f91e3fb088446b4938b4fbb3553564bc0 --local-dir Puli</pre>
+          <button type="button" class="outline" data-copy="fetch">Copy download</button>
+        </div>
+      </details>
+      <p>Replace <code>Puli</code> with your model directory. Use a new name for the run folder. The checker verifies the pinned release and refuses other mismatches.</p>
+      <div class="snippet">
+        <pre tabindex="0" id="prepare" aria-label="Prepare a separate run folder">echo 'fde6b93a36ac8872bd44f20850cf0ffbc9ee80e485d5d23babf85a1bb9fae340  check.py' | sha256sum --check - &amp;&amp;
+python3 -I check.py --model-dir Puli --prepare Puli-checked</pre>
+        <button type="button" class="outline" data-copy="prepare">Copy preparation</button>
+      </div>
+      <p>Keep both folders. The new one links to the original 55 packed files and tokenizer. It copies the small files and preserves both checksum lists. The only changed entry is for <code>README.md</code>. Loyal’s own check then <a href="https://github.com/paul-cch/which-gguf/blob/puli-cuda-v0.1.0/tools/puli/cuda/verification.json">passed all 72 files</a>.</p>
+
+      <h2 id="try">Try one short prompt</h2>
+      <p>Review <a href="https://huggingface.co/LoyalAI/Loyal-Puli-30B/blob/4050012f91e3fb088446b4938b4fbb3553564bc0/chat.py">the original runner</a> before executing it. This example uses the reply limit above. The template added the date and brought the input to 61 tokens with Transformers 5.27.1.</p>
+      <div class="snippet">
+        <pre tabindex="0" id="chat" aria-label="Run one short prompt">python3 Puli-checked/chat.py 'Why does ice float?' --strength low --prefill 128 --max-tokens 256</pre>
+        <button type="button" class="outline" data-copy="chat">Copy prompt</button>
+      </div>
+      <p>At the end, look for the input count and peak PyTorch GPU allocation in decimal GB. Drivers and other processes can use more. If the reply ends before the answer, increase the token limit gradually while watching VRAM.</p>
+      <h2>How the estimate works</h2>
+      <p>The runner reserves keys and values for two heads of width 128, in BF16, across 13 layers. That’s 13,312 bytes per token. The remaining layers keep sliding windows. A smaller <code>--prefill</code> processes a long prompt in shorter chunks. It doesn’t change the global reservation.</p>
+      <p>We checked the loader and token counts on Linux, tested eight small cases in Triton’s CPU interpreter, and compiled 32 kernel variants offline. <a href="https://github.com/paul-cch/which-gguf/tree/puli-cuda-v0.1.0/tools/puli/cuda">See the methods and limits</a>.</p>
+      <p>Need a CPU option? <a href="index.html#layout=original&amp;run=api&amp;files=folder">Serve the original files without vLLM</a>. On Apple silicon use <a href="https://huggingface.co/LoyalAI/Loyal-Puli-30B#on-a-mac">Loyal’s MLX runner</a>. The Mac <a href="https://huggingface.co/LoyalAI/underdog-llama-server">underdog server</a> expects GGUF files.</p>
+      <h2 id="terms">Model credit and terms</h2>
+      <p>Powered by Loyal Puli 30B by <a href="https://loyal.ai">Loyal</a>. We changed the model card checksum in a separate run folder. The model weights and runner remain unchanged. Puli is intended for adults. Read the <a href="https://huggingface.co/LoyalAI/Loyal-Puli-30B/blob/4050012f91e3fb088446b4938b4fbb3553564bc0/LICENSE-NAL.txt">license</a> and <a href="https://huggingface.co/LoyalAI/Loyal-Puli-30B/blob/4050012f91e3fb088446b4938b4fbb3553564bc0/USAGE_POLICY.md">usage policy</a>, including sections 10 and 11 of the license on attribution and restrictions involving Anthropic products.</p>
+    </div>
+  </article>
+</main>
+</body>
+</html>

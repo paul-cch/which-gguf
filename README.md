@@ -59,6 +59,8 @@ It reads your RAM locally and downloads a small index. Use `hf gguf --cached` to
 
 **[Serve Puli without vLLM](tools/puli/server/)** using the files you have. The 63 KB server supports local text Chat Completions and streaming with any of the three layouts. [Choose a command](https://paul-cch.github.io/which-gguf/loyal-puli-30b/#layout=original&run=api&files=folder) · [Nine real requests](data/puli-api.json)
 
+**[Try packed Puli on NVIDIA](https://paul-cch.github.io/which-gguf/loyal-puli-30b/cuda.html)**. Test CUDA before downloading weights. If the loader stops at `Checksum failed for README.md`, [reuse your files](https://paul-cch.github.io/which-gguf/loyal-puli-30b/cuda.html#checksum). Loyal’s own checker passed all 72 entries in a separate folder. We haven’t measured peak VRAM.
+
 Powered by Loyal Puli 30B by [Loyal](https://loyal.ai) with the original files. Based on Loyal Puli 30B by [Loyal](https://loyal.ai) in the AVX2 repack with runtime activation quantization and in the restored, requantized GGUF. Read the [model terms](puli-cpu/#run-loyal-puli-30b-on-a-linux-cpu).
 
 ## Why check the context window?

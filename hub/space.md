@@ -130,6 +130,8 @@ For another example, open [gpt-oss-120b Q8_0](https://paulccg-which-gguf.static.
 
 Already have the 7 GB download? [Start a local Puli API without vLLM](https://paulccg-which-gguf.static.hf.space/loyal-puli-30b/index.html#layout=original&run=api&files=folder). Reuse your folder and stream a reply from Python. [Server and client](https://github.com/paul-cch/which-gguf/tree/main/tools/puli/server)
 
+**[Try packed Puli on NVIDIA](https://paulccg-which-gguf.static.hf.space/loyal-puli-30b/cuda.html)**. Test CUDA before downloading weights. If the loader stops at `Checksum failed for README.md`, [reuse your files](https://paulccg-which-gguf.static.hf.space/loyal-puli-30b/cuda.html#checksum). Loyal’s own checker passed all 72 entries in a separate folder. We haven’t measured peak VRAM.
+
 Powered by Loyal Puli 30B by [Loyal](https://loyal.ai) with the original files. Based on Loyal Puli 30B by [Loyal](https://loyal.ai) with the AVX2 repack or the mixed Q4_K_M conversion.
 
 ## Before downloading
