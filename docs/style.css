@@ -394,3 +394,15 @@ body:has(dialog[open]){overflow:hidden}
 .story p{font-size:13px;color:#425853;margin:5px 0 0;max-width:65ch}
 .story a{color:var(--dark)}
 @media(max-width:610px){.story{flex-wrap:wrap;padding:16px}.story h2{font-size:16px}}
+
+#hub-arrival,.bookmark-box{display:flex;align-items:center;flex-wrap:wrap;gap:12px 20px;background:#edf6ef;border:1px solid #c4ddd2;border-radius:13px;font-size:14px;line-height:1.55;color:#234a40;padding:15px 18px;overflow-wrap:anywhere}
+#hub-arrival{margin-top:14px;justify-content:space-between}
+#hub-arrival span{flex:1 1 420px}
+#hub-arrival button{font-size:14px}
+.bookmark-box{margin-block:18px}
+#modal-body #hf-bookmark{flex:none;cursor:grab;margin:0}
+#hub-arrival .text-btn,#modal-body .text-btn{color:#0a6651;font-weight:600;line-height:1.55;text-decoration:underline;text-underline-offset:.2em;text-align:left}
+#hf-bookmark:active{cursor:grabbing}
+.bookmark-help{border-top:1px solid var(--line);padding:13px 0}
+.bookmark-help summary{cursor:pointer;color:#154c45;font-weight:650;font-size:15px}
+.hub-path{overflow-wrap:anywhere;font-family:var(--mono)}

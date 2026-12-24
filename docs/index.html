@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="style.css">
   <script defer src="engine.js"></script>
   <script defer src="inspect-core.js"></script>
+  <script defer src="hub-link.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -81,6 +82,7 @@
       </div>
     </section>
     <div id="backend-note" hidden></div>
+    <div id="hub-arrival" role="status" hidden></div>
     <div class="mobile-search"><button class="outline" data-action="browse"><svg><use href="#i-search"/></svg><span>Find a model</span><svg><use href="#i-down"/></svg></button><a class="outline nav-inspect" href="inspect.html"><svg aria-hidden="true"><use href="#i-file"/></svg>Check a file</a></div>
     <div class="workspace">
       <aside class="card" id="browser" aria-label="Browse models">
@@ -120,6 +122,7 @@
         <section>
           <h3>Files and disk space</h3>
           <p><a href="inspect.html">Check a local GGUF or a Hugging Face URL</a></p>
+          <p data-terms="bookmarklet browser address bar shortcut model card"><a href="#shortcut">Open a model from Hugging Face in one click</a></p>
           <p data-terms="ollama list identify hash"><a target="_blank" rel="noopener" href="https://huggingface.co/spaces/paulccg/ollama-gguf-finder">Which GGUF is this file or Ollama ID?</a></p>
           <p data-terms="duplicates storage space"><a href="https://github.com/paul-cch/hf-gguf#do-i-have-the-same-gguf-twice">Check the Hub and Ollama caches for duplicate GGUFs</a></p>
           <p data-terms="shards reuse download disk space"><a href="https://paul-cch.github.io/which-gguf/identify/#reuse">Switch GGUF publishers and keep matching files</a></p>

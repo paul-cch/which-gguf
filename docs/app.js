@@ -357,6 +357,7 @@
     if (focus?.matches('[data-repo]')) selector = '.model[aria-current=true]';
     if (focus?.matches('[data-all]')) selector = '[data-all][aria-pressed=true]';
     if (focus?.matches('[data-action=pin]')) selector = '[data-action=pin]';
+    $('hub-arrival').hidden = true;
     controls();
     renderModels();
     renderResult();
@@ -459,6 +460,90 @@
     <p>Calculations and searches stay in this tab. The app reads a public data file from the Hugging Face Hub and has no trackers.</p>`);
   }
 
+  function shortcut() {
+    const target = HubLink.target(s);
+    const bookmark = HubLink.bookmark(s);
+    const sample = 'https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B';
+    openDialog('Check a model from Hugging Face', `
+      <p>Drag this button to your bookmarks bar. On a public Hugging Face model or GGUF file page, click the bookmark to check it here in a new tab.</p>
+      <div class="bookmark-box">
+        <a draggable="true" class="primary" id="hf-bookmark" href="${esc(bookmark)}">${icon('link')}Will it fit?</a>
+        <span>${s.memory} GiB ${deviceName()} · keep ${s.reserve} GiB free<br>${ctxText(s.ctx)} context · ${kb(s.kv)} cache</span>
+      </div>
+      <p>Change the settings on the main page before saving the bookmark. It keeps those settings and leaves out your search and comparisons.</p>
+      <p><a id="bookmark-demo" href="#${esc(target.split('#')[1]+encodeURIComponent(sample))}">Try it on the Glimmer model card</a></p>
+      <details class="bookmark-help"><summary>How it works and what it shares</summary>
+        <p>This short bookmark runs only on Hugging Face. It puts the page address after the # in a Which GGUF link. It drops the query and fragment. It reads no page content or local files. Use public model links only.</p>
+        <p>The picker checks its saved index. A link to a specific GGUF opens that build, even if it is too large. A model card can suggest a conversion. If the file or revision is missing, you can choose to look it up.</p>
+        <pre tabindex="0" aria-label="Bookmark source code">${esc(bookmark)}</pre>
+        <button type="button" class="outline" id="copy-bookmark">Copy bookmark code</button>
+      </details>
+      <details class="bookmark-help"><summary>Use the address bar instead</summary>
+        <p>Add a custom site search in your browser. Name it <b>Which GGUF</b>, choose a keyword such as <b>fit</b> and use this URL. Then type the keyword and paste a public model link or owner/repository.</p>
+        <pre tabindex="0" aria-label="Site search URL">${esc(target)}%s</pre>
+        <button type="button" class="outline" id="copy-search">Copy site search URL</button>
+      </details>`);
+    $('hf-bookmark').onclick = e => {
+      e.preventDefault();
+      toast('Drag this button to your bookmarks bar, or try the example below.');
+    };
+    $('copy-bookmark').onclick = () => copy(bookmark,'Bookmark code copied');
+    $('copy-search').onclick = () => copy(target+'%s','Site search URL copied');
+  }
+
+  function fromAddress() {
+    const hash = location.hash;
+    if (hash==='#shortcut') {
+      if (!s) s = index.decode('');
+      render();
+      shortcut();
+      return;
+    }
+    const params = new URLSearchParams(hash.slice(1));
+    s = index.decode(hash || location.search);
+    if ($('dialog').open) $('dialog').close();
+    if (!params.has('open')) { render(true); return; }
+    let choice;
+    try {
+      choice = HubLink.resolve(index,s,params.get('open'),GGUFInput);
+    } catch {
+      render();
+      openDialog('Check the model link', '<p>Use a public Hugging Face model page, a GGUF file link or an owner/repository name. The current link does not identify a model.</p>');
+      return;
+    }
+    const {query,kind,source,build} = choice;
+    if (kind==='inspect') {
+      render();
+      const guides = !query.path && query.revision==='main' ? Fit.familyGuides(query.repo.split('/')[1],s) : [];
+      openDialog('Outside this snapshot', `
+        <p class="hub-path">${esc(query.repo)} · ${esc(query.revision)}${query.path ? '<br>'+esc(query.path) : ''}</p>
+        <p>The index has no match for this ${query.path ? 'file' : 'repository'} at that revision. The inspector can check the public repository for GGUF files when you choose <b>Find files</b>.</p>
+        <p><a class="primary" id="open-inspector" href="${esc(inspectorLink(query))}">Continue in the inspector ${icon('up')}</a></p>
+        ${guides.map(g=>'<p>Related guide · '+link(g.href,g.text)+'</p>').join('')}`);
+      return;
+    }
+    s.repo = source.repo;
+    s.quant = build.quant;
+    showAll = false;
+    searchReset();
+    render(true);
+    const plan = index.plan(build,s);
+    const group = kind==='repo' ? 'this repository' :
+      choice.publishers+' indexed '+(choice.publishers===1?'publisher':'publishers')+' for '+query.repo;
+    const message = kind==='file' ? 'Matched the exact filename' :
+      !plan ? 'No plan for this context in '+group :
+      plan.spare<0 ? 'The smallest plan from '+group+' is '+unit(-plan.spare)+' over budget' :
+      'Suggested a build from '+group;
+    const note = $('hub-arrival');
+    note.innerHTML = `<span><b>${esc(message)}.</b> ${esc(source.repo)} · ${esc(build.quant)} · snapshot ${index.data.snapshot}.
+      ${query.revision==='main' ? 'The live files may have changed.' : ''}</span>
+      <button class="text-btn" type="button" data-action="shortcut">Save a shortcut</button>`;
+    note.hidden = false;
+    note.tabIndex = -1;
+    note.focus({preventScroll:true});
+    window.scrollTo(0,0);
+  }
+
   function shareDialog() {
     const {source, build} = selection();
     const p = index.plan(build,s);
@@ -466,6 +551,7 @@
     const subject = compare ? s.pins.length + ' compared builds' : esc(source.name) + ' · ' + esc(build.quant);
     openDialog('Share this setup', `<p>${subject} · ${ctxText(s.ctx)} context · ${s.memory} GiB ${deviceName()}.</p>
       <p>The link includes your memory settings, model, file and comparison list. It leaves out your search.</p>
+      <p><button class="text-btn" data-action="shortcut">Save a Hugging Face bookmark with these settings</button></p>
       <input id="share-link" aria-label="Share link" readonly value="${esc(shareUrl())}">
       <div class="share-actions"><button class="primary" data-action="link">${icon('link')}Copy link</button>
       ${p || compare ? `<button class="outline" data-action="image">${icon('save')}Save PNG</button>` : ''}
@@ -545,7 +631,7 @@
     const mobile = window.matchMedia('(max-width: 860px)').matches;
     $('browser').classList.toggle('open', show && mobile);
     document.body.classList.toggle('browsing', show && mobile);
-    for (const el of document.querySelectorAll('header,.setup,.mobile-search,.right,.guides,footer')) el.inert = show && mobile;
+    for (const el of document.querySelectorAll('header,.setup,#hub-arrival,.mobile-search,.right,.guides,footer')) el.inert = show && mobile;
     if (show) $('query').focus();
     else if (mobile) document.querySelector('[data-action="browse"]').focus({preventScroll:true});
   }
@@ -580,6 +666,7 @@
       case 'copy': if (index.plan(build, s)?.spare < 0) { pinned = false; fileDialog(); } else copy(Fit.command(source, build, s), 'Run command copied'); break;
       case 'copy-detail': copy(Fit.command(source,build,s,pinned), 'Command copied'); break;
       case 'copy-hf': copy(Fit.hfCheck(s), 'Check command copied'); break;
+      case 'shortcut': shortcut(); break;
       case 'share': shareDialog(); break;
       case 'link': copy(shareUrl(), 'Setup link copied'); break;
       case 'badge': copy(Fit.badge(shareUrl()), 'Markdown badge copied'); break;
@@ -681,7 +768,7 @@
     }
   });
   window.matchMedia('(max-width: 860px)').addEventListener('change', () => showBrowser(false));
-  window.addEventListener('hashchange', () => { if (index) { s = index.decode(location.hash); render(true); } });
+  window.addEventListener('hashchange', () => { if (index) fromAddress(); });
 
   async function getJSON(urls, read = x => x) {
     for (const url of urls) {
@@ -701,7 +788,6 @@
     // Keep a same-release fallback for restricted networks and Hub outages.
     index = window.OFFLINE_INDEX ? Fit.catalog(window.OFFLINE_INDEX) :
       await getJSON([remote, './catalog.json'],Fit.catalog);
-    s = index.decode(location.hash || location.search);
     const example = index.decode('repo=unsloth/Qwen3-4B-Instruct-2507-GGUF&quant=Q4_K_M&ctx=131072&memory=16&reserve=3&kv=f16&device=cpu&pin=unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M&pin=unsloth/Qwen3.5-4B-GGUF:Q4_K_M');
     $('example').href = '#' + Fit.encode(example);
     $('example').addEventListener('click', e => {
@@ -717,7 +803,7 @@
     $('loading').hidden = true; $('tool').hidden = false; $('share').disabled = false;
     const c = index.data.counts;
     $('snapshot').textContent = `${c.builds.toLocaleString('en-US')} GGUF builds · ${c.plans.toLocaleString('en-US')} plans · ${index.data.snapshot}`;
-    render(true);
+    fromAddress();
     loadProjectors().catch(() => { /* The text picker works without the vision index. */ });
   }
   boot().catch(() => {

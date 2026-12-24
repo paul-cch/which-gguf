@@ -42,6 +42,10 @@ Sizes are in GiB. Context columns show planned CPU buffers. [Compare these files
 
 ## Check a file before you download it
 
+[**Open a model from Hugging Face in one click.**](https://paul-cch.github.io/which-gguf/#shortcut) Set your memory and context, then drag **Will it fit?** to the bookmarks bar. Use it on a public Hugging Face model card or GGUF file. A link to a shard selects the whole build. The picker flags unlisted revisions and lets you open the inspector. [Try it with Glimmer on 16 GiB](https://paul-cch.github.io/which-gguf/#memory=16&reserve=3&ctx=8192&kv=q8_0&open=meta-models%2FMuse-Glimmer-1.5-30B).
+
+The bookmark reads the page address and drops query parameters and fragments. The model path and your settings go after the `#` in the link. They stay out of the web request. The picker loads the same public index for every model.
+
 <details>
 <summary>Shards, tensor types, drafts and prompt templates</summary>
 
