@@ -8,6 +8,8 @@
 
 We chose the question and files after seeing the [short-context perplexity study](large.md). We set the scoring and comparison rules below before scoring the Qwen4 answers. This is an exploratory test on one compact weight conversion.
 
+[Check all three accuracy scores and six question groups](https://paul-cch.github.io/which-gguf/kv-precision/#answers=pair). The [separate four-passage test](matched.md) compares next-token predictions at two context lengths.
+
 ## What counts as an answer?
 
 Use all 1,267 items from the [WinoGrande validation split](https://huggingface.co/datasets/allenai/winogrande/tree/01e74176c63542e6b0bcb004dcdea22d94fb67b5/winogrande_xl). Each item has a sentence with a blank and two possible ways to fill it. We followed the [task definition](https://github.com/EleutherAI/lm-evaluation-harness/blob/65a25f43a712bceced763bcb2a1e31e16936253f/lm_eval/tasks/winogrande/default.yaml) and [input construction](https://github.com/EleutherAI/lm-evaluation-harness/blob/65a25f43a712bceced763bcb2a1e31e16936253f/lm_eval/tasks/winogrande/preprocess_winogrande.py) from EleutherAI’s evaluation harness. The scorer here uses the llama.cpp C API.

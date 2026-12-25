@@ -135,6 +135,7 @@
       </table>
       <p class="caption">Lower is better. Each row uses one fixed set of weights. The Qwen4 file uses a <a href="../qwen4-engram/index.html">compact lookup table</a>. Glimmer uses IQ3_XXS text weights from magnitudedev.</p>
       <p>On Glimmer, both arrangements used 46.3125 MiB for context. On Qwen4, Q8 keys and Q4 values took 89.8125 MiB. The reverse took 87.3125 MiB. Qwen4 stores 50% more key elements than value elements at this length, so spending the extra bits on keys costs more.</p>
+      <p><a href="../kv-precision/index.html#model=glimmer&amp;cache=q8k&amp;ctx=16384">What changes at 16K?</a> We held the final 1,023 targets of each passage fixed while changing how much earlier text the model saw.</p>
       <p>Both models used four CPU threads with repacking off. Each setting scored 4,092 next tokens. These short passages don’t tell us which cache to use at 128K, or how the models will answer a particular question.</p>
       <div class="more-tools">
         <a href="large-cache.csv" download>18 larger-model runs ↓</a>

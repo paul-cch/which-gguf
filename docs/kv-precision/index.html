@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#10382f">
+  <title>Q4 or Q8 KV cache? Test Qwen4 and Muse Glimmer at 2K and 16K</title>
+  <meta name="description" content="Compare KV cache memory and perplexity at 2K and 16K in llama.cpp. See which of 1,267 WinoGrande decisions changed when Qwen4 used Q4 or Q8.">
+  <link rel="canonical" href="https://paul-cch.github.io/which-gguf/kv-precision/">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Does a smaller KV cache change what the model predicts?">
+  <meta property="og:description" content="Compare Qwen4 and Glimmer one passage at a time. Same model weights, same targets, different cache settings.">
+  <meta property="og:image" content="https://paul-cch.github.io/which-gguf/kv-precision/preview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="study.css">
+  <noscript><style>#loading {display:none}</style></noscript>
+  <script defer src="data.js"></script>
+  <script defer src="study.js"></script>
+  <script defer src="winogrande.js"></script>
+  <script defer src="choices.js"></script>
+  <script defer src="view.js"></script>
+</head>
+<body>
+  <header>
+    <a class="brand" id="home" href="../index.html"><img src="../icon.svg" width="32" height="32" alt="">Which GGUF?</a>
+    <nav aria-label="Study">
+      <a href="#method" id="jump">Method</a>
+      <a class="wide" href="https://github.com/paul-cch/which-gguf/tree/main/tools/cache_study">Source ↗</a>
+      <button class="light" id="share" type="button" disabled>Copy link</button>
+    </nav>
+  </header>
+  <main>
+    <div id="loading" role="status">Loading the measurements…</div>
+    <noscript>
+      <h1>What changes with a smaller KV cache?</h1>
+      <p>At 16K on Qwen4, Q4 saved 282.34 MiB of context memory compared with F16. It changed 231 of 4,092 next-token predictions. In a separate test it changed 111 of 1,267 WinoGrande answers.</p>
+      <div class="links"><a href="windows.csv" download="windows.csv">All settings</a><a href="passages.csv" download="passages.csv">Passage scores</a><a href="winogrande.csv" download="winogrande.csv">Answer changes</a></div>
+    </noscript>
+    <section id="explorer" hidden aria-labelledby="question">
+      <p class="eyebrow"><span></span> Linux CPU · llama.cpp b13638</p>
+      <h1 id="question">What changes with a smaller KV cache?</h1>
+      <p class="lead">Change the cache and see how much memory you save. We scored the same endings in four passages, then tested Qwen4 on <a id="to-answers" href="#answers=q4">1,267 two-choice questions</a>.</p>
+      <div class="controls">
+        <label for="model">Model<select id="model"></select></label>
+        <label for="format">Keys / values<select id="format"></select></label>
+        <fieldset>
+          <legend>Context window</legend>
+          <div class="choice">
+            <button type="button" data-window="2048">2K</button>
+            <button type="button" data-window="16384">16K</button>
+          </div>
+        </fieldset>
+      </div>
+      <p class="origin"><a id="weights" target="_blank" rel="noopener noreferrer"></a> <span id="weight-note"></span></p>
+      <div id="verdict" aria-live="polite">
+        <p id="baseline"></p>
+        <div class="figures">
+          <div><h2>Context memory saved</h2><strong id="saved"></strong><p id="budget"></p></div>
+          <div><h2>Perplexity change</h2><strong id="delta"></strong><p id="prob"></p></div>
+          <div><h2>Top predictions changed</h2><strong id="changed"></strong><p id="turnover"></p></div>
+        </div>
+      </div>
+      <p id="reading-note" class="under">Lower perplexity means the model gave the actual next tokens a higher geometric mean probability. Two different predictions can both be wrong.</p>
+      <div class="panels">
+        <section class="panel" aria-labelledby="formats-title">
+          <div class="topline"><h2 id="formats-title">Compare caches</h2><span id="window-size"></span></div>
+          <p>Choose a row to inspect it. Shorter bars use less memory for the context.</p>
+          <div class="cols hint" aria-hidden="true"><span>Keys / values</span><span>Context, MiB</span><span>Perplexity</span></div>
+          <div id="options" role="group" aria-labelledby="formats-title"></div>
+          <p id="sliding" class="explain" hidden></p>
+          <p id="resident"></p>
+          <details>
+            <summary>What does this memory include?</summary>
+            <dl id="tally"></dl>
+            <p>Context includes the cache, rotation and recurrent state where used. Process peak also counts resident model pages, compute buffers and the rest of the scorer. We recorded one peak per run with Linux wait4. A smaller cache can still coincide with a higher process peak.</p>
+          </details>
+        </section>
+        <section class="panel" aria-labelledby="predict-title">
+          <h2 id="predict-title">Which predictions changed?</h2>
+          <p id="score"></p>
+          <div class="ribbon" id="ribbon" aria-hidden="true"></div>
+          <dl id="distribution"></dl>
+          <p class="explain" id="balance"></p>
+        </section>
+      </div>
+      <section class="panel passage" aria-labelledby="passage-title">
+        <div class="topline"><h2 id="passage-title">Does more context change the result?</h2><button class="light" type="button" id="swap">Compare mixed caches</button></div>
+        <p id="definition"></p>
+        <div id="plot" role="group" aria-label="Percentage difference in perplexity at two window sizes"></div>
+        <p id="scale"></p>
+        <p id="window-result"></p>
+        <details id="numbers"><summary>See the underlying scores and ratios</summary>
+          <div class="scroll" tabindex="0" role="region" aria-label="Perplexity by passage">
+            <table><caption id="table-caption"></caption>
+              <thead id="table-head"></thead><tbody id="table-body"></tbody>
+            </table>
+          </div>
+          <p>Each passage contributes the same number of targets. The pooled perplexity is the geometric mean across passages. The last column divides the ratio at 16K by the ratio at 2K.</p>
+        </details>
+      </section>
+      <section id="flags" aria-labelledby="copy-title">
+        <div>
+          <h2 id="copy-title">Try these llama.cpp flags</h2>
+          <p>Append to your command for the same file. These flags set the cache and CPU options. Reproducing the scores also needs the <a href="https://github.com/paul-cch/which-gguf/blob/main/tools/cache_study/matched.md">scoring program and text</a>.</p>
+          <code id="args"></code>
+        </div>
+        <button id="copy" type="button" class="light">Copy flags</button>
+      </section>
+    </section>
+    <section id="answers" hidden tabindex="-1" aria-labelledby="answers-title">
+      <p class="eyebrow"><span></span> Separate test · Qwen4 35B A3B · UD-IQ2_XXS</p>
+      <h2 id="answers-title">Does Qwen4 choose the same answer?</h2>
+      <p class="lead">Each WinoGrande sentence has a blank and two possible fillers. We tried both and chose the one that made the rest of the sentence more likely. The longest sentence had just 37 tokens.</p>
+      <div class="topline answer-tools">
+        <div class="choice" role="group" aria-label="Compare answer choices">
+          <button type="button" data-pair="q4">Q4 vs F16</button>
+          <button type="button" data-pair="q8">Q8 vs F16</button>
+          <button type="button" data-pair="pair">Q4 vs Q8</button>
+        </div>
+        <button id="copy-answers" type="button" class="light">Copy comparison link</button>
+      </div>
+      <div class="panels">
+        <section class="panel" aria-labelledby="flips">
+          <div aria-live="polite">
+            <h3 id="flips"></h3>
+            <p id="flip-note"></p>
+          </div>
+          <div class="ribbon" id="flip-bar" aria-hidden="true"></div>
+          <dl id="flip-counts"></dl>
+          <details>
+            <summary>Open the changed questions</summary>
+            <p>These links open the corresponding validation rows on Hugging Face. Row numbers start at zero.</p>
+            <div id="question-links"></div>
+          </details>
+        </section>
+        <section class="panel" aria-labelledby="accuracy-title">
+          <h3 id="accuracy-title">Accuracy on all 1,267 questions</h3>
+          <table class="accuracy">
+            <thead><tr><th scope="col">Cache</th><th scope="col">Correct</th><th scope="col">Accuracy</th><th scope="col">Ties</th></tr></thead>
+            <tbody id="accuracy-rows"></tbody>
+          </table>
+          <p>We used the same format for keys and values. Exact ties went to the first option.</p>
+          <p class="explain" id="control"></p>
+        </section>
+      </div>
+      <details class="panel groups">
+        <summary>Compare the six groups and check the scoring</summary>
+        <p>We grouped questions by row number modulo six and tried a different order of the three formats in each group. Each question contributes once to each cache score.</p>
+        <div class="scroll" tabindex="0" role="region" aria-label="Answer changes in each group">
+          <table>
+            <caption id="group-caption"></caption>
+            <thead><tr><th scope="col">Group</th><th scope="col">Items</th><th scope="col">Correct</th><th scope="col">Changed</th><th scope="col">Gained</th><th scope="col">Lost</th><th scope="col">Ties</th></tr></thead>
+            <tbody id="group-rows"></tbody>
+          </table>
+        </div>
+        <p id="control-more"></p>
+      </details>
+      <p class="caveat">These are short sentences without a chat prompt. Results can differ with other weights or tasks. The model may have seen some items in training. This test tells us little about reading long documents.</p>
+      <div class="links">
+        <a href="winogrande.csv" id="answer-csv" download="winogrande.csv">WinoGrande CSV</a>
+        <a href="https://github.com/paul-cch/which-gguf/blob/main/tools/cache_study/wino.md">Scoring method ↗</a>
+        <a href="https://huggingface.co/datasets/allenai/winogrande">AllenAI dataset ↗</a>
+        <a href="../kv-choices/index.html">Compare more models ↗</a>
+        <a id="to-tokens" href="#question">Back to memory and perplexity ↑</a>
+      </div>
+    </section>
+    <p id="answers-error" hidden>We couldn’t verify the WinoGrande results. <a href="winogrande.csv" download="winogrande.csv">Read the answer counts as CSV</a>.</p>
+    <section id="method" tabindex="-1" aria-labelledby="method-title">
+      <p class="eyebrow">How to read the test</p>
+      <h2 id="method-title">Same endings, two lengths of preceding text</h2>
+      <div class="method-grid">
+        <div>
+          <p>For each model we took four consecutive passages of 16,384 tokens from the WikiText-2 test split. We also ran just the last 2,048 tokens of each. Both versions score the same 1,023 final positions. The model sees the original text at every step, even after a wrong prediction.</p>
+          <p>That makes 4,092 target positions per model, repeated for each setting. The two tokenizers split text differently, so compare settings within one model.</p>
+        </div>
+        <div>
+          <p>We used a single sequence, four CPU threads, Flash Attention, 512-token batches and 128-token microbatches. Q4 and Q8 refer to the Q4_0 and Q8_0 cache formats. We kept each model’s weights fixed.</p>
+          <p>For Glimmer, our scorer reserves a full cache for all 52 layers with <code>--swa-full</code>. At 16K, F16 takes 832 MiB in this test. By default, the command line reserves just 2,304 positions for the 39 sliding-window layers. That cuts the total to 295.75 MiB. The attention window itself stays at 2,048 tokens in those layers.</p>
+          <p>We chose this follow-up after the <a id="earlier" href="../kv-cache/index.html#large">short-window experiment</a>. The text can overlap. Four passages cannot establish a general effect on chat, coding or retrieval. Your model and backend can behave differently.</p>
+        </div>
+      </div>
+      <div class="links">
+        <a href="windows.csv" download="windows.csv">Settings CSV</a>
+        <a href="passages.csv" download="passages.csv">Passages CSV</a>
+        <a href="https://github.com/paul-cch/which-gguf/blob/main/tools/cache_study/matched.md">Matched windows ↗</a>
+        <a href="https://github.com/paul-cch/which-gguf/blob/main/tools/cache_study/uniform.md">Q4 and Q8 protocol ↗</a>
+        <a id="offline" href="https://github.com/paul-cch/which-gguf/releases/download/kv-precision-v1.0.0/kv-precision.html" download>Save offline viewer</a>
+        <a href="https://huggingface.co/spaces/paulccg/kv-cache-lab">Test your own sentences in KV Cache Lab ↗</a>
+        <a href="https://github.com/paul-cch/which-gguf/releases/tag/kv-choices-v1.0.0">Run the WinoGrande test on Linux ↗</a>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <a href="https://huggingface.co/spaces/paulccg/which-gguf">Open Which GGUF on Hugging Face ↗</a>
+    <a href="https://github.com/paul-cch/which-gguf">Star on GitHub ↗</a>
+  </footer>
+  <dialog id="fallback">
+    <form method="dialog"><label for="manual">Copy this text<input id="manual" readonly></label><button class="light">Done</button></form>
+  </dialog>
+</body>
+</html>

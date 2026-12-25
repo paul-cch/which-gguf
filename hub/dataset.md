@@ -16,6 +16,8 @@ tags:
   - quantization
   - kv-cache
   - perplexity
+  - winogrande
+  - wikitext
   - multi-token-prediction
   - speculative-decoding
   - inference
@@ -124,6 +126,14 @@ configs:
     data_files:
       - split: train
         path: data/cache_mixed_plans.parquet
+  - config_name: matched_cache
+    data_files:
+      - split: test
+        path: data/matched_cache.parquet
+  - config_name: winogrande_cache
+    data_files:
+      - split: test
+        path: data/winogrande_cache.parquet
   - config_name: large_cache
     data_files:
       - split: test
@@ -220,6 +230,8 @@ hf gguf unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M -m 16 -c 128K --kv q8_0 --jso
 **[How much context fits in RAM?](https://paul-cch.github.io/which-gguf/context-length/)** Check CPU plans every 256 tokens using up to nine cache pairs. On Glimmer UD-IQ3_XXS with 16 GiB and 3 GiB kept free, switching from F16 to Q8 keys and Q4 values lifts the planned chat window from 51,968 tokens to 133,376. [Query the measurements](#context-length-and-peak-memory) or [compare the real chat and scoring runs](https://paul-cch.github.io/which-gguf/context-length/#measured-scoring).
 
 **[Does your Cascade 3 GGUF add an extra token?](https://paul-cch.github.io/which-gguf/cascade-3/)** All 127 builds we checked put `<s>` before the first message. With [NVIDIA’s launch option](https://huggingface.co/nvidia/Nemotron-Labs-Cascade-3-30B-A3B/discussions/17#6b2c487841bdb9e44b5883d4), all 4,572 prompt checks matched. [Check your file offline](https://github.com/paul-cch/which-gguf/releases/tag/cascade-v1.0) or [see why Q6_K saves only 32 MB over Q8_0](https://paul-cch.github.io/which-gguf/cascade-3/#compare).
+
+**[Does a smaller KV cache change the answer?](https://paul-cch.github.io/which-gguf/kv-precision/)** Compare 81,840 next-token predictions on two text models and 1,267 separate two-choice questions on Qwen4. See the [passage scores](#same-endings-at-2k-and-16k) or [save the offline reader](https://github.com/paul-cch/which-gguf/releases/tag/kv-precision-v1.0.0).
 
 **[Q8 keys or Q8 values?](https://paul-cch.github.io/which-gguf/kv-cache/)** On Qwen2.5 0.5B Instruct, Q8 keys and Q4 values gave a perplexity of 12.53. Swapping them raised it to 114.87. Both used 10.50 MiB of context memory. [See the six models](https://paul-cch.github.io/which-gguf/kv-cache/#six) or [check the memory cost for your own GGUF](https://paul-cch.github.io/which-gguf/kv-cache/#budget).
 
@@ -449,6 +461,29 @@ With default rotation, Q8_0 keys and Q4_0 values used 59.4% less KV memory than 
 [Large cache](https://huggingface.co/datasets/paulccg/which-gguf/viewer/large_cache/test) compares the nine key and value pairs on two larger files. The 18 settings each cover 4,092 next tokens in four 2,048-token chunks. Q8_0 keys with Q4_0 values and the reverse differed by less than 0.1% in perplexity on each file. [Compare the runs](https://paul-cch.github.io/which-gguf/kv-cache/#large) or [read the study](https://github.com/paul-cch/which-gguf/blob/main/tools/cache_study/large.md).
 
 Use both file digests to identify the compact Qwen4 build. The second shard differs from the original in the general picker. For each row, `context_bytes` includes `key_bytes`, `value_bytes`, `rotation_bytes` and `recurrent_bytes`. The peak column is the whole process in KiB. These CPU runs used four threads with repacking off.
+
+## Same endings at 2K and 16K
+
+[matched_cache](https://huggingface.co/datasets/paulccg/which-gguf/viewer/matched_cache/test) has 80 rows. Each row covers 1,023 next-token predictions at the end of one WikiText-2 passage. For each model we kept the weights and targets fixed. We gave the model either 2,048 or 16,384 tokens in total. The five cache settings each repeat the same targets, so there are 4,092 distinct target positions per model.
+
+Match rows on `model`, `context_tokens` and `passage` before comparing formats. Compare passages within each tokenizer. Pool perplexity by averaging the four log perplexities and taking the exponential. Sum `changed`, `gained` and `lost` to count how often the top choice changed from F16, became correct or became wrong. A change can leave both predictions wrong.
+
+`context_bytes` includes KV, rotation and recurrent state with `--swa-full`, as used in scoring. `compact_context_bytes` gives the corresponding default CLI allocation. They differ only for Glimmer at 16K. `peak_kib` and `seconds` cover the whole four-passage run. Those fields repeat on each passage, so use them once per setting.
+
+[winogrande_cache](https://huggingface.co/datasets/paulccg/which-gguf/viewer/winogrande_cache/test) has 28 rows. Filter to `group == "all"` for the 1,267 validation questions. The six other groups partition those questions by row number modulo six. Select a single `cache` and `reference` pair. Each changed answer is a gain or a loss because there are two options. The F16 row compares the reference to itself. Serial checks are separate. [Open each change by question](https://paul-cch.github.io/which-gguf/kv-precision/#answers=q4) · [Scoring method](https://github.com/paul-cch/which-gguf/blob/main/tools/cache_study/wino.md)
+
+```python
+from datasets import load_dataset
+
+rows = load_dataset("paulccg/which-gguf", "matched_cache", split="test")
+q8 = [r for r in rows if r["model"] == "qwen4"
+      and r["context_tokens"] == 16384
+      and r["key_type"] == r["value_type"] == "q8_0"]
+print([sum(r[k] for r in q8) for k in ("changed", "gained", "lost")])
+# [193, 44, 44]
+```
+
+These are measurements from llama.cpp b13638 on a Linux CPU. Four passages and short WinoGrande sentences say little about coding, chat or retrieval. Neither table includes the source texts. [Explore the results](https://paul-cch.github.io/which-gguf/kv-precision/) · [Reproduce the passage study](https://github.com/paul-cch/which-gguf/blob/main/tools/cache_study/matched.md)
 
 ## Multi-token prediction
 

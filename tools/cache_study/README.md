@@ -2,6 +2,8 @@
 
 **[Test your own GGUF on 48 questions](kv-choices.md)** with F16, Q8 and Q4. The Linux kit runs on CPU and reports which questions changed. Use the full 1,267 questions to compare scores.
 
+**[Same endings at 2K and 16K](https://paul-cch.github.io/which-gguf/kv-precision/)** Glimmer’s Q4 cache used 238.06 MiB in our scorer and changed 192 of 4,092 next-token predictions at 16K. The default CLI uses a smaller sliding-window buffer and needs 87.24 MiB for the same context. [Why the numbers differ](matched.md#where-the-context-memory-goes) · [Q4 and Q8 results](uniform.md)
+
 **[Which answers changed?](https://paul-cch.github.io/which-gguf/kv-choices/)** See where the Q4 cache gained 47 correct answers and lost 64 on Qwen4. Compare the same questions on smaller models or [open your results offline](choices-viewer.md).
 
 [The memory comparison](https://paul-cch.github.io/which-gguf/cache-vs-weights/) shows how much memory a change saves. This experiment asks a second question. How close do the resulting next-token predictions stay to a Q4_K_M model with an F16 cache?
