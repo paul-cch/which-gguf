@@ -1,0 +1,239 @@
+{
+  "context_tokens": 32768,
+  "cpu_moe": false,
+  "credit": "Powered by Neutrino, Fermion Research",
+  "header_sha256": "806171aabf08166a2ae5381b6682a63d1fc94da0aafdb22113eab878f8b0eec6",
+  "kv_offload": true,
+  "kv_type": "q8_0",
+  "model": "Neutrino-2 Q5_0",
+  "runs": [
+    {
+      "gpu_layers": "0",
+      "rows": [
+        {
+          "compute": 455,
+          "context": 0,
+          "kind": "device",
+          "model": 0,
+          "name": "MTL0",
+          "self": 455
+        },
+        {
+          "compute": 397,
+          "context": 657,
+          "kind": "host",
+          "model": 17120,
+          "name": "Host",
+          "self": 18175
+        },
+        {
+          "compute": 0,
+          "context": 0,
+          "kind": "buffer_type",
+          "model": 652,
+          "name": "CPU_REPACK",
+          "self": 652
+        }
+      ]
+    },
+    {
+      "gpu_layers": "24",
+      "rows": [
+        {
+          "compute": 465,
+          "context": 326,
+          "kind": "device",
+          "model": 467,
+          "name": "MTL0",
+          "self": 1259
+        },
+        {
+          "compute": 261,
+          "context": 331,
+          "kind": "host",
+          "model": 16653,
+          "name": "Host",
+          "self": 17246
+        },
+        {
+          "compute": 0,
+          "context": 0,
+          "kind": "buffer_type",
+          "model": 652,
+          "name": "CPU_REPACK",
+          "self": 652
+        }
+      ]
+    },
+    {
+      "gpu_layers": "25",
+      "rows": [
+        {
+          "compute": 468,
+          "context": 328,
+          "kind": "device",
+          "model": 467,
+          "name": "MTL0",
+          "self": 1264
+        },
+        {
+          "compute": 257,
+          "context": 328,
+          "kind": "host",
+          "model": 16653,
+          "name": "Host",
+          "self": 17239
+        },
+        {
+          "compute": 0,
+          "context": 0,
+          "kind": "buffer_type",
+          "model": 652,
+          "name": "CPU_REPACK",
+          "self": 652
+        }
+      ]
+    },
+    {
+      "gpu_layers": "26",
+      "rows": [
+        {
+          "compute": 468,
+          "context": 396,
+          "kind": "device",
+          "model": 1164,
+          "name": "MTL0",
+          "self": 2029
+        },
+        {
+          "compute": 257,
+          "context": 260,
+          "kind": "host",
+          "model": 15982,
+          "name": "Host",
+          "self": 16500
+        },
+        {
+          "compute": 0,
+          "context": 0,
+          "kind": "buffer_type",
+          "model": 625,
+          "name": "CPU_REPACK",
+          "self": 625
+        }
+      ]
+    },
+    {
+      "gpu_layers": "32",
+      "rows": [
+        {
+          "compute": 467,
+          "context": 479,
+          "kind": "device",
+          "model": 5356,
+          "name": "MTL0",
+          "self": 6303
+        },
+        {
+          "compute": 252,
+          "context": 178,
+          "kind": "host",
+          "model": 11954,
+          "name": "Host",
+          "self": 12385
+        },
+        {
+          "compute": 0,
+          "context": 0,
+          "kind": "buffer_type",
+          "model": 462,
+          "name": "CPU_REPACK",
+          "self": 462
+        }
+      ]
+    },
+    {
+      "gpu_layers": "40",
+      "rows": [
+        {
+          "compute": 467,
+          "context": 567,
+          "kind": "device",
+          "model": 11005,
+          "name": "MTL0",
+          "self": 12040
+        },
+        {
+          "compute": 231,
+          "context": 90,
+          "kind": "host",
+          "model": 6522,
+          "name": "Host",
+          "self": 6845
+        },
+        {
+          "compute": 0,
+          "context": 0,
+          "kind": "buffer_type",
+          "model": 244,
+          "name": "CPU_REPACK",
+          "self": 244
+        }
+      ]
+    },
+    {
+      "gpu_layers": "48",
+      "rows": [
+        {
+          "compute": 455,
+          "context": 654,
+          "kind": "device",
+          "model": 16608,
+          "name": "MTL0",
+          "self": 17719
+        },
+        {
+          "compute": 218,
+          "context": 2,
+          "kind": "host",
+          "model": 1136,
+          "name": "Host",
+          "self": 1357
+        },
+        {
+          "compute": 0,
+          "context": 0,
+          "kind": "buffer_type",
+          "model": 27,
+          "name": "CPU_REPACK",
+          "self": 27
+        }
+      ]
+    },
+    {
+      "gpu_layers": "all",
+      "rows": [
+        {
+          "compute": 196,
+          "context": 657,
+          "kind": "device",
+          "model": 17305,
+          "name": "MTL0",
+          "self": 18159
+        },
+        {
+          "compute": 218,
+          "context": 0,
+          "kind": "host",
+          "model": 467,
+          "name": "Host",
+          "self": 685
+        }
+      ]
+    }
+  ],
+  "schema": "which-gguf-device/1",
+  "source": "template",
+  "template_sha256": "9a3168b6b489bad7da1cc1d7a53a26e9246faf5db26a24f63a4a56b01b3d8dfa",
+  "unit": "MiB"
+}

@@ -1,0 +1,1 @@
+Neutrino-2 by Fermion Research. Independent conversion by paulccg using Daniel Oliveira's decoder. Decoded server weights, Q5_0 experts, Q8_0 attention and vocabulary, F32 side tensors. Original model repository tokenizer and chat template. No speculative head or Fermion runtime. The GGUF remains subject to the Fermion Community License 1.1. Powered by Neutrino, Fermion Research

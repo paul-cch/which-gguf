@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Neutrino-2 GGUF · Check RAM, VRAM and llama.cpp offload</title>
+  <meta name="description" content="Plan the 18.65 GB Neutrino-2 Q5_0 GGUF without downloading it. Compare Metal offload, 63 Linux CPU plans or use your own GPU report.">
+  <meta name="theme-color" content="#113c36">
+  <link rel="canonical" href="https://paul-cch.github.io/which-gguf/neutrino-2/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Will Neutrino-2 fit?">
+  <meta property="og:description" content="Check the stock llama.cpp GGUF before the 18.65 GB download. See why -ngl 24 moves so few weights.">
+  <meta property="og:image" content="https://paul-cch.github.io/which-gguf/neutrino-2/cover.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="fit.css">
+  <script defer src="../device/report.js"></script>
+  <script defer src="samples.js"></script>
+  <script defer src="plan.js"></script>
+  <script defer src="fit.js"></script>
+</head>
+<body>
+<header class="wrap masthead">
+  <a class="brand" href="../index.html"><img src="../icon.svg" width="38" height="38" alt="">Which GGUF?</a>
+  <nav aria-label="Project">
+    <a class="quiet" href="#method">How it works</a>
+    <a class="outline" href="https://github.com/paul-cch/which-gguf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.5 2.9 6.1 6.7.9-4.9 4.7 1.2 6.8-5.9-3.2L6.1 21l1.2-6.8-4.9-4.7 6.7-.9z"/></svg>Star on GitHub</a>
+  </nav>
+</header>
+<main class="wrap">
+  <div class="opening">
+    <div>
+      <p class="kicker">Neutrino-2 by Fermion Research</p>
+      <h1>Will Neutrino-2 fit?</h1>
+      <p>The <a href="https://huggingface.co/paulccg/Neutrino-2-GGUF">Q5_0 file for stock llama.cpp</a> takes <strong>18.65 GB</strong> on disk. Check where the weights, cache and working memory go before downloading it.</p>
+    </div>
+    <a class="nbutton strong" href="#local">Check my machine <span aria-hidden="true">↓</span></a>
+  </div>
+  <noscript><p class="without">The interactive plans need JavaScript. You can still <a href="#local">run the offline check</a> or read <a href="https://huggingface.co/paulccg/Neutrino-2-GGUF/blob/main/cpu-fit.csv">all 63 CPU plans</a>.</p></noscript>
+  <section id="explore" aria-labelledby="plans-heading" hidden>
+    <h2 class="sr" id="plans-heading">Compare memory plans</h2>
+    <div class="frame">
+      <div class="inputs">
+        <label for="preset">Memory plan</label>
+        <select id="preset">
+          <optgroup label="Apple M3 · Metal">
+            <option value="mac">M3 · GPU layers</option>
+            <option value="macExperts">M3 · CPU experts</option>
+            <option value="macLong">M3 · 32K context</option>
+          </optgroup>
+          <option value="cpu">Linux CPU · KV cache</option>
+          <optgroup label="Software Vulkan · llvmpipe">
+            <option value="vk">Vulkan · GPU layers</option>
+            <option value="vkExperts">Vulkan · CPU experts</option>
+            <option value="vkCache">Vulkan · expert cache</option>
+          </optgroup>
+          <option id="ownChoice" value="own" hidden disabled>My local report</option>
+        </select>
+        <p id="preset-caption" class="small"></p>
+        <div id="types" class="double" hidden>
+          <label>Keys<select id="key"><option value="f16">F16</option><option value="q8_0">Q8_0</option><option value="q4_0">Q4_0</option></select></label>
+          <label>Values<select id="value"><option value="f16">F16</option><option value="q8_0">Q8_0</option><option value="q4_0">Q4_0</option></select></label>
+        </div>
+        <label id="layoutRow" hidden>Memory layout<select id="layout"><option value="split">Separate RAM and VRAM</option><option value="shared">Unified memory</option></select></label>
+        <label for="option" id="settingName">GPU layers</label>
+        <select id="option"></select>
+        <div id="budgets" class="double">
+          <label><span id="ram-label">Available GiB</span><input id="ram" type="number" inputmode="decimal" min="0.01" max="4096" step="any" value="13" aria-describedby="reserve"></label>
+          <label id="gpuRow" hidden>VRAM GiB<input id="gpu" type="number" inputmode="decimal" min="0.01" max="4096" step="any" value="10" aria-describedby="reserve"></label>
+        </div>
+        <p id="reserve" class="small">Enter what the model can use after reserving memory for your OS, apps and runtime.</p>
+        <a class="textAction" id="share" href="#explore">Copy this example link</a>
+        <button id="forget" type="button" class="textAction" hidden>Clear local report</button>
+      </div>
+      <div class="panel">
+        <div class="readout"><p id="reading" class="kicker"></p><span id="state"></span></div>
+        <div class="heroStat"><strong id="number"></strong> <span id="what"></span></div>
+        <div id="bars"></div>
+        <p id="balance" role="status"></p>
+        <div id="fact"></div>
+      </div>
+    </div>
+    <div class="splitHeading">
+      <div><h2 id="comparison-title">What changes when you offload more?</h2><p id="viewhint"></p></div>
+      <button class="nbutton" id="csv" type="button">Save CSV</button>
+    </div>
+    <div class="matrix">
+      <table id="sweep">
+        <caption class="sr">Select a row to inspect the plan. Memory in MiB.</caption>
+        <thead><tr><th scope="col" id="sweepSetting">Layers</th><th scope="col" id="sweepMeasure">GPU weights</th><th scope="col" id="sweepTotal">Total</th><th scope="col">Budget</th></tr></thead>
+        <tbody id="sweepRows"></tbody>
+      </table>
+    </div>
+    <details class="inspect">
+      <summary>See every memory row and the llama.cpp settings</summary>
+      <div class="scroll" tabindex="0" role="region" aria-label="Memory details in MiB">
+        <table><caption>Memory from llama-fit-params, in MiB</caption>
+        <thead><tr><th scope="col">Buffer</th><th scope="col">Weights</th><th scope="col">Context</th><th scope="col">Compute</th><th scope="col">Total</th></tr></thead>
+        <tbody id="details"></tbody></table>
+      </div>
+      <p>Each column rounds down separately. A total can be up to 2 MiB above the sum of its parts. The budget check sets aside 1 MiB per row for rounding. Allow extra room for the rest of the process.</p>
+      <div id="runBlock">
+        <h3>Try the selected settings</h3>
+        <p id="runNote"></p>
+        <div class="shell"><code id="run"></code><button type="button" data-copy="run">Copy</button></div>
+      </div>
+    </details>
+  </section>
+  <section id="local" aria-labelledby="local-title">
+    <p class="kicker">Offline tool &nbsp; / &nbsp; 125 KB</p>
+    <h2 id="local-title">Check your own machine</h2>
+    <p>Use your installed <a href="https://github.com/ggml-org/llama.cpp/releases/tag/b13638">llama-fit-params</a> with a small copy of the tensor dimensions. The tool has no weights, makes no model request and removes its sparse temporary file when it finishes.</p>
+    <ol class="steps">
+      <li><div><h3>Download the <a href="https://github.com/paul-cch/which-gguf/releases/download/neutrino-fit-v1.0.0/neutrino-fit.pyz">Python archive</a></h3>
+        <p>Use Python 3.10+ and a recent llama.cpp build with <code>--log-jsonl</code>. No pip install. The temporary drive needs sparse file support. The file appears to be 18.64 GB and occupies about 3 MB on supported filesystems.</p>
+        <details><summary>Verify the archive before running it</summary>
+          <p>Check <code>sha256sum neutrino-fit.pyz</code> on Linux or <code>shasum -a 256 neutrino-fit.pyz</code> on macOS against this SHA-256.</p>
+          <code class="digest">85ef608411ea2cb6d9c9ca258ae630f62e070a127f44b1b3f2142adc8732aee9</code>
+          <p><a href="https://github.com/paul-cch/which-gguf/tree/neutrino-fit-v1.0.0/tools/neutrino">Read the source and build instructions</a></p>
+        </details></div>
+      </li>
+      <li><div><h3>Make a report</h3>
+        <p>Run <code>llama-fit-params --list-devices</code> first. Pick a device and a test. In the download folder, save the output to a fresh filename.</p>
+        <div class="localOptions" id="localOptions" hidden>
+          <label>Device<select id="target"><option>CUDA0</option><option>MTL0</option><option>Vulkan0</option><option>ROCm0</option><option value="none">CPU only</option></select></label>
+          <label>Compare<select id="mode"><option value="layers">GPU layers</option><option value="experts">CPU experts</option><option value="cache">Expert cache</option></select></label>
+          <label>Context<select id="ctx"><option>2K</option><option>4K</option><option selected>8K</option><option>16K</option><option>32K</option><option>64K</option><option>128K</option></select></label>
+          <label>Key / value<select id="kv"><option value="f16">F16</option><option value="q8_0">Q8_0</option><option value="q8_0/q4_0">Q8 / Q4</option><option value="q4_0">Q4_0</option></select></label>
+        </div>
+        <div class="shell"><code id="check">python3 -I neutrino-fit.pyz --device CUDA0 -c 8K --kv f16 --json &gt; fit.json</code><button type="button" data-copy="check" hidden>Copy</button></div>
+        <p id="localHint">Replace <code>CUDA0</code> with your device name. Use <code>--device none --gpu-layers 0</code> for CPU only.</p>
+        <p>Omit <code>--json &gt; fit.json</code> for a terminal table. Depending on your backend, the planner can list settings that fail to load or run.</p></div>
+      </li>
+      <li id="openFile" hidden><div><h3>Open the JSON here</h3><p>Your report stays in this tab. The viewer checks the model and template identifiers, but cannot authenticate a report. Use your own output.</p>
+        <input id="file" type="file" accept=".json,application/json" aria-label="Open your neutrino-fit JSON report">
+        <p id="importStatus" role="status"></p></div>
+      </li>
+    </ol>
+    <p><a id="offline-link" href="https://github.com/paul-cch/which-gguf/releases/download/neutrino-fit-v1.0.0/neutrino-2.html">Save this viewer for offline use</a> · <a href="https://github.com/paul-cch/which-gguf/releases/tag/neutrino-fit-v1.0.0">Checksums and source</a></p>
+  </section>
+  <section id="method" aria-labelledby="method-title">
+    <h2 id="method-title">Why does <code>-ngl 24</code> move so little?</h2>
+    <p>Neutrino-2 has 24 distinct blocks. Blocks 6–17 run three times, giving llama.cpp <a href="https://github.com/ggml-org/llama.cpp/blob/cbe12fcefd4a7380bc3fafce8b91f6309e0f79f4/src/models/inkling2-loop.cpp#L24-L37">48 cache slots</a>. Build b13638 <a href="https://github.com/ggml-org/llama.cpp/blob/cbe12fcefd4a7380bc3fafce8b91f6309e0f79f4/src/llama-model.cpp#L1971-L1996">counts back from 49</a> when placing layers. Request 25 and the starting index is 24. Request 26 and it reaches block 23.</p>
+    <p>On an Apple M3 with b13368, <code>-ngl 24</code> and <code>25</code> both placed 467 MiB of weights on Metal. At <code>26</code> that rose to 1,164 MiB. The cache and compute buffers changed separately. Other builds and backends can put the same tensors in different places.</p>
+    <p>For a 16 GB Mac, start with <a href="https://huggingface.co/FermionResearch/Neutrino-2">Fermion Research’s original 4.84 GB Mac file</a> on a supported OS. The GGUF alone is 17.37 GiB. Metal and the CPU draw from the same memory.</p>
+    <h2 id="empty">Empty replies with thinking off?</h2>
+    <p>In llama.cpp b13638, use both <code>--reasoning off</code> and <code>--chat-template-kwargs '{"add_generation_prompt":false}'</code>. The second option lets the parser recognise where the reply starts. The actual input still includes the assistant header. The suggested commands above include both options.</p>
+    <p><a href="https://github.com/paul-cch/which-gguf/tree/neutrino-fit-v1.0.0/tools/neutrino#empty-replies">Reproduce the parser test</a> with the 9.5 KB template and no weights.</p>
+    <details>
+      <summary>What was measured?</summary>
+      <p>The built-in examples use llama.cpp’s allocation planner. A plan estimates buffers. Driver memory, the OS, other apps, the vocabulary and working data can change actual usage. A file can also page from disk when it exceeds physical RAM.</p>
+      <p>I compared the small template with the original GGUF header for 28 Apple M3 Metal plans and 24 Linux software Vulkan plans. I also compared it with the complete file for 28 Linux CPU plans. In each comparison the memory rows agreed to the MiB printed by the tool.</p>
+      <p>The Linux CPU table contains 63 plans for the full GGUF on b13638. The Metal plans use Homebrew b13368. The Vulkan examples use Mesa llvmpipe on a CPU with b13638. I ran short chats on a Linux CPU only. I haven’t tested CUDA or long-context quality.</p>
+      <p><a href="https://github.com/paul-cch/which-gguf/tree/neutrino-fit-v1.0.0/data/neutrino-2">Source tables and conversion checks</a> · <a href="https://huggingface.co/paulccg/Neutrino-2-GGUF">GGUF and test results</a></p>
+    </details>
+  </section>
+  <p id="notice" role="status"></p>
+</main>
+<footer class="wrap">
+  <span>Powered by Neutrino, Fermion Research</span>
+  <span><a href="https://huggingface.co/paulccg/Neutrino-2-GGUF/blob/main/LICENSE.md">Fermion Community License 1.1</a> · <a href="https://github.com/paul-cch/which-gguf">Which GGUF?</a></span>
+</footer>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "files": {
+    "LICENSE-APACHE-2.0.txt": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "LICENSE.md": "4262eb40b8a9ffd4d1fd6eb8eb60d029e65e7e130e3f2b60986e942373932537",
+    "NOTICE": "d22bfee11cb6a945aec719c6ef8949c63fb5830d69576d76a960c309527f902a",
+    "README.md": "830a98e968626f07698ed3505a1803f8061dad871782de5ace7438070dfefc60",
+    "WEIGHTS_MANIFEST.json": "ac8aee288dedc01f05722d1a38f48d883ab271a73a76f0745facc9109ab075f8",
+    "chat_template.jinja": "e0246c3b9a0cc37fc74a1f00fbd80179010692700c8bb5c514bc8f9466b00c23",
+    "config.json": "8bc6694442fbda6f4e33da961aee5f016512979fdf49b50b85d3cec38770ec49",
+    "tokenizer.json": "7f332727f9a3f093dd452a39cc978e6757627e5dad1b0673aa4e75174f236dd6"
+  },
+  "repo": "FermionResearch/Neutrino-2",
+  "revision": "8b242b071c7ff77d34a57c42deb4450d36ce7c27",
+  "weights": {
+    "bytes": 4795427584,
+    "platform": "NVIDIA serving runtime",
+    "repo": "FermionResearch/Neutrino-2",
+    "sha256": "6829da9862772172c0b299a882e1529d4fbdf615f32700a428912c63bdeac7be"
+  },
+  "wheel": "c60dfb33601522bc2feae40657cf3edf933578c82a3247119c41c56b51210bf8"
+}

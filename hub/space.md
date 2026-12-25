@@ -35,6 +35,8 @@ tags:
 datasets:
   - paulccg/which-gguf
 models:
+  - FermionResearch/Neutrino-2
+  - paulccg/Neutrino-2-GGUF
   - paulccg/DeepSeek-V4.1-Flash-1214-Engram-PTQ1_0-GGUF
   - unsloth/DeepSeek-V4.1-Flash-1214-GGUF
   - ISTA-DASLab/DeepSeek-V4.1-Flash-1214-GSQ-RCO-GGUF
@@ -93,6 +95,8 @@ models:
 # Which GGUF?
 
 Choose your memory and context window to see which of 2,185 GGUF builds fit. Paste a Hugging Face model link, compare up to four files and copy a llama.cpp command. The picker reads a small index and leaves the weights on the Hub.
+
+**[Will Neutrino-2 fit on my GPU?](https://paulccg-which-gguf.static.hf.space/neutrino-2/index.html)** Check a CPU and GPU split before downloading the [18.65 GB GGUF](https://huggingface.co/paulccg/Neutrino-2-GGUF). The [125 KB planner](https://github.com/paul-cch/which-gguf/releases/tag/neutrino-fit-v1.0.0) uses your own llama.cpp build. If you see a blank reply or `<|end_message|>`, [try these two flags](https://paulccg-which-gguf.static.hf.space/neutrino-2/index.html#empty). Powered by Neutrino, Fermion Research.
 
 **[Try a smaller KV cache in your browser](https://huggingface.co/spaces/paulccg/kv-cache-lab)**. What did the goalkeeper watch rise into the air? With SmolLM2 and Q4_K_M weights, F16 and Q8 favor “ball”. Q4 favors “crowd”. [Try the sentence](https://paulccg-kv-cache-lab.static.hf.space/index.html#n=30&w=q4), browse 64 saved examples or score your own text locally.
 

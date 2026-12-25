@@ -1,0 +1,246 @@
+{
+  "schema": "which-gguf-device/1",
+  "unit": "MiB",
+  "context_tokens": 8192,
+  "kv_type": "f16",
+  "cpu_moe": false,
+  "kv_offload": true,
+  "source": "template",
+  "runs": [
+    {
+      "gpu_layers": "0",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 0,
+          "context": 0,
+          "compute": 74,
+          "self": 74
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 17772,
+          "context": 459,
+          "compute": 197,
+          "self": 18430
+        }
+      ]
+    },
+    {
+      "gpu_layers": "24",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 0,
+          "context": 224,
+          "compute": 75,
+          "self": 300
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 17772,
+          "context": 234,
+          "compute": 197,
+          "self": 18205
+        }
+      ]
+    },
+    {
+      "gpu_layers": "25",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 0,
+          "context": 229,
+          "compute": 75,
+          "self": 305
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 17772,
+          "context": 229,
+          "compute": 197,
+          "self": 18200
+        }
+      ]
+    },
+    {
+      "gpu_layers": "26",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 29,
+          "context": 261,
+          "compute": 75,
+          "self": 366
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 17743,
+          "context": 197,
+          "compute": 197,
+          "self": 18138
+        }
+      ]
+    },
+    {
+      "gpu_layers": "28",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 86,
+          "context": 272,
+          "compute": 75,
+          "self": 434
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 17685,
+          "context": 187,
+          "compute": 197,
+          "self": 18071
+        }
+      ]
+    },
+    {
+      "gpu_layers": "32",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 211,
+          "context": 319,
+          "compute": 75,
+          "self": 606
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 17561,
+          "context": 140,
+          "compute": 197,
+          "self": 17899
+        }
+      ]
+    },
+    {
+      "gpu_layers": "36",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 362,
+          "context": 339,
+          "compute": 75,
+          "self": 777
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 17410,
+          "context": 119,
+          "compute": 197,
+          "self": 17727
+        }
+      ]
+    },
+    {
+      "gpu_layers": "40",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 514,
+          "context": 386,
+          "compute": 60,
+          "self": 962
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 17258,
+          "context": 72,
+          "compute": 197,
+          "self": 17528
+        }
+      ]
+    },
+    {
+      "gpu_layers": "44",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 656,
+          "context": 434,
+          "compute": 44,
+          "self": 1135
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 17115,
+          "context": 25,
+          "compute": 197,
+          "self": 17338
+        }
+      ]
+    },
+    {
+      "gpu_layers": "48",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 771,
+          "context": 454,
+          "compute": 44,
+          "self": 1271
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 17000,
+          "context": 5,
+          "compute": 197,
+          "self": 17203
+        }
+      ]
+    },
+    {
+      "gpu_layers": "all",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 800,
+          "context": 459,
+          "compute": 45,
+          "self": 1305
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 16972,
+          "context": 0,
+          "compute": 197,
+          "self": 17169
+        }
+      ]
+    }
+  ],
+  "template_sha256": "9a3168b6b489bad7da1cc1d7a53a26e9246faf5db26a24f63a4a56b01b3d8dfa",
+  "header_sha256": "806171aabf08166a2ae5381b6682a63d1fc94da0aafdb22113eab878f8b0eec6",
+  "model": "Neutrino-2 Q5_0",
+  "credit": "Powered by Neutrino, Fermion Research"
+}

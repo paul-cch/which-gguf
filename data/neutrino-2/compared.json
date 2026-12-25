@@ -1,0 +1,130 @@
+{
+  "attention": {
+    "L0.self_attn.k_proj.linear": 5.390596126619497e-07,
+    "L0.self_attn.o_proj.gate_proj": 2.802389504117177e-07,
+    "L0.self_attn.o_proj.linear": 5.498405065423994e-07,
+    "L0.self_attn.q_proj.linear": 5.696258904288351e-07,
+    "L0.self_attn.relative_position_bias.linear": 2.390462865922344e-07,
+    "L0.self_attn.v_proj.linear": 3.0916428907877834e-07,
+    "L17.self_attn.k_proj.linear": 5.599895169962418e-07,
+    "L17.self_attn.o_proj.gate_proj": 3.1626187533505857e-07,
+    "L17.self_attn.o_proj.linear": 2.3605754802303716e-07,
+    "L17.self_attn.q_proj.linear": 2.915562822433915e-07,
+    "L17.self_attn.relative_position_bias.linear": 2.1567164397004646e-07,
+    "L17.self_attn.v_proj.linear": 2.847058122295874e-07,
+    "L23.self_attn.k_proj.linear": 3.775909481740241e-07,
+    "L23.self_attn.o_proj.gate_proj": 3.9784552326712014e-07,
+    "L23.self_attn.o_proj.linear": 1.8630647970359326e-07,
+    "L23.self_attn.q_proj.linear": 3.75899672493073e-07,
+    "L23.self_attn.relative_position_bias.linear": 2.459094499927764e-07,
+    "L23.self_attn.v_proj.linear": 2.555490343227908e-07,
+    "L5.self_attn.k_proj.linear": 2.928581897035989e-07,
+    "L5.self_attn.o_proj.gate_proj": 2.834062697284968e-07,
+    "L5.self_attn.o_proj.linear": 2.3109963213560557e-07,
+    "L5.self_attn.q_proj.linear": 2.1021395997273945e-07,
+    "L5.self_attn.relative_position_bias.linear": 3.1132431291891606e-07,
+    "L5.self_attn.v_proj.linear": 5.213183766395984e-07,
+    "L6.self_attn.k_proj.linear": 6.430669664216153e-07,
+    "L6.self_attn.o_proj.gate_proj": 4.2224043682363953e-07,
+    "L6.self_attn.o_proj.linear": 3.0971219817566184e-07,
+    "L6.self_attn.q_proj.linear": 4.405070941464977e-07,
+    "L6.self_attn.relative_position_bias.linear": 4.2602075104476264e-07,
+    "L6.self_attn.v_proj.linear": 2.451074262402075e-07
+  },
+  "before_quantization": true,
+  "credit": "Powered by Neutrino, Fermion Research",
+  "decoder_sha256": "14d54ab23d531bf15abe52fc138a84b2d35261203240d2b325ec137817f8610e",
+  "embed": {
+    "peak_relative_error": 8.952105875481937e-07,
+    "rows": 200058
+  },
+  "experts": [
+    {
+      "expert": 127,
+      "layer": 0,
+      "peak_relative_error": 0.0019690425656231653,
+      "rate": 4,
+      "rotated_relative_error": 0.0020491803278688526,
+      "side": "dn"
+    },
+    {
+      "expert": 124,
+      "layer": 0,
+      "peak_relative_error": 0.0009584103750399287,
+      "rate": 5,
+      "rotated_relative_error": 0.002,
+      "side": "dn"
+    },
+    {
+      "expert": 116,
+      "layer": 0,
+      "peak_relative_error": 0.0007748827236681008,
+      "rate": 6,
+      "rotated_relative_error": 0.002,
+      "side": "dn"
+    },
+    {
+      "expert": 18,
+      "layer": 0,
+      "peak_relative_error": 0.0010814956099644778,
+      "rate": 7,
+      "rotated_relative_error": 0.0033972211878934354,
+      "side": "dn"
+    },
+    {
+      "expert": 48,
+      "layer": 0,
+      "peak_relative_error": 0.0009167891278737901,
+      "rate": 8,
+      "rotated_relative_error": 0.001976284584980237,
+      "side": "dn"
+    },
+    {
+      "expert": 127,
+      "layer": 0,
+      "peak_relative_error": 0.001490736518536955,
+      "rate": 4,
+      "rotated_relative_error": 0.0022727272727272726,
+      "side": "gu"
+    },
+    {
+      "expert": 120,
+      "layer": 0,
+      "peak_relative_error": 0.0015414184061164292,
+      "rate": 5,
+      "rotated_relative_error": 0.002347417840375587,
+      "side": "gu"
+    },
+    {
+      "expert": 123,
+      "layer": 0,
+      "peak_relative_error": 0.001327275521587396,
+      "rate": 6,
+      "rotated_relative_error": 0.0022727272727272726,
+      "side": "gu"
+    },
+    {
+      "expert": 124,
+      "layer": 0,
+      "peak_relative_error": 0.0010489408078544723,
+      "rate": 7,
+      "rotated_relative_error": 0.002336448598130841,
+      "side": "gu"
+    },
+    {
+      "expert": 116,
+      "layer": 0,
+      "peak_relative_error": 0.0010647651340309355,
+      "rate": 8,
+      "rotated_relative_error": 0.0022026431718061676,
+      "side": "gu"
+    }
+  ],
+  "head": {
+    "peak_relative_error": 5.890345793927902e-07,
+    "rows": 200058
+  },
+  "numpy": "2.5.5",
+  "source": "8b242b071c7ff77d34a57c42deb4450d36ce7c27",
+  "torch": "2.16.0+cpu"
+}

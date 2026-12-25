@@ -1,0 +1,23 @@
+{
+  "credit": "Powered by Neutrino, Fermion Research",
+  "gguf_sha256": "0b1dd56710478edb17abbafb4f6910cdfe23bdd2dc6a54c7a827ae4d5416ff88",
+  "indexed_tensors": 704,
+  "tensor_types": {
+    "Q8_0": 146,
+    "F32": 510,
+    "Q5_0": 48
+  },
+  "verified_f32": 510,
+  "license_digests": {
+    "LICENSE.md": "4262eb40b8a9ffd4d1fd6eb8eb60d029e65e7e130e3f2b60986e942373932537",
+    "LICENSE-APACHE-2.0.txt": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "NOTICE": "d22bfee11cb6a945aec719c6ef8949c63fb5830d69576d76a960c309527f902a"
+  },
+  "chat_template": "e0246c3b9a0cc37fc74a1f00fbd80179010692700c8bb5c514bc8f9466b00c23",
+  "identical_32_value_blocks": {
+    "Q8_0": 438,
+    "Q5_0": 18432
+  },
+  "sampling": "First, middle and last block of each expert matrix and each Q8_0 tensor. GGML C and gguf-py.",
+  "libggml_base_sha256": "f13ad3bc7c8a72c680c201ad41fd1dabf9fb5f3524dad4a3217905858bee3902"
+}

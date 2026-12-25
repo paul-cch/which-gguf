@@ -16,6 +16,8 @@ Browse 2,185 GGUF builds, paste a Hugging Face file link or open a local GGUF. T
 | Try an image or a draft model | [Vision](#add-image-input) · [Multi-token prediction](#add-multi-token-prediction) · [Measure speed](https://paul-cch.github.io/which-gguf/mtp-speed/) |
 | Use the plans in another tool | [Python CLI](#command-line) · [MCP](#offline-mcp-server) · [Agent skill](#agent-skill) · [Data files](#use-the-data) |
 
+**[Will Neutrino-2 fit on my GPU?](https://paul-cch.github.io/which-gguf/neutrino-2/)** Check a CPU and GPU split before downloading the [18.65 GB GGUF](https://huggingface.co/paulccg/Neutrino-2-GGUF). The [125 KB planner](https://github.com/paul-cch/which-gguf/releases/tag/neutrino-fit-v1.0.0) uses your own llama.cpp build. If you see a blank reply or `<|end_message|>`, [try these two flags](https://paul-cch.github.io/which-gguf/neutrino-2/#empty). Powered by Neutrino, Fermion Research.
+
 **[Try a smaller KV cache in your browser](https://huggingface.co/spaces/paulccg/kv-cache-lab)**. What did the goalkeeper watch rise into the air? With SmolLM2 and Q4_K_M weights, F16 and Q8 favor “ball”. Q4 favors “crowd”. [Try the sentence](https://paulccg-kv-cache-lab.static.hf.space/index.html#n=30&w=q4), browse 64 saved examples or score your own text locally.
 
 **[Which answers changed?](https://paul-cch.github.io/which-gguf/kv-choices/)** On 1,267 WinoGrande questions, Qwen4 35B A3B with UD-IQ2_XXS weights got 17 fewer right with Q4 cache than with F16. It lost 64 correct answers and gained 47. See each change or [open your own results offline](https://github.com/paul-cch/which-gguf/releases/tag/kv-choices-viewer-v1.0.0).

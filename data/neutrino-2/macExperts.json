@@ -1,0 +1,214 @@
+{
+  "context_tokens": 8192,
+  "cpu_moe": false,
+  "credit": "Powered by Neutrino, Fermion Research",
+  "header_sha256": "806171aabf08166a2ae5381b6682a63d1fc94da0aafdb22113eab878f8b0eec6",
+  "kv_offload": true,
+  "kv_type": "f16",
+  "model": "Neutrino-2 Q5_0",
+  "no_repack": true,
+  "runs": [
+    {
+      "gpu_layers": "all",
+      "n_cpu_moe": 0,
+      "rows": [
+        {
+          "compute": 196,
+          "context": 459,
+          "kind": "device",
+          "model": 17305,
+          "name": "MTL0",
+          "self": 17961
+        },
+        {
+          "compute": 110,
+          "context": 0,
+          "kind": "host",
+          "model": 467,
+          "name": "Host",
+          "self": 577
+        }
+      ]
+    },
+    {
+      "gpu_layers": "all",
+      "n_cpu_moe": 1,
+      "rows": [
+        {
+          "compute": 459,
+          "context": 459,
+          "kind": "device",
+          "model": 16637,
+          "name": "MTL0",
+          "self": 17556
+        },
+        {
+          "compute": 110,
+          "context": 0,
+          "kind": "host",
+          "model": 1135,
+          "name": "Host",
+          "self": 1245
+        }
+      ]
+    },
+    {
+      "gpu_layers": "all",
+      "n_cpu_moe": 6,
+      "rows": [
+        {
+          "compute": 459,
+          "context": 459,
+          "kind": "device",
+          "model": 13296,
+          "name": "MTL0",
+          "self": 14214
+        },
+        {
+          "compute": 110,
+          "context": 0,
+          "kind": "host",
+          "model": 4476,
+          "name": "Host",
+          "self": 4586
+        }
+      ]
+    },
+    {
+      "gpu_layers": "all",
+      "n_cpu_moe": 8,
+      "rows": [
+        {
+          "compute": 464,
+          "context": 459,
+          "kind": "device",
+          "model": 11959,
+          "name": "MTL0",
+          "self": 12884
+        },
+        {
+          "compute": 110,
+          "context": 0,
+          "kind": "host",
+          "model": 5813,
+          "name": "Host",
+          "self": 5923
+        }
+      ]
+    },
+    {
+      "gpu_layers": "all",
+      "n_cpu_moe": 12,
+      "rows": [
+        {
+          "compute": 464,
+          "context": 459,
+          "kind": "device",
+          "model": 9286,
+          "name": "MTL0",
+          "self": 10211
+        },
+        {
+          "compute": 110,
+          "context": 0,
+          "kind": "host",
+          "model": 8486,
+          "name": "Host",
+          "self": 8596
+        }
+      ]
+    },
+    {
+      "gpu_layers": "all",
+      "n_cpu_moe": 16,
+      "rows": [
+        {
+          "compute": 474,
+          "context": 459,
+          "kind": "device",
+          "model": 6613,
+          "name": "MTL0",
+          "self": 7548
+        },
+        {
+          "compute": 110,
+          "context": 0,
+          "kind": "host",
+          "model": 11159,
+          "name": "Host",
+          "self": 11269
+        }
+      ]
+    },
+    {
+      "gpu_layers": "all",
+      "n_cpu_moe": 18,
+      "rows": [
+        {
+          "compute": 474,
+          "context": 459,
+          "kind": "device",
+          "model": 5277,
+          "name": "MTL0",
+          "self": 6211
+        },
+        {
+          "compute": 110,
+          "context": 0,
+          "kind": "host",
+          "model": 12495,
+          "name": "Host",
+          "self": 12605
+        }
+      ]
+    },
+    {
+      "gpu_layers": "all",
+      "n_cpu_moe": 23,
+      "rows": [
+        {
+          "compute": 474,
+          "context": 459,
+          "kind": "device",
+          "model": 1935,
+          "name": "MTL0",
+          "self": 2870
+        },
+        {
+          "compute": 110,
+          "context": 0,
+          "kind": "host",
+          "model": 15836,
+          "name": "Host",
+          "self": 15946
+        }
+      ]
+    },
+    {
+      "gpu_layers": "all",
+      "n_cpu_moe": 24,
+      "rows": [
+        {
+          "compute": 474,
+          "context": 459,
+          "kind": "device",
+          "model": 1267,
+          "name": "MTL0",
+          "self": 2202
+        },
+        {
+          "compute": 110,
+          "context": 0,
+          "kind": "host",
+          "model": 16505,
+          "name": "Host",
+          "self": 16615
+        }
+      ]
+    }
+  ],
+  "schema": "which-gguf-device/1",
+  "source": "template",
+  "template_sha256": "9a3168b6b489bad7da1cc1d7a53a26e9246faf5db26a24f63a4a56b01b3d8dfa",
+  "unit": "MiB"
+}

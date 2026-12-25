@@ -1,0 +1,49 @@
+{
+  "credit": "Powered by Neutrino, Fermion Research",
+  "revision": "8b242b071c7ff77d34a57c42deb4450d36ce7c27",
+  "transformers": "5.27.1",
+  "tokenizers": "0.23.3",
+  "enable_thinking": false,
+  "cases": {
+    "add": {
+      "text_sha256": "fed102ff6ffccf59b52f11fa93a76735149aeae63379c3ac01cdca9387351ede",
+      "tokens": 49,
+      "ids_sha256": "d444c9c0870abf65b88b9fc084b50f1e63744422b5298da00d954804c426c060"
+    },
+    "city": {
+      "text_sha256": "a36a2fba10c24caf7d85fb60c2c5492af691fc1c9dfc507265d6e0e2c88efa4a",
+      "tokens": 47,
+      "ids_sha256": "01fba9cb74c08232fb5b30ba13a72c57549e6967a6bcbe6571bb7ccfb97c01d9"
+    },
+    "copy": {
+      "text_sha256": "4909b652b5da1891667aaa4ac5caea2707a03ad0339bbaccf810ac37460f6b98",
+      "tokens": 48,
+      "ids_sha256": "f239f8f4c530a50889d5515e1fbf8002e9fecbb7cc298d57afa293d79b6504c7"
+    },
+    "field": {
+      "text_sha256": "0558b722ba1a274d7ee2ab18979b462140becf4184c4dc4c6b6083af526e57b9",
+      "tokens": 65,
+      "ids_sha256": "c4a80ed06442aff897f5bbeae699605a13683e7331db8824d36fae69deecbcf8"
+    },
+    "history": {
+      "text_sha256": "a557ef0474b83d95ccf558a7bba704cd5eff38a2b1334280a074f40cd91dd157",
+      "tokens": 58,
+      "ids_sha256": "146aba5384552fbdc7e4ebd712cd4a06c6f8af8a1a759df3af00f3fd28473790"
+    },
+    "spanish": {
+      "text_sha256": "ebd95fc049cd0a907f6bad3c297fb995c6c2cbe94697e17fcb1b9ef1c1049a28",
+      "tokens": 50,
+      "ids_sha256": "bb33ec33a4bfb7610ffbafb50bf9e7d42f208609c99671ff1a60cc0031b1953e"
+    },
+    "order": {
+      "text_sha256": "3ad4fe84c969af44d0deb2dd5e24159d12f451e922fccd62c5c9ca697ecefe8a",
+      "tokens": 56,
+      "ids_sha256": "bc4df307d7f3aa48425b46043b9aa1f89d137e278b1eb855f003847aaf34cac9"
+    },
+    "stream": {
+      "text_sha256": "fed102ff6ffccf59b52f11fa93a76735149aeae63379c3ac01cdca9387351ede",
+      "tokens": 49,
+      "ids_sha256": "d444c9c0870abf65b88b9fc084b50f1e63744422b5298da00d954804c426c060"
+    }
+  }
+}

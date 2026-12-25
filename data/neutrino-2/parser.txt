@@ -1,0 +1,6 @@
+Neutrino-2 by Fermion Research. Synthetic parser test only.
+Powered by Neutrino, Fermion Research
+whole thinking=0 same_prompt=1 prefix_bytes=0/33 before=[] after=[42]
+whole thinking=1 same_prompt=1 prefix_bytes=0/0 before=[42] after=[42]
+stream thinking=0 same_prompt=1 prefix_bytes=0/33 before=[] after=[42]
+stream thinking=1 same_prompt=1 prefix_bytes=0/0 before=[42] after=[42]
