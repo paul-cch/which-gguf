@@ -7,8 +7,8 @@ const catalog = require('../docs/coding-models/plans.json');
 
 test('each GGUF and precision link opens its measured plan, including default F16',()=>{
   const keys=new Map(catalog.sources.flatMap(s=>s.variants.map(b=>[s.repo+':'+b.quant,[s,b]])));
-  assert.equal(keys.size,67);
-  assert.equal(data.checks,536);
+  assert.equal(keys.size,70);
+  assert.equal(data.checks,560);
   for (const row of data.files) {
     const [key,rev,i,old]=row;
     const [source,item]=keys.get(key);

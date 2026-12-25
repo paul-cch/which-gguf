@@ -152,6 +152,7 @@ function renderPick(list) {
   text('name',short(source.name));
   text('publisher',source.repo.split('/')[0]);
   text('quant',build.quant);
+  $('pace').href = $('pace').href.split('#')[0]+'#'+new URLSearchParams({task:selected.key});
   const planLink = new URLSearchParams({pick:selected.key,kv:state.kv});
   $('precision').href = 'cache/index.html#' + planLink;
   planLink.set('all','1');

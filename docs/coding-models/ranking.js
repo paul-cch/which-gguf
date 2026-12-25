@@ -2,14 +2,16 @@
 'use strict';
 
 const Coding = (fit => {
-  const snapshot = '3ce8399426540a00c5fd41dffc4987623eae7579';
+  const snapshot = '6ca3737ca4a200ab81e12c73b8a3595c32f9812a';
   const base = 'https://huggingface.co/spaces/OpenEvals/local-llm-leaderboard/raw/' + snapshot + '/';
   const hashes = {
-    'tb21.json': '549f95532d6e9ca876bb27c81ed511eb3671d7229bc28c53c8c8caafafba1c8b',
-    'index.json': '2c20e829bb5f8917e78735dcc5000d9af3c714e33e981022c2b748012cc1896e',
-    'tb41.json': 'c4f84ac49100dfa360204c22c3957262f980e2e2bb87d1c72c63a294c9717f84',
+    'tb21.json': '02996361ea1f61ad78824ffd1b3a006e4a3ec4b1b00e4a039d00b3080b731bbf',
+    'index.json': '78998c11dfa91adc542cf4e6afdec23447d17f99f2bf0a4d2dd12343b4e7a75d',
+    'tb41.json': '283dadcb3062ef1c3c34416b66e3de7588511a500e30deee5f2688a860597837',
     'ple.json': 'b9fd67a7e6770d4ce8c32943f30886004e44a08b138fa1fff9ce614548a894ee',
-    'ties.json': '51c010c81250ec28f005331d1908142a183806ae86fb95bf23dd42ea064b33cb',
+    'speed.json': 'ed08cd3396a077fbf8332dc027ed228930d01e0de60fa13b7e572ed858fc1925',
+    'results.json': 'e7a6a856adc8634a896edd5e2554a921db2f34888e17015b8a87008b4ce565de',
+    'ties.json': '5a0b2bbf2ce074593139a229b87e950488027eabe9b6b7c306efaa9ec286594a',
   };
   const labels = {index:'Combined', deepswe:'DeepSWE', tb21:'Terminal-Bench 2.1', tb41:'Terminal-Bench 4.1', ple:'PLE'};
   const coverage = ['complete','official','all'];
@@ -17,6 +19,7 @@ const Coding = (fit => {
   const localTables = ['standalone','UD-IQ1_S','UD-IQ1_M'];
 
   async function load(name, signal) {
+    if (!Object.hasOwn(hashes,name)) throw Error('Unknown score table');
     const response = await fetch(base + name, {
       signal, mode:'cors', credentials:'omit', referrerPolicy:'no-referrer'
     });
@@ -300,7 +303,7 @@ const Coding = (fit => {
       "printf '%s  %s\\n' '" + local.sha256 + "' \"$table\" | sha256sum --check - &&\n" : '';
     return check + pinned.replace(first,first+table+' --offline --no-mmproj --fit off --repack -t 2 -tb 2');
   }
-  return {labels,snapshot,base,hashes,match,paired,extend,eligible,retrieve,decode,encode,rank,transfer,canReuse,download,command};
+  return {labels,snapshot,base,hashes,load,match,paired,extend,eligible,retrieve,decode,encode,rank,transfer,canReuse,download,command};
 })(typeof module === 'undefined' ? Fit : require('../engine.js'));
 
 if (typeof module !== 'undefined') module.exports = Coding;

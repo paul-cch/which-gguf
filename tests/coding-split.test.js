@@ -14,14 +14,14 @@ const models = Split.validate(catalog,data);
 const state = Split.settings('',catalog);
 const mi = 2 ** 20;
 
-test('all 67 file sets have the expected placement grid and checked data digests', () => {
+test('all 70 file sets have the expected placement grid and checked data digests', () => {
   const page = join(__dirname,'../docs/coding-models/split');
   const app = fs.readFileSync(join(page,'app.js'),'utf8');
   for (const raw of [fs.readFileSync(join(page,'../plans.json')),unpack(page)]) {
     const hash = crypto.createHash('sha256').update(raw).digest('hex');
     assert.ok(app.includes("'"+hash+"'"));
   }
-  assert.equal(models.size,67);
+  assert.equal(models.size,70);
   let rows = 0, tables = 0;
   for (const model of models.values()) {
     const hasTable = !!(model.build.ple || model.build.files.at(-1).local_name);
@@ -50,11 +50,11 @@ test('all 67 file sets have the expected placement grid and checked data digests
       rows += choices.length;
     }
   }
-  assert.equal(rows,55080);
+  assert.equal(rows,57942);
   assert.equal(tables,11);
 });
 
-test('each of the 268 stock CLI checks matches both pools to the reported MiB', () => {
+test('each of the 280 stock CLI checks matches both pools to the reported MiB', () => {
   const csv = fs.readFileSync(join(__dirname,'../data/coding-offload-checks.csv'),'utf8');
   const counts = new Map(), checks = new Set();
   for (const line of csv.trim().split('\n').slice(1)) {
@@ -69,8 +69,8 @@ test('each of the 268 stock CLI checks matches both pools to the reported MiB', 
     counts.set(key,(counts.get(key)||0)+1);
     checks.add([key,place,kv,ctx].join('/'));
   }
-  assert.equal(checks.size,268);
-  assert.equal(counts.size,67);
+  assert.equal(checks.size,280);
+  assert.equal(counts.size,70);
   assert.ok([...counts.values()].every(count => count === 4));
 });
 
@@ -112,6 +112,27 @@ test('private reports use conservative MiB rounding and reject inconsistent iden
     assert.throws(() => Split.parseLocal({...report,...patch},models));
 });
 
+test('v1.0 reports still load for exactly the 67 unchanged template sets', () => {
+  const snapshot = '3ce8399426540a00c5fd41dffc4987623eae7579';
+  const templates = '4296a4927bafde52ed94d815a6651d9b3cf0fc8264fafe79c11d38efa2525527';
+  const side = (name,kind) => ({name,kind,model:25,context:2,compute:5,self:32});
+  const result = {gpu:side('CUDA0','device'),host:side('Host','host'),placement:'1'};
+  let reused = 0;
+  for (const [key,item] of models) {
+    const report = {schema:'coding-fit/1',snapshot,templates,model:key,revision:item.source.revision,
+      device:'CUDA0',context:8192,kv:'f16',unit:'MiB',results:[result]};
+    assert.throws(() => Split.parseLocal({...report,templates:data.templates},models));
+    assert.throws(() => Split.parseLocal({...report,snapshot:data.snapshot},models));
+    if (/^ISTA-DASLab\/Muse-Glimmer.*:(IQ2_XS|IQ2_S|IQ3_XXS)$/.test(key))
+      assert.throws(() => Split.parseLocal(report,models));
+    else {
+      assert.equal(Split.parseLocal(report,models).points.length,1);
+      reused++;
+    }
+  }
+  assert.equal(reused,67);
+});
+
 test('links preserve choices and commands accept only known flags', () => {
   const pick = [...models.values()].find(m => m.build.ple);
   const requested = {...state,focus:pick.key,showAll:true,vram:16.5,vfree:1.75,place:'experts',
@@ -134,7 +155,7 @@ test('links preserve choices and commands accept only known flags', () => {
 
 
 test('VRAM shortlist counts both sides of the all request, even with no scores', () => {
-  for (const [vram,memory,matching,kept] of [[8,16,22,5],[12,32,37,12],[16,32,37,17],[24,64,59,27],[48,128,61,44]]) {
+  for (const [vram,memory,matching,kept] of [[8,16,25,5],[12,32,40,13],[16,32,40,20],[24,64,62,30],[48,128,64,47]]) {
     const s = {...state,vram,memory};
     const mixed = Split.rank(models,null,s);
     assert.equal(mixed.fitting.length,matching);
@@ -143,7 +164,7 @@ test('VRAM shortlist counts both sides of the all request, even with no scores',
     assert.deepEqual(reloaded,{...s,resident:true});
     const result = Split.rank(models,null,reloaded);
     assert.equal(result.visible.length,kept);
-    assert.equal(result.matched,67);
+    assert.equal(result.matched,70);
     for (const row of result.visible) {
       const full = row.choices.find(c => c.place === 'all');
       assert.ok(full.total <= result.limits.gpu && full.fits);

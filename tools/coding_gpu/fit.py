@@ -23,8 +23,8 @@ if not BUNDLED:
 import which_gguf_device as device
 
 PACK = "coding-templates.tar.xz"
-SHA256 = "4296a4927bafde52ed94d815a6651d9b3cf0fc8264fafe79c11d38efa2525527"
-SNAPSHOT = "3ce8399426540a00c5fd41dffc4987623eae7579"
+SHA256 = "18eae03a9ece29a593f950575b3854d8ac2db18b5a80b89e661bb5ce9fa13c8b"
+SNAPSHOT = "6ca3737ca4a200ab81e12c73b8a3595c32f9812a"
 CONTEXTS = tuple(2048 << i for i in range(6))
 CACHES = ("f16", "q8_0", "q4_0")
 # (extra prediction blocks counted by -ngl, experts per layer).
@@ -53,7 +53,7 @@ def catalog():
     with tarfile.open(fileobj=io.BytesIO(raw), mode="r:xz") as pack:
         manifest = json.load(pack.extractfile("manifest.json"))
         builds = {b["repo"] + ":" + b["quant"]: b for b in manifest["builds"]}
-        if len(builds) != 67 or manifest["snapshot"] != "2026-12-25":
+        if len(builds) != 70 or manifest["snapshot"] != "2026-12-25":
             raise ValueError("Check the coding snapshot")
     return builds, raw
 

@@ -22,7 +22,7 @@ from which_gguf_device import parse_report
 CONTEXTS = (2048, 4096, 8192, 16384, 32768, 65536)
 CACHES = ("f16", "q8_0", "q4_0")
 SLOTS = [(kv, n) for kv in CACHES for n in CONTEXTS]
-PACK = "4296a4927bafde52ed94d815a6651d9b3cf0fc8264fafe79c11d38efa2525527"
+PACK = "18eae03a9ece29a593f950575b3854d8ac2db18b5a80b89e661bb5ce9fa13c8b"
 MIB = 2**20
 
 

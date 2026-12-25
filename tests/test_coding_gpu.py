@@ -43,7 +43,7 @@ class CodingGPU(unittest.TestCase):
             for invalid in ("0", "999", "1,", "-1", "all --bad"):
                 with self.assertRaises(ValueError):
                     fit.choose(model, invalid)
-        self.assertEqual(count, 55080)
+        self.assertEqual(count, 57942)
 
     def test_external_table_is_separate_from_numbered_parts(self):
         # Record the writes instead of relying on sparse file support in CI.
@@ -79,7 +79,7 @@ class CodingGPU(unittest.TestCase):
     def test_published_precision_checks_and_logs_match(self):
         page, rows = cache_data.collect()
         self.assertEqual(cache_data.script(page), (cache_data.PAGE / "logs.js").read_bytes())
-        self.assertEqual(sum(r["cache_k"] == "default" for r in rows), 134)
+        self.assertEqual(sum(r["cache_k"] == "default" for r in rows), 140)
         sample = next(
             r for r in rows
             if "Inkling" in r["repo_id"] and r["llama_cpp"] == "b13638" and r["cache_k"] == "default"

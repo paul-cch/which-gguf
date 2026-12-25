@@ -193,7 +193,7 @@ def export(folder, output):
         (HERE.parents[1] / "docs/coding-models/plans.json").read_bytes()
     )
     compact, rows, checks = table(load_inputs(folder, catalog))
-    if (len(rows), len(checks), len(compact["builds"])) != (55080, 268, 67):
+    if (len(rows), len(checks), len(compact["builds"])) != (57942, 280, 70):
         raise ValueError("Incomplete coverage")
     output.mkdir()
     raw = json.dumps(compact, separators=(",", ":"), allow_nan=False).encode() + b"\n"

@@ -122,7 +122,7 @@
     $('hubTable').href=repo+'/viewer/'+meta.id+'/'+meta.split;
     $('githubFile').href=Q.rawURL(meta);
     $('provenance').textContent=meta.path+' · '+int(meta.size)+' bytes · '+meta.split+' split. '+meta.detail+' '+
-      (offline?'This file is inside the offline browser.':'The browser fetches this file from a pinned GitHub revision.')+
+      (offline?'This file is inside the offline browser.':'The browser checks this release file against its SHA-256. The Hub links open the current dataset.')+
       ' The reader checks SHA-256 before opening it. Row numbers start at zero.';
     $('digest').textContent='SHA-256  '+meta.sha256;
     $('save').title='Save the original table with all rows and columns ('+size(meta.size)+')';

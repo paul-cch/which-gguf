@@ -83,7 +83,7 @@ def main():
     for folder in ("inventory", "headers", "plans"):
         (WORK / folder).mkdir(exist_ok=True, parents=True)
     jobs = list(selected())
-    if len({(r["repo"], v["quant"]) for r, v in jobs}) != 67 or len(jobs) != 67:
+    if len({(r["repo"], v["quant"]) for r, v in jobs}) != 70 or len(jobs) != 70:
         raise ValueError("Unexpected coverage for the 25 December snapshot")
     for item in jobs:
         label, status = profile(item)
@@ -91,7 +91,7 @@ def main():
             raise ValueError(f"{label} {status}")
         print(label, status, flush=True)
     index, rows = build_catalog(jobs)
-    if len(rows) != 67 * 24:
+    if len(rows) != 70 * 24:
         raise ValueError("Incomplete memory grid")
     index["snapshot"] = "2026-12-25"
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)

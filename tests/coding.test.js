@@ -12,8 +12,8 @@ test('all CPU plans and file references line up with the independent 32K CLI che
     const [repo,quant,...values] = line.split(',');
     return [repo+':'+quant,values.map(Number)];
   }));
-  assert.equal(checked.size,67);
-  assert.equal(catalog.keys.size,67);
+  assert.equal(checked.size,70);
+  assert.equal(catalog.keys.size,70);
   let count = 0, tables = 0;
   for (const [key,item] of catalog.keys) {
     const {source,build} = item;
@@ -51,7 +51,7 @@ test('all CPU plans and file references line up with the independent 32K CLI che
     }
   }
   assert.equal(tables,11);
-  assert.equal(count,1608);
+  assert.equal(count,1680);
 });
 
 function sample() {
@@ -90,7 +90,7 @@ function sample() {
 test('do not conflate duplicate, renamed or incomplete benchmark rows', () => {
   const {terminal,combined} = sample();
   const match = rows => Coding.match(catalog,terminal,rows);
-  assert.equal(match(combined.slice().reverse()).size,67);
+  assert.equal(match(combined.slice().reverse()).size,70);
   assert.throws(() => match([...combined,combined[0]]));
   assert.throws(() => match(combined.slice(1)));
   combined[0].tb21 = 50;
@@ -109,13 +109,13 @@ test('memory eligibility, coverage, score gains, fallback and link parsing', () 
   assert.equal(first.pick.points,Math.max(...first.fits.map(x => x.row.deepswe)));
   assert.ok(first.visible.every(x => x.total <= 29 * Fit.GiB));
   const all = Coding.rank(catalog,scores,{...state,coverage:'all',showAll:true});
-  assert.equal(all.visible.length,67);
+  assert.equal(all.visible.length,70);
   const frontier = Coding.rank(catalog,scores,{...state,frontier:true});
   for (const item of frontier.visible) {
     assert.ok(!first.fits.some(other => other.total < item.total && other.points >= item.points));
   }
   const offline = Coding.rank(catalog,null,{...state,frontier:true});
-  assert.equal(offline.options.length,67);
+  assert.equal(offline.options.length,70);
   assert.equal(offline.pick.total,Math.min(...offline.options.map(x => x.total)));
   const tooSmall = Coding.rank(catalog,scores,{...state,memory:2,reserve:1.75});
   assert.equal(tooSmall.fits.length,0);
@@ -169,7 +169,7 @@ test('match the exact run, distinguish missing scores from zero and keep distinc
     assert.deepEqual(list.options.map(x => x.row.model),['fixture-1']);
     assert.equal(Coding.decode('#'+Coding.encode(common),catalog).common,true);
   }
-  assert.equal(Coding.rank(catalog,null,{...ple,common:true}).options.length,67);
+  assert.equal(Coding.rank(catalog,null,{...ple,common:true}).options.length,70);
 });
 
 test('use the joint estimate for retries and count distinct graded tasks for coverage', () => {

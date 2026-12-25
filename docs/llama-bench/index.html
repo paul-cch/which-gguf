@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src https://huggingface.co; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>llama-bench viewer · Compare GGUF speed at different context depths</title>
+  <meta name="description" content="Open llama.cpp benchmark JSON, JSONL, CSV or Markdown locally. Check prompt and generation speeds, estimate reply time and share a chart without file paths.">
+  <meta name="theme-color" content="#113c36">
+  <link rel="canonical" href="https://paul-cch.github.io/which-gguf/llama-bench/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="How fast is your GGUF once the chat fills up?">
+  <meta property="og:description" content="Compare llama-bench results by context depth. Estimate the time to write a reply or the output of a coding task.">
+  <meta property="og:image" content="https://paul-cch.github.io/which-gguf/llama-bench/cover.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="bench.css">
+  <script defer src="papaparse.min.js"></script>
+  <script defer src="../engine.js"></script>
+  <script defer src="../coding-models/ranking.js"></script>
+  <script defer src="example.js"></script>
+  <script defer src="bench.js"></script>
+  <script defer src="tasks.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="../index.html"><img width="34" height="34" src="../icon.svg" alt="">Which GGUF?</a>
+  <nav aria-label="Project">
+    <a class="more" href="../coding-models/split/index.html">GPU memory</a>
+    <a href="#method">Method</a>
+    <a class="outline" id="offline" href="https://github.com/paul-cch/which-gguf/releases/download/coding-fit-v1.1.0/llama-bench.html">Save offline</a>
+  </nav>
+</header>
+<main>
+  <div class="intro">
+    <div><p class="eyebrow">LLAMA.CPP <span>/</span> SPEED</p>
+      <h1 id="title">How fast is your GGUF?</h1>
+      <p id="subtitle">See how generation speed changes as the chat fills up.</p>
+    </div>
+    <div class="switch" role="group" aria-label="Compare">
+      <button id="bench-tab" aria-pressed="true" aria-controls="viewer">My benchmark</button>
+      <button id="tasks-tab" aria-pressed="false" aria-controls="tasks">Coding tasks</button>
+    </div>
+  </div>
+  <noscript>Enable JavaScript to read a local file or see the <a href="https://github.com/paul-cch/which-gguf/tree/coding-fit-v1.1.0/tools/llama_bench">instructions</a>.</noscript>
+  <section id="viewer" aria-label="llama-bench report">
+    <div class="import" id="drop">
+      <div class="buttons">
+        <input id="file" type="file" multiple hidden accept=".json,.jsonl,.csv,.txt,.md">
+        <button id="open" class="primary">Open results</button>
+        <button id="paste" class="outline" aria-expanded="false" aria-controls="paste-panel">Paste text</button>
+      </div>
+      <div><strong>Drop a llama-bench file here</strong>
+        <p>JSON, JSONL, CSV or Markdown · Up to 4 MiB · Files stay on this device.</p></div>
+      <a href="#run">Run the test ↓</a>
+    </div>
+    <div class="paper" id="paste-panel" hidden>
+      <label for="pasted">Paste the complete report, including column headings</label>
+      <textarea id="pasted" spellcheck="false" autocomplete="off" rows="5"></textarea>
+      <div class="buttons"><button class="primary" id="read">Read results</button><button id="cancel" class="outline">Cancel</button></div>
+    </div>
+    <p id="problem" role="alert" hidden></p>
+    <div class="bar">
+      <div><span class="badge" id="origin">Example</span><span id="label"></span></div>
+      <button id="reset" hidden>Clear and show example</button>
+    </div>
+    <div class="layout">
+      <section class="paper" aria-labelledby="results-title">
+        <div class="heading"><h2 id="results-title">Speed by context depth</h2><span id="count"></span></div>
+        <label id="series-label" for="series">Test and settings</label>
+        <select id="series" aria-labelledby="series-label"></select>
+        <p id="config" class="note"></p>
+        <div class="plot">
+          <div class="axis"><span>Tokens in cache</span><span id="metric">Generation · tokens/s</span></div>
+          <div id="bars" role="group" aria-label="Select a starting context depth"></div>
+        </div>
+        <p class="summary" id="change"></p>
+        <p class="note" id="source"></p>
+        <div class="links">
+          <button id="show-share" aria-controls="share-panel" aria-expanded="false">Share chart</button>
+          <button id="csv">Save numeric CSV</button>
+          <a id="raw" href="example.json" download>Example JSON</a>
+        </div>
+      </section>
+      <section id="estimate" class="dark" aria-labelledby="kind">
+        <p class="eyebrow" id="kind"></p>
+        <div aria-live="polite" aria-atomic="true">
+          <div class="number"><strong id="rate"></strong><span>tokens/s</span></div>
+          <p id="spread"></p>
+        </div>
+        <hr>
+        <div id="custom">
+          <label for="amount" id="amount-label">Reply length in tokens</label>
+          <input type="number" id="amount" min="1" max="1000000" step="1" value="512" inputmode="numeric">
+          <div class="chips" id="lengths" role="group" aria-label="Example lengths"></div>
+        </div>
+        <div id="mixed" hidden></div>
+        <p id="elapsed" aria-live="polite"></p>
+        <p id="assumption"></p>
+        <button id="use-rate">Try this speed on coding tasks →</button>
+      </section>
+    </div>
+    <section class="paper" id="share-panel" hidden>
+      <div class="heading"><h2>Preview what you’ll share</h2><button id="close-share">Close</button></div>
+      <p>Only the selected test’s token counts, speeds and reported standard deviations go into this link. It leaves out the model, file paths, time and machine. Anyone with the link can read the figures.</p>
+      <label for="preview">Markdown for a discussion</label>
+      <textarea id="preview" readonly rows="6" spellcheck="false"></textarea>
+      <div class="buttons"><button id="copy-chart" class="primary">Copy link</button><button id="copy-md" class="outline">Copy Markdown</button></div>
+      <input id="fallback" readonly hidden aria-label="Copy chart link">
+    </section>
+    <section class="paper instructions" id="run">
+      <div class="heading"><h2>Run it with your model</h2><button id="copy-cmd">Copy command</button></div>
+      <p>Put <code>llama-bench</code> on your PATH. Replace <code>model.gguf</code> with a local text model. The test needs enough memory and a context of at least 3,584 tokens. Use a new output filename.</p>
+      <pre tabindex="0"><code id="command">llama-bench --offline -m model.gguf -p 512 -n 128 -d 0,1024,3072 -r 3 -o json &gt; speed.json</code></pre>
+      <p>Open <b>speed.json</b> above. <code>pp512</code> reads 512 prompt tokens. <code>tg128</code> generates 128 new ones. The three starting depths approximate an empty chat, a short chat and a longer one. To test CPU only, add <code>-ngl 0</code> before the redirection.</p>
+    </section>
+  </section>
+  <section id="tasks" aria-label="Time for coding output" hidden>
+    <div class="layout">
+      <section class="paper">
+        <div class="heading"><h2>What would it take to finish?</h2></div>
+        <label for="task">GGUF tested by OpenEvals</label>
+        <select id="task"></select>
+        <div class="duo">
+          <div><label for="throughput">Generation speed <span>(tokens/s)</span></label>
+            <input id="throughput" type="number" min=".01" max="1000000000" step="any" value="25" inputmode="decimal"></div>
+          <div><label for="budget">Time for output <span>(min)</span></label>
+            <input id="budget" type="number" min=".1" max="10080" step="any" value="30" inputmode="decimal"></div>
+        </div>
+        <p id="scenario" class="note">25 tokens/s is an example. Use a rate measured with this model at a similar depth.</p>
+        <div id="connect">
+          <button id="fetch" class="primary">Load OpenEvals figures</button>
+          <p id="request" class="note" role="status">Checks four public files from Hugging Face. Your selections and reports stay local.</p>
+        </div>
+        <div id="task-data" hidden>
+          <div id="split">
+            <h3 id="tokens"></h3>
+            <div class="track" aria-hidden="true"><i id="reason"></i></div>
+            <div class="axis"><span id="reason-text"></span><span id="answer-text"></span></div>
+            <p class="note">The reasoning split is approximate. The mean includes failed tasks.</p>
+          </div>
+          <p id="nosplit" hidden>There’s no matching Pi output count for this build. Runs using another agent are excluded.</p>
+          <div class="box"><h3>DeepSWE · first Pi attempt</h3><p id="grade"></p></div>
+          <div class="box"><h3>Terminal-Bench 2.1 · different test</h3>
+            <p id="rig"></p><p id="ref-rate"></p><p id="trials"></p>
+            <p class="note">OpenEvals includes queueing and prompt processing in this rate. The calculator uses the speed you enter above.</p>
+          </div>
+        </div>
+        <div class="links"><a id="cpu" href="../coding-models/index.html">CPU plan</a>
+          <a id="gpu" href="../coding-models/split/index.html">GPU plan</a><a href="#method">How this works</a></div>
+      </section>
+      <section class="dark" aria-labelledby="task-label">
+        <p class="eyebrow" id="task-label">OUTPUT TIME</p>
+        <div aria-live="polite" aria-atomic="true"><div class="number"><strong id="result">—</strong></div>
+          <p id="result-label">Load the benchmark to use a measured token count.</p></div>
+        <hr>
+        <p class="eyebrow">SPEED NEEDED</p>
+        <div class="number"><strong id="needed">—</strong><span>tokens/s</span></div>
+        <p id="target">For the time you entered</p>
+        <hr>
+        <p>The estimate covers writing tokens at a constant rate. Reading the prompt, running tools and waiting for the server take extra time. An agent may produce very different output on your task.</p>
+        <button id="back">Read my benchmark →</button>
+      </section>
+    </div>
+  </section>
+  <details class="paper instructions" id="method">
+    <summary>How to read the numbers</summary>
+    <h3>llama-bench</h3>
+    <p>Each bar shows the reported mean rate for a test at one initial cache depth. The ± value is the standard deviation across repetitions. If sample timings are present, this page checks the mean against the individual rates. CSV and Markdown can omit those timings. Markdown omits some settings, so keep reports from different runs in separate files.</p>
+    <p>Groupings use the settings reported in each file. A combined <code>pp+tg</code> test mixes two kinds of work and cannot give a generation speed on its own. Token counts differ across tokenizers. Try the test with your usual layer split, cache and context.</p>
+    <p>Our sample used SmolLM2-135M-Instruct Q4_K_M on a shared Linux CPU, one thread, Flash Attention on and three repetitions. It illustrates the reader. Other work on the machine can affect the measurements.</p>
+    <h3>Coding tasks</h3>
+    <p>The calculator matches 70 GGUF labels to the first Pi attempt in the <a href="https://huggingface.co/spaces/OpenEvals/local-llm-leaderboard/tree/6ca3737ca4a200ab81e12c73b8a3595c32f9812a">25 December OpenEvals snapshot</a>. It checks the provider, test, quantization and graded task counts. There are 67 matching DeepSWE output counts. The remaining three have results for a different agent.</p>
+    <p>Output time equals mean generated tokens per DeepSWE task divided by the speed you enter. Required speed equals that same count divided by your time budget. Scores and timeouts describe the source runs. Task duration and success on your machine remain unknown. Terminal-Bench speeds include only responses of 256 output tokens or more.</p>
+    <p><a href="https://github.com/ggml-org/llama.cpp/tree/cbe12fcefd4a7380bc3fafce8b91f6309e0f79f4/tools/llama-bench">llama-bench b13638</a> · <a href="https://github.com/paul-cch/which-gguf/tree/coding-fit-v1.1.0/tools/llama_bench">Source, sample and checks</a> · <a href="https://huggingface.co/spaces/OpenEvals/local-llm-leaderboard">Original leaderboard</a></p>
+  </details>
+</main>
+<footer><span>Which GGUF? · Runs locally in your browser</span><a href="https://github.com/paul-cch/which-gguf">Source on GitHub ↗</a></footer>
+</body>
+</html>

@@ -1,4 +1,4 @@
-"""Bundle the Python device checker and its 67 weight-free inputs."""
+"""Bundle the Python device checker and its 70 weight-free inputs."""
 
 from __future__ import annotations
 

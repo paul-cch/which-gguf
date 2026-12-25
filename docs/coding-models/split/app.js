@@ -282,6 +282,7 @@
     text('publisher',(report ? report.target+' · ' : '')+item.source.repo.split('/')[0]);
     text('name',item.source.name);
     text('quant',item.build.quant);
+    $('pace').href = $('pace').href.split('#')[0]+'#'+new URLSearchParams({task:item.key});
     $('precision').href = $('precision').href.split('#')[0]+'#'+new URLSearchParams({pick:item.key,kv:state.kv});
     scoreNote(item,scores);
     const tight = Math.min(c.gpuPlan.spare,c.hostPlan.spare) < Fit.GiB/2;
@@ -496,12 +497,12 @@
   }
   async function start() {
     const [plans,placements] = await Promise.all([
-      data('embedded-plans','../plans.json','9218d416cad82268b7fc6ba0abe823ab5eecfdbdbae6169fed2e317d987012a6'),
-      data('embedded-placements','placements.json.gz','740be65d60f2546052e472f4d41a3437cc105b1ec2263bc820888051cb5181cd')
+      data('embedded-plans','../plans.json','bf3185d45dea6732d2c61f4749592bff9f8331c077e15bc057ef24ab4488f56e'),
+      data('embedded-placements','placements.json.gz','c63a7e5ce060c7556724dbe03e8cecd71dd8f0ca573cd96325fa442995e49e70')
     ]);
     catalog = Fit.catalog(plans);
     models = Split.validate(catalog,placements);
-    if (models.size !== 67 || placements.count !== 55080) throw Error('Incomplete memory snapshot');
+    if (models.size !== 70 || placements.count !== 57942) throw Error('Incomplete memory snapshot');
     state = Split.settings(location.hash,catalog);
     bind();inputs();render(false);
     show('load',false);show('app',true);

@@ -6,7 +6,7 @@ const Split = ((fit, coding) => {
   const contexts = [2048,4096,8192,16384,32768,65536];
   const caches = ['f16','q8_0','q4_0'];
   const version = 'cbe12fcefd4a7380bc3fafce8b91f6309e0f79f4';
-  const templates = '4296a4927bafde52ed94d815a6651d9b3cf0fc8264fafe79c11d38efa2525527';
+  const templates = '18eae03a9ece29a593f950575b3854d8ac2db18b5a80b89e661bb5ce9fa13c8b';
   const isDevice = name => typeof name === 'string' &&
     /^(?:CUDA|Vulkan|ROCm|Metal|MTL|OpenCL|CANN|HIP|SYCL|MUSA|BLAS|WebGPU)[0-9]{0,3}$/i.test(name);
   const bytes = n => Number.isSafeInteger(n) && n >= 0 && n < 2 ** 44;
@@ -118,8 +118,16 @@ const Split = ((fit, coding) => {
 
   function parseLocal(data, models) {
     const model = models.get(data?.model);
-    if (!model || data.schema !== 'coding-fit/1' || data.snapshot !== coding.snapshot ||
-        data.templates !== templates || data.revision !== model.source.revision ||
+    // v1.1 adds three builds. All 67 earlier file lists, revisions and sizing
+    // templates match v1.0 byte for byte. Never mix hashes from different releases.
+    const current = data?.snapshot === coding.snapshot && data.templates === templates;
+    const previous = data?.snapshot === '3ce8399426540a00c5fd41dffc4987623eae7579' &&
+      data.templates === '4296a4927bafde52ed94d815a6651d9b3cf0fc8264fafe79c11d38efa2525527' &&
+      coding.snapshot === '6ca3737ca4a200ab81e12c73b8a3595c32f9812a' &&
+      (model?.source.repo !== 'ISTA-DASLab/Muse-Glimmer-1.5-30B-GSQ-RCO-GGUF' ||
+       model.build.quant === 'IQ3_S');
+    if (!model || data.schema !== 'coding-fit/1' || !(current || previous) ||
+        data.revision !== model.source.revision ||
         !isDevice(data.device) || !contexts.includes(data.context) ||
         !caches.includes(data.kv) || data.unit !== 'MiB' ||
         !Array.isArray(data.results) || !data.results.length || data.results.length > model.places.length) {

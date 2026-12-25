@@ -15,10 +15,10 @@ import pyarrow.parquet as pq
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 OUT = ROOT / "docs/data/catalog.js"
-GIT = "e890996cc38b01e46f31c166614efe4b3eae14ae"
-HUB = "2676818990c71e0cb366e7d9400ab33899a439a3"
 DATE = "2026-12-25"
-RELEASE = "gguf-data-v1.0.0"
+RELEASE = "coding-fit-v1.1.0"
+GIT = RELEASE  # The browser also verifies each file against the manifest.
+HUB = "main"  # Navigation only. The reader never gets data from this mutable ref.
 
 
 def field_type(t):

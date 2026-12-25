@@ -65,7 +65,7 @@ def collect(path=DATA):
         for source in raw["sources"]
         for item in source["variants"]
     }
-    if len(builds) != 67 or raw["snapshot"] != "2026-12-25":
+    if len(builds) != 70 or raw["snapshot"] != "2026-12-25":
         raise ValueError("Check snapshot")
     profiles, full, programs = {}, {}, {}
     checks = []
@@ -99,7 +99,7 @@ def collect(path=DATA):
             if shared.setdefault(row["cache_k"], values) != values:
                 raise ValueError(f"{name} has different logged cache entries")
             checks.append(row)
-    if len(checks) != 536 or builds.keys() != full.keys() or len(profiles) != 9:
+    if len(checks) != 560 or builds.keys() != full.keys() or len(profiles) != 9:
         raise ValueError("Missing models or settings")
     public = []
     for name in sorted(full):

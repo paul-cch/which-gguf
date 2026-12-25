@@ -6,12 +6,12 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self' https://huggingface.co https://*.cdn.hf.co; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <title>Which coding model fits my GPU? · GGUF VRAM and RAM calculator</title>
-  <meta name="description" content="Find a coding model for your VRAM and RAM. Compare 67 GGUF builds by OpenEvals scores, move layers to the GPU and check your own card without downloading weights.">
+  <meta name="description" content="Find a coding model for your VRAM and RAM. Compare 70 GGUF builds by OpenEvals scores, move layers to the GPU and check your own card without downloading weights.">
   <link rel="canonical" href="https://paul-cch.github.io/which-gguf/coding-models/split/">
   <meta name="theme-color" content="#113c36">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Which coding model fits my GPU?">
-  <meta property="og:description" content="Try 55,080 llama.cpp memory plans for 67 coding models and quantizations. Check GPU offload and get the command.">
+  <meta property="og:description" content="Try 57,942 llama.cpp memory plans for 70 coding models and quantizations. Check GPU offload and get the command.">
   <meta property="og:image" content="https://paul-cch.github.io/which-gguf/coding-models/split/cover.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="../../icon.svg" type="image/svg+xml">
@@ -35,12 +35,12 @@
   <div class="intro">
     <div>
       <h1>Which coding model fits my GPU?</h1>
-      <p>Set two memory limits. Compare 67 GGUF builds by OpenEvals score, then check the layer split on your own card.</p>
+      <p>Set two memory limits. Compare 70 GGUF builds by OpenEvals score, then check the layer split on your own card.</p>
     </div>
     <a class="outline" href="#local" id="jump-local">Check my GPU ↓</a>
   </div>
   <p id="load" role="status">Reading placement plans…</p>
-  <noscript><p>Use the <a href="https://github.com/paul-cch/which-gguf/tree/coding-fit-v1.0.0/tools/coding_gpu">offline Python tool</a> or <a href="https://huggingface.co/datasets/paulccg/which-gguf/viewer/coding_offload/train">download the memory plans</a> without JavaScript.</p></noscript>
+  <noscript><p>Use the <a href="https://github.com/paul-cch/which-gguf/tree/coding-fit-v1.1.0/tools/coding_gpu">offline Python tool</a> or <a href="https://huggingface.co/datasets/paulccg/which-gguf/viewer/coding_offload/train">download the memory plans</a> without JavaScript.</p></noscript>
   <div id="app" hidden>
     <div id="manual" hidden>
       <label for="link">Copy this link to share your settings</label>
@@ -145,6 +145,7 @@
             <a class="primary" id="jump" href="#commands">Get commands ↓</a>
             <a id="pair" href="../index.html">Compare scores ↗</a>
             <a id="precision" href="../cache/index.html">KV precision</a>
+            <a id="pace" href="../../llama-bench/index.html">Coding time</a>
             <a id="repo" target="_blank" rel="noopener">Model card ↗</a>
           </div>
         </div>
@@ -152,7 +153,7 @@
       </section>
     </section>
     <section id="local" class="card tools" aria-labelledby="local-title">
-      <div class="heading"><h2 id="local-title">Check your GPU without the weights</h2><a href="https://github.com/paul-cch/which-gguf/releases/download/coding-fit-v1.0.0/coding-fit.pyz">Get coding-fit.pyz ↓</a></div>
+      <div class="heading"><h2 id="local-title">Check your GPU without the weights</h2><a href="https://github.com/paul-cch/which-gguf/releases/download/coding-fit-v1.1.0/coding-fit.pyz">Get coding-fit.pyz ↓</a></div>
       <p>Use Python 3.10+ and <a target="_blank" rel="noopener" href="https://github.com/ggml-org/llama.cpp/releases/tag/b13638">llama.cpp b13638</a> with your GPU backend. Run <code>llama-fit-params --list-devices</code> and choose one discrete GPU. The checker uses temporary sparse files with no weights. Use a filesystem that supports sparse files.</p>
       <div class="local-options">
         <label>Device name<input id="target" list="devices" type="text" maxlength="12" spellcheck="false" autocapitalize="off" autocomplete="off"></label>
@@ -193,11 +194,11 @@
   <section class="method-block" id="method" aria-labelledby="method-title">
     <h2 id="method-title">What the numbers mean</h2>
     <div>
-      <p><b>Scores.</b> This page checks the <a href="https://huggingface.co/spaces/OpenEvals/local-llm-leaderboard/tree/3ce8399426540a00c5fd41dffc4987623eae7579" target="_blank" rel="noopener">25 December OpenEvals snapshot</a> in your browser. The combined index covers DeepSWE and Terminal-Bench 2.1. Some grades are missing. Choose full coverage to exclude those runs. We match build labels. The benchmark may use a different file revision, layer split or cache.</p>
-      <p><b>Memory.</b> We measured 55,080 allocation plans with llama.cpp b13638 and one software Vulkan device. Each uses one sequence, Flash Attention, 512 batch tokens, 128 microbatch tokens and repacking off. These plans include weights, context state and compute buffers. Our software driver limits storage buffer ranges to 128 MiB. On a physical GPU, more weights may move into VRAM. The driver, OS and other apps need extra room. We didn’t measure generation speed.</p>
+      <p><b>Scores.</b> This page checks the <a href="https://huggingface.co/spaces/OpenEvals/local-llm-leaderboard/tree/6ca3737ca4a200ab81e12c73b8a3595c32f9812a" target="_blank" rel="noopener">25 December OpenEvals snapshot</a> in your browser. The combined index covers DeepSWE and Terminal-Bench 2.1. Some grades are missing. Choose full coverage to exclude those runs. We match build labels. The benchmark may use a different file revision, layer split or cache.</p>
+      <p><b>Memory.</b> We measured 57,942 allocation plans with llama.cpp b13638 and one software Vulkan device. Each uses one sequence, Flash Attention, 512 batch tokens, 128 microbatch tokens and repacking off. These plans include weights, context state and compute buffers. Our software driver limits storage buffer ranges to 128 MiB. On a physical GPU, more weights may move into VRAM. The driver, OS and other apps need extra room. We didn’t measure generation speed.</p>
       <p><b>Choice.</b> We look for the largest number of weight bytes on the GPU that fits both budgets. Ties favor smaller total allocations. If nothing fits, we show the smallest combined shortfall. <code>all</code> asks to offload as much as possible. The backend may still keep weights in RAM. <code>--cpu-moe</code> keeps routed experts on the host.</p>
     </div>
-    <p class="links"><a href="https://github.com/paul-cch/which-gguf/tree/coding-fit-v1.0.0/tools/coding_gpu">Replicate the plans</a> · <a href="https://huggingface.co/datasets/paulccg/which-gguf/viewer/coding_offload/train">Browse the data</a> · <a href="https://github.com/paul-cch/which-gguf/releases/download/coding-fit-v1.0.0/coding-fit.html">Save this tool offline</a> · <a href="../../moe/index.html">Expert cache calculator</a></p>
+    <p class="links"><a href="https://github.com/paul-cch/which-gguf/tree/coding-fit-v1.1.0/tools/coding_gpu">Replicate the plans</a> · <a href="https://huggingface.co/datasets/paulccg/which-gguf/viewer/coding_offload/train">Browse the data</a> · <a href="https://github.com/paul-cch/which-gguf/releases/download/coding-fit-v1.1.0/coding-fit.html">Save this tool offline</a> · <a href="../../moe/index.html">Expert cache calculator</a></p>
   </section>
   <div id="notice" role="status" hidden></div>
 </main>
