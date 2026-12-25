@@ -98,6 +98,8 @@ models:
 
 Choose your memory and context window to see which of 2,185 GGUF builds fit. Paste a Hugging Face model link, compare up to four files and copy a llama.cpp command. The picker reads a small index and leaves the weights on the Hub.
 
+**[Three codes in a million tokens](https://paulccg-which-gguf.static.hf.space/recall/index.html)**. Loyal Puli 1.5 found them in 19 min 7 s on one A100. The same text used 1,899,693 tokens on SmolLM2. [Try fresh codes](https://paulccg-which-gguf.static.hf.space/recall/index.html#try), [count a prompt with llama.cpp](https://paulccg-which-gguf.static.hf.space/recall/index.html#counter) or [download the offline kit](https://github.com/paul-cch/which-gguf/releases/download/three-codes-v1.0.0/three-codes.zip). Powered by Loyal Puli 1.5 by [Loyal](https://loyal.ai).
+
 **[Which Neutrino-2 fits on a CPU?](https://paulccg-which-gguf.static.hf.space/neutrino-cpu/index.html)** At 8K with F16 cache, llama.cpp estimated 5,639 MiB for [5.23 GB Trellis](https://huggingface.co/paulccg/Neutrino-2-Trellis) and 18,430 MiB for [18.65 GB Q5_0](https://huggingface.co/paulccg/Neutrino-2-GGUF). Trellis needs the [custom Linux build](https://github.com/paul-cch/which-gguf/releases/tag/neutrino-cpu-v1.0.0). Q5_0 works with stock llama.cpp. [Plan GPU offload](https://paulccg-which-gguf.static.hf.space/neutrino-2/index.html) · [Fix blank replies](https://paulccg-which-gguf.static.hf.space/neutrino-2/index.html#empty). Powered by Neutrino, Fermion Research.
 
 **[Try a smaller KV cache in your browser](https://huggingface.co/spaces/paulccg/kv-cache-lab)**. What did the goalkeeper watch rise into the air? With SmolLM2 and Q4_K_M weights, F16 and Q8 favor “ball”. Q4 favors “crowd”. [Try the sentence](https://paulccg-kv-cache-lab.static.hf.space/index.html#n=30&w=q4), browse 64 saved examples or score your own text locally.
@@ -209,7 +211,7 @@ For another example, open [gpt-oss-120b Q8_0](https://paulccg-which-gguf.static.
 
 **[Why can Puli 1.5 reserve 13 GiB for a short prompt?](https://paulccg-which-gguf.static.hf.space/loyal-puli-1-5/index.html#cuda)** On a 157-token prompt, `--max-tokens 512` cuts the packed CUDA runner’s full-attention cache to 8.49 MiB. Change either token count to see what the cache needs. We checked tensor shapes on CPU. Other allocations add to peak VRAM.
 
-**[What happens at 500K or 1M tokens?](https://paulccg-which-gguf.static.hf.space/loyal-puli-1-5/index.html#long)** We traced how often the packed CUDA runner processes an input position more than once. At 1M tokens, the default prefill repeats 499,712 positions. A step size of 2,048 avoids those repeats. We checked the shapes on CPU. [Generate a test prompt and score the model’s reply](https://github.com/paul-cch/which-gguf/blob/puli-cuda-v0.3.0/tools/puli/context/long.md) on your own machine.
+**[Can Puli use 500K or 1M tokens?](https://paulccg-which-gguf.static.hf.space/recall/index.html#results)** The original packed checkpoint returned all three codes in order on one lookup at each length. PyTorch allocation peaked at 14.582 GB at 500K and 21.242 GB at 1M. The advertised window stays at 131,072. [See the method and timings](https://github.com/paul-cch/which-gguf/blob/three-codes-v1.0.0/tools/puli/context/long.md).
 
 Powered by Loyal Puli 1.5 by [Loyal](https://loyal.ai) with the original weights and quantized activations. The [mixed Q4_K_M GGUF](https://huggingface.co/paulccg/Loyal-Puli-1.5-30B-GGUF) is based on Loyal Puli 1.5 by [Loyal](https://loyal.ai).
 
@@ -217,7 +219,7 @@ Powered by Loyal Puli 1.5 by [Loyal](https://loyal.ai) with the original weights
 
 Already have the 7 GB download? [Start a local Puli 1.0 API without vLLM](https://paulccg-which-gguf.static.hf.space/loyal-puli-30b/index.html#layout=original&run=api&files=folder&packing=compact). Reuse your folder and stream a reply from Python. [Server and client](https://github.com/paul-cch/which-gguf/tree/main/tools/puli/server)
 
-**[Try packed Puli on NVIDIA](https://paulccg-which-gguf.static.hf.space/loyal-puli-30b/cuda.html)**. Test CUDA before downloading weights. Current 1.0 and 1.5 files pass the checksum check. If an older 1.0 download stops at `Checksum failed for README.md`, [reuse your files](https://paulccg-which-gguf.static.hf.space/loyal-puli-30b/cuda.html#checksum). Loyal’s own checker passed all 72 entries in a separate folder. We haven’t measured peak VRAM.
+**[Try packed Puli on NVIDIA](https://paulccg-which-gguf.static.hf.space/loyal-puli-30b/cuda.html)**. Test CUDA before downloading weights. Current 1.0 and 1.5 files pass the checksum check. If an older 1.0 download stops at `Checksum failed for README.md`, [reuse your files](https://paulccg-which-gguf.static.hf.space/loyal-puli-30b/cuda.html#checksum). Loyal’s own checker passed all 72 entries in a separate folder. We haven’t tested Puli 1.0 on a GPU.
 
 Powered by Loyal Puli 30B by [Loyal](https://loyal.ai) with the original files. Based on Loyal Puli 30B by [Loyal](https://loyal.ai) with the AVX2 repack or the mixed Q4_K_M conversion.
 

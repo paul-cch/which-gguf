@@ -4,7 +4,7 @@
 
 Powered by Loyal Puli 1.5 by [Loyal](https://loyal.ai). Powered by Loyal Puli 30B by [Loyal](https://loyal.ai). This is an independent check.
 
-**Going past 131K?** [See what happened with 500,000 and 1,000,000 input tokens](long.md). The Mac runner, all five official GGUFs and the packed CUDA runner have different constraints. Download a small prompt generator to check retrieval on your own hardware.
+**What about 1M?** [Puli returned three codes in order from 99,980 records](long.md#four-retrieval-tests-on-an-a100). PyTorch peaked at 21.242 GB on an A100. We tested one prompt per length. [Try fresh codes or compare the token counts](https://paul-cch.github.io/which-gguf/recall/).
 
 ## What the two limits mean
 

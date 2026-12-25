@@ -154,12 +154,12 @@
         <p id="cuda-feedback" role="status"></p>
       </div>
     </div>
-    <p class="terms">Only the 13 full-attention layers are counted here. The weights, 39 sliding-window layers and work buffers use more VRAM. I checked the BF16 tensor shapes on CPU. Peak GPU use and long-context quality are untested. <a href="https://github.com/paul-cch/which-gguf/tree/puli-cuda-v0.3.0/tools/puli/context">Reproduce the check without weights</a>.</p>
+    <p class="terms">Only the 13 full-attention layers are counted here. The weights, 39 sliding-window layers and work buffers use more VRAM. I checked the BF16 tensor shapes on CPU. <a href="../recall/index.html#results">See the measured PyTorch peaks on an A100</a>. <a href="https://github.com/paul-cch/which-gguf/tree/puli-cuda-v0.3.0/tools/puli/context">Reproduce the check without weights</a>.</p>
   </section>
   <section class="picker card" id="long" aria-labelledby="long-title">
     <p class="eyebrow">Input limits · Puli 1.5</p>
     <h2 id="long-title">Will Puli read a million tokens?</h2>
-    <p><strong>The packed CUDA code has room for them.</strong> I checked the token counts and tensor shapes through all 52 layers on a CPU. I haven’t tested whether Puli can find the right answer at that distance.</p>
+    <p><strong>It returned all three codes from 99,980 records.</strong> At one million input tokens the packed CUDA runner took 19 min 7 s on one A100. Peak PyTorch allocation reached 21.242 GB. I used one synthetic prompt per length. <a href="../recall/index.html">See the four results and try fresh codes</a>.</p>
     <p>The <a href="https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B/blob/0a1513241ed08e53fcc3e6695f7bb0b69249c4a4/puli_mlx.py#L195">Mac runner</a> stops at 131,072 tokens including the reply. All five <a href="https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B-GGUF">Loyal GGUFs</a> list the same limit. The <a href="https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B/blob/0a1513241ed08e53fcc3e6695f7bb0b69249c4a4/chat.py#L62-L65">packed CUDA runner</a> allows 1,048,576 positions.</p>
     <div class="trace">
       <table aria-describedby="long-note">
@@ -174,9 +174,9 @@
       <p class="terms" id="long-note">Each input includes the chat template. We allowed 512 reply tokens. Full KV covers the 13 full-attention layers in BF16. The last column counts extra input positions with the default prefill.</p>
     </div>
     <p>With the default <code>--prefill 1024</code>, the runner processes the first half of each 2,048-token block again. <strong>Use <code>--prefill 2048</code> if memory permits.</strong> It removed that extra work in every trace. I counted the extra positions. I didn’t measure speed.</p>
-    <h3>Can it find three codes?</h3>
+    <h3>Try the same lookup</h3>
     <p>Test the beginning, middle and end of a synthetic register. The kit makes six fixed prompts and scores a plain answer locally. Saving a prompt needs Python 3.11+ and no model. The long test needs the full checkpoint and a compatible NVIDIA GPU. You can <a href="#retrieval">try the shortest case on CPU</a>.</p>
-    <div class="buttons"><a class="primary" href="https://github.com/paul-cch/which-gguf/releases/download/puli-cuda-v0.3.0/puli-context.pyz">Download test kit · 17 KB</a><a href="https://github.com/paul-cch/which-gguf/blob/puli-cuda-v0.3.0/tools/puli/context/long.md">Instructions, checksum and results ↗</a></div>
+    <div class="buttons"><a class="primary" href="https://github.com/paul-cch/which-gguf/releases/download/puli-cuda-v0.3.0/puli-context.pyz">Download test kit · 17 KB</a><a href="https://github.com/paul-cch/which-gguf/blob/three-codes-v1.0.0/tools/puli/context/long.md">Instructions, checksum and results ↗</a></div>
     <div id="sample-tools" hidden>
       <label for="sample">Save one test prompt</label>
       <select id="sample">

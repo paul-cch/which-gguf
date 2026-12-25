@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Can your model find three codes in a million tokens? · Which GGUF?</title>
+  <meta name="description" content="Try a long-context retrieval test on your own model, then compare with Loyal Puli 1.5 on an A100. Generate a fresh test and score the answer locally.">
+  <meta name="theme-color" content="#113c36">
+  <link rel="canonical" href="https://paul-cch.github.io/which-gguf/recall/">
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <meta property="og:title" content="Three codes in a million tokens">
+  <meta property="og:description" content="A long-context test you can run on your own model. Includes results from Loyal Puli 1.5 on an A100.">
+  <meta property="og:image" content="https://paul-cch.github.io/which-gguf/recall/cover.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="recall.css">
+  <script defer src="register.js"></script>
+  <script defer src="trial.js"></script>
+  <script defer src="counts.js"></script>
+</head>
+<body>
+<header class="wrap top">
+ <a href="../index.html" id="home"><img src="../icon.svg" width="32" height="32" alt="">Which GGUF?</a>
+ <nav aria-label="Project"><a href="#method">Method</a><a href="https://github.com/paul-cch/which-gguf">Star on GitHub ↗</a></nav>
+</header>
+<main class="wrap">
+ <div class="intro">
+   <p class="label">Long context test &nbsp;/&nbsp; Loyal Puli 1.5</p>
+   <h1>Three codes in a million tokens</h1>
+   <p class="lead">Loyal Puli 1.5 returned all three codes in order at every length we tried. At one million tokens, it found them among 99,980 records in 19 minutes and 7 seconds. We ran one lookup per length on an A100.</p>
+   <div class="actions"><a class="button primary" href="#try">Try your own model ↓</a><a class="button" href="#counter">Compare token counts</a><a class="button" id="offline" href="https://github.com/paul-cch/which-gguf/releases/download/three-codes-v1.0.0/three-codes.zip">Download the offline kit</a></div>
+ </div>
+ <section class="panel evidence" id="results" aria-labelledby="measured">
+   <div class="cap"><h2 id="measured">What Puli found</h2><span class="tag">One A100 · Packed 30B</span></div>
+   <p>Each prompt asks for Cedar, Orchid and Sparrow in that order. Their records sit near the start, middle and end of the list. We used the same three target codes at every length.</p>
+   <div class="numbers"><div class="gridrow head" aria-hidden="true"><span>Input tokens</span><div class="track labels"><span data-short="5%">Cedar</span><span data-short="50%">Orchid</span><span data-short="95%">Sparrow</span></div><span class="result">Final answer</span><span class="gpu">Peak GPU GB</span></div>
+<div class="gridrow"><div class="testlink"><a href="#try" data-open="2048" aria-label="Try the published 2,048-token prompt">2,048</a></div><div class="track"><span class="spot good"><i aria-hidden="true">✓</i><span class="sr">Cedar found. </span></span><span class="spot good"><i aria-hidden="true">✓</i><span class="sr">Orchid found. </span></span><span class="spot good"><i aria-hidden="true">✓</i><span class="sr">Sparrow found. </span></span></div><div class="result">Exact<small>3/3 found</small></div><div class="gpu"><span class="sr">Peak PyTorch allocation </span>7.952<span class="sr"> GB</span><div class="scale" aria-hidden="true"><span style="width:37.435%"></span></div></div></div>
+<div class="gridrow"><div class="testlink"><a href="#try" data-open="130560" aria-label="Try the published 130,560-token prompt">130,560</a></div><div class="track"><span class="spot good"><i aria-hidden="true">✓</i><span class="sr">Cedar found. </span></span><span class="spot good"><i aria-hidden="true">✓</i><span class="sr">Orchid found. </span></span><span class="spot good"><i aria-hidden="true">✓</i><span class="sr">Sparrow found. </span></span></div><div class="result">Exact<small>3/3 found</small></div><div class="gpu"><span class="sr">Peak PyTorch allocation </span>9.661<span class="sr"> GB</span><div class="scale" aria-hidden="true"><span style="width:45.481%"></span></div></div></div>
+<div class="gridrow"><div class="testlink"><a href="#try" data-open="500000" aria-label="Try the published 500,000-token prompt">500,000</a></div><div class="track"><span class="spot good"><i aria-hidden="true">✓</i><span class="sr">Cedar found. </span></span><span class="spot good"><i aria-hidden="true">✓</i><span class="sr">Orchid found. </span></span><span class="spot good"><i aria-hidden="true">✓</i><span class="sr">Sparrow found. </span></span></div><div class="result">Exact<small>3/3 found</small></div><div class="gpu"><span class="sr">Peak PyTorch allocation </span>14.582<span class="sr"> GB</span><div class="scale" aria-hidden="true"><span style="width:68.647%"></span></div></div></div>
+<div class="gridrow"><div class="testlink"><a href="#try" data-open="1000000" aria-label="Try the published 1,000,000-token prompt">1,000,000</a></div><div class="track"><span class="spot good"><i aria-hidden="true">✓</i><span class="sr">Cedar found. </span></span><span class="spot good"><i aria-hidden="true">✓</i><span class="sr">Orchid found. </span></span><span class="spot good"><i aria-hidden="true">✓</i><span class="sr">Sparrow found. </span></span></div><div class="result">Exact<small>3/3 found</small></div><div class="gpu"><span class="sr">Peak PyTorch allocation </span>21.242<span class="sr"> GB</span><div class="scale" aria-hidden="true"><span style="width:100.000%"></span></div></div></div></div>
+   <p class="subtle">A check means the code appeared anywhere in the final answer. An exact answer contains only the three codes in order. Select an input length to try that prompt.</p>
+   <details class="inner"><summary>See the token positions and timings</summary>
+     <p>Positions start at zero and include Puli’s chat template. The timer includes startup, file checks, model loading, reading the prompt and generating the reply. It excludes the download.</p>
+     <div class="timings"><div class="timing"><h3>2,048 tokens</h3><dl><dt>List length</dt><dd>185 rows</dd><dt>Cedar at token</dt><dd>256</dd><dt>Orchid at token</dt><dd>1,084</dd><dt>Sparrow at token</dt><dd>1,913</dd><dt>Elapsed time</dt><dd>32.78 s</dd><dt>Peak PyTorch</dt><dd>7.952 GB</dd><dt>Generated</dt><dd>85 tokens</dd><dt>Stopped at</dt><dd>Stop token</dd><dt>Codes in order</dt><dd>Yes</dd><dt>Exact answer</dt><dd>Yes</dd></dl></div><div class="timing"><h3>130,560 tokens</h3><dl><dt>List length</dt><dd>13,036 rows</dd><dt>Cedar at token</dt><dd>6,676</dd><dt>Orchid at token</dt><dd>65,344</dd><dt>Sparrow at token</dt><dd>124,003</dd><dt>Elapsed time</dt><dd>1 min 54 s</dd><dt>Peak PyTorch</dt><dd>9.661 GB</dd><dt>Generated</dt><dd>84 tokens</dd><dt>Stopped at</dt><dd>Stop token</dd><dt>Codes in order</dt><dd>Yes</dd><dt>Exact answer</dt><dd>Yes</dd></dl></div><div class="timing"><h3>500,000 tokens</h3><dl><dt>List length</dt><dd>49,980 rows</dd><dt>Cedar at token</dt><dd>25,156</dd><dt>Orchid at token</dt><dd>250,064</dd><dt>Sparrow at token</dt><dd>474,963</dd><dt>Elapsed time</dt><dd>7 min 36 s</dd><dt>Peak PyTorch</dt><dd>14.582 GB</dd><dt>Generated</dt><dd>109 tokens</dd><dt>Stopped at</dt><dd>Stop token</dd><dt>Codes in order</dt><dd>Yes</dd><dt>Exact answer</dt><dd>Yes</dd></dl></div><div class="timing"><h3>1,000,000 tokens</h3><dl><dt>List length</dt><dd>99,980 rows</dd><dt>Cedar at token</dt><dd>50,156</dd><dt>Orchid at token</dt><dd>500,064</dd><dt>Sparrow at token</dt><dd>949,963</dd><dt>Elapsed time</dt><dd>19 min 07 s</dd><dt>Peak PyTorch</dt><dd>21.242 GB</dd><dt>Generated</dt><dd>99 tokens</dd><dt>Stopped at</dt><dd>Stop token</dd><dt>Codes in order</dt><dd>Yes</dd><dt>Exact answer</dt><dd>Yes</dd></dl></div></div>
+     <p>Peak GPU GB shows the highest PyTorch allocation in decimal GB. The GPU driver and other processes may use additional memory.</p>
+     <div class="data"><a id="sheet" href="retrieval.csv" download>Results CSV ↓</a><a id="json" href="retrieval.json" download>Full report JSON ↓</a></div>
+   </details>
+   <p class="credit">Powered by Loyal Puli 1.5 by <a href="https://loyal.ai">Loyal</a>. <a href="../loyal-puli-1-5/index.html#cuda">Check the CUDA cache allocation →</a></p>
+ </section>
+ <section class="panel lab" id="try" aria-labelledby="try-heading">
+   <p class="label">Private test</p>
+   <h2 id="try-heading">Can your model do it?</h2>
+   <p>Create a list of parcels here, give the list to your model, then paste its final answer below. This page runs locally. It never sends your answers anywhere or calls a model.</p>
+   <p id="loading">The interactive test needs JavaScript. You can also use the <a href="#downloads">four fixed prompts</a>.</p>
+   <div id="build-panel" hidden>
+    <div class="pair">
+     <label for="mode">Codes<select id="mode" autocomplete="off"><option value="new">Fresh codes</option><option value="original">Published codes</option></select></label>
+     <label for="length">Puli input length<select id="length" autocomplete="off"></select></label>
+    </div>
+    <p class="subtle" id="mode-help"></p>
+    <div class="plan"><strong id="size"></strong><span id="budget"></span></div>
+    <p id="outside" hidden>This is beyond Loyal’s advertised 131,072 positions. Check your runner’s limit.</p>
+    <p class="subtle">These lengths use Puli’s low-effort template. Your tokenizer may count differently. Allow space for the reply and make sure your app keeps the full prompt. Changing settings clears the test.</p>
+    <div class="actions">
+     <button class="primary" type="button" id="build">Make a prompt</button>
+     <span id="trial-actions" hidden>
+      <button id="copy" type="button">Copy prompt</button>
+      <a class="button" id="save">Save .txt</a>
+     </span>
+    </div>
+    <p id="notice" role="status"></p>
+    <label id="manual" hidden>Prompt<textarea id="prompt" rows="3" readonly></textarea></label>
+    <div id="response" hidden>
+     <h3 id="identifier"></h3>
+     <p id="steps"></p><p class="subtle" id="rows"></p>
+     <label for="answer">Final answer</label>
+     <textarea id="answer" rows="3" spellcheck="false" autocomplete="off" autocorrect="off" placeholder="Paste just the model’s reply here."></textarea>
+     <div class="actions"><button id="grade" class="primary" disabled>Check answer</button><button id="clear" class="plain">Clear answer</button></div>
+     <p id="answer-error" role="alert"></p>
+     <div role="status"><div id="scorecard" hidden>
+      <h3 id="verdict"></h3><div id="outcomes"></div>
+      <p id="explanation"></p>
+      <button id="summary">Copy score without the answer</button>
+      <span id="copied"></span>
+     </div></div>
+     <details id="reveal"><summary>Show expected codes</summary><code id="key"></code></details>
+    </div>
+   </div>
+ </section>
+ <section class="panel" id="counter" aria-labelledby="counter-title">
+   <p class="label">Token counts &nbsp;/&nbsp; llama.cpp</p>
+   <h2 id="counter-title">Will the same prompt fit your model?</h2>
+   <p>Puli counts 2,048 tokens in the shortest test. SmolLM2 counts 3,586. Add 512 for the reply and SmolLM2 needs two positions more than a 4,096-token slot provides.</p>
+   <div id="counter-ui" hidden>
+    <div class="pair">
+     <label for="compare-length">Published prompt<select id="compare-length" autocomplete="off"><option value="2048" data-records="185" data-hash="dd8c3e669e8309b3497d29f7414e87fde5f29a37da18c716a1606b3825b33577">2,048 on Puli</option><option value="130560" data-records="13036" data-hash="2c2cf9322c7158236f092306b25be6eafa81f6ac5991722a481e17711b6baa84">130,560 on Puli</option><option value="500000" data-records="49980" data-hash="6cd1b5edc9dfe34a0ab80206fa4e634d433315fdce1820230a5577c408b1957f">500,000 on Puli</option><option value="1000000" data-records="99980" data-hash="9b323861990a49698c839af0787cad3e367ebe465c126b2711e3b70cd1ca7e99">1,000,000 on Puli</option></select></label>
+     <label for="capacity">Context limit<select id="capacity" autocomplete="off"><option value="2048">2,048 positions</option><option value="4096">4,096 positions</option><option value="8192">8,192 positions</option><option value="16384">16,384 positions</option><option value="32768">32,768 positions</option><option value="65536">65,536 positions</option><option value="131072">131,072 positions</option><option value="262144">262,144 positions</option><option value="524288">524,288 positions</option><option value="1048576">1,048,576 positions</option><option value="2097152">2,097,152 positions</option></select></label>
+    </div>
+    <div class="counter-actions"><p class="subtle" id="count-note"></p><button class="plain" id="capacity-reset">Reset limit</button></div>
+    <table id="counter-table">
+     <caption class="sr"></caption>
+     <thead><tr><th scope="col">Model</th><th scope="col">Input tokens</th><th scope="col">With reply</th></tr></thead>
+     <tbody><tr data-counts="2048,130560,500000,1000000"><th scope="row"><a href="https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B/tree/0a1513241ed08e53fcc3e6695f7bb0b69249c4a4">Puli 1.5 30B</a></th><td></td><td></td></tr>
+<tr data-counts="3393,234713,899705,1799705"><th scope="row"><a href="https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/tree/9217f5db79a29953eb74d5343926648285ec7e67">Qwen2.5 0.5B</a></th><td></td><td></td></tr>
+<tr data-counts="3372,234692,899684,1799684"><th scope="row"><a href="https://huggingface.co/unsloth/Qwen3-0.6B-GGUF/tree/50968a4468ef4233ed78cd7c3de230dd1d61a56b">Qwen3 0.6B</a></th><td></td><td></td></tr>
+<tr data-counts="3562,247733,949669,1899669"><th scope="row"><a href="https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/tree/6ab461498e2023f6e3c1baea90a8f0fe38ab64d0">Qwen3.5 0.8B</a></th><td></td><td></td></tr>
+<tr data-counts="3559,247730,949666,1899666"><th scope="row"><a href="https://huggingface.co/unsloth/gemma-3-270m-it-GGUF/tree/c90975dbd40c0c7b275fefaae758c3415c906238">Gemma 3 270M</a></th><td></td><td></td></tr>
+<tr data-counts="3559,247730,949666,1899666"><th scope="row"><a href="https://huggingface.co/unsloth/gemma-3-1b-it-GGUF/tree/f0b45be0aac41bd6a100a4b5734cad5f67255bfb">Gemma 3 1B</a></th><td></td><td></td></tr>
+<tr data-counts="3586,247757,949693,1899693"><th scope="row"><a href="https://huggingface.co/unsloth/SmolLM2-135M-Instruct-GGUF/tree/9e6855bc4be717fca1ef21360a1db4b29d5c559a">SmolLM2 135M</a></th><td></td><td></td></tr><tr data-counts="" id="local-counts" hidden><th scope="row">Your server</th><td></td><td></td></tr></tbody>
+    </table>
+   </div>
+   <p class="subtle">The six GGUF counts include each model’s chat template in llama.cpp b13638. The Puli row uses Loyal’s packed runner. A tokenizer can count a file far beyond the model’s limit. Only Puli ran the four retrieval tests. <a href="counts.csv" download>All counts and model revisions ↓</a></p>
+   <h3 class="cmds">Check a running llama-server</h3>
+   <p>Save <a href="https://github.com/paul-cch/which-gguf/releases/download/three-codes-v1.0.0/three-codes.pyz" id="cli-download" download>three-codes.pyz</a> in your working folder. With Python 3.11 or later and one model on <code>127.0.0.1:8080</code>, count the published prompts without generating an answer.</p>
+   <pre><code>python3 -I three-codes.pyz --compare --json &gt; counts.json</code></pre>
+   <div id="upload-ui" hidden>
+    <label for="counter-file">Compare your counts.json locally</label>
+    <input id="counter-file" type="file" autocomplete="off" accept=".json,application/json">
+    <button id="forget-counts" class="plain" hidden>Remove my counts</button>
+    <p id="actual-cap" role="status"></p><p id="count-error" role="alert"></p>
+   </div>
+   <details><summary>Try a fresh prompt that fits your server</summary>
+    <p>Use a trusted local server. The first command finds a size that leaves 512 tokens for a reply in a 2,048-token slot. The second runs the same test once. Change the seed for new codes.</p>
+    <pre><code>python3 -I three-codes.pyz --ctx 2048 --seed 41
+python3 -I three-codes.pyz --ctx 2048 --seed 41 --run</code></pre>
+    <p>Adjust <code>--ctx</code> to match your slot. The tool refuses to score a reply if the input token count changes. <a href="https://github.com/paul-cch/which-gguf/blob/three-codes-v1.0.0/tools/puli/context/local.md">Setup and options ↗</a></p>
+   </details>
+ </section>
+ <section id="method" aria-labelledby="conditions">
+  <h2 id="conditions">How we tested Puli</h2>
+  <p>We used the original <a href="https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B/tree/0a1513241ed08e53fcc3e6695f7bb0b69249c4a4">packed Puli 1.5 checkpoint</a> on one NVIDIA A100-SXM4-80GB. Loyal’s <code>chat.py</code> ran with low reasoning effort, 2,048-token prefill chunks and up to 512 reply tokens. Each new length started in a fresh process. The runner saved scores and token counts. It discarded the answer text. The prompts and scorer were <a href="https://github.com/paul-cch/which-gguf/blob/3792dbf96da057ad857c52f25d5abc3c2c3591c7/tools/puli/context/long.md">published before the run</a>.</p>
+  <p><strong>One lookup per length is a small test.</strong> The three names stand out from numeric labels and the codes are unique. This checks whether the model can return three values from a synthetic list. It says little about reasoning over a long document. Loyal advertises 131,072 positions, including the reply. Its Mac runner and GGUF files use that limit.</p>
+  <p>The published million-token input placed the three records at tokens 50,156, 500,064 and 949,963. The model generated 99 tokens and stopped on its own. Peak PyTorch allocation reached 21.242 GB.</p>
+  <h3 id="downloads">Use the same inputs</h3>
+  <p>Download a plain-text register. Paste its entire contents in a new chat. The file excludes the chat template, which your model adds.</p>
+  <div class="actions files"><a href="https://github.com/paul-cch/which-gguf/releases/download/three-codes-v1.0.0/puli-2048.txt" data-test-input="2048" class="button" download>2,048 tokens ↓</a>
+   <a href="https://github.com/paul-cch/which-gguf/releases/download/three-codes-v1.0.0/puli-130560.txt" data-test-input="130560" class="button" download>130,560 tokens ↓</a>
+   <a href="https://github.com/paul-cch/which-gguf/releases/download/three-codes-v1.0.0/puli-500000.txt" data-test-input="500000" class="button" download>500,000 tokens ↓</a>
+   <a href="https://github.com/paul-cch/which-gguf/releases/download/three-codes-v1.0.0/puli-1000000.txt" data-test-input="1000000" class="button" download>1,000,000 tokens ↓</a></div>
+  <details><summary>Answer key for all four published prompts</summary><code id="published-key">697636 902908 985904</code></details>
+  <p><a id="source" href="https://github.com/paul-cch/which-gguf/blob/three-codes-v1.0.0/tools/puli/context/long.md">Commands, scoring rules and limitations ↗</a></p>
+ </section>
+</main>
+<footer class="wrap"><a href="../index.html">Which GGUF?</a><a href="../loyal-puli-1-5/index.html">Puli on CPU and CUDA</a><a href="https://huggingface.co/spaces/paulccg/which-gguf">Hugging Face ↗</a></footer>
+</body>
+</html>

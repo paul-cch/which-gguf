@@ -1,6 +1,6 @@
 # Run packed Loyal Puli 1.5 or 1.0 on NVIDIA
 
-**Set a reply limit before you start.** On a 157-token prompt, Puli 1.5 reserves 13 GiB for its full-attention cache if you omit `--max-tokens`. With `--max-tokens 512` it reserves 8.49 MiB. This is one part of GPU memory. We haven’t measured peak use on a GPU.
+**Set a reply limit before you start.** On a 157-token prompt, Puli 1.5 reserves 13 GiB for its full-attention cache if you omit `--max-tokens`. With `--max-tokens 512` it reserves 8.49 MiB. This is one part of GPU memory. In a separate [Puli 1.5 test on one A100](../context/long.md#four-retrieval-tests-on-an-a100), peak PyTorch allocation rose from 7.952 GB at 2,048 input tokens to 21.242 GB at one million.
 
 **Already have the weights?** Keep them. Current [Puli 1.5](https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B/tree/0a1513241ed08e53fcc3e6695f7bb0b69249c4a4) and [Puli 1.0](https://huggingface.co/LoyalAI/Loyal-Puli-30B/tree/c3f0671a235f6a97c7be62a547ed7cb2117b607a) downloads need no README fix. If an earlier Puli 1.0 download stops at `Checksum failed for README.md`, [prepare a separate run folder](#prepare-a-run-folder). The checker recognizes that specific snapshot.
 

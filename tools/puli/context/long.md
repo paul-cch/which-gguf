@@ -1,10 +1,37 @@
 # Can Loyal Puli 1.5 use 500K or 1M tokens?
 
-**Its packed CUDA code can address both inputs. We haven’t measured how well it answers at either length.** On a CPU, we tokenized both prompts and traced the tensor shapes through all 52 layers. We also found a way to avoid processing almost half a million positions twice in the million-token test.
+**Yes, on one three-code lookup at each length.** Puli returned the exact answer from a million-token input in 19 min 7 s on one A100. We used the original packed weights and Loyal’s CUDA runner. For everyday use, start with the advertised 131,072 positions.
+
+[Try fresh codes in your browser](https://paul-cch.github.io/which-gguf/recall/) · [Get the offline kit](https://github.com/paul-cch/which-gguf/releases/tag/three-codes-v1.0.0)
 
 [Try different lengths](https://paul-cch.github.io/which-gguf/loyal-puli-1-5/#cuda) · [Get six prompts and a scorer](#try-a-prompt) · [Read the ten checks](trace-results.json)
 
 Powered by Loyal Puli 1.5 by [Loyal](https://loyal.ai). These are independent tests. Read the [license](https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B/blob/0a1513241ed08e53fcc3e6695f7bb0b69249c4a4/LICENSE-NAL.txt) and [usage policy](https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B/blob/0a1513241ed08e53fcc3e6695f7bb0b69249c4a4/USAGE_POLICY.md) before using the model. The model is for adults. Keep the credit visible.
+
+## Four retrieval tests on an A100
+
+We gave Loyal’s packed Puli 1.5 checkpoint a list of parcels. Three records have names. The others have six-digit IDs. The model had to return the codes for Cedar, Orchid and Sparrow in that order, with no other text. We used one prompt per length and started a fresh process for each prompt.
+
+| Input tokens | Rows | Exact answer | Tokens generated | Elapsed | Peak PyTorch allocation |
+| ---: | ---: | :---: | ---: | ---: | ---: |
+| 2,048 | 185 | Yes | 85 | 32.78 s | 7.952 GB |
+| 130,560 | 13,036 | Yes | 84 | 113.53 s | 9.661 GB |
+| 500,000 | 49,980 | Yes | 109 | 455.94 s | 14.582 GB |
+| 1,000,000 | 99,980 | Yes | 99 | 1,146.70 s | 21.242 GB |
+
+The 1M prompt put the three records at token offsets **50,156**, **500,064** and **949,963**, counting from zero with the low-effort chat template. The same three target codes appear in each prompt. Each occurs once per list. All four replies stopped on their own before the 512-token cap.
+
+**What this establishes.** Puli retrieved three conspicuous labels in a synthetic list on these four attempts. A single correct answer at 1M provides little evidence about repeated trials, similar-looking names, summaries or reasoning across documents. Stay within Loyal’s advertised 131,072 positions for ordinary use. The official Mac runner and GGUF files have their own limits.
+
+**How we measured.** We ran the [original packed checkpoint](https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B/tree/0a1513241ed08e53fcc3e6695f7bb0b69249c4a4) on 25 December 2026 on one NVIDIA A100-SXM4-80GB. We used Python 3.12.3, PyTorch 2.14.0+cu126, CUDA 12.6, Triton 3.8.0 and Transformers 5.25.1. [Loyal’s chat.py](https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B/blob/0a1513241ed08e53fcc3e6695f7bb0b69249c4a4/chat.py#L59-L73) ran with `--strength low --prefill 2048 --max-tokens 512`. The timer includes launching that process, verifying the checkpoint, loading the model, reading the input and generating the reply. It excludes the download. PyTorch reports its peak allocated bytes divided by one billion. Leave extra memory for the driver and other processes.
+
+**How to check it.** The [fixed prompts and scorer](https://github.com/paul-cch/which-gguf/releases/tag/puli-cuda-v0.3.0) were public before the test. The scorer looked only at the final text. It saved the scores and discarded the text, so the record cannot be graded again independently. To verify the prompt hashes, answer keys and consistency of the [recorded results](retrieval.json) without running the model, use Python 3.11+ in this directory.
+
+```sh
+python3 -I retrieval.py --out rebuilt
+```
+
+[Results CSV](retrieval.csv) · [Test with fresh codes](https://paul-cch.github.io/which-gguf/recall/#try) · [Count tokens with llama-server](local.md) · [Run the same checkpoint on CUDA](#run-the-packed-cuda-check)
 
 ## Which limit applies?
 
@@ -45,7 +72,7 @@ python3 -I puli-context.pyz 500000 --save puli-500000.txt
 
 Choose `512`, `2048`, `130560`, `500000`, `1000000` or `1048064`. At 1M the register has 99,980 rows. The target lines start at token offsets 50,156, 500,064 and 949,963. The counts include Loyal’s low-effort template. A different tokenizer, template, date or application wrapper can change the input length. Check the actual count and make sure the application has not shortened the prompt.
 
-[Try the 512-token case on CPU](../#short-retrieval-test). With a 96-token reply limit the default command found all three codes in nine tokens. The same question with `--think low` used all 96 and found none. The default adds three tokens to start the answer. We haven’t run the long prompts through the model.
+[Try the 512-token case on CPU](../#short-retrieval-test). With a 96-token reply limit the default command found all three codes in nine tokens. The same question with `--think low` used all 96 and found none. The default adds three tokens to start the answer. The [longer CUDA runs](#four-retrieval-tests-on-an-a100) used low effort and a 512-token answer cap.
 
 Put just the final answer in `answer.txt` and match the length you used.
 
@@ -77,7 +104,7 @@ python3 -I puli-context.pyz 1000000 --cuda Puli1.5
 
 The kit checks the pinned manifest, license and small files, copies the verified runner to a temporary folder and links the 55 weights. Loyal’s loader verifies every listed file before loading weights. The original directory stays unchanged. The kit invokes `chat.py` with `--strength low --prefill 2048 --max-tokens 512`. It refuses to score an unexpected input length. It prints a JSON summary including the score, whether a final answer appeared, reply length, stop reason, elapsed seconds and peak PyTorch allocation in decimal GB. The timer includes startup, checksum checks and model loading. It omits generated text. No results are uploaded.
 
-We verified the inputs and entry point for both supported releases and tested offline generation and grading on Python 3.11–3.14. We did not run CUDA. The `--cuda` option executes Loyal’s Python code. A temporary run folder is not a security sandbox.
+We verified the inputs and entry point for both supported releases and tested offline generation and grading on Python 3.11–3.14. The A100 results above use the 25 December checkpoint. The `--cuda` option executes Loyal’s Python code. A temporary run folder is not a security sandbox.
 
 ## Reproduce the CPU trace
 

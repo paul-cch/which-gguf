@@ -126,6 +126,14 @@ configs:
     data_files:
       - split: train
         path: data/cache_mixed_plans.parquet
+  - config_name: three_codes
+    data_files:
+      - split: test
+        path: data/three_codes.parquet
+  - config_name: three_codes_counts
+    data_files:
+      - split: test
+        path: data/three_codes_counts.parquet
   - config_name: matched_cache
     data_files:
       - split: test
@@ -230,6 +238,8 @@ hf gguf unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M -m 16 -c 128K --kv q8_0 --jso
 **[How much context fits in RAM?](https://paul-cch.github.io/which-gguf/context-length/)** Check CPU plans every 256 tokens using up to nine cache pairs. On Glimmer UD-IQ3_XXS with 16 GiB and 3 GiB kept free, switching from F16 to Q8 keys and Q4 values lifts the planned chat window from 51,968 tokens to 133,376. [Query the measurements](#context-length-and-peak-memory) or [compare the real chat and scoring runs](https://paul-cch.github.io/which-gguf/context-length/#measured-scoring).
 
 **[Does your Cascade 3 GGUF add an extra token?](https://paul-cch.github.io/which-gguf/cascade-3/)** All 127 builds we checked put `<s>` before the first message. With [NVIDIA’s launch option](https://huggingface.co/nvidia/Nemotron-Labs-Cascade-3-30B-A3B/discussions/17#6b2c487841bdb9e44b5883d4), all 4,572 prompt checks matched. [Check your file offline](https://github.com/paul-cch/which-gguf/releases/tag/cascade-v1.0) or [see why Q6_K saves only 32 MB over Q8_0](https://paul-cch.github.io/which-gguf/cascade-3/#compare).
+
+**[Three codes in a million tokens](https://paul-cch.github.io/which-gguf/recall/)**. Loyal Puli 1.5 answered exactly at four input lengths. The 1M test peaked at 21.242 GB of PyTorch allocation. See [the four runs and 28 token counts](#three-codes-in-a-million-tokens). Powered by Loyal Puli 1.5 by [Loyal](https://loyal.ai).
 
 **[Does a smaller KV cache change the answer?](https://paul-cch.github.io/which-gguf/kv-precision/)** Compare 81,840 next-token predictions on two text models and 1,267 separate two-choice questions on Qwen4. See the [passage scores](#same-endings-at-2k-and-16k) or [save the offline reader](https://github.com/paul-cch/which-gguf/releases/tag/kv-precision-v1.0.0).
 
@@ -461,6 +471,16 @@ With default rotation, Q8_0 keys and Q4_0 values used 59.4% less KV memory than 
 [Large cache](https://huggingface.co/datasets/paulccg/which-gguf/viewer/large_cache/test) compares the nine key and value pairs on two larger files. The 18 settings each cover 4,092 next tokens in four 2,048-token chunks. Q8_0 keys with Q4_0 values and the reverse differed by less than 0.1% in perplexity on each file. [Compare the runs](https://paul-cch.github.io/which-gguf/kv-cache/#large) or [read the study](https://github.com/paul-cch/which-gguf/blob/main/tools/cache_study/large.md).
 
 Use both file digests to identify the compact Qwen4 build. The second shard differs from the original in the general picker. For each row, `context_bytes` includes `key_bytes`, `value_bytes`, `rotation_bytes` and `recurrent_bytes`. The peak column is the whole process in KiB. These CPU runs used four threads with repacking off.
+
+## Three codes in a million tokens
+
+[three_codes](https://huggingface.co/datasets/paulccg/which-gguf/viewer/three_codes/test) has four rows, one per prompt on the original packed Puli 1.5 model. All four replies contained exactly the three codes in order, ignoring whitespace. We placed one named record near each end of the list and one in the middle. At 1,000,000 input tokens they started at offsets 50,156, 500,064 and 949,963. The offsets count from zero with the low-effort chat template.
+
+The timer includes startup, model loading and generation on one NVIDIA A100. `peak_pytorch_gb` measures peak PyTorch allocation in decimal GB. The scorer kept no model text. The four lists use the same target codes. One synthetic lookup per length offers little evidence about performance on other tasks. Loyal advertises 131,072 positions.
+
+[three_codes_counts](https://huggingface.co/datasets/paulccg/which-gguf/viewer/three_codes_counts/test) has 28 rows. Join on `prompt_sha256` for the same file. Each group contains the input length with Puli’s packed CUDA runner and six counts from llama.cpp b13638 on Q4_K_M files. The counts include each model’s chat template. The extra six models only tokenized the four files. Counting a file does not establish support for that length. `total_with_cap` adds 512 possible reply tokens.
+
+Powered by Loyal Puli 1.5 by [Loyal](https://loyal.ai). [Method and code](https://github.com/paul-cch/which-gguf/blob/three-codes-v1.0.0/tools/puli/context/long.md) · [Try your own server](https://paul-cch.github.io/which-gguf/recall/#counter)
 
 ## Same endings at 2K and 16K
 

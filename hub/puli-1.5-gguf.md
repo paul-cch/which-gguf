@@ -63,6 +63,8 @@ Loyal stores up to five ternary weights per byte. To use standard llama.cpp oper
 
 **Using the original packed weights on CUDA?** [Check the reply cap](https://paul-cch.github.io/which-gguf/loyal-puli-1-5/#cuda). On a 157-token prompt, `--max-tokens 512` brings full-attention KV storage down from 13 GiB to 8.49 MiB in Loyal’s `chat.py`. I [checked the tensor shapes on CPU](https://github.com/paul-cch/which-gguf/tree/486013202b7d4eabe46e5c37cbf730103706e8c7/tools/puli/context). The table above covers the separate llama.cpp runtime.
 
+**[One million tokens on the original packed model](https://paul-cch.github.io/which-gguf/recall/)**. Puli returned three codes in order from a synthetic list in 19 min 7 s on one A100. Peak PyTorch allocation reached 21.242 GB. This test used Loyal’s CUDA runner. Keep this GGUF within the advertised 131,072 positions.
+
 ## File and license
 
 The [GGUF](./Loyal-Puli-1.5-30B-Q4_K_M.gguf) contains 19,246,222,336 bytes. Its [SHA-256](./SHA256SUMS) is `e2facde3d545aa7b9bd8fb0ffd5a12373305f22f6480f3cb7f8b26c5d4f8d189`.
