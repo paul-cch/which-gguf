@@ -1,0 +1,190 @@
+{
+  "design": "WinoGrande validation. Paired F16, Q8_0 and Q4_0 in all six orders with 24 serial controls.",
+  "inputs": "6726173ef65ffdc4abb0d28b755375d288ffb3eb41633bd833288c411c8ebf7c",
+  "model_selection": "Both weight formats of the six smaller models from data/cache-study.csv. All were already on disk.",
+  "models": [
+    {
+      "bytes": 105454144,
+      "counts": {
+        "decoded": 54426,
+        "items": 1267,
+        "longest": 39,
+        "scored": 14236,
+        "vocabulary": 49152
+      },
+      "path": "SmolLM2-135M-Instruct-Q4_K_M.gguf",
+      "quant": "Q4_K_M",
+      "repo": "unsloth/SmolLM2-135M-Instruct-GGUF",
+      "revision": "9e6855bc4be717fca1ef21360a1db4b29d5c559a",
+      "sha256": "ed5fa30c487b282ec156c29062f1222e5c20875a944ac98289dbd242e947f747"
+    },
+    {
+      "bytes": 93510208,
+      "counts": {
+        "decoded": 54426,
+        "items": 1267,
+        "longest": 39,
+        "scored": 14236,
+        "vocabulary": 49152
+      },
+      "path": "SmolLM2-135M-Instruct-Q3_K_M.gguf",
+      "quant": "Q3_K_M",
+      "repo": "unsloth/SmolLM2-135M-Instruct-GGUF",
+      "revision": "9e6855bc4be717fca1ef21360a1db4b29d5c559a",
+      "sha256": "3e8e1ce198396779d5a8e60e20c469ad5e064624f4e99790af40de57b46fec95"
+    },
+    {
+      "bytes": 241964064,
+      "counts": {
+        "decoded": 54782,
+        "items": 1267,
+        "longest": 37,
+        "scored": 14086,
+        "vocabulary": 262144
+      },
+      "path": "gemma-3-270m-it-Q3_K_M.gguf",
+      "quant": "Q3_K_M",
+      "repo": "unsloth/gemma-3-270m-it-GGUF",
+      "revision": "c90975dbd40c0c7b275fefaae758c3415c906238",
+      "sha256": "14b1dcacf25a16af1ee57e9203c016c392cc6fcbee1444ab083c7df77f50abf8"
+    },
+    {
+      "bytes": 470167808,
+      "counts": {
+        "decoded": 53111,
+        "items": 1267,
+        "longest": 37,
+        "scored": 14200,
+        "vocabulary": 248320
+      },
+      "path": "Qwen3.5-0.8B-Q3_K_M.gguf",
+      "quant": "Q3_K_M",
+      "repo": "unsloth/Qwen3.5-0.8B-GGUF",
+      "revision": "6ab461498e2023f6e3c1baea90a8f0fe38ab64d0",
+      "sha256": "c49ad509cd0a3f8584c4eff50d84202336bf9475b8a724c89f4061687c1fb510"
+    },
+    {
+      "bytes": 491400032,
+      "counts": {
+        "decoded": 53135,
+        "items": 1267,
+        "longest": 37,
+        "scored": 14206,
+        "vocabulary": 151936
+      },
+      "path": "qwen2.5-0.5b-instruct-q4_k_m.gguf",
+      "quant": "Q4_K_M",
+      "repo": "Qwen/Qwen2.5-0.5B-Instruct-GGUF",
+      "revision": "9217f5db79a29953eb74d5343926648285ec7e67",
+      "sha256": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db"
+    },
+    {
+      "bytes": 432041824,
+      "counts": {
+        "decoded": 53135,
+        "items": 1267,
+        "longest": 37,
+        "scored": 14206,
+        "vocabulary": 151936
+      },
+      "path": "qwen2.5-0.5b-instruct-q3_k_m.gguf",
+      "quant": "Q3_K_M",
+      "repo": "Qwen/Qwen2.5-0.5B-Instruct-GGUF",
+      "revision": "9217f5db79a29953eb74d5343926648285ec7e67",
+      "sha256": "590d2479d401db206fe12a4562294d2de6211e06338a6e34fbad64b32f1469d0"
+    },
+    {
+      "bytes": 347127488,
+      "counts": {
+        "decoded": 53135,
+        "items": 1267,
+        "longest": 37,
+        "scored": 14206,
+        "vocabulary": 151936
+      },
+      "path": "Qwen3-0.6B-Q3_K_M.gguf",
+      "quant": "Q3_K_M",
+      "repo": "unsloth/Qwen3-0.6B-GGUF",
+      "revision": "50968a4468ef4233ed78cd7c3de230dd1d61a56b",
+      "sha256": "30bb9f9222cf58c076277879881a24e7127a10be32076d76d8c70f8defc01f5d"
+    },
+    {
+      "bytes": 396705472,
+      "counts": {
+        "decoded": 53135,
+        "items": 1267,
+        "longest": 37,
+        "scored": 14206,
+        "vocabulary": 151936
+      },
+      "path": "Qwen3-0.6B-Q4_K_M.gguf",
+      "quant": "Q4_K_M",
+      "repo": "unsloth/Qwen3-0.6B-GGUF",
+      "revision": "50968a4468ef4233ed78cd7c3de230dd1d61a56b",
+      "sha256": "ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a"
+    },
+    {
+      "bytes": 806058272,
+      "counts": {
+        "decoded": 54782,
+        "items": 1267,
+        "longest": 37,
+        "scored": 14086,
+        "vocabulary": 262144
+      },
+      "path": "gemma-3-1b-it-Q4_K_M.gguf",
+      "quant": "Q4_K_M",
+      "repo": "unsloth/gemma-3-1b-it-GGUF",
+      "revision": "f0b45be0aac41bd6a100a4b5734cad5f67255bfb",
+      "sha256": "8270790f3ab69fdfe860b7b64008d9a19986d8df7e407bb018184caa08798ebd"
+    },
+    {
+      "bytes": 722416160,
+      "counts": {
+        "decoded": 54782,
+        "items": 1267,
+        "longest": 37,
+        "scored": 14086,
+        "vocabulary": 262144
+      },
+      "path": "gemma-3-1b-it-Q3_K_M.gguf",
+      "quant": "Q3_K_M",
+      "repo": "unsloth/gemma-3-1b-it-GGUF",
+      "revision": "f0b45be0aac41bd6a100a4b5734cad5f67255bfb",
+      "sha256": "8e7b279535cdf39e322d6cdf1b10941a80807a96b851fb8aa22176425e8f9755"
+    },
+    {
+      "bytes": 253115424,
+      "counts": {
+        "decoded": 54782,
+        "items": 1267,
+        "longest": 37,
+        "scored": 14086,
+        "vocabulary": 262144
+      },
+      "path": "gemma-3-270m-it-Q4_K_M.gguf",
+      "quant": "Q4_K_M",
+      "repo": "unsloth/gemma-3-270m-it-GGUF",
+      "revision": "c90975dbd40c0c7b275fefaae758c3415c906238",
+      "sha256": "b1baabd6b729e4041822220d3e648e00d99cac5df86b10dffb77bcccf0688e39"
+    },
+    {
+      "bytes": 532517120,
+      "counts": {
+        "decoded": 53111,
+        "items": 1267,
+        "longest": 37,
+        "scored": 14200,
+        "vocabulary": 248320
+      },
+      "path": "Qwen3.5-0.8B-Q4_K_M.gguf",
+      "quant": "Q4_K_M",
+      "repo": "unsloth/Qwen3.5-0.8B-GGUF",
+      "revision": "6ab461498e2023f6e3c1baea90a8f0fe38ab64d0",
+      "sha256": "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517"
+    }
+  ],
+  "schema": 1,
+  "scorer_sha256": "0be2d6d056d76c2a2555376c5b0b3341de03fc4641f6ee9f4fc905c4387129ce",
+  "threads": 2
+}
