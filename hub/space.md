@@ -144,7 +144,7 @@ hf gguf unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M -m 16 --reserve 3 -c 128K --k
 | --- | --- |
 | Can I use an 8 GiB GPU? | [Inkling 2 Mini with experts in RAM](https://paulccg-which-gguf.static.hf.space/device/index.html#inkling) · [Replay a 4 GiB cache](https://paulccg-which-gguf.static.hf.space/moe/replay/index.html#trace=inkling-map) |
 | What changes if I compress vision? | [100 charts with three Muse Glimmer encoders](https://paulccg-which-gguf.static.hf.space/muse-glimmer/index.html?a=q8&b=bf16#answers) |
-| Can I run Neutrino-2 on CPU? | [5.23 GB Trellis and 18.65 GB Q5_0](https://paulccg-which-gguf.static.hf.space/neutrino-cpu/index.html) |
+| Can I run Neutrino-2 on CPU? | [5.23 GB Trellis and 18.65 GB Q5_0](https://paulccg-which-gguf.static.hf.space/neutrino-cpu/index.html) · [Image input with Inkling Q8_0](https://paulccg-which-gguf.static.hf.space/neutrino-cpu/vision/index.html) |
 | Can Puli find three codes in a million tokens? | [One A100 run per length and a test kit](https://paulccg-which-gguf.static.hf.space/recall/index.html) |
 | Will the model slow down as my chat grows? | [SmolLM2 at three starting depths](https://paulccg-which-gguf.static.hf.space/llama-bench/index.html) · [Read a local KV log](https://paulccg-which-gguf.static.hf.space/coding-models/cache/index.html) |
 

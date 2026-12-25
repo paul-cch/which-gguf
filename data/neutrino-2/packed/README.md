@@ -26,6 +26,10 @@ The planner rounds each column down independently. The [63 CLI plans](cpu-fit.cs
 3. [Full score vectors](paired.json) matched across the packed reference and AVX2 builds at all 15 comparable steps on addition and copying. The optimized copy run continued for another 20 tokens. The file records the next-token IDs and SHA-256 digest of each vector of 200,058 float32 scores.
 4. The [conversion manifest](conversion.json) contains 1,051 tensor offsets, byte counts and digests. The converter compared the packed expert data with the original after reversing the layout, for 24 blocks × 128 experts × two matrices. Other changes include the Q8_0 embedding. See the [converter](../../../tools/neutrino/pack.py).
 
+## Does the Trellis file accept pictures?
+
+Yes, with the original Inkling 2 Mini Q8_0 projector and this CPU build. We checked 16 drawings and four no-image prompts. [See the pictures and replies](https://paul-cch.github.io/which-gguf/neutrino-cpu/vision/), [read the JSON](../vision.json) or [repeat the check](../../../tools/neutrino/vision/).
+
 ## How fast was the packed model?
 
 [Explore each pair and each decode step](https://paul-cch.github.io/which-gguf/neutrino-cpu/#speed) · [Download the times](timing/steps.csv) · [Check the result](timing/summary.json)

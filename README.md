@@ -39,6 +39,7 @@ This prints **12.00 GiB** and a download command. It fetches a small index and l
 ## What changes in practice?
 
 - **A 1M-token lookup.** [Puli 1.5 found three codes](https://paul-cch.github.io/which-gguf/recall/) in 19 min 7 s on one A100. Try the same test with fresh codes. This was one synthetic lookup at each length. Powered by Loyal Puli 1.5 by [Loyal](https://loyal.ai).
+- **Image input on a CPU.** [Try Neutrino-2 with the Inkling projector](https://paul-cch.github.io/which-gguf/neutrino-cpu/vision/). The 5.23 GB Trellis build read `583` from a picture of three digits. [Check the setup](tools/neutrino/vision/). Powered by Neutrino, Fermion Research.
 - **Reading charts.** [Changing only Glimmer’s image encoder](https://paul-cch.github.io/which-gguf/muse-glimmer/?a=q8&b=bf16#answers) from BF16 to Q8 saved 1.80 GB and changed six of 100 answers. Inspect the charts and both replies.
 - **A 4 GiB expert cache.** [Replay 256 tokens of a story or Python](https://paul-cch.github.io/which-gguf/moe/replay/#trace=inkling-map) with Inkling 2 Mini. The simulated hit rate changed from 89.56% to 85.54%. GPU speed remains unmeasured.
 

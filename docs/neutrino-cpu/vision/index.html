@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Can Neutrino-2 read an image? Inkling Q8_0 projector on Linux · Which GGUF?</title>
+  <meta name="description" content="Use the Inkling 2 Mini Q8_0 mmproj with Neutrino-2 Trellis on a Linux CPU. Inspect 16 answers, four text-only replies and a local Python runner.">
+  <meta name="theme-color" content="#113c36">
+  <link rel="canonical" href="https://paul-cch.github.io/which-gguf/neutrino-cpu/vision/">
+  <link rel="icon" href="../../icon.svg" type="image/svg+xml">
+  <meta property="og:title" content="Can Neutrino-2 read an image?">
+  <meta property="og:description" content="Check all 16 answers and run a PNG or JPEG with the Inkling 2 Mini image projector.">
+  <meta property="og:image" content="https://paul-cch.github.io/which-gguf/neutrino-cpu/vision/cover.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="examples.js"></script>
+  <script defer src="vision.js"></script>
+</head>
+<body>
+<header class="wrap">
+  <a class="brand" href="../../index.html"><img src="../../icon.svg" width="36" height="36" alt="">Which GGUF?</a>
+  <nav aria-label="Project">
+    <a class="cpu" href="../index.html">CPU plans</a>
+    <a href="https://github.com/paul-cch/which-gguf">Star on GitHub ↗</a>
+  </nav>
+</header>
+<main class="wrap">
+  <div class="intro">
+    <p class="label">Neutrino-2 &nbsp;/&nbsp; Image input on Linux</p>
+    <h1>Can <span>Neutrino-2</span> read an image?</h1>
+    <p class="lead">Yes, with the <a href="https://huggingface.co/paulccg/Neutrino-2-Trellis">5.23 GB Trellis GGUF</a>, a custom llama.cpp build and the <a href="https://huggingface.co/ggml-org/Inkling-2-Mini-GGUF/blob/0bdc580634ceac4c4d921f452777bf44228de9af/mmproj-Inkling-2-Mini-Q8_0.gguf">346 MB Inkling 2 Mini projector</a>. We changed the picture while keeping the question fixed.</p>
+    <div class="actions">
+      <a class="button main" href="#run">Try a local image ↓</a>
+      <a class="button" href="#compare">Check your results</a>
+      <a id="offline" href="https://github.com/paul-cch/which-gguf/releases/download/neutrino-vision-v1.0.0/neutrino-vision.html">Offline page ↓</a>
+    </div>
+  </div>
+  <noscript><p class="note">Enable JavaScript for the image gallery, or <a href="#run">use the commands</a> and <a href="https://github.com/paul-cch/which-gguf/blob/neutrino-vision-v1.0.0/data/neutrino-2/vision.json">read the raw answers</a>.</p></noscript>
+  <section id="gallery" aria-labelledby="galleryTitle" hidden>
+    <div class="sectionHead">
+      <h2 id="galleryTitle">Same question, four pictures</h2>
+      <span class="score" id="score"></span>
+    </div>
+    <div class="choices" role="group" aria-label="Select a set of pictures">
+      <button data-group="color">Colors</button>
+      <button data-group="shape">Shapes</button>
+      <button data-group="digits">Digits</button>
+      <button data-group="bars">Tallest bar</button>
+    </div>
+    <div class="panel">
+      <h3 id="prompt"></h3>
+      <div id="pictures"></div>
+      <div class="control">
+        <p><strong>Same question without an image</strong><span id="blankCount"></span></p>
+        <div><p id="blank"></p><p id="yourBlank" hidden></p></div>
+      </div>
+    </div>
+    <p id="summary" class="caption" role="status"></p>
+    <div class="actions">
+      <button class="button" id="share">Copy link to this set</button>
+      <a href="#method">How we scored the replies</a>
+    </div>
+  </section>
+  <section id="run" aria-labelledby="runTitle">
+    <h2 id="runTitle">Try a local image</h2>
+    <p>Use Linux x86-64 with AVX2, FMA, F16C, SSE4.2, glibc 2.34+, libstdc++ and libgomp. You’ll need Python 3.10+ and the <a href="https://huggingface.co/docs/huggingface_hub/guides/cli">Hugging Face CLI</a> for any missing GGUFs. Read the <a href="https://huggingface.co/paulccg/Neutrino-2-Trellis/blob/v1.0/LICENSE.md">Fermion Community License 1.1</a> before downloading.</p>
+    <ol class="steps">
+      <li><h3>Start in the Linux CPU package</h3>
+        <p>Already have <code>neutrino-linux-avx2</code> and the Trellis model? Open that folder and go to step 2. Set <code>MODEL</code> to the full file path if you keep the GGUF elsewhere.</p>
+        <details id="setup">
+          <summary>First run · Get the CPU package and the 5.23 GB file</summary>
+          <p>Start in a fresh directory. Check that the CPU build runs before downloading the weights.</p>
+          <div class="snippet"><button data-copy="base" hidden>Copy</button><pre id="base" tabindex="0" aria-label="Get the CPU package">set -e
+base=https://github.com/paul-cch/which-gguf/releases/download/neutrino-cpu-v1.0.0
+curl -fLSs "$base/neutrino-linux-avx2.tar.gz" -o neutrino-linux-avx2.tar.gz
+echo 'e312ec58e9b497160d05183deb51bad8f2deb74790af8ab40c334791da787f8b  neutrino-linux-avx2.tar.gz' | sha256sum -c -
+tar -xzf neutrino-linux-avx2.tar.gz
+cd neutrino-linux-avx2
+./neutrino --version
+hf download paulccg/Neutrino-2-Trellis Neutrino-2-Trellis.gguf --revision v1.0 --local-dir .</pre></div>
+        </details>
+      </li>
+      <li><h3>Get the projector and the image runner</h3>
+        <p>The extra GGUF is 345,910,944 bytes. If you have this exact file, skip its download and pass <code>--projector /path/to/file.gguf</code> when you run the tool. <a href="https://github.com/paul-cch/which-gguf/tree/neutrino-vision-v1.0.0/tools/neutrino/vision">Read the Python source</a>.</p>
+        <div class="snippet"><button data-copy="get" hidden>Copy</button><pre id="get" tabindex="0" aria-label="Get the image runner and the projector">set -e
+release=https://github.com/paul-cch/which-gguf/releases/download/neutrino-vision-v1.0.0
+curl -fLSs "$release/neutrino-image.pyz" -o neutrino-image.pyz
+echo 'b362c002f6a278d934c506538486daedbe2840f3fb5ed35e2544094bcb4618bb  neutrino-image.pyz' | sha256sum -c -
+hf download ggml-org/Inkling-2-Mini-GGUF mmproj-Inkling-2-Mini-Q8_0.gguf --revision 0bdc580634ceac4c4d921f452777bf44228de9af --local-dir .</pre></div>
+      </li>
+      <li><h3>Try a built-in example</h3>
+        <p>Example 9 shows three digits. The program checks the bundle and both GGUFs, starts the server on a private Unix socket, sends one request and shuts it down. It can take several minutes on a small CPU.</p>
+        <div class="snippet"><button data-copy="example" hidden>Copy</button><pre id="example" tabindex="0" aria-label="Run example 9">python3 -I neutrino-image.pyz --example 9</pre></div>
+        <p>To try your own image, replace the filename and question. Use a trusted PNG or JPEG up to 8 MiB. The runner works offline. This page never needs your image.</p>
+        <div class="snippet"><button data-copy="custom" hidden>Copy</button><pre id="custom" tabindex="0" aria-label="Use your own image">python3 -I neutrino-image.pyz ./photo.jpg 'What do you see?'</pre></div>
+      </li>
+    </ol>
+  </section>
+  <section id="compare" aria-labelledby="compareTitle">
+    <h2 id="compareTitle">Compare your CPU run</h2>
+    <p>Run the 16 image prompts and four text-only controls on your computer. This is slower than a single example. Use a new output filename.</p>
+    <div class="snippet"><button data-copy="suite" hidden>Copy</button><pre id="suite" tabindex="0" aria-label="Run the full set">python3 -I neutrino-image.pyz --suite --json &gt; my-vision.json</pre></div>
+    <div id="local" hidden>
+      <p>Choose the saved JSON to add your replies beside ours. Your file stays in this tab. The share link includes only the selected set of pictures.</p>
+      <div class="actions">
+        <label class="button primaryFile" for="file">Open my-vision.json<input id="file" type="file" accept=".json,application/json"></label>
+        <button id="clear" class="button" hidden>Remove my results</button>
+        <a id="show" href="#gallery" hidden>Compare replies ↑</a>
+      </div>
+      <p id="feedback" role="status"></p>
+    </div>
+  </section>
+  <section id="method" aria-labelledby="methodTitle">
+    <h2 id="methodTitle">What these examples tell us</h2>
+    <p>We used <a href="https://huggingface.co/FermionResearch/Neutrino-2">Neutrino-2 by Fermion Research</a> with the <a href="https://github.com/paul-cch/which-gguf/releases/tag/neutrino-cpu-v1.0.0">Trellis CPU build</a> and the Q8_0 projector for <a href="https://huggingface.co/thinkingmachines/Inkling-2-Mini">Inkling 2 Mini by Thinking Machines Lab</a>. Each task has four different correct answers. The model sees only the pixels and the question. We also sent each question once without a picture.</p>
+    <p>All 16 PNGs are 192 × 192 pixels. We used two CPU threads, greedy decoding, a 2,048-token context, a 256-token image cap and a 12-token reply limit. No prompt tokens were reused. We ignored capitalization and outer whitespace, and counted punctuation. Text-only replies are shown separately.</p>
+    <p>These are simple drawings and large digits. The check covers this combination of files and software. These drawings tell us little about small print or natural scenes. <a href="https://github.com/paul-cch/which-gguf/tree/neutrino-vision-v1.0.0/tools/neutrino/vision#separate-jpeg-check">See four separate JPEG examples from NASA</a>. Other projectors, stock llama.cpp and the original Fermion runtime need separate tests.</p>
+    <p class="sources"><a href="https://github.com/paul-cch/which-gguf/blob/neutrino-vision-v1.0.0/data/neutrino-2/vision.json">All 20 replies</a> · <a href="https://github.com/paul-cch/which-gguf/tree/neutrino-vision-v1.0.0/docs/neutrino-cpu/vision/cases">Images and prompts</a> · <a href="https://github.com/paul-cch/which-gguf/releases/tag/neutrino-vision-v1.0.0">Offline files</a></p>
+  </section>
+  <p id="notice" role="status" hidden></p>
+  <div id="manual" hidden>
+    <label for="copyText">Select and copy the text</label>
+    <textarea id="copyText" readonly rows="4"></textarea>
+    <button id="done" class="button">Close</button>
+  </div>
+</main>
+<footer class="wrap"><span>Powered by Neutrino, Fermion Research</span><a href="https://huggingface.co/paulccg/Neutrino-2-Trellis">Trellis model card ↗</a></footer>
+</body>
+</html>

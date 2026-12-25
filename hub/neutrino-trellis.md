@@ -22,7 +22,7 @@ tags:
 
 # Neutrino-2 · 5.23 GB on a Linux CPU
 
-[Check RAM](https://paul-cch.github.io/which-gguf/neutrino-cpu/) · [CPU timing test](https://paul-cch.github.io/which-gguf/neutrino-cpu/#speed) · [Get the Linux build](https://github.com/paul-cch/which-gguf/releases/tag/neutrino-cpu-v1.0.0) · [Download the GGUF](https://huggingface.co/paulccg/Neutrino-2-Trellis/resolve/v1.0/Neutrino-2-Trellis.gguf) · [Build from source](https://github.com/paul-cch/which-gguf/tree/neutrino-cpu-v1.0.0/tools/neutrino/packed#build-the-runtime)
+[Check RAM](https://paul-cch.github.io/which-gguf/neutrino-cpu/) · [CPU timing test](https://paul-cch.github.io/which-gguf/neutrino-cpu/#speed) · [Try image input](#can-it-read-an-image) · [Get the Linux build](https://github.com/paul-cch/which-gguf/releases/tag/neutrino-cpu-v1.0.0) · [Download the GGUF](https://huggingface.co/paulccg/Neutrino-2-Trellis/resolve/v1.0/Neutrino-2-Trellis.gguf) · [Build from source](https://github.com/paul-cch/which-gguf/tree/neutrino-cpu-v1.0.0/tools/neutrino/packed#build-the-runtime)
 
 **This GGUF needs a custom llama.cpp build.** Try the 9.16 MB Linux package below before downloading the weights. It runs on x86-64 CPUs with AVX2, FMA, F16C and SSE4.2. If you want stock llama.cpp, use the [18.65 GB Q5_0 version](https://huggingface.co/paulccg/Neutrino-2-GGUF) instead.
 
@@ -62,6 +62,23 @@ THREADS=2 CTX=2048 ./neutrino 'What is 17 + 25? Reply with just the number.'
 ```
 
 I got `42`. Run `./neutrino` to chat or `./neutrino --server` for a local API at `127.0.0.1:8080`. Keep it local, as there is no authentication. The launcher defaults to four threads, a 2K context and thinking off. [API request and test commands](https://github.com/paul-cch/which-gguf/tree/neutrino-cpu-v1.0.0/tools/neutrino/packed#local-api-and-chat-checks)
+
+## Can it read an image?
+
+Yes. I used the [Inkling 2 Mini Q8_0 projector](https://huggingface.co/ggml-org/Inkling-2-Mini-GGUF/blob/0bdc580634ceac4c4d921f452777bf44228de9af/mmproj-Inkling-2-Mini-Q8_0.gguf) and the Linux package above. Trellis got **16 of 16** simple pictures right. [View each picture, the answer and the same prompt without an image](https://paul-cch.github.io/which-gguf/neutrino-cpu/vision/). These were large digits, shapes, colors and four short bar charts.
+
+From the extracted `neutrino-linux-avx2` directory with the Trellis GGUF already in place, run these commands. The additional weights take 346 MB. The [Python tool](https://github.com/paul-cch/which-gguf/tree/neutrino-vision-v1.0.0/tools/neutrino/vision) uses Python 3.10+ and a private Unix socket.
+
+```sh
+set -e
+release=https://github.com/paul-cch/which-gguf/releases/download/neutrino-vision-v1.0.0
+curl -fLSs "$release/neutrino-image.pyz" -o neutrino-image.pyz
+echo 'b362c002f6a278d934c506538486daedbe2840f3fb5ed35e2544094bcb4618bb  neutrino-image.pyz' | sha256sum -c -
+hf download ggml-org/Inkling-2-Mini-GGUF mmproj-Inkling-2-Mini-Q8_0.gguf --revision 0bdc580634ceac4c4d921f452777bf44228de9af --local-dir .
+python3 -I neutrino-image.pyz --example 9
+```
+
+I got `583`. To try your own local PNG or JPEG up to 8 MiB, use `python3 -I neutrino-image.pyz ./photo.jpg 'What do you see?'`. The runner checks both GGUFs and works offline. I haven’t tested the original Fermion runtime or the Q5_0 conversion with this projector.
 
 ## What I tested
 

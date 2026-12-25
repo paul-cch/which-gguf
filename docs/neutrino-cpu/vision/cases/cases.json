@@ -1,0 +1,106 @@
+{
+  "prompts": {
+    "color": "What color is the square? Reply with only one word.",
+    "shape": "What shape is shown? Reply with only one word.",
+    "digits": "What three digits are shown? Reply with only the digits.",
+    "bars": "What color is the tallest bar? Reply with only one word."
+  },
+  "images": [
+    {
+      "file": "01.png",
+      "task": "color",
+      "expected": "green",
+      "sha256": "4c0ec0a851e8e63e4ca7f0bf5084c550a10f3c09d88b12bbc3921e02978c2fe3"
+    },
+    {
+      "file": "02.png",
+      "task": "color",
+      "expected": "yellow",
+      "sha256": "f5bb98b109f5cfb879ad584429ec17ba7d69ffad1617380bf81c5c905693d41f"
+    },
+    {
+      "file": "03.png",
+      "task": "color",
+      "expected": "blue",
+      "sha256": "5e2fdaa735492f53adc0a148b89bb1855db988f60e7eb0448a4798c71bfe928c"
+    },
+    {
+      "file": "04.png",
+      "task": "color",
+      "expected": "red",
+      "sha256": "70b59796bd3c5e43b05aeca3bf095d4cad41ad5dcaf1b90be0538ee04ca6398b"
+    },
+    {
+      "file": "05.png",
+      "task": "shape",
+      "expected": "triangle",
+      "sha256": "41fff3e3a820a49d5407c2cd2c67cee8726768bf86dae199714c4c5eb61a3173"
+    },
+    {
+      "file": "06.png",
+      "task": "shape",
+      "expected": "circle",
+      "sha256": "88cd14337fb0a725ee2914af99b668a93285effae2321ee6431696b8c045f760"
+    },
+    {
+      "file": "07.png",
+      "task": "shape",
+      "expected": "star",
+      "sha256": "132bbc96b89d1d3ef20cae9acfd7678c2cabe40b12f884915b59359b2cdfe0ce"
+    },
+    {
+      "file": "08.png",
+      "task": "shape",
+      "expected": "square",
+      "sha256": "9c5a80c199ca8eacb18224a08e2fabf30e62d1b7ddc28f105cceb1b72cfda68c"
+    },
+    {
+      "file": "09.png",
+      "task": "digits",
+      "expected": "583",
+      "sha256": "781ee59f8a85010386214029db0c04e7af72fed978e8745776443f9c91ff027c"
+    },
+    {
+      "file": "10.png",
+      "task": "digits",
+      "expected": "267",
+      "sha256": "574afcbe9e15dcc73f9b783bc473f4ee61aa902702654d771c799746d19511a7"
+    },
+    {
+      "file": "11.png",
+      "task": "digits",
+      "expected": "419",
+      "sha256": "e50c516e98cfab032e3716b0aaef23d657352379f1774e37b6888936279954f5"
+    },
+    {
+      "file": "12.png",
+      "task": "digits",
+      "expected": "832",
+      "sha256": "0fa7ffc08d6e9b68c6dcf6727514d3529a94a40d7d097194eb1ba3e623a02633"
+    },
+    {
+      "file": "13.png",
+      "task": "bars",
+      "expected": "red",
+      "sha256": "36f8af9813435b39113fde4e4b2c630e656ab1dad1770d4311974f2f745014be"
+    },
+    {
+      "file": "14.png",
+      "task": "bars",
+      "expected": "blue",
+      "sha256": "2913b2b91e457215ff982b501a7994da5e046bf887529ef50f94091728bb5e40"
+    },
+    {
+      "file": "15.png",
+      "task": "bars",
+      "expected": "yellow",
+      "sha256": "4008fad07f784a53eec4e7b96745a902c5405930cb5dd153d13673b79f674d8a"
+    },
+    {
+      "file": "16.png",
+      "task": "bars",
+      "expected": "green",
+      "sha256": "4bacbc67a35cc2a5433e05bae3ef7d099f8464f88e79f4911958394ce9b10692"
+    }
+  ]
+}
