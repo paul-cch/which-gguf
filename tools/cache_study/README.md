@@ -2,6 +2,8 @@
 
 **[Test your own GGUF on 48 questions](kv-choices.md)** with F16, Q8 and Q4. The Linux kit runs on CPU and reports which questions changed. Use the full 1,267 questions to compare scores.
 
+**[Which answers changed?](https://paul-cch.github.io/which-gguf/kv-choices/)** See where the Q4 cache gained 47 correct answers and lost 64 on Qwen4. Compare the same questions on smaller models or [open your results offline](choices-viewer.md).
+
 [The memory comparison](https://paul-cch.github.io/which-gguf/cache-vs-weights/) shows how much memory a change saves. This experiment asks a second question. How close do the resulting next-token predictions stay to a Q4_K_M model with an F16 cache?
 
 **[Q8 keys or Q8 values?](mixed.md)** The follow-up tests all nine combinations of F16, Q8 and Q4 at 2K context. On Qwen2.5 0.5B Instruct, compressing only the keys to Q4 raised perplexity from 12.32 to 112.62. Compressing only the values gave 12.38. [Compare your settings](https://paul-cch.github.io/which-gguf/kv-cache/) or [run the check locally](local.md).

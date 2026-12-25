@@ -2,6 +2,8 @@
 
 [Read the first results and batching follow-up](batching.md) · [Run this test on a local GGUF](kv-choices.md) with the Linux kit. It includes a 48-question setup check and the full validation run.
 
+[Explore the 111 Q4 changes by question](https://paul-cch.github.io/which-gguf/kv-choices/) or [compare the two SmolLM2 files](choices-viewer.md).
+
 [The matched-window experiment](matched.md) checks the probability of the next word. A model can assign a word slightly less probability and still choose the same answer. This follow-up asks how often a change of cache format reverses a choice between two answers.
 
 We chose the question and files after seeing the [short-context perplexity study](large.md). We set the scoring and comparison rules below before scoring the Qwen4 answers. This is an exploratory test on one compact weight conversion.

@@ -164,7 +164,7 @@
         <div><h3>The model</h3><p>We use <a href="https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct">SmolLM2 135M Instruct</a> from Hugging Face, converted by Unsloth. The weights switch compares two different files. Each uses the same three cache settings. No chat template or text generation is involved.</p></div>
         <div><h3>The runtime</h3><p>One CPU thread runs <a href="https://github.com/ggml-org/llama.cpp/tree/cbe12fcefd4a7380bc3fafce8b91f6309e0f79f4">llama.cpp b13638</a> with Flash Attention, scoring one sentence at a time. The WebAssembly and Linux AVX2 builds can round differently. Close scores can flip. <a href="engine-licenses.txt">Engine licenses</a>.</p></div>
       </div>
-      <aside><h3>How often does this change a correct answer?</h3><p>On 1,267 WinoGrande questions with a much larger Qwen4 model, Q4 changed 111 choices against F16. It gained 47 correct answers and lost 64. Batching mattered too. <a href="https://github.com/paul-cch/which-gguf/blob/main/tools/cache_study/batching.md">Read the Qwen4 test</a>.</p></aside>
+      <aside><h3>How often does this change a correct answer?</h3><p>On 1,267 WinoGrande questions with a much larger Qwen4 model, Q4 changed 111 choices against F16. It gained 47 correct answers and lost 64. Batching mattered too. <a href="https://paul-cch.github.io/which-gguf/kv-choices/">Explore all 111 changes</a>.</p></aside>
     </section>
   </main>
   <footer class="wrap">

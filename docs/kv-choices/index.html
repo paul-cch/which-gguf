@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src https://huggingface.co https://*.hf.co https://*.huggingface.co; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#103c37">
+  <meta name="referrer" content="no-referrer">
+  <title>KV Choices · Which answers change with a smaller KV cache?</title>
+  <meta name="description" content="Compare F16, Q8 and Q4 KV caches on 1,267 WinoGrande questions. See each answer that changed on Qwen4 or open your own llama.cpp results locally.">
+  <link rel="canonical" href="https://paul-cch.github.io/which-gguf/kv-choices/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Qwen4 changed 111 answers. Its score fell by 17.">
+  <meta property="og:description" content="Explore 1,267 paired choices and compare F16, Q8 and Q4 KV caches. Open your own results offline.">
+  <meta property="og:image" content="https://paul-cch.github.io/which-gguf/kv-choices/preview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="../icon.svg">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="reader.js"></script>
+  <script defer src="questions.js"></script>
+  <script defer src="samples.js"></script>
+  <script defer src="view.js"></script>
+</head>
+<body>
+  <a class="skip" href="#start">Skip to results</a>
+  <header class="wrap">
+    <a class="brand" href="https://huggingface.co/spaces/paulccg/which-gguf"><img src="../icon.svg" width="36" height="36" alt="">Which GGUF?</a>
+    <nav aria-label="More about KV Choices">
+      <a href="#method">Method</a>
+      <a href="https://github.com/paul-cch/which-gguf/blob/main/tools/cache_study/kv-choices.md">Run the test <span aria-hidden="true">↗</span></a>
+    </nav>
+  </header>
+  <main class="wrap">
+    <div class="intro">
+      <div>
+        <div class="kicker"><i aria-hidden="true"></i>KV Choices <span id="offline-tag" hidden>· Offline</span></div>
+        <h1>Which answers changed?</h1>
+      </div>
+      <p>Keep the model fixed. Shrink the memory it uses for past tokens. See what it gets right and what it misses.</p>
+    </div>
+    <noscript>
+      <section class="panel">
+        <h2>Qwen4 35B A3B · UD-IQ2_XXS</h2>
+        <p>On 1,267 WinoGrande questions, F16 got 910 right. Q8 got 898 right and changed 100 answers, gaining 44 and losing 56. Q4 got 893 right and changed 111 answers, gaining 47 and losing 64.</p>
+        <p>Running F16 one sentence at a time changed 2 of the first 24 answers. These results depend on how the CPU processes a batch. Turn on JavaScript to inspect individual rows or <a href="summary.csv" download="kv-choices.csv">download the results</a>.</p>
+      </section>
+    </noscript>
+    <p id="error" class="notice" hidden role="alert"></p>
+    <div id="start" hidden>
+      <div class="bar">
+        <div class="model-select">
+          <label for="model">Model and weights</label>
+          <select id="model"></select>
+        </div>
+        <div class="cache-select">
+          <span id="pair-label">KV cache</span>
+          <div class="switch" role="group" aria-labelledby="pair-label">
+            <button type="button" id="q4">Q4 vs F16</button>
+            <button type="button" id="q8">Q8 vs F16</button>
+            <button type="button" id="pair">Q4 vs Q8</button>
+          </div>
+        </div>
+        <div class="pick">
+          <span class="local-note">JSON stays on this device</span>
+          <button type="button" class="go" id="open" aria-describedby="privacy">Open my results <span aria-hidden="true">＋</span></button>
+          <input type="file" id="input" hidden accept=".json,application/json" aria-label="Open KV Choices JSON">
+        </div>
+      </div>
+      <div id="private" hidden>
+        <span id="local-info"></span>
+        <button id="clear" class="plain" type="button">Remove my reports</button>
+      </div>
+      <section class="stage" aria-label="Paired results">
+        <div class="story" aria-live="polite" aria-atomic="true">
+          <div class="kicker" id="change-label"></div>
+          <h2><strong id="changed"></strong> <span id="change-unit"></span></h2>
+          <p id="net"></p>
+          <div class="split">
+            <button id="lost" type="button"><span class="symbol neg" aria-hidden="true">−</span><strong id="loss"></strong> lost</button>
+            <button id="gained" type="button"><span class="symbol pos" aria-hidden="true">+</span><strong id="gain"></strong> gained</button>
+          </div>
+          <p class="sub" id="shared"></p>
+        </div>
+        <div class="plot">
+          <div class="cap">
+            <span id="total"></span>
+            <button type="button" id="share" class="plain">Copy link</button>
+          </div>
+          <canvas id="grid" aria-hidden="true"></canvas>
+          <div class="legend" aria-hidden="true">
+            <span><b class="symbol neg">−</b> Lost</span>
+            <span><b class="symbol pos">+</b> Gained</span>
+            <span><i class="dot"></i> Same</span>
+            <span id="cursor"></span>
+          </div>
+        </div>
+      </section>
+      <div id="copied" role="status"></div>
+      <div class="context"><p id="control"></p><a href="#method">How we scored this</a></div>
+      <section class="panel" id="detail" aria-labelledby="question-title">
+        <div class="section-top">
+          <h2 id="question-title">Read the changes</h2>
+          <div class="filter">
+            <label for="filter" class="sr">Filter questions</label>
+            <select id="filter"></select>
+            <div class="arrows">
+              <button type="button" id="prev" aria-label="Previous question">←</button>
+              <span id="position"></span>
+              <button type="button" id="next" aria-label="Next question">→</button>
+            </div>
+          </div>
+        </div>
+        <div class="row-picker">
+          <label for="row">Row</label>
+          <input id="row" type="number" min="0" max="1266" step="1" inputmode="numeric">
+          <button type="button" id="jump" class="outline">Go</button>
+          <span id="hint"></span>
+          <a id="source" target="_blank" rel="noopener noreferrer">Dataset row <span aria-hidden="true">↗</span></a>
+        </div>
+        <div id="row-status" role="status"></div>
+        <div aria-live="polite" aria-atomic="true">
+          <p id="sentence" hidden></p>
+          <p id="verdict"></p>
+          <div id="picks"></div>
+          <p id="also"></p>
+        </div>
+        <div id="text-options">
+          <div class="actions">
+            <button type="button" id="load" class="action">Load question text · 155 KB</button>
+            <button type="button" id="csv" class="outline">Open local CSV</button>
+            <input id="local-csv" type="file" accept=".csv,text/csv" hidden aria-label="Open WinoGrande CSV">
+          </div>
+          <p class="note" id="text-info">The download gets the same public WinoGrande file from Hugging Face for every model. We check its SHA-256 before showing any text.</p>
+        </div>
+        <p class="note" id="csv-status" role="status"></p>
+        <div class="below">
+          <button id="export" class="plain" type="button">Save row results as CSV</button>
+          <span class="note">Zero-based rows · Blank cells mean unknown</span>
+        </div>
+      </section>
+      <section class="panel" aria-labelledby="match-title">
+        <h2 id="match-title">Do two runs change on the same questions?</h2>
+        <div class="row-controls">
+          <div>
+            <label for="match">Compare with</label>
+            <select id="match"></select>
+          </div>
+          <button id="open-second" type="button" class="outline">Open a second report</button>
+          <input id="second" type="file" accept=".json,application/json" hidden aria-label="Open a second KV Choices JSON">
+        </div>
+        <p class="note" id="compare-info"></p>
+        <p role="status" id="second-status"></p>
+        <div id="comparison" hidden>
+          <p id="overlap"></p>
+          <div id="counts"></div>
+          <div class="actions">
+            <button type="button" id="same" class="outline">Show same direction</button>
+            <button type="button" id="opposite" class="outline">Show opposite changes</button>
+          </div>
+        </div>
+      </section>
+      <section class="panel" aria-labelledby="score-title">
+        <div class="section-top">
+          <h2 id="score-title">All three caches</h2>
+          <a id="report" href="https://github.com/paul-cch/which-gguf/tree/main/data">Original report <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Cache</th><th scope="col">Correct</th><th scope="col">Score</th><th scope="col">Ties</th></tr></thead>
+            <tbody id="results"></tbody>
+          </table>
+        </div>
+        <p id="provenance"></p>
+        <p class="note" id="tokens"></p>
+        <details id="identity"><summary>Model and scorer checksums</summary><div id="hashes"></div></details>
+      </section>
+    </div>
+    <section class="panel method" id="method" aria-labelledby="method-title">
+      <h2 id="method-title">How to read this test</h2>
+      <p><strong>One blank, two choices.</strong> The scorer fills the blank both ways and asks which makes the ending more likely. It scores the same ending tokens in both sentences. The first option wins an exact tie. The answer key stays out of the model.</p>
+      <p><strong>A lost answer</strong> went from correct to wrong when we shrank the KV cache. A gain went the other way. The model weights stay fixed within each run. Q4 and Q8 here mean Q4_0 and Q8_0 for both keys and values.</p>
+      <p><strong>Batching matters.</strong> The full run splits 1,267 rows into six groups, one for each order of the three caches. It uses up to eight 256-token sequences and repeats the first 24 rows one sentence at a time with F16. The quick check groups the first 48 differently. Use it to test the setup.</p>
+      <p><strong>Scope.</strong> These are short English questions on a Linux CPU with llama.cpp b13638. The results can change on a different build or GPU. They tell us little about long chats, coding or NVFP4. Models may have seen these questions in training.</p>
+      <p id="privacy"><strong>Open your results locally.</strong> Save a report with <code>--out result.json</code> in <a href="https://github.com/paul-cch/which-gguf/releases/tag/kv-choices-v1.0.0">KV Choices 1.0</a>. Open the JSON here. Your files stay in this tab. The reader checks the format and the arithmetic. It can’t verify how you ran the model.</p>
+      <div class="actions">
+        <a href="summary.csv" download="kv-choices.csv">All example scores</a>
+        <a id="offline" href="https://github.com/paul-cch/which-gguf/releases/tag/kv-choices-viewer-v1.0.0">Offline reader</a>
+        <a href="https://paul-cch.github.io/which-gguf/kv-lab/">Try your own sentence</a>
+      </div>
+    </section>
+    <p class="credits">Questions by Sakaguchi, Le Bras, Bhagavatula and Choi. We checked the <a href="https://huggingface.co/datasets/ikawrakow/winogrande-eval-for-llama.cpp/blob/93f7fb0697ca6cd2c7e5727dcba3b7200fa4014c/winogrande-debiased-eval.csv">CSV by ikawrakow</a> against every row in the <a href="https://huggingface.co/datasets/allenai/winogrande/viewer/winogrande_debiased/validation">WinoGrande validation split</a>.</p>
+  </main>
+  <footer class="wrap">
+    <a href="https://huggingface.co/spaces/paulccg/which-gguf">Which GGUF?</a>
+    <a href="https://github.com/paul-cch/which-gguf/tree/main/tools/cache_study">Study files <span aria-hidden="true">↗</span></a>
+  </footer>
+</body>
+</html>

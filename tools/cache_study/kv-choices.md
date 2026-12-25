@@ -40,6 +40,8 @@ The full run hashes every model part, then makes 19 scoring passes. It can take 
 
 ## Read the result
 
+[Open the viewer](https://paul-cch.github.io/which-gguf/kv-choices/) and select the JSON you saved with `--out`. Compare two runs, inspect changed questions, and export a row-by-row CSV. [Download the offline version and see the measured examples](choices-viewer.md).
+
 1. **Correct** counts correct choices for the first cache in the row. The second column names the reference. Both keys and values use the same format.
 2. **Changed** is the number of questions where the two settings chose different words. Each change either gained a correct answer or lost one. Equal overall scores can hide changes in both directions.
 3. **Ties** counts equal scores for the two words. The first word wins exact ties. The full run repeats the first 24 questions with F16 one sentence at a time. If that changes choices, batching itself matters.

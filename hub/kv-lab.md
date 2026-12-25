@@ -46,6 +46,6 @@ With Q4_K_M weights, switching from F16 to Q4 changed **8 of 64 picks in the bro
 
 The memory figure covers llama.cpp’s context allocation at 256 positions. It leaves out weights, compute buffers and the browser. Use [Which GGUF?](https://huggingface.co/spaces/paulccg/which-gguf) to plan memory for a full model.
 
-[Source and reproduction](https://github.com/paul-cch/which-gguf/tree/main/tools/cache_study/browser) · [1,267 scored questions on Qwen4](https://github.com/paul-cch/which-gguf/blob/main/tools/cache_study/batching.md) · [Engine licenses](https://huggingface.co/spaces/paulccg/kv-cache-lab/blob/main/engine-licenses.txt)
+[Source and reproduction](https://github.com/paul-cch/which-gguf/tree/main/tools/cache_study/browser) · [1,267 scored questions on Qwen4](https://paul-cch.github.io/which-gguf/kv-choices/) · [Engine licenses](https://huggingface.co/spaces/paulccg/kv-cache-lab/blob/main/engine-licenses.txt)
 
 Built with [llama.cpp b13638](https://github.com/ggml-org/llama.cpp/tree/cbe12fcefd4a7380bc3fafce8b91f6309e0f79f4) and Emscripten 7.0.5. [SmolLM2](https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct) is by Hugging Face. Its weights are under Apache 2.0 and are fetched separately.
