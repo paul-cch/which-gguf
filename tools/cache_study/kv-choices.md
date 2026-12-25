@@ -2,6 +2,8 @@
 
 Run one local model with F16, Q8_0 and Q4_0. **KV Choices counts the questions that change**, including correct answers lost and new ones gained. It uses [WinoGrande](https://huggingface.co/datasets/allenai/winogrande), a short English reading task. It runs on CPU and leaves your model alone.
 
+**[Try one sentence in the browser](https://paul-cch.github.io/which-gguf/kv-lab/)** with a small SmolLM2 GGUF. See which tokens moved the score and compare with a native CPU run. The 64 examples in the browser have no answer key. The kit below uses the labeled WinoGrande split.
+
 ## Try 48 questions
 
 Use x86-64 Linux, Python 3.10 or later, a Haswell-compatible CPU (AVX2, FMA, F16C and BMI2), glibc 2.34 or later, libstdc++ with GLIBCXX_3.4.30 and GNU OpenMP. The [Linux download](https://github.com/paul-cch/which-gguf/releases/tag/kv-choices-v1.0.0) includes the scorer and four CPU libraries. You need no Python packages, compiler, GPU or account.

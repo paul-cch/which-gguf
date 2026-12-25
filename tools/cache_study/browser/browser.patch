@@ -1,0 +1,168 @@
+--- wino_score.cpp
++++ browser.cpp
+@@ -1,6 +1,6 @@
+ // Score the same ending after two independent prefixes. llama.cpp b13638.
+ #include "ggml-backend.h"
+-#include "llama.h"
++#include "llama-ext.h"
+
+ #include <algorithm>
+ #include <charconv>
+@@ -25,22 +25,6 @@
+     if (!ok) throw std::runtime_error(message);
+ }
+
+-int integer(const char * input, int limit) {
+-    int value = 0;
+-    const auto * end = input + std::strlen(input);
+-    const auto parsed = std::from_chars(input, end, value);
+-    require(parsed.ec == std::errc{} && parsed.ptr == end && value > 0 && value <= limit,
+-            "Expected a positive integer in range");
+-    return value;
+-}
+-
+-ggml_type format(const std::string & name) {
+-    if (name == "f16")  return GGML_TYPE_F16;
+-    if (name == "q8_0") return GGML_TYPE_Q8_0;
+-    if (name == "q4_0") return GGML_TYPE_Q4_0;
+-    throw std::runtime_error("Choose f16, q8_0 or q4_0");
+-}
+-
+ tokens encode(const llama_vocab * vocab, const std::string & text) {
+     require(!text.empty() && text.size() < 65536, "Missing or long input");
+     const int n = llama_tokenize(vocab, text.data(), text.size(), nullptr, 0, true, false);
+@@ -103,24 +87,36 @@
+     return nll;
+ }
+
+-void score(char ** argv) {
+-    const auto cache = format(argv[3]);
+-    const int threads = integer(argv[4], 256);
+-    const int lanes = integer(argv[5], 16);
+-    const bool inspect = std::string(argv[6]) == "--inspect";
++// One verified model per worker. Each comparison gets a fresh context.
++using model_ptr = std::unique_ptr<llama_model, decltype(&llama_model_free)>;
++model_ptr model(nullptr, llama_model_free);
++
++} // namespace
++
++extern "C" int load_model() try {
++    require(!model, "Already loaded");
++    llama_log_set([](ggml_log_level, const char *, void *) {}, nullptr);
++    llama_backend_init();
+     auto mp = llama_model_default_params();
+     mp.n_gpu_layers = 0;
+     mp.use_extra_bufts = false;
+-    mp.vocab_only = mp.no_alloc = inspect;
+-    mp.load_mode = inspect ? LLAMA_LOAD_MODE_NONE : LLAMA_LOAD_MODE_MMAP;
+-    mp.lazy_mode = LLAMA_LAZY_MODE_AUTO;
+-    std::unique_ptr<llama_model, decltype(&llama_model_free)> model(
+-        llama_model_load_from_file(argv[1], mp), llama_model_free);
++    mp.load_mode = LLAMA_LOAD_MODE_NONE;
++    mp.lazy_mode = LLAMA_LAZY_MODE_OFF;
++    model.reset(llama_model_load_from_file("/weights/smol.gguf", mp));
+     require(bool(model), "Cannot load model");
++    return 0;
++} catch (...) {
++    return 1;
++}
++
++namespace {
++void score(ggml_type cache) {
++    constexpr int threads = 1, lanes = 1;
+     const auto * vocab = llama_model_get_vocab(model.get());
+     const int width = llama_vocab_n_tokens(vocab);
+     require(width > 1 && !llama_vocab_get_add_eos(vocab), "Unsupported vocabulary");
+-    const auto options = read_options(argv[2], vocab);
++    const auto options = read_options("/input.tsv", vocab);
++    require(options.size() == 2, "Supply one pair");
+
+     // Pack equal lengths without padding or shared prefixes. Each sequence starts at position zero.
+     std::map<int, std::vector<const option *>> groups;
+@@ -130,10 +126,6 @@
+         decode += item.length();
+         targets += item.length() - item.start + 1;
+     }
+-    std::printf("items=%zu vocabulary=%d decode=%d targets=%d longest=%d\n",
+-                options.size()/2, width, decode, targets, groups.rbegin()->first + 1);
+-    std::fflush(stdout);
+-    if (inspect) return;
+
+     auto cp = llama_context_default_params();
+     cp.n_ctx = 256 * lanes;
+@@ -153,11 +145,11 @@
+     std::unique_ptr<llama_batch_ext, decltype(&llama_batch_ext_free)> batch(
+         llama_batch_ext_init(c), llama_batch_ext_free);
+     require(bool(batch), "Missing batch");
+-    std::unique_ptr<FILE, decltype(&fclose)> output(std::fopen(argv[6], "wx"), fclose);
+-    require(bool(output), "Use a new private score file");
+-    auto * out = output.get();
+-    require(std::fprintf(out, "item\tchoice\tprefix\ttargets\tnll\n") > 0, "Output error");
+-    int seen = 0, scored = 0, batches = 0;
++    size_t bytes = 0;
++    for (const auto & item : llama_get_memory_breakdown(c)) bytes += item.second.context;
++    require(bytes > 0, "Empty cache");
++    std::printf("context %zu\n", bytes);
++    int seen = 0, scored = 0;
+     for (const auto & [n, rows] : groups) {
+         const int cap = std::min(lanes, batch_size / n);
+         for (int first = 0; first < int(rows.size()); first += cap) {
+@@ -174,36 +166,42 @@
+                 }
+             }
+             require(llama_process(c, LLAMA_PROCESS_TYPE_DECODE, batch.get()) == 0, "Decode failed");
+-            ++batches;
+             seen += count * n;
+             for (int seq = 0; seq < count; ++seq) {
+                 const auto & item = *rows[first + seq];
+                 double sum = 0;
+                 for (int pos = item.start; pos <= n; ++pos) {
+-                    sum += loss(llama_get_logits_ith(c, seq*n + pos - 1), width, item.full[pos]);
++                    const auto id = item.full[pos];
++                    const double nll = loss(llama_get_logits_ith(c, seq*n + pos - 1), width, id);
++                    sum += nll;
++                    char bytes[1024];
++                    const int len = llama_token_to_piece(vocab, id, bytes, sizeof(bytes), 0, false);
++                    require(len > 0 && len <= int(sizeof(bytes)), "Unexpected token length");
++                    std::printf("token %d %d %.17g ", item.side, id, nll);
++                    for (int i = 0; i < len; ++i) std::printf("%02x", uint8_t(bytes[i]));
++                    std::printf("\n");
+                     ++scored;
+                 }
+-                require(std::fprintf(out,"%d\t%d\t%d\t%d\t%.17g\n",
+-                        item.row, item.side, item.start, n - item.start + 1, sum) > 0, "Write error");
++                std::printf("total %d %d %d %.17g\n", item.side, item.start, n - item.start + 1, sum);
+             }
+-            require(std::fflush(out) == 0, "Flush error");
+         }
+     }
+-    require(seen == decode && scored == targets && std::fclose(output.release()) == 0, "Incomplete output");
+-    std::printf("done batches=%d decoded=%d scored=%d\n", batches, seen, scored);
++    require(seen == decode && scored == targets, "Incomplete output");
++    std::fflush(stdout);
+ }
+ } // namespace
+
+-int main(int argc, char ** argv) try {
+-    umask(0077);
+-    require(argc == 7, "usage: wino-score MODEL INPUT.tsv CACHE THREADS SEQUENCES (SCORES.tsv | --inspect)");
+-    const char * path = std::getenv("GGML_BACKEND_PATH");
+-    require(path && *path && ggml_backend_load(path), "Set GGML_BACKEND_PATH to the pinned CPU backend");
+-    llama_backend_init();
+-    score(argv);
+-    llama_backend_free();
++extern "C" int compare_pair(int index) try {
++    constexpr ggml_type formats[] = {GGML_TYPE_F16, GGML_TYPE_Q8_0, GGML_TYPE_Q4_0};
++    require(model && index >= 0 && index < 3, "Invalid request");
++    score(formats[index]);
+     return 0;
+ } catch (const std::exception & exc) {
+-    std::cerr << exc.what() << '\n';
++    // All input diagnostics are literal strings. Never echo user text.
++    const std::string error = exc.what();
++    if (error == "Use up to 129 tokens per option") return 2;
++    if (error == "Tokenization changed at the boundary" || error == "Candidate targets differ") return 3;
++    return 1;
++} catch (...) {
+     return 1;
+ }

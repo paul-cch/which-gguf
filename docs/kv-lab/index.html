@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://huggingface.co https://*.hf.co https://*.huggingface.co; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#123c38">
+  <title>KV Cache Lab · Does a smaller cache change the answer?</title>
+  <meta name="description" content="Compare F16, Q8 and Q4 KV caches on your own sentence. Run SmolLM2 with llama.cpp in your browser or explore 64 scored examples without downloading a model.">
+  <link rel="canonical" href="https://paul-cch.github.io/which-gguf/kv-lab/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Can a smaller KV cache change the answer?">
+  <meta property="og:description" content="Try 64 measured examples and run your own sentence locally in your browser.">
+  <meta property="og:image" content="https://paul-cch.github.io/which-gguf/kv-lab/preview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="../icon.svg">
+  <link rel="stylesheet" href="lab.css">
+  <script defer src="core.js"></script>
+  <script defer src="examples-reader.js"></script>
+  <script defer src="examples.js"></script>
+  <script defer src="lab.js"></script>
+</head>
+<body>
+  <a class="skip" href="#start">Skip to examples</a>
+  <header class="wrap">
+    <a class="brand" href="https://huggingface.co/spaces/paulccg/which-gguf"><img src="../icon.svg" width="36" height="36" alt="">Which GGUF?</a>
+    <nav aria-label="More about this project">
+      <a href="#method">Method</a>
+      <a href="https://github.com/paul-cch/which-gguf/tree/main/tools/cache_study/browser">Source <span aria-hidden="true">↗</span></a>
+    </nav>
+  </header>
+  <main class="wrap">
+    <div class="intro">
+      <div>
+        <div class="kicker"><i aria-hidden="true"></i> KV Cache Lab</div>
+        <h1>Can a smaller cache<br> change the answer?</h1>
+      </div>
+      <p>The KV cache helps a language model keep track of what it’s read. Try storing it in fewer bits.</p>
+    </div>
+
+    <noscript><p class="notice">Turn on JavaScript for the interactive comparison. You can also <a href="scores.csv" download>download all the scores</a>.</p></noscript>
+    <section id="start" aria-label="Compare two choices">
+      <div class="tools">
+        <div class="picks" id="presets" role="group" aria-label="Choose an example"></div>
+        <a class="go" href="#run">Try your own <span aria-hidden="true">↓</span></a>
+      </div>
+      <div id="fault" class="notice" hidden>We couldn’t verify the example scores. Refresh the page or <a href="scores.csv">read the CSV</a>.</div>
+      <article id="paper" hidden aria-labelledby="sentence">
+        <div class="prompt">
+          <div class="cap">
+            <span class="kicker" id="source"></span>
+            <div class="arrows" id="arrows">
+              <button id="prev" aria-label="Previous example">←</button>
+              <span id="position"></span>
+              <button id="next" aria-label="Next example">→</button>
+            </div>
+          </div>
+          <h2 id="sentence" dir="auto"></h2>
+          <p>Which choice makes the <u>underlined ending</u> more likely?</p>
+        </div>
+        <div class="comparison">
+          <div class="grip">
+            <div class="weights" id="weights">
+              <span id="model-label">SmolLM2 135M weights</span>
+              <div class="switch" aria-labelledby="model-label" role="group">
+                <button id="w4">Q4_K_M</button>
+                <button id="w3">Q3_K_M</button>
+              </div>
+            </div>
+            <span id="local-model" hidden></span>
+            <button type="button" class="plain" id="share">Copy example link</button>
+          </div>
+          <div id="outcome" role="status" aria-atomic="true"></div>
+          <div class="columns labels" aria-hidden="true">
+            <span>KV cache</span><span class="axis"><span id="a"></span><span id="b"></span></span><span>Memory</span>
+          </div>
+          <div id="rows"></div>
+          <p class="caption">The bars divide the likelihood of the ending between these two sentences. A bigger share means the model favored that choice. It can still be wrong.</p>
+          <div class="below">
+            <span id="saving"></span>
+            <a href="#detail" id="explore">See each token <span aria-hidden="true">↓</span></a>
+          </div>
+        </div>
+      </article>
+    </section>
+    <section id="catalog" aria-labelledby="catalog-title">
+      <details>
+        <summary><span id="catalog-title">Explore all 64 examples</span><span id="count"></span></summary>
+        <div class="catalog-body">
+          <p id="coverage"></p>
+          <label for="filter">Show examples where</label>
+          <select id="filter">
+            <option value="all">Any result</option>
+            <option value="q4">Q4 differs from F16</option>
+            <option value="q8">Q8 differs from F16</option>
+            <option value="same">All three agree</option>
+            <option value="cpu">Browser and native CPU picks differ</option>
+          </select>
+          <p class="caption">The letters show each pick in order from F16 to Q8 to Q4. A is the first choice and B is the second.</p>
+          <div id="gallery"></div>
+          <p class="caption">We wrote these sentences to illustrate how scores move. There’s no answer key. We picked the four shortcuts after looking at the results. <a href="scores.csv" download>Download the comparison</a></p>
+        </div>
+      </details>
+    </section>
+
+    <section id="run" class="panel" aria-labelledby="run-title">
+      <div class="kicker"><i aria-hidden="true"></i> Local experiment</div>
+      <div class="title-row">
+        <h2 id="run-title">Try your own sentence</h2>
+        <button id="reuse" class="plain">Use the example above</button>
+      </div>
+      <p>Choose two ways to fill the blank. Use a short ending that makes sense after either choice.</p>
+      <div class="entry" id="entry">
+        <label>Opening<input id="opening" maxlength="320" value="The goalkeeper watched the" dir="auto" autocomplete="off" spellcheck="false"></label>
+        <div class="options">
+          <label>Choice A<input id="first" maxlength="80" value="ball" dir="auto" autocomplete="off" spellcheck="false"></label>
+          <label>Choice B<input id="second" maxlength="80" value="crowd" dir="auto" autocomplete="off" spellcheck="false"></label>
+        </div>
+        <label>Ending<input id="ending" maxlength="320" value="rise into the air." dir="auto" autocomplete="off" spellcheck="false"></label>
+      </div>
+      <div class="resources">
+        <div id="setup">
+          <label for="filetype">SmolLM2 135M Instruct</label>
+          <select id="filetype"><option value="0">Q4_K_M · 105.5 MB</option><option value="1">Q3_K_M · 93.5 MB</option></select>
+        </div>
+        <div class="run-actions">
+          <button id="download" class="solid">Download &amp; run · 105.5 MB</button>
+          <button id="choose" class="light">Open local GGUF</button>
+          <input type="file" id="file" accept=".gguf" hidden aria-label="Choose a supported local model">
+          <button id="rescore" class="solid" hidden>Run again</button>
+          <button id="stop" class="light" hidden>Stop</button>
+        </div>
+      </div>
+      <div id="progress" role="status" aria-atomic="true"></div>
+      <progress id="meter" aria-label="Download progress" hidden></progress>
+      <p class="caption">Your sentence and local file stay in this tab. The first run loads a 3.6 MB browser engine. Downloading also fetches the selected model from Hugging Face. Allow several hundred MB of free memory. Close the tab or unload the model to release it.</p>
+      <details class="file-note">
+        <summary>Which local files can I open?</summary>
+        <p>Only these two <a href="https://huggingface.co/unsloth/SmolLM2-135M-Instruct-GGUF/tree/9e6855bc4be717fca1ef21360a1db4b29d5c559a">Unsloth GGUFs</a> are supported. We verify the SHA-256 digest before loading either file.</p>
+        <dl id="digests"></dl>
+      </details>
+    </section>
+
+    <section id="detail" class="panel" aria-labelledby="detail-title" hidden>
+      <div class="kicker">Token by token</div>
+      <h2 id="detail-title">Where does the score change?</h2>
+      <p id="target"></p>
+      <p class="caption">Each row shows how much that part of the ending favors A or B. Longer bars mean stronger evidence. The last row sums the log likelihood differences in nats.</p>
+      <div id="tokens" role="table" aria-label="Log likelihood differences by token"></div>
+      <div class="legend"><span>← A</span><span>0 means an even split</span><span>B →</span></div>
+      <details id="numbers">
+        <summary>See the scores and compare with native llama.cpp</summary>
+        <div id="raw"></div>
+      </details>
+    </section>
+
+    <section id="method" aria-labelledby="method-title">
+      <div class="kicker">Method</div>
+      <h2 id="method-title">What changed between runs?</h2>
+      <div class="notes">
+        <div><h3>The cache</h3><p>We keep the model file fixed and change the precision of both keys and values. The memory figures come from llama.cpp’s context allocation for 256 positions. They include rotation buffers. Weights, scratch space and browser memory are extra.</p></div>
+        <div><h3>The two choices</h3><p>The model reads the opening and one choice. We add up the log probabilities of each token in the shared ending, including the leading space. We repeat with the other choice. The bars normalize these two likelihoods to 100%. The choice itself isn’t scored.</p></div>
+        <div><h3>The model</h3><p>We use <a href="https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct">SmolLM2 135M Instruct</a> from Hugging Face, converted by Unsloth. The weights switch compares two different files. Each uses the same three cache settings. No chat template or text generation is involved.</p></div>
+        <div><h3>The runtime</h3><p>One CPU thread runs <a href="https://github.com/ggml-org/llama.cpp/tree/cbe12fcefd4a7380bc3fafce8b91f6309e0f79f4">llama.cpp b13638</a> with Flash Attention, scoring one sentence at a time. The WebAssembly and Linux AVX2 builds can round differently. Close scores can flip. <a href="engine-licenses.txt">Engine licenses</a>.</p></div>
+      </div>
+      <aside><h3>How often does this change a correct answer?</h3><p>On 1,267 WinoGrande questions with a much larger Qwen4 model, Q4 changed 111 choices against F16. It gained 47 correct answers and lost 64. Batching mattered too. <a href="https://github.com/paul-cch/which-gguf/blob/main/tools/cache_study/batching.md">Read the Qwen4 test</a>.</p></aside>
+    </section>
+  </main>
+  <footer class="wrap">
+    <a href="https://huggingface.co/spaces/paulccg/which-gguf">Find a model that fits ↗</a>
+    <a href="https://github.com/paul-cch/which-gguf/tree/main/tools/cache_study/browser">Reproduce the scores ↗</a>
+    <a href="https://huggingface.co/spaces/paulccg/kv-cache-lab">KV Cache Lab on Hugging Face ↗</a>
+    <a href="scores.csv" download>Scores CSV</a>
+  </footer>
+</body>
+</html>
