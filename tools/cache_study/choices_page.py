@@ -17,6 +17,7 @@ PAGE = DOCS / "kv-choices"
 DATA = ROOT / "data"
 REVISION = "cbe12fcefd4a7380bc3fafce8b91f6309e0f79f4"
 RESEARCH = "0fc5a157c4983865f92c119c5f13ada35e3f55659c461d2e1714232a5419b79a"
+MIXED_SCORER = "0b3072838501f07bbcda12d3070d14c6df9189ce131bf15b9914fa3455c08586"
 NAMES = {
     "unsloth/SmolLM2-135M-Instruct-GGUF": ("smol-135", "SmolLM2 135M"),
     "unsloth/gemma-3-270m-it-GGUF": ("gemma-270", "Gemma 3 270M"),
@@ -102,12 +103,12 @@ def samples():
             ]
             slug = f"{key}-{quant[:2].lower()}"
             path = DATA / "kv-choices" / (slug + ".json")
-            if path not in files:
-                continue
+            require(path in files, f"Missing report for {slug}")
             files.remove(path)
             report = read(path)
             require(
-                report["model_sha256"] == [model["sha256"]]
+                report["schema"] == 1
+                and report["model_sha256"] == [model["sha256"]]
                 and report["counts"] == model["counts"]
                 and report["threads"] == spec["threads"]
                 and report["mode"] == "full",
@@ -125,6 +126,8 @@ def samples():
                     "digest": sha(path),
                 }
             )
+    mixed = DATA / "kv-choices/quick-mixed.json"
+    files.remove(mixed)
     (quick,) = files
     require(
         quick.name == "quick.json" and read(quick)["mode"] == "quick",
@@ -144,10 +147,28 @@ def samples():
             digest=sha(quick),
         )
     )
+    report = read(mixed)
+    require(
+        report["mode"] == "quick"
+        and report["schema"] == 2
+        and report["model_sha256"] == read(quick)["model_sha256"]
+        and report["counts"] == read(quick)["counts"],
+        "Wrong mixed setup check",
+    )
+    result.append(
+        dict(
+            smol,
+            id="quick-mixed",
+            report=report,
+            file="kv-choices/quick-mixed.json",
+            digest=sha(mixed),
+        )
+    )
     for sample in result:
         report = sample["report"]
+        scorer = MIXED_SCORER if report["schema"] == 2 else spec["scorer_sha256"]
         require(
-            report["binary_sha256"] == spec["scorer_sha256"]
+            report["binary_sha256"] == scorer
             and report["runtime_revision"] == REVISION
             and report["input_sha256"] == spec["inputs"],
             "Changed runtime, scorer or input",
@@ -180,6 +201,8 @@ def table(examples):
             "ties",
             "serial_f16_changed_of_24",
             "report_sha256",
+            "kv_mib",
+            "reference_kv_mib",
         ]
     )
     for example in examples:
@@ -189,6 +212,7 @@ def table(examples):
             ref = rows[1 if i == 3 else 0]
             kept = row["correct"] - len(row["gained"])
             wrong = row["items"] - row["changed"] - kept
+            buffers = report.get("kv_mib", {})
             writer.writerow(
                 [
                     example["id"],
@@ -210,6 +234,10 @@ def table(examples):
                     len(row["ties"]),
                     report.get("serial_f16", {}).get("changed", ""),
                     example["digest"],
+                    *[
+                        round(sum(buffers[k]), 2) if k in buffers else ""
+                        for k in (row["cache"], row["reference"])
+                    ],
                 ]
             )
     return out.getvalue()
@@ -301,7 +329,8 @@ def main():
         payload = offline()
         with args.offline.open("xb") as target:
             target.write(payload)
-    print(f"{len(examples) - 1} complete runs and one quick check")
+    full = sum(e["report"]["mode"] == "full" for e in examples)
+    print(f"{full} complete runs and {len(examples) - full} quick checks")
 
 
 if __name__ == "__main__":

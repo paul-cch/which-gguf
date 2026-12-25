@@ -28,6 +28,7 @@
     "data/glimmer_features.parquet": "data/glimmer_features.parquet",
     "data/glimmer_plans.parquet": "data/glimmer_plans.parquet",
     "data/glimmer_vision.parquet": "data/glimmer_vision.parquet",
+    "data/kv_choices.parquet": "data/kv_choices.parquet",
     "data/large_cache.parquet": "data/large_cache.parquet",
     "data/matched_cache.parquet": "data/matched_cache.parquet",
     "data/mixed_cache.parquet": "data/mixed_cache.parquet",

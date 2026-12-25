@@ -35,7 +35,7 @@ test('examples preserve original reports, digests and every comparison',()=>{
       assert.equal(retained+item.lost.length,ref.correct);
       assert.equal(retained+item.gained.length,item.correct);
       assert.equal(net,item.gained.length-item.lost.length);
-      const [to,from]=[pair.to,pair.from].map(v=>reader.labels.indexOf(v));
+      const [to,from]=[pair.to,pair.from].map(v=>d.labels.indexOf(v));
       for(let i=0;i<d.n;i++) {
         const row=d.question(i);
         assert.equal(Number(row[to].hit)-Number(row[from].hit),turns.get(i)||0);
@@ -48,7 +48,11 @@ test('examples preserve original reports, digests and every comparison',()=>{
   for(const line of summary.slice(1)) {
     const fields=line.split(',');
     const d=load(fields[0]);
-    const key=fields[7]==='q8_0'?'pair':fields[6]==='q8_0'?'q8':'q4';
+    const key=fields[7]!=='f16'?'pair':fields[6].startsWith('q8_0')?'q8':'q4';
+    const comp=d.compare(key);
+    assert.deepEqual(fields.slice(6,8),[comp.item.cache,comp.item.reference]);
+    assert.deepEqual(fields.slice(19).map(x=>x===''?undefined:Number(x)),
+      [comp.toMiB,comp.fromMiB].map(x=>x===undefined?x:Number(x.toFixed(2))));
     const {item,ref,retained,missed}=d.compare(key);
     assert.deepEqual(fields.slice(8,17).map(Number),[d.n,item.correct,ref.correct,item.changed,
       item.gained.length,item.lost.length,retained,missed,item.ties.length]);
@@ -102,7 +106,54 @@ test('quick reports support optional hashes and custom scorers, including a run 
   assert(d.question(2).every(v=>v.hit===null&&v.tie));
 });
 
-test('reject malformed, mixed, partial and internally inconsistent reports',()=>{
+test('all twelve weight files have a complete paired comparison',()=>{
+  const models=JSON.parse(read('tools/cache_study/choices-models.json')).models;
+  const reports=samples.filter(e=>e.id!=='qwen4'&&e.report.mode==='full'&&e.report.schema===1);
+  assert.equal(reports.length,12);
+  for(const model of models) {
+    const found=reports.filter(e=>e.repo===model.repo&&e.quant===model.quant);
+    assert.equal(found.length,1);
+    const d=load(found[0].id);
+    assert.deepEqual(d.hashes,[model.sha256]);
+    assert.equal(d.serial.changed,0);
+    assert(d.compare('q8').item.changed<d.compare('q4').item.changed);
+  }
+  const q=load('qwen3-06-q4').compare('q4');
+  assert.deepEqual([q.ref.correct,q.item.correct,q.turns.size,q.item.gained.length,q.item.lost.length],[689,633,546,245,301]);
+});
+
+test('mixed reports retain both cache formats and separate allocation readings',()=>{
+  const d=load('quick-mixed');
+  const a=d.compare('pair');
+  assert.deepEqual([a.from,a.to,a.ref.correct,a.item.correct,a.turns.size],['K8 V4','K4 V8',27,21,8]);
+  assert.deepEqual(d.mib,[45,18.28,18.28]);
+  assert.throws(()=>reader.overlap(load('quick').compare('pair'),a),/cache pair/);
+  const fields=reader.csv(d).split('\r\n')[0].split(',');
+  assert.deepEqual(fields.slice(1,4),['f16_correct','k8_v4_correct','k4_v8_correct']);
+  assert.equal(fields[9],'k4_v8_vs_k8_v4');
+  const m=copy(sample('quick-mixed'));
+  m.kv_mib.f16=[7.5,15,22.5];
+  m.kv_mib['q4_0:q8_0']=[14.25,8];
+  m.binary_sha256=reader.scorer;
+  const local=reader.read(m);
+  assert(!local.standard);
+  assert.deepEqual(local.mib,[45,18.28,22.25]);
+  assert.equal(local.compare('q4').fromMiB,45);
+  assert.equal(local.compare('q4').toMiB,22.25);
+  for (const breakIt of [
+    q=>delete q.kv_mib, q=>q.kv_mib.f16=[],
+    q=>q.kv_mib.f16=[-1,4],q=>q.kv_mib.f16=['1'],q=>q.kv_mib.f16=[null],
+    q=>q.kv_mib.f16=[0],q=>q.kv_mib.f16=[Infinity],
+    q=>q.kv_mib.f16=[1e308,1e308],q=>q.kv_mib.q4_0=[4],
+    q=>q.overall[1].cache='q8_0',q=>q.overall[3].reference='q4_0:q8_0',
+    q=>q.schema=1,q=>q.schema=3,
+  ]) {
+    const v=copy(m); breakIt(v);
+    assert.throws(()=>reader.read(v),String(breakIt));
+  }
+});
+
+test('reject malformed, partial and internally inconsistent reports',()=>{
   for(const damage of [
     q=>q.schema++,q=>q.mode='inspect',q=>q.threads=0,q=>q.threads=257,q=>q.binary_sha256='',
     q=>q.input_sha256='a'.repeat(64),q=>q.runtime_revision='b13638',q=>q.model_sha256=[],

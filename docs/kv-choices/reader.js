@@ -4,8 +4,12 @@ const ChoiceReport = (() => {
   const revision = 'cbe12fcefd4a7380bc3fafce8b91f6309e0f79f4';
   const scorer = '0be2d6d056d76c2a2555376c5b0b3341de03fc4641f6ee9f4fc905c4387129ce';
   const dataset = '6726173ef65ffdc4abb0d28b755375d288ffb3eb41633bd833288c411c8ebf7c';
-  const codes = ['f16','q8_0','q4_0'];
-  const labels = ['F16','Q8','Q4'];
+  const uniform = {codes:['f16','q8_0','q4_0'], labels:['F16','Q8','Q4'], scorer};
+  const mixed = {
+    codes:['f16','q8_0:q4_0','q4_0:q8_0'],
+    labels:['F16','K8 V4','K4 V8'],
+    scorer:'0b3072838501f07bbcda12d3070d14c6df9189ce131bf15b9914fa3455c08586'
+  };
   const pairs = [[0,0],[1,0],[2,0],[2,1]];
   const keys = ['base','q8','q4','pair'];
   const limit = 1048576;
@@ -21,7 +25,7 @@ const ChoiceReport = (() => {
   const digest = s => typeof s==='string' && /^[a-f0-9]{64}$/.test(s);
   function shape(obj, fields) {
     expect(object(obj) && Object.keys(obj).length===fields.length &&
-      fields.every(f=>Object.hasOwn(obj,f)), 'Use a complete JSON report from KV Choices 1.0.');
+      fields.every(f=>Object.hasOwn(obj,f)), 'Choose a complete JSON report from KV Choices 1.0 or 1.1.');
   }
   const equal = (a,b) => a.length===b.length && a.every((v,i)=>v===b[i]);
   const lists = ['gained','lost','ties'];
@@ -42,7 +46,7 @@ const ChoiceReport = (() => {
     expect(change.size===r.changed && r.gained.length<=r.correct && r.lost.length<=n-r.correct);
     return change;
   }
-  function group(rows,n,block=null) {
+  function group(rows,n,codes,block=null) {
     expect(Array.isArray(rows) && rows.length===4);
     const turns=rows.map((r,i)=>{
       const map=row(r,n,block);
@@ -98,14 +102,29 @@ const ChoiceReport = (() => {
     expect(baseline>=low&&baseline<=high);
     return {...s,baseline};
   }
+  function buffers(data) {
+    shape(data,mixed.codes);
+    return mixed.codes.map(code=>{
+      const list=data[code];
+      // The runner records one MiB reading per KV buffer. Layouts can have several.
+      expect(Array.isArray(list)&&list.length>0&&list.every(v=>Number.isFinite(v)&&v>=0),
+        'The KV buffer readings must be non-negative numbers in MiB.');
+      const total=list.reduce((sum,n)=>sum+n,0);
+      expect(Number.isFinite(total)&&total>0&&total<=Number.MAX_SAFE_INTEGER,
+        'Check the total KV buffer size in MiB.');
+      return total;
+    });
+  }
   function read(data) {
-    expect(object(data)&&data.schema===1&&['quick','full'].includes(data.mode),
+    expect(object(data)&&[1,2].includes(data.schema)&&['quick','full'].includes(data.mode),
       'Choose a KV Choices JSON result. An inspection or a GGUF has no answers.');
-    const full=data.mode==='full';
+    const full=data.mode==='full', isMixed=data.schema===2;
+    const {codes,labels,scorer:expected}=isMixed?mixed:uniform;
     shape(data,['schema','mode','threads','runtime_revision','binary_sha256','input_sha256',
-      'model_sha256','counts','overall',...(full?['blocks','serial_f16']:[])]);
+      'model_sha256','counts','overall',...(full?['blocks','serial_f16']:[]),...(isMixed?['kv_mib']:[])]);
+    const mib=isMixed?buffers(data.kv_mib):null;
     expect(data.input_sha256===dataset,'This report uses a different question set.');
-    expect(data.runtime_revision===revision,'This viewer supports the b13638 runtime in KV Choices 1.0.');
+    expect(data.runtime_revision===revision,'This viewer supports the b13638 runtime in KV Choices 1.0 and 1.1.');
     expect(int(data.threads,1,256) && digest(data.binary_sha256),'Check the thread count and scorer identity.');
     const hashes=data.model_sha256;
     expect(Array.isArray(hashes)&&hashes.length<10000&&(!full||hashes.length>0)&&hashes.every(digest)&&
@@ -114,11 +133,11 @@ const ChoiceReport = (() => {
     shape(c,['items','vocabulary','decoded','scored','longest']);
     expect(c.items===n&&int(c.vocabulary,2,2147483647)&&int(c.longest,2,129)&&
       int(c.decoded,2*n,2*n*(c.longest-1))&&int(c.scored,2*n,c.decoded)&&c.scored%2===0,'The token counts do not match this run.');
-    const main=group(data.overall,n);
+    const main=group(data.overall,n,codes);
     let serial=null;
     if(full) {
       expect(Array.isArray(data.blocks)&&data.blocks.length===6);
-      data.blocks.forEach((g,b)=>group(g,b?211:212,b));
+      data.blocks.forEach((g,b)=>group(g,b?211:212,codes,b));
       for(const [i,r] of data.overall.entries()) {
         for(const k of counts) expect(r[k]===data.blocks.reduce((v,g)=>v+g[i][k],0));
         for(const k of lists) expect(equal(r[k],data.blocks.flatMap(g=>g[i][k]).sort((a,b)=>a-b)));
@@ -136,7 +155,7 @@ const ChoiceReport = (() => {
       const item=data.overall[index],ref=data.overall[from];
       const retained=item.correct-item.gained.length;
       const missed=n-retained-item.changed;
-      return {code,item,ref,to:labels[to],from:labels[from],retained,missed,
+      return {code,item,ref,to:labels[to],from:labels[from],toMiB:mib?.[to],fromMiB:mib?.[from],retained,missed,
         net:item.correct-ref.correct,turns:main.turns[index]};
     }
     function question(i) {
@@ -144,11 +163,11 @@ const ChoiceReport = (() => {
       const known=main.verdict.get(i);
       return labels.map((cache,j)=>({cache,hit:known?Boolean(known[j]):null,tie:data.overall[j].ties.includes(i)}));
     }
-    return {full,n,counts:c,hashes,threads:data.threads,standard:data.binary_sha256===scorer,
+    return {full,n,labels,mib,isMixed,counts:c,hashes,threads:data.threads,standard:data.binary_sha256===expected,
       serial,compare,question,rows:data.overall.slice(0,3),blocks:data.blocks};
   }
   function overlap(a,b) {
-    expect(a.item.items===b.item.items && a.code===b.code,'Match the question set and cache pair first.');
+    expect(a.item.items===b.item.items && a.item.cache===b.item.cache && a.item.reference===b.item.reference,'Match the question set and cache pair first.');
     const both=[],opposite=[];
     for (const [id,v] of a.turns) if (b.turns.has(id)) (b.turns.get(id)===v?both:opposite).push(id);
     const count=both.length+opposite.length;
@@ -185,8 +204,10 @@ const ChoiceReport = (() => {
   }
   function csv(result) {
     // All cells are fixed field names, integers, empty or sign-safe enum values.
-    const fields=['row','f16_correct','q8_correct','q4_correct','f16_tie','q8_tie','q4_tie',
-      'q8_vs_f16','q4_vs_f16','q4_vs_q8','serial_vs_batched_f16'];
+    const [a,b]=result.isMixed?['k8_v4','k4_v8']:['q8','q4'];
+    const formats=['f16',a,b];
+    const fields=['row',...formats.map(k=>k+'_correct'),...formats.map(k=>k+'_tie'),
+      a+'_vs_f16',b+'_vs_f16',b+'_vs_'+a,'serial_vs_batched_f16'];
     const lines=[fields.join(',')];
     const diffs=keys.slice(1).map(k=>result.compare(k).turns);
     const serial=result.serial;
@@ -199,6 +220,6 @@ const ChoiceReport = (() => {
     }
     return lines.join('\r\n')+'\r\n';
   }
-  return {read,parse,overlap,filters,csv,limit,keys,labels,revision,scorer,dataset};
+  return {read,parse,overlap,filters,csv,limit,keys,labels:uniform.labels,revision,scorer,dataset};
 })();
 if (typeof module!=='undefined') module.exports=ChoiceReport;

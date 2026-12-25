@@ -142,6 +142,10 @@ configs:
     data_files:
       - split: test
         path: data/winogrande_cache.parquet
+  - config_name: kv_choices
+    data_files:
+      - split: test
+        path: data/kv_choices.parquet
   - config_name: coding_offload
     data_files:
       - split: train
@@ -517,6 +521,8 @@ Match rows on `model`, `context_tokens` and `passage` before comparing formats. 
 `context_bytes` includes KV, rotation and recurrent state with `--swa-full`, as used in scoring. `compact_context_bytes` gives the corresponding default CLI allocation. They differ only for Glimmer at 16K. `peak_kib` and `seconds` cover the whole four-passage run. Those fields repeat on each passage, so use them once per setting.
 
 [winogrande_cache](https://huggingface.co/datasets/paulccg/which-gguf/viewer/winogrande_cache/test) has 28 rows. Filter to `group == "all"` for the 1,267 validation questions. The six other groups partition those questions by row number modulo six. Select a single `cache` and `reference` pair. Each changed answer is a gain or a loss because there are two options. The F16 row compares the reference to itself. Serial checks are separate. [Open each change by question](https://paul-cch.github.io/which-gguf/kv-precision/#answers=q4) · [Scoring method](https://github.com/paul-cch/which-gguf/blob/main/tools/cache_study/wino.md)
+
+[kv_choices](https://huggingface.co/datasets/paulccg/which-gguf/viewer/kv_choices/test) has 15,204 rows. Six small models each use two weight files and the same 1,267 WinoGrande questions. Filter to one `file_id`. In `q4_vs_f16`, `lost` means F16 got the answer right and Q4 got it wrong. On `qwen3-06-q4` that happened 301 times. Another 245 went the other way. On 10,613 rows all three caches agreed and the reports omit their choice. The three correctness fields are null on these rows. Use the [file totals](https://paul-cch.github.io/which-gguf/kv-choices/summary.csv) for scores. [Explore changes](https://paul-cch.github.io/which-gguf/kv-choices/#model=qwen3-06-q4&cache=q4) · [Study design and limits](https://github.com/paul-cch/which-gguf/blob/main/tools/cache_study/choices-viewer.md)
 
 [qwen4_batching](https://huggingface.co/datasets/paulccg/which-gguf/viewer/qwen4_batching/test) compares up to eight sentences together with one at a time. On one Qwen4 35B A3B build, F16 and Q4_0 each got 903 right with one slot. They disagreed on 100 questions. Filter `q4_vs_f16 == "opposite"` to find the 20 questions where switching to Q4_0 helped in one layout and hurt in the other. The 1,267 zero-based rows have six correctness columns. These are null on the 1,037 rows without a change because the public reports only identify changed answers. [Compare the layouts](https://paul-cch.github.io/which-gguf/kv-choices/batch/) · [Protocol and limits](https://github.com/paul-cch/which-gguf/blob/main/tools/cache_study/batching.md)
 

@@ -20,7 +20,10 @@
   const local=new Map();
   const lookup=key=>local.get(key)||samples.get(key);
   const title=example=>example.private?example.name:
-    example.name+' · '+example.quant+(example.data.full?'':' · 48 questions');
+    example.name+' · '+example.quant+(example.data.isMixed?' · Mixed':'')+(example.data.full?'':' · 48 questions');
+  const mib=n=>n.toLocaleString('en-US',{maximumFractionDigits:2})+' MiB';
+  const defaultPair=data=>data.isMixed?'pair':'q4';
+  const compatible=(a,b)=>a.n===b.n&&a.isMixed===b.isMixed;
   const options=(select,items,value)=>{
     select.replaceChildren(...items.map(([id,text])=>new Option(text,id)));
     select.value=value;
@@ -55,12 +58,13 @@
   }
   function choose(initial=false) {
     const params=new URLSearchParams(location.hash.slice(1));
+    ++selection;
     if (!initial&&!params.has('model')&&!params.has('cache')) return;
     const first=samples.get(params.get('model'))||samples.get('qwen4');
     const other=samples.get(params.get('with'));
     const cache=params.get('cache');
     const row=/^\d{1,4}$/.test(params.get('row'))?Number(params.get('row')):null;
-    render(first,pairs.includes(cache)?cache:'q4',other,params.get('show'),row);
+    render(first,pairs.includes(cache)?cache:defaultPair(first.data),other,params.get('show'),row);
   }
   function render(first,cache,other=null,show=null,row=null) {
     example=first;
@@ -68,7 +72,13 @@
     const data=example.data;
     const pool=[...local.values(),...samples.values()];
     options($('model'),pool.map(e=>[e.id,title(e)]),example.id);
-    for(const k of pairs) $(k).setAttribute('aria-pressed',String(k===pair));
+    for(const k of pairs) {
+      const choice=data.compare(k);
+      write(k,choice.to+' vs '+choice.from);
+      $(k).setAttribute('aria-pressed',String(k===pair));
+    }
+    write('pair-label',data.isMixed?'Keys and values · K8 V4 means Q8 keys, Q4 values':'KV cache');
+    $('start').classList.toggle('mixed',data.isMixed);
     hide('private',!local.size);
     write('local-info',local.size===2?'Two local reports are open in this tab.':'One local report is open in this tab.');
     diff=data.compare(pair);
@@ -79,6 +89,12 @@
     const shift=net===0?'Both got '+fmt(ref.correct)+' right.':
       to+' got '+fmt(item.correct)+' right, '+fmt(Math.abs(net))+(net>0?' more':' fewer')+' than '+from+' ('+fmt(ref.correct)+').';
     write('net',shift);
+    hide('space',!data.isMixed);
+    if(data.isMixed) {
+      const size=mib(diff.fromMiB)===mib(diff.toMiB)?'Both used '+mib(diff.toMiB):
+        from+' used '+mib(diff.fromMiB)+' and '+to+' used '+mib(diff.toMiB);
+      write('space',size+' in reported KV buffers.');
+    }
     write('gain',fmt(item.gained.length));
     write('loss',fmt(item.lost.length));
     $('lost').disabled=!item.lost.length;
@@ -88,7 +104,7 @@
     const s=data.serial;
     write('control',s?'Running F16 one sentence at a time changed '+s.changed+' of the first 24 answers.':
       'Quick check only. The first 48 questions run in a different batch from the full test.');
-    const possible=pool.filter(x=>x!==first&&x.data.n===data.n);
+    const possible=pool.filter(x=>x!==first&&compatible(x.data,data));
     second=possible.includes(other)?other:null;
     options($('match'),[['','Choose another run'],...possible.map(e=>[e.id,title(e)])],second?.id||'');
     $('match').disabled=!possible.length;
@@ -115,15 +131,67 @@
     }
     filters=ChoiceReport.filters(data,diff,match);
     displayTable();
+    overview();
     moveTo(show,row);
+  }
+  // The axis always spans all 1,267 questions, including unchanged choices.
+  function changeBar(item) {
+    const svg=name=>document.createElementNS('http://www.w3.org/2000/svg',name);
+    const bar=svg('svg');
+    bar.setAttribute('viewBox','0 0 '+item.items+' 10');
+    bar.setAttribute('preserveAspectRatio','none');
+    bar.setAttribute('aria-hidden','true');
+    function part(x,n,color) {
+      const rect=svg('rect');
+      rect.setAttribute('x',x);
+      rect.setAttribute('width',n);
+      rect.setAttribute('height',10);
+      rect.setAttribute('fill',color);
+      bar.append(rect);
+    }
+    part(0,item.lost.length,'#b55532');
+    part(item.lost.length,item.gained.length,'#127563');
+    return bar;
+  }
+  function overview() {
+    const full=[...samples.values()].filter(e=>e.data.full&&e.data.isMixed===example.data.isMixed);
+    hide('overview',!full.length);
+    if(!full.length) return;
+    const rows=full.map(e=>({e,...e.data.compare(pair)}));
+    write('all-label',diff.from+' → '+diff.to+' · '+full.length+' files');
+    if($('sort').value==='changed') rows.sort((a,b)=>b.item.changed-a.item.changed);
+    if($('sort').value==='net') rows.sort((a,b)=>a.net-b.net);
+    $('models').replaceChildren(...rows.map(({e,item,net})=>{
+      const btn=el('button',undefined,'run');
+      btn.type='button';
+      if(e===example) btn.setAttribute('aria-current','true');
+      const name=el('span',e.name,'weight');
+      name.append(el('small',e.quant));
+      const change=el('strong',fmt(item.changed)+' changed');
+      const gain=item.gained.length,loss=item.lost.length;
+      const parts=el('span',loss+' lost · '+gain+' gained','directions');
+      const sign=net>0?'+':net<0?'−':'';
+      const total=el('span',sign+Math.abs(net)+' net','net');
+      btn.append(name,changeBar(item),change,parts,total);
+      btn.onclick=()=>{
+        ++selection;
+        render(e,pair);
+        $('model').focus({preventScroll:true});
+        $('start').scrollIntoView({block:'start'});
+      };
+      return btn;
+    }));
   }
   function displayTable() {
     const data=example.data;
+    hide('size-col',!data.isMixed);
+    hide('memory-note',!data.isMixed);
     $('results').replaceChildren(...data.rows.map((r,i)=>{
       const tr=el('tr');
-      const th=el('th',ChoiceReport.labels[i]);
+      const th=el('th',data.labels[i]);
       th.scope='row';
       tr.append(th,el('td',fmt(r.correct)+' / '+fmt(data.n)),el('td',percent(r.correct,data.n)),el('td',fmt(r.ties.length)));
+      if(data.isMixed) tr.append(el('td',mib(data.mib[i])));
       return tr;
     }));
     hide('report',Boolean(example.private));
@@ -300,14 +368,16 @@
       if(token!==selection) return;
       const data=ChoiceReport.parse(text);
       if(asSecond&&example.data.n!==data.n) throw {publicMessage:'Choose another '+fmt(example.data.n)+'-question run. Quick and full runs use different batches.'};
+      if(asSecond&&!compatible(example.data,data)) throw {publicMessage:
+        'Choose a second report with the same cache formats. Mixed and uniform caches test different pairs.'};
       const id=asSecond&&example.id!=='local2'?'local2':'local1';
-      const current={id,private:true,report:JSON.parse(text),data,name:(id==='local1'?'Local A':'Local B')+' · '+fmt(data.n)+' questions'};
+      const current={id,private:true,report:JSON.parse(text),data,name:(id==='local1'?'Local A':'Local B')+' · '+fmt(data.n)+' questions'+(data.isMixed?' · Mixed':'')};
       local.set(id,current);
       if(asSecond) {
         render(example,pair,current);
         write('second-status','Second report opened locally.');
       } else {
-        render(current,pair);
+        render(current,data.isMixed===example.data.isMixed?pair:defaultPair(data));
       }
     } catch (e) { showError(target,e); }
   }
@@ -369,10 +439,16 @@
       samples.set(item.id,{...item,data:ChoiceReport.read(item.report)});
     }
     $('model').onchange=()=>{
+      ++selection;
       const next=lookup($('model').value);
-      render(next,pair,next===second?example:second);
+      const key=example.data.isMixed===next.data.isMixed?pair:defaultPair(next.data);
+      render(next,key,next===second?example:second);
     };
-    $('match').onchange=()=>render(example,pair,lookup($('match').value),filter,ids[index]);
+    $('sort').onchange=overview;
+    $('match').onchange=()=>{
+      ++selection;
+      render(example,pair,lookup($('match').value),filter,ids[index]);
+    };
     $('filter').onchange=()=>moveTo($('filter').value,null);
     $('prev').onclick=()=>step(-1);
     $('next').onclick=()=>step(1);

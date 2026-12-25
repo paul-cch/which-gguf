@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#103c37">
   <meta name="referrer" content="no-referrer">
   <title>KV Choices · Which answers change with a smaller KV cache?</title>
-  <meta name="description" content="Compare F16, Q8 and Q4 KV caches on 1,267 WinoGrande questions. See each answer that changed on Qwen4 or open your own llama.cpp results locally.">
+  <meta name="description" content="See how many answers changed on 13 GGUF files across 1,267 WinoGrande questions. Compare F16, Q8 and Q4 or open a mixed KV cache result locally.">
   <link rel="canonical" href="https://paul-cch.github.io/which-gguf/kv-choices/">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Qwen4 changed 111 answers. Its score fell by 17.">
@@ -36,7 +36,7 @@
         <div class="kicker"><i aria-hidden="true"></i>KV Choices <span id="offline-tag" hidden>· Offline</span></div>
         <h1>Which answers changed?</h1>
       </div>
-      <p>Keep the model fixed. Shrink the memory it uses for past tokens. See what it gets right and what it misses.</p>
+      <p>Keep the model fixed. Change how it stores past tokens. Count the answers it gains and loses, one question at a time.</p>
     </div>
     <noscript>
       <section class="panel">
@@ -75,6 +75,7 @@
           <div class="kicker" id="change-label"></div>
           <h2><strong id="changed"></strong> <span id="change-unit"></span></h2>
           <p id="net"></p>
+          <p class="sub" id="space" hidden></p>
           <div class="split">
             <button id="lost" type="button"><span class="symbol neg" aria-hidden="true">−</span><strong id="loss"></strong> lost</button>
             <button id="gained" type="button"><span class="symbol pos" aria-hidden="true">+</span><strong id="gain"></strong> gained</button>
@@ -97,6 +98,24 @@
       </section>
       <div id="copied" role="status"></div>
       <div class="context"><p id="control"></p><a href="#method">How we scored this</a></div>
+      <details class="panel" id="overview">
+        <summary>Compare full runs <span id="all-label"></span></summary>
+        <div class="section-top">
+          <div class="scale">
+            <span>Lost</span><span>Gained</span><span>Unchanged</span>
+          </div>
+          <label for="sort">Sort by
+            <select id="sort">
+              <option value="changed">Most changes</option>
+              <option value="net">Net score change</option>
+              <option value="model">Model family</option>
+            </select>
+          </label>
+        </div>
+        <p class="note">Each bar spans 1,267 questions. Select a file to see its answers.</p>
+        <div id="models"></div>
+        <p class="note">Each row compares caches on one GGUF. The same questions recur in every row. The smaller models often score near chance. Qwen4 uses four CPU threads and the others use two.</p>
+      </details>
       <section class="panel" id="detail" aria-labelledby="question-title">
         <div class="section-top">
           <h2 id="question-title">Read the changes</h2>
@@ -164,12 +183,13 @@
           <h2 id="score-title">All three caches</h2>
           <a id="report" href="https://github.com/paul-cch/which-gguf/tree/main/data">Original report <span aria-hidden="true">↗</span></a>
         </div>
-        <div class="table-wrap">
+        <div class="table-wrap" role="region" aria-label="Score table" tabindex="0">
           <table>
-            <thead><tr><th scope="col">Cache</th><th scope="col">Correct</th><th scope="col">Score</th><th scope="col">Ties</th></tr></thead>
+            <thead><tr><th scope="col">Cache</th><th scope="col">Correct</th><th scope="col">Score</th><th scope="col">Ties</th><th scope="col" id="size-col" hidden>KV buffers</th></tr></thead>
             <tbody id="results"></tbody>
           </table>
         </div>
+        <p id="memory-note" class="note" hidden>KV totals add the rounded buffers llama.cpp reported for the main batches. Weights, recurrent state and other allocations are separate.</p>
         <p id="provenance"></p>
         <p class="note" id="tokens"></p>
         <details id="identity"><summary>Model and scorer checksums</summary><div id="hashes"></div></details>
@@ -178,13 +198,14 @@
     <section class="panel method" id="method" aria-labelledby="method-title">
       <h2 id="method-title">How to read this test</h2>
       <p><strong>One blank, two choices.</strong> The scorer fills the blank both ways and asks which makes the ending more likely. It scores the same ending tokens in both sentences. The first option wins an exact tie. The answer key stays out of the model.</p>
-      <p><strong>A lost answer</strong> went from correct to wrong when we shrank the KV cache. A gain went the other way. The model weights stay fixed within each run. Q4 and Q8 here mean Q4_0 and Q8_0 for both keys and values.</p>
+      <p><strong>A lost answer</strong> went from correct to wrong when we changed the cache. A gain went the other way. The weights stay fixed within each run. Q4 and Q8 mean Q4_0 and Q8_0 for both keys and values. With <a href="https://github.com/paul-cch/which-gguf/blob/main/tools/cache_study/choices-mixed.md">mixed precision</a>, K8 V4 means Q8 keys and Q4 values. K4 V8 reverses them.</p>
       <p><strong>Batching matters.</strong> The full run splits 1,267 rows into six groups, one for each order of the three caches. It uses up to eight 256-token sequences and repeats the first 24 rows one sentence at a time with F16. On Qwen4 we also <a href="https://paul-cch.github.io/which-gguf/kv-choices/batch/">scored all 1,267 one at a time</a>. With one slot, F16 and Q4 both got 903 right. The quick check groups the first 48 differently. Use it to test the setup.</p>
       <p><strong>Scope.</strong> These are short English questions on a Linux CPU with llama.cpp b13638. The results can change on a different build or GPU. They tell us little about long chats, coding or NVFP4. Models may have seen these questions in training.</p>
-      <p id="privacy"><strong>Open your results locally.</strong> Save a report with <code>--out result.json</code> in <a href="https://github.com/paul-cch/which-gguf/releases/tag/kv-choices-v1.0.0">KV Choices 1.0</a>. Open the JSON here. Your files stay in this tab. The reader checks the format and the arithmetic. It can’t verify how you ran the model.</p>
+      <p id="privacy"><strong>Open your results locally.</strong> Save a report with <code>--out result.json</code> in <a href="https://github.com/paul-cch/which-gguf/releases/tag/kv-choices-v1.1.0">KV Choices 1.1</a>. Add <code>--mixed</code> to compare Q8 keys with Q8 values on the same file. Open the JSON here. Results from 1.0 still work. Your files stay in this tab. The reader checks the format and the arithmetic. It can’t verify how you ran the model.</p>
       <div class="actions">
         <a href="summary.csv" download="kv-choices.csv">All example scores</a>
-        <a id="offline" href="https://github.com/paul-cch/which-gguf/releases/tag/kv-choices-viewer-v1.0.0">Offline reader</a>
+        <a href="https://huggingface.co/datasets/paulccg/which-gguf/viewer/kv_choices/test">Small models by question</a>
+        <a id="offline" href="https://github.com/paul-cch/which-gguf/releases/tag/kv-choices-viewer-v1.1.0">Offline reader</a>
         <a href="https://paul-cch.github.io/which-gguf/kv-lab/">Try your own sentence</a>
         <a href="https://paul-cch.github.io/which-gguf/kv-precision/">Compare 2K and 16K</a>
       </div>
