@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#103a34">
+  <title>Can I reuse my GGUF? DeepSeek 1214 Engram and Qwen4 n-gram files</title>
+  <meta name="description" content="Switch GGUF builds without downloading the same lookup table twice. Check a Qwen4 or DeepSeek V4.1 Flash 1214 file locally and get the exact llama.cpp --ple command.">
+  <link rel="canonical" href="https://paul-cch.github.io/which-gguf/reuse/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Keep your DeepSeek table. Skip a 135.17 GB download.">
+  <meta property="og:description" content="Check 1,054 ways to switch Qwen4 or DeepSeek 1214 builds. Your file stays on your computer.">
+  <meta property="og:image" content="https://paul-cch.github.io/which-gguf/reuse/preview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="../identify/sha256.umd.min.js"></script>
+  <script defer src="../identify/read.js"></script>
+  <script defer src="catalog.js"></script>
+  <script defer src="core.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header>
+    <a class="brand" href="../index.html"><img src="../icon.svg" width="36" height="36" alt="">Which GGUF?</a>
+    <nav aria-label="Project">
+      <a href="#method" class="wide">How we checked</a>
+      <a id="offline" href="https://github.com/paul-cch/which-gguf/releases/download/gguf-reuse-v1.0.0/gguf-reuse.html">Save offline</a>
+      <a class="outline" href="https://github.com/paul-cch/which-gguf">Star on GitHub ↗</a>
+    </nav>
+  </header>
+  <main>
+    <div class="top">
+      <div>
+        <p class="kicker"><i></i> Qwen4 and DeepSeek 1214</p>
+        <h1>Can I reuse my GGUF table?</h1>
+        <p class="lead">Pick the build you have and the one you want. Check whether the same lookup table works in both.</p>
+      </div>
+    </div>
+    <p id="loading" role="status">Opening the file index…</p>
+    <noscript><p>Switching Unsloth’s DeepSeek 1214 from UD-IQ2_XXS to UD-Q2_K_XL? Part 6 from the first build has the same tensor as part 7 of the second. Pass the original table to <code>--ple</code> and download the other six files. <a href="switches.csv">Read all 1,054 comparisons as CSV</a>.</p></noscript>
+    <p id="invalid" role="alert" hidden>The link names a combination outside this index. <button id="restart" type="button" class="plain">Open a working example</button></p>
+    <section id="picker" hidden aria-label="Choose model builds">
+      <div class="switch-row">
+        <div class="families" role="group" aria-label="Model">
+          <button type="button" data-family="deepseek">DeepSeek Flash 1214</button>
+          <button type="button" data-family="qwen4">Qwen4 35B A3B</button>
+        </div>
+        <div class="tools">
+          <button type="button" id="inspect" class="plain">Identify a local file ↓</button>
+          <button type="button" class="outline" id="share" disabled>Copy link</button>
+        </div>
+      </div>
+      <div class="selects">
+        <div>
+          <label for="have">I have</label>
+          <select id="have"></select>
+          <span id="have-hint"></span>
+        </div>
+        <span aria-hidden="true" class="arrow">→</span>
+        <div>
+          <label for="want">I want</label>
+          <select id="want"></select>
+          <span id="want-hint"></span>
+        </div>
+      </div>
+      <p class="panel" id="choose" role="status" hidden></p>
+      <article id="verdict" aria-live="polite" aria-atomic="true">
+        <div class="verdict-left">
+          <p id="kind" class="kicker"></p>
+          <h2 id="answer"></h2>
+          <p id="explain"></p>
+        </div>
+        <div id="amounts">
+          <div class="totals"><span id="need"></span><span id="fresh"></span></div>
+          <svg id="bar" viewBox="0 0 500 24" preserveAspectRatio="none" aria-hidden="true">
+            <defs><pattern id="diagonal" patternUnits="userSpaceOnUse" width="8" height="8" patternTransform="rotate(35)"><rect width="8" height="8" fill="#326861"/><path d="M 0 0 V 8" stroke="#77a099" stroke-width="2.6"/></pattern></defs>
+            <rect width="500" height="24" fill="url(#diagonal)"/>
+            <rect width="0" height="24" id="solid" fill="#cdf77b"/>
+          </svg>
+          <div class="legend"><span>Download</span><span id="saved-key"></span></div>
+          <p id="budget"></p>
+        </div>
+      </article>
+      <div class="examples" role="group" aria-label="Examples">
+        <span>Try another</span>
+        <button type="button" data-case="ista">Unsloth → ISTA</button>
+        <button type="button" data-case="bf16">Qwen4 BF16</button>
+        <button type="button" data-case="different">Same size, different data</button>
+      </div>
+      <div class="cards" id="details-cards">
+        <section class="panel source" id="compare" aria-labelledby="keep-title">
+          <h2 id="keep-title">Compare the two files</h2>
+          <div class="box">
+            <h3 id="left-title"></h3>
+            <a class="path" id="left-path" target="_blank" rel="noopener"></a>
+            <p id="left-stats"></p>
+          </div>
+          <div class="box">
+            <h3 id="right-title"></h3>
+            <a class="path" id="right-path" target="_blank" rel="noopener"></a>
+            <p id="right-stats"></p>
+          </div>
+          <p id="details"></p>
+          <details>
+            <summary>Show SHA-256 and split numbers</summary>
+            <dl id="digests"></dl>
+          </details>
+        </section>
+        <section class="panel" id="command" aria-labelledby="command-title">
+          <h2 id="command-title">Get the remaining files</h2>
+          <div id="usable">
+            <p id="parts"></p>
+            <div class="modes" role="group" aria-label="Command type">
+              <button type="button" data-mode="preview" aria-pressed="true">Preview only</button>
+              <button type="button" data-mode="fetch" aria-pressed="false">Download and check</button>
+            </div>
+            <p id="action-note"></p>
+            <div class="terminal">
+              <div><span id="shell">Linux or macOS</span><button type="button" id="copy">Copy command</button></div>
+              <pre tabindex="0" role="region" aria-label="Shell command"><code id="cmd"></code></pre>
+            </div>
+            <details>
+              <summary>What does the command do?</summary>
+              <p>Use a fresh folder with the <a href="https://huggingface.co/docs/huggingface_hub/guides/cli">Hugging Face CLI</a> on your PATH. The preview asks the Hub for file sizes. The download checks your local table first, then fetches the listed files at a fixed revision.</p>
+              <p>Set <code>table</code> to the existing file. Keep that file in place. Avoid commas in the path. Pass the same <code>-m</code> and <code>--ple</code> arguments to <code>llama-cli</code> when you’re ready to run it.</p>
+              <p id="plan"></p>
+            </details>
+          </div>
+          <div id="blocked" hidden>
+            <p id="stop"></p>
+            <button type="button" class="outline" id="alternative"></button>
+          </div>
+        </section>
+      </div>
+    </section>
+    <section class="panel verify" id="verify" aria-labelledby="verify-title">
+      <div>
+        <p class="kicker">Optional local check</p>
+        <h2 id="verify-title">Which table do I have?</h2>
+        <p>Select the table shard or standalone file. Your browser reads it in chunks on this device. A full check of a large file can take several minutes.</p>
+        <p>Already have the SHA-256? Paste it to look up the file without reading it again.</p>
+      </div>
+      <div>
+        <label for="file">Local GGUF or .gguf_file</label>
+        <input id="file" type="file" disabled>
+        <label for="hash">Whole-file SHA-256</label>
+        <div class="lookup"><input id="hash" type="text" spellcheck="false" autocapitalize="off" autocomplete="off" maxlength="96" placeholder="64 hexadecimal characters" disabled><button type="button" id="lookup" class="outline" disabled>Look up</button></div>
+        <div class="reading" hidden><progress max="1" value="0" aria-label="Bytes checked"></progress><button id="cancel" class="plain" type="button">Cancel</button></div>
+        <p id="local-status" role="status"></p>
+        <button type="button" class="plain" hidden id="use">Use this match ↑</button>
+      </div>
+    </section>
+    <section id="method" aria-labelledby="method-title">
+      <p class="kicker">Method and limits</p>
+      <h2 id="method-title">Same tensor, different file</h2>
+      <div class="prose">
+        <div>
+          <p>A split GGUF can store its n-gram or Engram lookup table in a file of its own. Changing the split number changes the file’s hash even if the table stays identical. llama.cpp <a href="https://github.com/ggml-org/llama.cpp/blob/5c9cd370bbf6c9fa4aaf4a73fd28c89df47d6098/src/llama-model-loader.cpp#L648-L711">accepts a separate table</a> through <code>--ple</code>.</p>
+          <p>We found 44 distinct files at 87 paths. Of 81 file pairs with matching tensor shape and format, 48 had identical data and 33 differed. We checked equalities with Hub storage metadata and byte ranges. For one Qwen4 table we also read all 11.52 GB and reproduced four published SHA-256 values.</p>
+          <p>We tried 1,054 combinations in <a href="https://github.com/ggml-org/llama.cpp/releases/tag/b13638">llama.cpp b13638</a> using the real headers and sparse files. We left out the destination table and supplied the existing one with <code>--ple</code>. All CPU memory plans matched. We haven’t run full inference across these pairs.</p>
+        </div>
+        <div>
+          <p><strong>Keep DeepSeek 1017 and 1214 separate.</strong> Nine 1017 files differed from their 1214 counterparts in the first 32 KiB of tensor data. This picker covers only the 1214 release and Qwen4 35B A3B.</p>
+          <p>GB means one billion bytes. The download includes every other model part, before any extra savings from a local cache. Allow space for temporary files. Reusing an identical table affects disk and network use. The model still reads the same weights.</p>
+          <p><a href="https://github.com/paul-cch/which-gguf/tree/main/tools/table_reuse">Method and source</a> · <a href="https://huggingface.co/datasets/paulccg/which-gguf">Dataset</a> · <a href="switches.csv" download>All matches as CSV</a> · <a href="tables.csv" download>All files as CSV</a></p>
+          <p><a href="https://github.com/paul-cch/which-gguf/releases/download/gguf-reuse-v1.0.0/gguf-reuse.pyz">Offline Python checker</a> · <a href="https://paul-cch.github.io/which-gguf/identify/#reuse">More split models</a> · <a href="../identify/hash-wasm-LICENSE.txt">Hash library license</a></p>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <a href="https://huggingface.co/spaces/paulccg/which-gguf">Open Which GGUF on Hugging Face ↗</a>
+    <a href="https://github.com/paul-cch/which-gguf">View on GitHub ↗</a>
+  </footer>
+  <dialog id="manual"><form method="dialog"><label for="manual-copy">Copy this text</label><textarea rows="7" id="manual-copy" readonly></textarea><button class="outline">Close</button></form></dialog>
+</body>
+</html>

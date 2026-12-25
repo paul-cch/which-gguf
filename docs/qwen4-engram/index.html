@@ -105,6 +105,8 @@
       <p>Our short IQ2 chat peaked at <strong>11.45 GiB</strong> on a 24 GiB machine. At 2K context, llama.cpp planned 15.01 GiB. If you have 16 GiB total, your OS and other apps may leave too little room. We haven’t tested a 16 GiB machine.</p>
       <p>With the larger Q3 first file, Q2_0 reached 18.42 GiB and PTQ1_0 reached 18.45 GiB. The process can map the full table and read rows as it needs them. Longer or more varied inputs can bring more of the table into memory.</p>
       <p>The planner uses llama.cpp’s allocation estimate. Peak process memory can be higher or lower. Leave room for your OS and other apps. Only the 2K F16 setting was used for the chat tests.</p>
+      <h2>Can I keep the original table?</h2>
+      <p>If you’re changing the first part, <a href="https://paul-cch.github.io/which-gguf/reuse/#from=qwen4/unsloth/UD-IQ2_XXS&amp;to=qwen4/AtomicChat/AD-Q4-Quality">check the table before you download a second copy</a>. Two 11.52 GB IQ4_NL files can hold different data. This check compares original tables. The smaller Q2_0 and PTQ1_0 files here change the weights.</p>
       <h2>What changed in the file?</h2>
       <p>Qwen4 uses recent tokens to look up numbers in a table with 160,003,584 rows. Unsloth put it in a separate file. We started from their BF16 version, fitted a scale for each block and encoded it in two existing llama.cpp formats. The smaller of the two uses three possible values per weight.</p>
       <p>Both first files are unchanged copies from <a href="https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF" rel="noopener" target="_blank">Unsloth</a>. The <a href="https://huggingface.co/Qwen/Qwen4-35B-A3B" target="_blank" rel="noopener">Qwen team</a> released the original model under Apache 2.0.</p>

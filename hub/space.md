@@ -31,10 +31,16 @@ tags:
   - webassembly
   - mmproj
   - image-text-to-text
+  - engram
 datasets:
   - paulccg/which-gguf
 models:
   - paulccg/DeepSeek-V4.1-Flash-1214-Engram-PTQ1_0-GGUF
+  - unsloth/DeepSeek-V4.1-Flash-1214-GGUF
+  - ISTA-DASLab/DeepSeek-V4.1-Flash-1214-GSQ-RCO-GGUF
+  - AtomicChat/DeepSeek-V4.1-Flash-1214-GGUF
+  - AtomicChat/DeepSeek-V4.1-Flash-1214-GSQ-RCO-GGUF
+  - magnitudedev/DeepSeek-V4.1-Flash-1214-GGUF
   - nvidia/Nemotron-Labs-Cascade-3-30B-A3B
   - bartowski/Nemotron-Labs-Cascade-3-30B-A3B-GGUF
   - LoyalAI/Pack-of-Pups
@@ -62,6 +68,9 @@ models:
   - magnitudedev/Muse-Glimmer-1.5-30B-GGUF
   - unsloth/Muse-Glimmer-1.5-30B-GGUF
   - unsloth/Qwen4-35B-A3B-GGUF
+  - AtomicChat/Qwen4-35B-A3B-GGUF
+  - QUASAR-QAT/Qwen4-35B-A3B-GGUF
+  - Xylolabs/Qwen4-35B-A3B-GGUF
   - ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF
   - magnitudedev/Qwen4-35B-A3B-GGUF
   - ggml-org/Qwen4-35B-A3B-GGUF
@@ -84,6 +93,8 @@ models:
 # Which GGUF?
 
 Choose your memory and context window to see which of 2,185 GGUF builds fit. Paste a Hugging Face model link, compare up to four files and copy a llama.cpp command. The picker reads a small index and leaves the weights on the Hub.
+
+**[Can I reuse my GGUF table?](https://paulccg-which-gguf.static.hf.space/reuse/index.html)** Switch Unsloth’s DeepSeek Flash 1214 from `UD-IQ2_XXS` to `UD-Q2_K_XL` and **skip 135.17 GB**. Part 6 of the first build contains the same table as part 7 of the second. Check 1,054 ways to switch DeepSeek or Qwen4 builds, verify a local file and copy the `--ple` command. [Same size, different tensor](https://paulccg-which-gguf.static.hf.space/reuse/index.html#from=qwen4/unsloth/UD-IQ2_XXS&to=qwen4/AtomicChat/AD-Q4-Quality) · [Offline tools](https://github.com/paul-cch/which-gguf/releases/tag/gguf-reuse-v1.0.0) · [How we checked](https://github.com/paul-cch/which-gguf/tree/main/tools/table_reuse)
 
 **[Which models fit a 16, 24 or 32 GiB Mac?](https://paulccg-which-gguf.static.hf.space/mac/index.html)** At 32K with F16, our Apple M3 plans put **59 model names within budget at 16 GiB, 85 at 24 GiB and 95 at 32 GiB**. We kept 4 GiB free and chose files labelled 4-bit or higher. [Changing only the cache](https://paulccg-which-gguf.static.hf.space/mac/index.html#memory=16&reserve=4&ctx=32768&kv=f16&bits=4&tab=cache) brings four more names within the 16 GiB budget. [Check an example on a 32 GiB Mac](https://paulccg-which-gguf.static.hf.space/#device=mac&memory=32&reserve=4&ctx=32768&kv=q8_0&repo=unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF&quant=UD-IQ2_XXS).
 

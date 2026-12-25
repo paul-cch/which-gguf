@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://paul-cch.github.io/which-gguf/</loc>
-    <lastmod>2026-12-24</lastmod>
+    <lastmod>2026-12-25</lastmod>
   </url>
   <url>
     <loc>https://paul-cch.github.io/which-gguf/mac/</loc>
@@ -33,6 +33,10 @@
     <lastmod>2026-12-24</lastmod>
   </url>
   <url>
+    <loc>https://paul-cch.github.io/which-gguf/reuse/</loc>
+    <lastmod>2026-12-25</lastmod>
+  </url>
+  <url>
     <loc>https://paul-cch.github.io/which-gguf/identify/</loc>
     <lastmod>2026-12-24</lastmod>
   </url>
@@ -58,7 +62,7 @@
   </url>
   <url>
     <loc>https://paul-cch.github.io/which-gguf/qwen4-gguf-sizes/</loc>
-    <lastmod>2026-12-23</lastmod>
+    <lastmod>2026-12-25</lastmod>
   </url>
   <url>
     <loc>https://paul-cch.github.io/which-gguf/context-length/</loc>
@@ -90,7 +94,7 @@
   </url>
   <url>
     <loc>https://paul-cch.github.io/which-gguf/qwen4-engram/</loc>
-    <lastmod>2026-12-23</lastmod>
+    <lastmod>2026-12-25</lastmod>
   </url>
   <url>
     <loc>https://paul-cch.github.io/which-gguf/pack-of-pups/</loc>
@@ -102,7 +106,7 @@
   </url>
   <url>
     <loc>https://paul-cch.github.io/which-gguf/coding-models/</loc>
-    <lastmod>2026-12-24</lastmod>
+    <lastmod>2026-12-25</lastmod>
   </url>
   <url>
     <loc>https://paul-cch.github.io/which-gguf/muse-glimmer/</loc>
@@ -114,7 +118,7 @@
   </url>
   <url>
     <loc>https://paul-cch.github.io/which-gguf/deepseek-v4-1-flash/</loc>
-    <lastmod>2026-12-24</lastmod>
+    <lastmod>2026-12-25</lastmod>
   </url>
   <url>
     <loc>https://paul-cch.github.io/which-gguf/nemotron-dory-2/</loc>

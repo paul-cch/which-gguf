@@ -510,6 +510,7 @@
     const other = otherBuild(source, build);
     const alternative = index.keys.get(other);
     const repoUrl = base + '/' + source.repo;
+    const reuse = Fit.tableGuide(source, build);
     const files = build.files.map(file => `<div class="download">
       ${link(repoUrl + '/blob/' + source.revision + '/' + file.path, file.path)}
       <span>${unit(file.bytes)}</span><code>SHA-256 · ${esc(file.sha256)}</code></div>`).join('');
@@ -524,6 +525,7 @@
     if (s.device === 'gpu') warnings.push('Automatic GPU offload can use system RAM. Check the startup report on your hardware.');
     openDialog('Files & command', `<p>${link(repoUrl, source.repo)} · ${esc(build.quant)}</p>
       ${warnings.map(t => `<p class="notice">${esc(t)}</p>`).join('')}
+      ${reuse ? `<p>${link(reuse, 'Already have a table? Check which part you can skip with --ple')}</p>` : ''}
       ${p ? `<div class="toggle command-type"><button data-pinned="0" aria-pressed="${!pinned}">Latest file</button><button data-pinned="1" aria-pressed="${pinned}">Pinned revision</button></div>
       <pre><code>${esc(Fit.command(source, build, s, pinned))}</code></pre>
       <button class="primary" data-action="copy-detail">${icon('copy')}Copy command</button>

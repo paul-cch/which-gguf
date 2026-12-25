@@ -6,6 +6,8 @@
 
 [![Which GGUF showing a 6.47 GiB CPU plan for Qwen3.5-9B and a grid of file sizes and context windows](media/preview.png)](https://huggingface.co/spaces/paulccg/which-gguf)
 
+**[Can I reuse my GGUF table?](https://paul-cch.github.io/which-gguf/reuse/)** Switch Unsloth’s DeepSeek Flash 1214 from `UD-IQ2_XXS` to `UD-Q2_K_XL` and **skip 135.17 GB**. Part 6 of the first build contains the same table as part 7 of the second. Check 1,054 ways to switch DeepSeek or Qwen4 builds, verify a local file and copy the `--ple` command. [Same size, different tensor](https://paul-cch.github.io/which-gguf/reuse/#from=qwen4/unsloth/UD-IQ2_XXS&to=qwen4/AtomicChat/AD-Q4-Quality) · [Offline tools](https://github.com/paul-cch/which-gguf/releases/tag/gguf-reuse-v1.0.0) · [How we checked](https://github.com/paul-cch/which-gguf/tree/main/tools/table_reuse)
+
 **[What fits on a 16, 24 or 32 GiB Mac?](https://paul-cch.github.io/which-gguf/mac/)** At 32K with an F16 cache, **59 model names fit the 16 GiB budget, 85 fit 24 GiB and 95 fit 32 GiB**. These Apple M3 plans leave 4 GiB free and use files labelled 4-bit or higher. At 16 GiB, [switching to Q8_0](https://paul-cch.github.io/which-gguf/mac/#memory=16&reserve=4&ctx=32768&kv=f16&bits=4&tab=cache) brings four more models within budget, including Qwen3-14B. [Method and commands](tools/metal/) · [Offline comparison](https://github.com/paul-cch/which-gguf/releases/download/v1.8.0/mac.html)
 
 **[How much VRAM does `-ncmoe` save?](https://paul-cch.github.io/which-gguf/moe/layers/)** In 33 of 55 Qwen4 builds, every routed expert was already on the host with our software Vulkan driver. Select a block to see where each tensor starts. [Compare your GPU](tools/moe/experts.md) · [47,355 plans](data/qwen4_expert_layers.parquet)
@@ -15,7 +17,7 @@ Browse 2,185 GGUF builds, paste a Hugging Face file link or open a local GGUF. T
 | What are you trying to do? | Where to start |
 | --- | --- |
 | Find a model for your computer | [CPU and RAM](#find-a-file) · [Mac memory](https://paul-cch.github.io/which-gguf/mac/) · [GPU offload](#device-check) · [Split RAM and VRAM](https://paul-cch.github.io/which-gguf/moe/) · [Coding scores](https://paul-cch.github.io/which-gguf/coding-models/) |
-| Check a big download | [Compare two files](https://paul-cch.github.io/which-gguf/gguf-diff/) · [Find duplicates](https://github.com/paul-cch/hf-gguf#do-i-have-the-same-gguf-twice) · [Reuse shards](https://paul-cch.github.io/which-gguf/identify/#reuse) |
+| Check a big download | [Compare two files](https://paul-cch.github.io/which-gguf/gguf-diff/) · [Find duplicates](https://github.com/paul-cch/hf-gguf#do-i-have-the-same-gguf-twice) · [Reuse shards](https://paul-cch.github.io/which-gguf/identify/#reuse) · [Reuse a lookup table](https://paul-cch.github.io/which-gguf/reuse/) |
 | Fit more tokens | [Context length calculator](https://paul-cch.github.io/which-gguf/context-length/) · [Cache or weights](#why-check-the-context-window) · [Q8 keys or Q8 values](https://paul-cch.github.io/which-gguf/kv-cache/) |
 | Try an image or a draft model | [Vision](#add-image-input) · [Multi-token prediction](#add-multi-token-prediction) · [Measure speed](https://paul-cch.github.io/which-gguf/mtp-speed/) |
 | Use the plans in another tool | [Python CLI](#command-line) · [MCP](#offline-mcp-server) · [Agent skill](#agent-skill) · [Data files](#use-the-data) |

@@ -228,6 +228,19 @@ const Fit = (() => {
     return start + ' -c ' + s.ctx + ' -fa on -ctk ' + key + ' -ctv ' + value +
       ' -b 512 -ub 128 -ngl ' + (s.device === 'cpu' ? '0' : s.device === 'mac' ? 'all -dev MTL0 -t 2' : 'auto');
   }
+  function tableGuide(source, build) {
+    // Limit links to the revisions covered by the table comparison.
+    const pin = source.repo + '@' + source.revision;
+    let id;
+    if (pin === 'unsloth/Qwen4-35B-A3B-GGUF@3260a77d6f04ad2a5b227b1915b6a1d148140fad') {
+      id = 'qwen4/unsloth/' + build.quant;
+    } else if (pin === 'unsloth/DeepSeek-V4.1-Flash-1214-GGUF@d84dcdef7b153330554f89c54070152486b12b8f') {
+      id = 'deepseek/unsloth/' + build.quant;
+    } else if (pin === 'bartowski/Qwen4-35B-A3B-GGUF@beca70cfdea28322e3ed11e224848936fb0ccfc6' && build.quant === 'BF16') {
+      id = 'qwen4/bartowski/bf16';
+    } else return null;
+    return 'https://paul-cch.github.io/which-gguf/reuse/#to=' + encodeURIComponent(id).replaceAll('%2F','/');
+  }
   function guide(source, build, s) {
     const base = 'https://paul-cch.github.io/which-gguf/';
     const owner = source.repo.split('/')[0];
@@ -340,6 +353,6 @@ const Fit = (() => {
     return JSON.parse(new TextDecoder().decode(bytes));
   }
   return {GiB, metalResponse, contexts, caches, cachePair, devices, defaults, size, pathOK, bitDepth, available, reserveFor, hasExperts, choiceKey,
-    memoryState, parseNum, catalog, encode, command, hfCheck, guide, familyGuides, compactRows, badge, tensorSummary};
+    memoryState, parseNum, catalog, encode, command, hfCheck, guide, tableGuide, familyGuides, compactRows, badge, tensorSummary};
 })();
 if (typeof module !== 'undefined') module.exports = Fit;

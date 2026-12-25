@@ -29,6 +29,7 @@ tags:
   - nemochonk
   - ollama
   - sha256
+  - engram
 configs:
   - config_name: default
     default: true
@@ -91,6 +92,14 @@ configs:
     data_files:
       - split: train
         path: data/gguf_reuse.parquet
+  - config_name: gguf_tables
+    data_files:
+      - split: train
+        path: data/gguf_tables.parquet
+  - config_name: gguf_switches
+    data_files:
+      - split: train
+        path: data/gguf_switches.parquet
   - config_name: mtp_builds
     data_files:
       - split: train
@@ -190,6 +199,8 @@ configs:
 **Which model file fits in memory at the context length you need?** Look up 46,032 llama.cpp CPU plans and 46,032 Apple M3 Metal plans for 2,185 GGUF builds. Each row links a real file or shard set to a context length and cache type.
 
 [Try the interactive picker](https://huggingface.co/spaces/paulccg/which-gguf) · [Check a GGUF outside this dataset](https://paulccg-which-gguf.static.hf.space/inspect.html) · [Download Parquet](https://huggingface.co/datasets/paulccg/which-gguf/resolve/main/data/gguf.parquet) · [Source and reproduction](https://github.com/paul-cch/which-gguf)
+
+**[Can I reuse my GGUF table?](https://paul-cch.github.io/which-gguf/reuse/)** Check a Qwen4 or DeepSeek 1214 file against [1,054 verified switches](https://huggingface.co/datasets/paulccg/which-gguf/viewer/gguf_switches/train). The full dataset has 40 tables and 2,626,749 rows across all tasks.
 
 Query the index from your terminal with the [hf gguf community extension](https://github.com/paul-cch/hf-gguf). It downloads the small, checksum-verified indexes and keeps the query local. Add `--cached` to filter for complete model downloads on your own machine.
 
@@ -321,6 +332,17 @@ print(sorted(longest.items())[:5])
 The [18 launches](https://huggingface.co/datasets/paulccg/which-gguf/resolve/main/verification/context-loaded.csv) matched the chat plan’s displayed context and compute allocations. Peak process memory varied. The [scoring comparison](https://huggingface.co/datasets/paulccg/which-gguf/resolve/main/verification/scoring-memory.csv) tested five cases three times. On SmolLM2-135M at 8,192 tokens, scoring each batch as it arrived reduced median peak RAM from 1,222 MiB to 467 MiB. Both builds reported perplexity of 22.3733 on one chunk. These tests cover Linux CPU runs. They do not measure speed or long-context recall.
 
 [Reproduce the native plans](https://github.com/paul-cch/which-gguf/blob/main/tools/cache_study/contexts.md) · [Check the scorer builds and measurements](https://github.com/paul-cch/which-gguf/blob/main/tools/cache_study/scoring.md).
+
+## Reuse a Qwen4 or DeepSeek 1214 table
+
+Part 6 of Unsloth’s DeepSeek Flash 1214 UD-IQ2_XXS contains the same Q5_K tensor as part 7 of UD-Q2_K_XL. Keeping the original table with `--ple` leaves 199.62 GB to download out of 334.79 GB. [Compare your files](https://paul-cch.github.io/which-gguf/reuse/) · [Verify one copy offline](https://github.com/paul-cch/which-gguf/releases/tag/gguf-reuse-v1.0.0) · [Method and code](https://github.com/paul-cch/which-gguf/tree/main/tools/table_reuse)
+
+1. [gguf_tables](https://huggingface.co/datasets/paulccg/which-gguf/viewer/gguf_tables/train) lists 87 table paths from seven publishers. `file_sha256` identifies one of 44 files. `example_file_sha256` groups files with the same tensor data. It names a representative whole file. `part_number` and `part_count` come from the header and can include split information for separately named tables.
+2. [gguf_switches](https://huggingface.co/datasets/paulccg/which-gguf/viewer/gguf_switches/train) has 1,054 ordered pairs of `source` and `target`. Keep `local_table`, skip `skip_path` and fetch the other `parts_needed` files at `target_revision`. `download_bytes + saved_bytes = fresh_bytes` before any other cache hits. For 651 pairs the headers differ and `identical_file` is false. All the listed pairs have identical tensor data.
+
+We checked equalities using Hub storage metadata and byte ranges. We also streamed a complete 11.52 GB Qwen4 table and reproduced four whole-file checksums. Of 81 distinct file pairs with matching tensor shape and format, 33 differed in the first 32 KiB. We left them out. Nine DeepSeek 1017 tables also differed from their 1214 counterparts.
+
+Each listed switch matched the original host allocation columns with and without repacking in llama.cpp b13638. The checks used real headers in sparse files at 32K with an F16 cache. The `host_*_mib` fields give the `--no-repack` plan. The `repack_host_*_mib` fields record what the planner printed with repacking on and can omit extra repacking buffers. These checks cover model layout. They do not measure peak memory, speed or generated answers.
 
 ## Find the original file or compare split downloads
 
