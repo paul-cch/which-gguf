@@ -26,10 +26,36 @@ The planner rounds each column down independently. The [63 CLI plans](cpu-fit.cs
 3. [Full score vectors](paired.json) matched across the packed reference and AVX2 builds at all 15 comparable steps on addition and copying. The optimized copy run continued for another 20 tokens. The file records the next-token IDs and SHA-256 digest of each vector of 200,058 float32 scores.
 4. The [conversion manifest](conversion.json) contains 1,051 tensor offsets, byte counts and digests. The converter compared the packed expert data with the original after reversing the layout, for 24 blocks × 128 experts × two matrices. Other changes include the Q8_0 embedding. See the [converter](../../../tools/neutrino/pack.py).
 
+## How fast was the packed model?
+
+[Explore each pair and each decode step](https://paul-cch.github.io/which-gguf/neutrino-cpu/#speed) · [Download the times](timing/steps.csv) · [Check the result](timing/summary.json)
+
+I used four threads on an eight-vCPU Linux VM reporting an Intel Core i5-13500T. Both builds read the same 5.23 GB Trellis file. Both require AVX2. Only `libggml-cpu.so.1` differed between the two runtime folders.
+
+Each timed run warmed up on addition, cleared the context, then answered the same question about the Moon. The first prediction used 52 prompt tokens. The next 31 predictions each used one token. The timer covered model evaluation through the return of the score vector. It excluded loading, token selection, hashing and output. I used one 2,048-token slot, F16 keys and values, Flash Attention, 512 batch tokens and 128 microbatch tokens.
+
+I ran four pairs, putting each build first twice. The ratios divide the median elapsed time for the reference build by the median for the patched build.
+
+| Work | Reference | Patched | Ratio |
+|---|---:|---:|---:|
+| Process 52 prompt tokens | 50.46 s | 6.04 s | 8.36× |
+| Decode 31 tokens | 177.02 s | 13.83 s | 12.80× |
+
+The decode rates were **0.18 and 2.24 tokens/s** respectively. Patched decode times ranged from 13.46 to 14.34 seconds. The reference took 176.43 to 178.44 seconds. Peak child RSS reached 5,511 MiB across the ten processes. The values come from one short timed prompt on a VM. I didn’t measure Q5_0, other processors or long-context throughput.
+
+For correctness I ran eight different prompts on both builds first. All 62 next-token choices matched, as did their 200,058-element float32 score vectors by SHA-256. The four timing pairs repeated 35 of those steps each. That brings the total to 202 paired steps and **40,411,716 scores** including repeats. Matching the reference preserves its mistakes too.
+
+The [ten reports](timing/) contain the prediction IDs and digests needed to repeat the comparison offline. In `steps.csv` each row times one prediction on one build. `pair` identifies the trial and `order` tells you which build ran first. `cpu_seconds` adds process CPU time across threads. `peak_child_rss_kib` applies to the whole process and repeats on each row. From the project root, run
+
+```sh
+python3 -IB tools/neutrino/packed/compare.py data/neutrino-2/packed/timing check
+python3 -IB tools/neutrino/packed/timing.py
+```
+
 ## Synthetic CPU measurements
 
 [Trellis timings](trellis.csv) and [normal-float timings](nf.csv) give thread CPU seconds. There are three repetitions per setting. The two tests covered 20,480 and 98,304 distinct synthetic rows respectively. Each timed repetition processed 32,768 and 262,144 rows respectively, including repeats. I varied the method order. See [check.cpp](../../../tools/neutrino/packed/check.cpp) and [check-nf.cpp](../../../tools/neutrino/packed/check-nf.cpp).
 
-Dividing median scalar time by median AVX2 time gave 10.01–11.97× for decoding a Trellis tile and taking its dot product, and 6.56–10.83× for the normal-float operation. These timings isolate two operations. The machine was paging in the full model test, so I excluded end-to-end throughput.
+Dividing median scalar time by median AVX2 time gave 10.01–11.97× for decoding a Trellis tile and taking its dot product, and 6.56–10.83× for the normal-float operation. These timings isolate two operations. I excluded throughput from the earlier two-thread model check because that machine was paging. The four-thread measurements above came from a separate run.
 
 Run `python3 -IB tools/neutrino/packed/verify.py` from the repository root to check the published files without downloading a model. Add `--gguf` and a local path to check the entire 5.23 GB file.

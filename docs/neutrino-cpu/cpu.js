@@ -84,7 +84,27 @@ const CpuFit = (() => {
     }
     return lines.join("\r\n") + "\r\n";
   }
-  return { versions, defaults, parse, share, budget, compare, command, csv, num };
+  function timing(pairs, phase, run, step) {
+    if (!Array.isArray(pairs) || pairs.length !== 4 || !["prefill","decode","step"].includes(phase) ||
+        !Number.isInteger(run) || run < 0 || run > 4 || !Number.isInteger(step) || step < 1 || step > 31)
+      throw Error("Unexpected timing settings");
+    const time = side => {
+      const values = pairs.map(pair => {
+        const row = pair[side];
+        if (row.length !== 32 || row.some(t => !Number.isFinite(t) || t <= 0))
+          throw Error("Incomplete timing records");
+        if (phase === "prefill") return row[0];
+        if (phase === "step") return row[step];
+        return row.slice(1).reduce((a,b) => a+b,0);
+      });
+      if (run) return values[run-1];
+      values.sort((a,b) => a-b);
+      return (values[1]+values[2])/2;
+    };
+    const reference = time("reference"), patch = time("avx2");
+    return {reference,patch,factor:reference/patch,saved:reference-patch};
+  }
+  return { versions, defaults, parse, share, budget, compare, command, csv, num, timing };
 })();
 
 if (typeof module !== "undefined") module.exports = CpuFit;
@@ -92,6 +112,30 @@ if (typeof module !== "undefined") module.exports = CpuFit;
 if (typeof document !== "undefined" && typeof CpuRows !== "undefined") {
   const el = id => document.getElementById(id);
   const { defaults, versions, num } = CpuFit;
+  function timeView() {
+    const phase = el("phase").value, run = Number(el("trial").value), step = Number(el("step").value);
+    el("which-step").hidden = phase !== "step";
+    el("position").textContent = step;
+    const times = CpuFit.timing(CpuRows.timing,phase,run,step);
+    const digits = phase === "step" ? 3 : 2;
+    const top = Math.max(times.reference,times.patch);
+    for (const [id,t] of [["ref",times.reference],["patch",times.patch]]) {
+      el(id+"-time").textContent = t.toFixed(digits)+" s";
+      el(id+"-bar").style.width = (100*t/top)+"%";
+    }
+    el("factor").textContent = times.factor.toFixed(2)+"×";
+    el("saved-time").textContent = Math.abs(times.saved).toFixed(digits)+" s "+(times.saved < 0 ? "longer" : "saved");
+    const task = phase === "decode" ? "decode 31 tokens" :
+      phase === "prefill" ? "process the prompt and get the first prediction" : "get prediction "+(step+1);
+    el("measurement").textContent = "Elapsed time to "+task+". "+
+      (run ? "The "+(CpuRows.timing[run-1].first === "avx2" ? "patched" : "reference")+" build ran first." :
+        "Each bar shows the median for that build. The ratio uses both medians.");
+    el("timing").hidden = false;
+  }
+  if (el("timing") && CpuRows.timing) {
+    for (const id of ["phase","trial","step"]) el(id).addEventListener("input",timeView);
+    timeView();
+  }
   let s;
   function make(tag, label, cls) {
     const node = document.createElement(tag);

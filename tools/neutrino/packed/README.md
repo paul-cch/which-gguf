@@ -15,6 +15,12 @@ Powered by Neutrino, Fermion Research
 
 These are CPU memory estimates from `llama-fit-params`. Leave additional space for the OS, tokenizer, runtime and other apps. Only the 2K F16 setting has chat results. The [GPU planner](https://paul-cch.github.io/which-gguf/neutrino-2/) is for Q5_0. On a supported Mac, I’d try Fermion’s original Mac file first.
 
+## How fast was the packed model?
+
+At four threads I measured **2.24 tokens/s with the AVX2 patch and 0.18 without it**. Both builds use Daniel Oliveira’s packed layout. On the same Linux VM, 31 decode steps took 13.83 seconds with the patch and 177.02 without it. Those are medians over four runs per build on one 52-token prompt. Model loading and the first prediction are separate.
+
+[Inspect the four pairs](https://paul-cch.github.io/which-gguf/neutrino-cpu/#speed) · [Methods and score checks](../../../data/neutrino-2/packed/#how-fast-was-the-packed-model) · [Timing CSV](../../../data/neutrino-2/packed/timing/steps.csv)
+
 ## Start with the small package
 
 Read the [Fermion Community License 1.1](../../../data/neutrino-2/LICENSE.md) and check your free space. You need Linux x86-64, AVX2, FMA, F16C, SSE4.2, glibc 2.34 or newer, libstdc++ and libgomp. I built the archive with GCC 11.4 on Ubuntu 22.04. Use a new directory. Inspect the [launcher](neutrino) and verify the archive before extraction. No weights are in the package.
@@ -59,6 +65,8 @@ From this source directory with Python 3.12, run the following without any downl
 
 ```sh
 python3 -IB verify.py
+python3 -IB compare.py ../../../data/neutrino-2/packed/timing check
+python3 -IB timing.py
 python3 -IB chat.py --check ../../../data/neutrino-2/packed/chat.json
 python3 -IB viewer.py --offline neutrino-cpu.html
 python3 -IB test_compare.py
@@ -66,7 +74,7 @@ python3 -IB test_reports.py
 node --test ../../../tests/neutrino-cpu.test.js
 ```
 
-The last command needs Node.js. `verify.py` checks the conversion manifest, answer hashes, [paired next-token scores](../../../data/neutrino-2/packed/paired.json) and synthetic timings. With `--gguf /path/to/Neutrino-2-Trellis.gguf` it also reads the header, all 1,051 tensors, padding and full file. `viewer.py` compares each model’s 63 CLI plans against the C API model and context byte counts. The saved HTML includes the data, fonts, code and notices.
+The last command needs Node.js. `compare.py` checks all ten full and timed reports. `timing.py` matches them to all 256 timed rows in the CSV. `verify.py` checks the conversion manifest, answer hashes, [paired next-token scores](../../../data/neutrino-2/packed/paired.json) and synthetic timings. With `--gguf /path/to/Neutrino-2-Trellis.gguf` it also reads the header, all 1,051 tensors, padding and full file. `viewer.py` compares each model’s 63 CLI plans against the C API model and context byte counts. The saved HTML includes the data, fonts, code and notices.
 
 ## Build the runtime
 

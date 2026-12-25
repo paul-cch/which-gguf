@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Neutrino-2 on CPU · 5.23 GB Trellis or 18.65 GB Q5_0?</title>
-  <meta name="description" content="Check both Neutrino-2 downloads against your Linux PC’s available RAM. Compare 126 llama.cpp plans from 2K to 128K, get the right runtime and copy a command.">
+  <meta name="description" content="Check Linux CPU memory for two Neutrino-2 files. Explore the 5.23 GB Trellis build, all four CPU timing pairs and 126 llama.cpp memory plans from 2K to 128K.">
   <meta name="theme-color" content="#113c36">
   <link rel="canonical" href="https://paul-cch.github.io/which-gguf/neutrino-cpu/">
   <meta property="og:type" content="website">
@@ -31,9 +31,9 @@
     <div>
       <p class="eyebrow">Linux · x86-64 · CPU</p>
       <h1>Which Neutrino-2 fits?</h1>
-      <p>Two GGUFs of <a href="https://huggingface.co/FermionResearch/Neutrino-2">Neutrino-2 by Fermion Research</a>. The smaller file needs a custom build.</p>
+      <p>Two GGUFs of <a href="https://huggingface.co/FermionResearch/Neutrino-2">Neutrino-2 by Fermion Research</a>. The smaller file needs a custom build. <a href="#speed">See the four-thread CPU test ↓</a></p>
     </div>
-    <a id="offline" class="outline" href="https://github.com/paul-cch/which-gguf/releases/download/neutrino-cpu-v1.0.0/neutrino-cpu.html" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Save offline</a>
+    <a id="offline" class="outline" href="https://github.com/paul-cch/which-gguf/releases/download/neutrino-timing-v1.0.0/neutrino-cpu.html" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Save offline</a>
   </div>
   <noscript><p class="note">Enable JavaScript to change settings. At 8K with F16, the Trellis estimate is 5,639 MiB and the Q5_0 estimate is 18,430 MiB. <a href="#files">Get the right runtime</a>.</p></noscript>
   <div id="calculator" hidden>
@@ -86,6 +86,48 @@
       <div class="below"><a id="download" href="#files">Get the model</a><span role="status" id="copied"></span></div>
     </section>
   </div>
+  <section id="speed" class="guide" aria-labelledby="speed-title">
+    <p class="eyebrow">5.23 GB Trellis · Four CPU threads</p>
+    <h2 id="speed-title">How much time did the AVX2 patch save?</h2>
+    <p>On a short question about the Moon, decoding 31 tokens took <b>13.83 seconds</b> with the patch and <b>177.02 seconds</b> without it. That’s 2.24 versus 0.18 tokens per second. Both builds used the same packed weights. Q5_0 was outside this test.</p>
+    <div id="timing" hidden>
+      <div class="time-controls">
+        <label for="phase">Compare
+          <select id="phase">
+            <option value="decode">Decode 31 tokens</option>
+            <option value="prefill">Process 52 prompt tokens</option>
+            <option value="step">One decode step</option>
+          </select>
+        </label>
+        <label for="trial">Show
+          <select id="trial">
+            <option value="0">Median of four runs</option>
+            <option value="1">Pair 1 · AVX2 first</option>
+            <option value="2">Pair 2 · Reference first</option>
+            <option value="3">Pair 3 · Reference first</option>
+            <option value="4">Pair 4 · AVX2 first</option>
+          </select>
+        </label>
+      </div>
+      <div id="which-step" hidden>
+        <label for="step">Decode step <span id="position">1</span> of 31</label>
+        <input id="step" type="range" min="1" max="31" value="1">
+      </div>
+      <div class="time-view" aria-live="polite" aria-atomic="true">
+        <div class="times">
+          <div class="read-time"><span>Reference</span><strong id="ref-time"></strong></div>
+          <div class="time-line" aria-hidden="true"><i id="ref-bar"></i></div>
+          <div class="read-time"><span>AVX2 patch</span><strong id="patch-time"></strong></div>
+          <div class="time-line" aria-hidden="true"><i id="patch-bar"></i></div>
+        </div>
+        <div class="win"><strong id="factor"></strong><span>Reference time ÷ patched time</span><b id="saved-time"></b></div>
+      </div>
+      <p id="measurement"></p>
+    </div>
+    <p>The first prediction comes from processing the prompt. The timer excludes loading the model, choosing tokens and printing the answer. Each timed run followed a warm-up question. I used a Linux VM reporting an Intel Core i5-13500T, a 2K window and an F16 cache. These timings apply to this prompt and machine.</p>
+    <p>Across eight prompts and repeat runs, both builds chose the same tokens. The full score vectors matched by SHA-256 at all <b>202 paired steps</b>, including 140 repeats. An exact match can still be a wrong answer.</p>
+    <p><a href="https://github.com/paul-cch/which-gguf/releases/download/neutrino-timing-v1.0.0/steps.csv">Download the timings</a> · <a href="https://github.com/paul-cch/which-gguf/tree/neutrino-timing-v1.0.0/data/neutrino-2/packed/timing">All ten reports</a> · <a href="https://github.com/paul-cch/which-gguf/tree/neutrino-timing-v1.0.0/tools/neutrino/packed#repeat-the-cpu-comparison">Reproduce the test</a></p>
+  </section>
   <section id="files">
     <h2>Get the right runtime</h2>
     <p>Read the <a href="https://huggingface.co/FermionResearch/Neutrino-2/blob/8b242b071c7ff77d34a57c42deb4450d36ce7c27/LICENSE.md">Fermion Community License 1.1</a> first. These are independent conversions.</p>

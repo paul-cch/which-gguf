@@ -8,6 +8,34 @@ const fit = require("../docs/neutrino-cpu/cpu.js");
 const tables = require("../docs/neutrino-cpu/rows.js");
 const start = fit.defaults;
 
+test("the speed chart recovers all four pairs, prompt times and 248 decode measurements", () => {
+  const dir = path.join(__dirname,"../data/neutrino-2/packed/timing");
+  const get = name => JSON.parse(fs.readFileSync(path.join(dir,name),"utf8"));
+  const summary = get("summary.json");
+  const close = (a,b) => assert.ok(Math.abs(a-b) < 1e-10);
+  const data = tables.timing;
+  const phase = (p,r=0,n=1) => fit.timing(data,p,r,n);
+  for (const p of ["prefill","decode"]) {
+    const result = phase(p), expected = summary.median_seconds[p+"_elapsed"];
+    close(result.reference,expected.reference);
+    close(result.patch,expected.avx2);
+    close(result.factor,expected.ratio);
+  }
+  for (const [index,pair] of data.entries()) {
+    const run = index+1;
+    for (const [engine,key] of [["avx2","patch"],["reference","reference"]]) {
+      const num = String(2*run+(pair.first===engine ? 1 : 2)).padStart(2,"0");
+      const steps = get(num+"-"+engine+"-time.json").cases.at(-1).predictions;
+      close(phase("prefill",run)[key],steps[0].elapsed);
+      close(phase("decode",run)[key],summary.samples[engine][index].elapsed.decode);
+      for (let j=1; j<=31; j++) close(phase("step",run,j)[key],steps[j].elapsed);
+    }
+  }
+  assert.throws(() => phase("step",1,0));
+  assert.throws(() => phase("decode",5));
+  assert.throws(() => fit.timing(data.slice(1),"prefill",0,1));
+});
+
 test("matched defaults reproduce both 8K plans and reserve a MiB for rounding", () => {
   const { rows, limit } = fit.compare(tables, start);
   assert.equal(limit, 6144);
@@ -31,7 +59,8 @@ test("export recovers both original CLI tables including mixed-key orders", () =
 });
 
 test("links, CPU flags and largest affordable context agree for every plan", () => {
-  for (const [id, rows] of Object.entries(tables)) {
+  for (const id of Object.keys(fit.versions)) {
+    const rows = tables[id];
     assert.equal(rows.length, 63);
     for (const row of rows) {
       const s = { file: id, ctx: String(row.tokens), key: row.key, val: row.value, ram: String((row.self + 1) / 1024) };

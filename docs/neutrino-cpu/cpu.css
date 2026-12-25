@@ -77,6 +77,32 @@ article p{font-size:14px;line-height:1.65}
 article p+p{margin-top:11px}
 footer{padding:28px 0 38px;margin-top:40px;gap:14px;flex-wrap:wrap;border-top:1px solid var(--line);font-size:13px;color:#475a55}
 .note{padding:17px;border:1px solid #bccfc5;border-radius:14px}
+#speed{scroll-margin:15px}
+#speed h2{margin:7px 0 0;font-size:clamp(22px,3vw,30px);letter-spacing:-.04em}
+#speed p:not(.eyebrow){max-width:865px;line-height:1.6;margin:13px 0 0}
+.time-controls,.time-view{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:20px 0 0}
+.time-view{grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);background:#f1f5f1;border-radius:14px;padding:22px;gap:26px}
+#speed label{display:block;color:#304c44;font-weight:600;height:auto;font-size:14px}
+#speed select{display:block;min-width:0;width:100%;border:1px solid #b2c5bd;background:white;padding:10px 12px;border-radius:9px;margin:6px 0 0;font-size:15px}
+#which-step{margin-top:16px}
+#step{display:block;width:100%;height:28px;accent-color:var(--green)}
+.read-time{display:flex;align-items:baseline;justify-content:space-between;font-size:14px;gap:8px;flex-wrap:wrap}
+.read-time strong{font-size:18px;font-weight:670;letter-spacing:-.5px}
+.time-line{margin-top:4px;background:#d3deda;overflow:hidden;border-radius:5px;height:15px}
+.time-line i{display:block;height:100%;background:#405f8b;border-radius:5px}
+#patch-bar{background:var(--green)}
+.time-line+.read-time{margin-top:16px}
+.win{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;border-left:1px solid #c8d8d1;padding-left:22px}
+.win strong{font-size:clamp(28px,4vw,47px);letter-spacing:-.055em;font-weight:715;line-height:1.1;color:var(--dark)}
+.win span,#speed #measurement{font-size:13px;color:#425b52}
+.win b{color:#09634f;margin-top:8px;font-size:16px}
+@media(max-width:680px){
+  .time-view,.time-controls{grid-template-columns:1fr;gap:13px}
+  .time-view{padding:15px}
+  .win{border:0;border-top:1px solid #c8d8d1;padding:13px 0 0}
+  #speed select{padding-inline:7px;font-size:14px}
+  .win b{margin-top:5px}
+}
 @media(max-width:980px){
   .wrap{width:min(calc(100% - 42px),900px)}
   .layout{grid-template-columns:254px minmax(0,1fr)}

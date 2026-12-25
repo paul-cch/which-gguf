@@ -1,0 +1,86 @@
+---
+base_model: FermionResearch/Neutrino-2
+base_model_relation: quantized
+library_name: gguf
+pipeline_tag: text-generation
+license: other
+license_name: fermion-community-license-1.1
+license_link: LICENSE.md
+tags:
+  - gguf
+  - neutrino-2
+  - fermion-research
+  - inkling2-loop
+  - mixture-of-experts
+  - llama-cpp
+  - cpu
+  - avx2
+  - linux
+  - trellis
+  - quantization
+---
+
+# Neutrino-2 · 5.23 GB on a Linux CPU
+
+[Check RAM](https://paul-cch.github.io/which-gguf/neutrino-cpu/) · [CPU timing test](https://paul-cch.github.io/which-gguf/neutrino-cpu/#speed) · [Get the Linux build](https://github.com/paul-cch/which-gguf/releases/tag/neutrino-cpu-v1.0.0) · [Download the GGUF](https://huggingface.co/paulccg/Neutrino-2-Trellis/resolve/v1.0/Neutrino-2-Trellis.gguf) · [Build from source](https://github.com/paul-cch/which-gguf/tree/neutrino-cpu-v1.0.0/tools/neutrino/packed#build-the-runtime)
+
+**This GGUF needs a custom llama.cpp build.** Try the 9.16 MB Linux package below before downloading the weights. It runs on x86-64 CPUs with AVX2, FMA, F16C and SSE4.2. If you want stock llama.cpp, use the [18.65 GB Q5_0 version](https://huggingface.co/paulccg/Neutrino-2-GGUF) instead.
+
+This is an independent conversion of [Neutrino-2 by Fermion Research](https://huggingface.co/FermionResearch/Neutrino-2). Powered by Neutrino, Fermion Research
+
+## How much RAM?
+
+| Context with F16 cache | This 5.23 GB file | Q5_0 on stock llama.cpp |
+|---|---:|---:|
+| 2,048 tokens | 5,443 MiB | 18,239 MiB |
+| 8,192 tokens | 5,639 MiB | 18,430 MiB |
+| 32,768 tokens | 6,409 MiB | 19,198 MiB |
+| 131,072 tokens | 9,474 MiB | 22,270 MiB |
+
+These are `llama-fit-params` estimates for weights, context and compute. Leave extra RAM for loading, the tokenizer, your OS and apps. I tested short replies at 2K with F16. I haven’t tested long-context accuracy. [Compare all 126 plans](https://paul-cch.github.io/which-gguf/neutrino-cpu/) or [download the packed CPU table](cpu-fit.csv).
+
+## Run on Linux
+
+Read the [Fermion Community License 1.1](LICENSE.md) first. Use a fresh directory. The package needs glibc 2.34 or newer, libstdc++ and libgomp. I built it on Ubuntu 22.04. It contains CPU binaries only. You can [inspect the code and build it yourself](https://github.com/paul-cch/which-gguf/tree/neutrino-cpu-v1.0.0/tools/neutrino/packed).
+
+```sh
+set -e
+base=https://github.com/paul-cch/which-gguf/releases/download/neutrino-cpu-v1.0.0
+curl -fLSs "$base/neutrino-linux-avx2.tar.gz" -o neutrino-linux-avx2.tar.gz
+echo 'e312ec58e9b497160d05183deb51bad8f2deb74790af8ab40c334791da787f8b  neutrino-linux-avx2.tar.gz' | sha256sum -c -
+tar -xzf neutrino-linux-avx2.tar.gz
+cd neutrino-linux-avx2
+./neutrino --version
+```
+
+If that works, download the **5,230,688,960-byte** file with the Hugging Face CLI. If you already have this GGUF, set `export MODEL=/path/to/Neutrino-2-Trellis.gguf` and skip the first line.
+
+```sh
+hf download paulccg/Neutrino-2-Trellis Neutrino-2-Trellis.gguf --revision v1.0 --local-dir .
+./neutrino --verify
+THREADS=2 CTX=2048 ./neutrino 'What is 17 + 25? Reply with just the number.'
+```
+
+I got `42`. Run `./neutrino` to chat or `./neutrino --server` for a local API at `127.0.0.1:8080`. Keep it local, as there is no authentication. The launcher defaults to four threads, a 2K context and thinking off. [API request and test commands](https://github.com/paul-cch/which-gguf/tree/neutrino-cpu-v1.0.0/tools/neutrino/packed#local-api-and-chat-checks)
+
+## What I tested
+
+I used seven short questions and repeated the addition question with streaming. All eight rendered prompts and token sequences matched the Transformers references. [Seven answers matched](chat.json) the expected strings. The model treated the four-character string `K7Q9` as copyrighted code and declined to copy it. It hit the 12-token cap. I confirmed the refusal at 32 tokens. [Q5_0](https://huggingface.co/paulccg/Neutrino-2-GGUF/blob/v1.0/direct.json) returned all eight expected strings. These checks are too small to rank model quality.
+
+## How fast is the CPU package?
+
+I measured **2.24 tokens/s with the AVX2 patch and 0.18 without it** on a Linux VM reporting an Intel Core i5-13500T. Both builds used four threads, the same Trellis weights and a 2K F16 context. Both need an AVX2 CPU. The reference includes Daniel Oliveira’s packed decoder. My patch changes the CPU kernels.
+
+On a 52-token prompt about the Moon, processing the prompt took 6.04 seconds with the patch and 50.46 without it. Decoding the next 31 tokens took 13.83 seconds and 177.02 seconds respectively. These are medians across four pairs after a warm-up. They exclude loading. Other prompts, CPUs and thread counts can give different results.
+
+Across eight prompts and repeat runs, both builds chose the same tokens. SHA-256 digests of the full 200,058-element score vectors matched at all 202 paired steps, including 140 repeats. An [earlier two-thread comparison](paired.json) also matched on 15 steps.
+
+[Inspect all four pairs](https://paul-cch.github.io/which-gguf/neutrino-cpu/#speed) · [Measurements and checks](https://github.com/paul-cch/which-gguf/tree/neutrino-timing-v1.0.0/data/neutrino-2/packed/#how-fast-was-the-packed-model) · [Reproduce the test](https://github.com/paul-cch/which-gguf/tree/neutrino-timing-v1.0.0/tools/neutrino/packed#repeat-the-cpu-comparison)
+
+## Conversion and terms
+
+I used [Daniel Oliveira’s packed layout and four llama.cpp patches](https://github.com/danslo/neutrino2-vulkan/tree/b2f73316b31148bb974b6c102c0ff1600ea58b9e) with [Fermion’s original server file](https://huggingface.co/FermionResearch/Neutrino-2/tree/8b242b071c7ff77d34a57c42deb4450d36ce7c27). I checked that unpacking all 6,144 expert matrices restored the original bits. The GGUF keeps packed attention and tiered output, uses Q8_0 input embeddings and includes the model repository’s tokenizer and chat template. It has no speculative head, Fermion-KV or Fermion runtime.
+
+[Convert a local copy](https://github.com/paul-cch/which-gguf/tree/neutrino-cpu-v1.0.0/tools/neutrino/packed#convert-the-original-file) · [1,051 tensor digests](conversion.json) · [SHA256SUMS](SHA256SUMS)
+
+The GGUF and its recipients remain subject to the [Fermion Community License 1.1](LICENSE.md). Check eligibility, commercial registration and restrictions on using the materials, outputs or activations to improve other language models. Fermion Research based Neutrino-2 on [Inkling-2-Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini) by Thinking Machines Lab. See [NOTICE](NOTICE), [the original Apache 2.0 license](LICENSE-APACHE-2.0.txt) and [my changes](CHANGES.txt).

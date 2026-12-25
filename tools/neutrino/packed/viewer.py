@@ -67,8 +67,14 @@ def samples():
     stock, b = read(DATA)
     if a != b:
         raise ValueError("Check the matched context allocations.")
+    timing = runpy.run_path(str(HERE / "timing.py"))
+    pairs, steps = timing["timing"]()
+    if steps != (DATA / "packed/timing/steps.csv").read_bytes():
+        raise ValueError("Run timing.py to check the four timed pairs.")
     data = json.dumps(
-        {"packed": packed, "stock": stock}, separators=(",", ":"), allow_nan=False
+        {"packed": packed, "stock": stock, "timing": pairs},
+        separators=(",", ":"),
+        allow_nan=False,
     )
     if "<" in data or ">" in data:
         raise ValueError("Unexpected content in plans")

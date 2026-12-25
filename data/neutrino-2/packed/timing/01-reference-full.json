@@ -1,0 +1,559 @@
+{
+  "credit": "Powered by Neutrino, Fermion Research",
+  "model": "Neutrino-2 by Fermion Research",
+  "format": "Trellis",
+  "threads": 4,
+  "mode": "full",
+  "input_sha256": "9ac997a508b5d4adf38bcf5626bae28650ad052369dba467c2c1ba2efe3d7093",
+  "binary_sha256": "5848527af64862ec8d253dcceea25674f0f492dd35fd239d2e7839d0ccfadfa0",
+  "engine_sha256": "162586e257fe5ef6d2d866fcf80215b5262e647c2f28296691507522e26ebe2a",
+  "cases": [
+    {
+      "case": "add",
+      "prompt_tokens": 49,
+      "predictions": [
+        {
+          "index": 0,
+          "greedy": 68872,
+          "logits_sha256": "a31b25f2fbe0d011d2455c155c9ad84f492a775fd77aad2254547891aaa60138",
+          "elapsed": 47.812847178,
+          "cpu": 188.970868,
+          "stop": false
+        },
+        {
+          "index": 1,
+          "greedy": 200010,
+          "logits_sha256": "cbc8768bfe9c4b70197fc21fbf30872bffa947ae0d0edb5975d33926e14ad1c0",
+          "elapsed": 5.643331352,
+          "cpu": 22.226757,
+          "stop": false
+        },
+        {
+          "index": 2,
+          "greedy": 200006,
+          "logits_sha256": "ac7fc8d9365fd399c9b8b4359f4d336ce9b1135bec918033f60fa153b7dc3816",
+          "elapsed": 5.658895565,
+          "cpu": 22.230247,
+          "stop": true
+        }
+      ]
+    },
+    {
+      "case": "city",
+      "prompt_tokens": 47,
+      "predictions": [
+        {
+          "index": 0,
+          "greedy": 34664,
+          "logits_sha256": "6a0e2a0f06aa4b9a8049ea79f8aebe5aba2be17d063754f9ec3dc069a91014f0",
+          "elapsed": 47.236996184,
+          "cpu": 186.290901,
+          "stop": false
+        },
+        {
+          "index": 1,
+          "greedy": 200010,
+          "logits_sha256": "b5007c9e15446fb9d1c7f03ce4b3fbad035a3ad6c35e629090e2e812d6e31ec4",
+          "elapsed": 5.658488288,
+          "cpu": 22.165323,
+          "stop": false
+        },
+        {
+          "index": 2,
+          "greedy": 200006,
+          "logits_sha256": "c9c024551f1174bd8697ad03e90b5887c42a75df63c22ec44f23297c038e5280",
+          "elapsed": 5.661460226,
+          "cpu": 22.270856,
+          "stop": true
+        }
+      ]
+    },
+    {
+      "case": "copy",
+      "prompt_tokens": 48,
+      "predictions": [
+        {
+          "index": 0,
+          "greedy": 40,
+          "logits_sha256": "1fdb1f4ddd65b558155ee22fc29d78ca8529038c586e69e958fe82e3287c8cd3",
+          "elapsed": 48.334055158,
+          "cpu": 190.424627,
+          "stop": false
+        },
+        {
+          "index": 1,
+          "greedy": 149951,
+          "logits_sha256": "3b2d695f20fadb740b882ac9d499d08965c1944fee3794651c3e5a3b83700a69",
+          "elapsed": 5.673207738,
+          "cpu": 22.161999,
+          "stop": false
+        },
+        {
+          "index": 2,
+          "greedy": 23064,
+          "logits_sha256": "4eb113784a9c25c6ebaecce284c96f7fc72f251c0056c77b6ed08cb71aac9fd8",
+          "elapsed": 5.58066466,
+          "cpu": 21.924163,
+          "stop": false
+        },
+        {
+          "index": 3,
+          "greedy": 83,
+          "logits_sha256": "c8c2ab7a6da3dc98568f365a8703dc91b3d42a54058668d3f10b2fa75f3e91a2",
+          "elapsed": 5.585006735,
+          "cpu": 21.904184,
+          "stop": false
+        },
+        {
+          "index": 4,
+          "greedy": 183590,
+          "logits_sha256": "750311cec15c598202ed0ed103cd471205ac5c8d739cfce1afa7035c6c3ea750",
+          "elapsed": 5.563535792,
+          "cpu": 21.759468,
+          "stop": false
+        },
+        {
+          "index": 5,
+          "greedy": 152145,
+          "logits_sha256": "a3f9d5b9b7a09125f8b4d4f2a051c0e0b3c1e16b4769d2d919d3b9e11d429529",
+          "elapsed": 6.178210607,
+          "cpu": 23.648074,
+          "stop": false
+        },
+        {
+          "index": 6,
+          "greedy": 43708,
+          "logits_sha256": "42662dfbc4a33a12986f0e0686281fe15e81ede281b8c95ecf49c6ac615a4159",
+          "elapsed": 5.910697887,
+          "cpu": 22.687361,
+          "stop": false
+        },
+        {
+          "index": 7,
+          "greedy": 3791,
+          "logits_sha256": "3c9d38f7ae00335acf74919c3a3330373469dc1435edec7f1b1db5e2ecfa3584",
+          "elapsed": 5.693095137,
+          "cpu": 22.322644,
+          "stop": false
+        },
+        {
+          "index": 8,
+          "greedy": 150406,
+          "logits_sha256": "f2c938a233b1f209ac25c27931834483c3169a8999e66d4c9cb1f0f8dfcb0775",
+          "elapsed": 5.668807541,
+          "cpu": 22.283278,
+          "stop": false
+        },
+        {
+          "index": 9,
+          "greedy": 149986,
+          "logits_sha256": "48c951458510f490b33d8955b0910458ccd0659b4f9d2b655f4410672ecc519a",
+          "elapsed": 5.664241794,
+          "cpu": 22.382743,
+          "stop": false
+        },
+        {
+          "index": 10,
+          "greedy": 2921,
+          "logits_sha256": "1b7939629bfbfbd8510c214eb3c02226afa9f9c13cae51aa417df7adfd3a98da",
+          "elapsed": 5.697760506,
+          "cpu": 22.260778,
+          "stop": false
+        },
+        {
+          "index": 11,
+          "greedy": 315,
+          "logits_sha256": "e01c1e19a211c300811754566bdbbeefd25ef4f63a8369e23c08690ddf2f156a",
+          "elapsed": 5.72347839,
+          "cpu": 22.333735,
+          "stop": false
+        }
+      ]
+    },
+    {
+      "case": "field",
+      "prompt_tokens": 65,
+      "predictions": [
+        {
+          "index": 0,
+          "greedy": 1861,
+          "logits_sha256": "ef499547a54a6dea3a885185e7fa48a00e4ee1e5e6cca39e28f5b9c683780637",
+          "elapsed": 56.276486459,
+          "cpu": 221.673353,
+          "stop": false
+        },
+        {
+          "index": 1,
+          "greedy": 200010,
+          "logits_sha256": "1ada990d40af629ed729272890e87743c343d0eed249412bdc3d50b39db765f9",
+          "elapsed": 5.737001149,
+          "cpu": 22.592614,
+          "stop": false
+        },
+        {
+          "index": 2,
+          "greedy": 200006,
+          "logits_sha256": "71703ae0b7b6c2923ba4f9cb3742b474e97c6da503eb47f158f4953add621cd5",
+          "elapsed": 5.803917548,
+          "cpu": 22.652888,
+          "stop": true
+        }
+      ]
+    },
+    {
+      "case": "history",
+      "prompt_tokens": 58,
+      "predictions": [
+        {
+          "index": 0,
+          "greedy": 3967,
+          "logits_sha256": "ac312244acb23d36fff6f5cdbad2e66ce6a17ef4b21b4f6d93c464430ec85e43",
+          "elapsed": 52.491001402,
+          "cpu": 207.143164,
+          "stop": false
+        },
+        {
+          "index": 1,
+          "greedy": 200010,
+          "logits_sha256": "56aaa9f5065a205aa834e22ea3eceb280db63885f08efadfcc6cba0edea0bf9d",
+          "elapsed": 5.709333397,
+          "cpu": 22.30143,
+          "stop": false
+        },
+        {
+          "index": 2,
+          "greedy": 200006,
+          "logits_sha256": "7669f4fd52de51dbe12f86ba795e0db866b91eafd5d8e8c7780ec39c7c070f2d",
+          "elapsed": 5.845509467,
+          "cpu": 22.579561,
+          "stop": true
+        }
+      ]
+    },
+    {
+      "case": "spanish",
+      "prompt_tokens": 50,
+      "predictions": [
+        {
+          "index": 0,
+          "greedy": 18,
+          "logits_sha256": "024005a4b90f5d2004dbe9507fe08a580702686b8a2ddbe0ebe9bcbf2d079ce4",
+          "elapsed": 49.308675716,
+          "cpu": 194.262922,
+          "stop": false
+        },
+        {
+          "index": 1,
+          "greedy": 200010,
+          "logits_sha256": "4675f9900676ffd032f3cba19390823cc66346b5857ef62d2a8b4afd6587d5f5",
+          "elapsed": 5.61208285,
+          "cpu": 21.923759,
+          "stop": false
+        },
+        {
+          "index": 2,
+          "greedy": 200006,
+          "logits_sha256": "91b30a5baed5a83c9a6207858163d9c07cd06fd12b1261984fc4670176fb5888",
+          "elapsed": 5.61128162,
+          "cpu": 22.050452,
+          "stop": true
+        }
+      ]
+    },
+    {
+      "case": "order",
+      "prompt_tokens": 56,
+      "predictions": [
+        {
+          "index": 0,
+          "greedy": 18,
+          "logits_sha256": "221f5ea9296b3e9951749f008eaf59bb56343dd0d86a14419b5a1582674eefe7",
+          "elapsed": 51.414650047,
+          "cpu": 202.742631,
+          "stop": false
+        },
+        {
+          "index": 1,
+          "greedy": 200010,
+          "logits_sha256": "eaeb5c5121cad3051b46d26ee1822f5aa97ca756f1d2f8d32aadde8384adbe31",
+          "elapsed": 5.597174923,
+          "cpu": 21.800236,
+          "stop": false
+        },
+        {
+          "index": 2,
+          "greedy": 200006,
+          "logits_sha256": "e2243a1b8364fd50974199755847ceba8fa9133e2c9bd8643570e46348b9447d",
+          "elapsed": 5.570173987,
+          "cpu": 21.870514,
+          "stop": true
+        }
+      ]
+    },
+    {
+      "case": "moon",
+      "prompt_tokens": 52,
+      "predictions": [
+        {
+          "index": 0,
+          "greedy": 371,
+          "logits_sha256": "44647213c98a2bd40c5d2ad942e54e4a48d2406a033796fe9e4e9455637bc4a5",
+          "elapsed": 51.095510515,
+          "cpu": 201.276766,
+          "stop": false
+        },
+        {
+          "index": 1,
+          "greedy": 170805,
+          "logits_sha256": "898d5ce46ab55c64010506f7835237e6fe96a24692e73d4f317030e235f5da2a",
+          "elapsed": 5.677992717,
+          "cpu": 22.237955,
+          "stop": false
+        },
+        {
+          "index": 2,
+          "greedy": 153513,
+          "logits_sha256": "481493f8d2fec777bdbf3b50dffc8727e4cb5f09a2a1ffccd21403e1b4f0df6a",
+          "elapsed": 5.721807604,
+          "cpu": 22.444033,
+          "stop": false
+        },
+        {
+          "index": 3,
+          "greedy": 48986,
+          "logits_sha256": "7ca25591c210170865a276f81856326f7ca30b92e3233cb79e1edc3fae78dad5",
+          "elapsed": 5.870024527,
+          "cpu": 22.722481,
+          "stop": false
+        },
+        {
+          "index": 4,
+          "greedy": 149894,
+          "logits_sha256": "f2100db55b87103f234cd6fdafba078bae0f1e557f15a61993ad7c5e6b48f933",
+          "elapsed": 6.118543827,
+          "cpu": 23.460794,
+          "stop": false
+        },
+        {
+          "index": 5,
+          "greedy": 150114,
+          "logits_sha256": "ff6b745535c7aa19ffa1ab95a4e7ea9b6b42c6766b15bb3e2b305f1485a1156c",
+          "elapsed": 5.599906892,
+          "cpu": 21.820272,
+          "stop": false
+        },
+        {
+          "index": 6,
+          "greedy": 152556,
+          "logits_sha256": "7e3324c94d5de56f3654b7e2955ca16102070f7049d69cc7493047c2db8f0c0d",
+          "elapsed": 5.58899073,
+          "cpu": 21.854997,
+          "stop": false
+        },
+        {
+          "index": 7,
+          "greedy": 149881,
+          "logits_sha256": "7033b46e8a631917638266aa0e93b1f0c1360f8e401eb53f210c968b0daa1378",
+          "elapsed": 5.64819418,
+          "cpu": 22.113157,
+          "stop": false
+        },
+        {
+          "index": 8,
+          "greedy": 149876,
+          "logits_sha256": "b955b42a9afc20df42f1acf63f0009808d100b2f74d63d9e12ad2e3b3ea4f967",
+          "elapsed": 5.646192906,
+          "cpu": 22.049217,
+          "stop": false
+        },
+        {
+          "index": 9,
+          "greedy": 150244,
+          "logits_sha256": "ec33ac911f76fa358103abc6f9ce898d6fc5d69653be38f506c7bb66a3f662d6",
+          "elapsed": 5.945801569,
+          "cpu": 22.998521,
+          "stop": false
+        },
+        {
+          "index": 10,
+          "greedy": 151317,
+          "logits_sha256": "60cf01b8f30e7eb806527d6ecd1443ae251e36b1b27316f420ad48b8443ae6e8",
+          "elapsed": 5.771630835,
+          "cpu": 22.653157,
+          "stop": false
+        },
+        {
+          "index": 11,
+          "greedy": 149879,
+          "logits_sha256": "b8fb313315dd342f97254c7d7236beacbf65b5cca3e5ccc106ec82161116b41e",
+          "elapsed": 5.777288902,
+          "cpu": 22.621806,
+          "stop": false
+        },
+        {
+          "index": 12,
+          "greedy": 150038,
+          "logits_sha256": "fbf65bf2cb02b1f3dc05c1572a2b47036cb7048fc7de0c96bfcccacee14cecdc",
+          "elapsed": 5.755494317,
+          "cpu": 22.414583,
+          "stop": false
+        },
+        {
+          "index": 13,
+          "greedy": 149921,
+          "logits_sha256": "7104d19096eec5896d8ea072981503e3d9f9d7d4ab44906c8bfef463ac39b9d8",
+          "elapsed": 5.728544318,
+          "cpu": 22.353455,
+          "stop": false
+        },
+        {
+          "index": 14,
+          "greedy": 153373,
+          "logits_sha256": "6f8dd09756ce861a3b7886562c16de8d4a3b8ef81683eb0e39c6d9462f42c4bc",
+          "elapsed": 5.806532784,
+          "cpu": 22.66308,
+          "stop": false
+        },
+        {
+          "index": 15,
+          "greedy": 149882,
+          "logits_sha256": "818f8bf309bea580360577f4881a106f405406e19be596c54698bcd7d09a6093",
+          "elapsed": 6.10128747,
+          "cpu": 23.60856,
+          "stop": false
+        },
+        {
+          "index": 16,
+          "greedy": 155755,
+          "logits_sha256": "d529ac7d753f6d507b68076a89d075d7b04014fa4ad3c72817b4beb11fccbe43",
+          "elapsed": 5.703266354,
+          "cpu": 22.468049,
+          "stop": false
+        },
+        {
+          "index": 17,
+          "greedy": 155425,
+          "logits_sha256": "b74121b558579f2c23fab80f8ce9894c3b0822a381e1ef84787292bbf81fef70",
+          "elapsed": 5.714749527,
+          "cpu": 22.361005,
+          "stop": false
+        },
+        {
+          "index": 18,
+          "greedy": 13,
+          "logits_sha256": "26aff3b6c275aa82fe1c10c00acdb8c24ba9a2806f8093c5c8d8d6474a3340c7",
+          "elapsed": 5.749968955,
+          "cpu": 22.513307,
+          "stop": false
+        },
+        {
+          "index": 19,
+          "greedy": 150078,
+          "logits_sha256": "56c4d87f5b44de8d921261773aafad5b6e8ed038aa66c394fc723d7641828626",
+          "elapsed": 5.723410088,
+          "cpu": 22.38092,
+          "stop": false
+        },
+        {
+          "index": 20,
+          "greedy": 149884,
+          "logits_sha256": "ced7f66fab08eb693758cf947c4b7f1a669593c6218c2e62695c3d13e83e7a97",
+          "elapsed": 5.887250818,
+          "cpu": 22.801946,
+          "stop": false
+        },
+        {
+          "index": 21,
+          "greedy": 151015,
+          "logits_sha256": "01d00d0f2d3c8efcd528c529f62bc26cee2161e3452c9974a447b8a506ec57b7",
+          "elapsed": 5.76308884,
+          "cpu": 22.269367,
+          "stop": false
+        },
+        {
+          "index": 22,
+          "greedy": 195661,
+          "logits_sha256": "fa8bd659d67d7b2520593d9de90440fcd293e98b19b66337e059317f5abbf7f1",
+          "elapsed": 5.70200564,
+          "cpu": 22.345486,
+          "stop": false
+        },
+        {
+          "index": 23,
+          "greedy": 157016,
+          "logits_sha256": "a6bd9222b4705524dcb4dd37ff053e9e62bf350e0970b89fba5de26ce347c2a5",
+          "elapsed": 5.674730087,
+          "cpu": 22.291898,
+          "stop": false
+        },
+        {
+          "index": 24,
+          "greedy": 13,
+          "logits_sha256": "6b34c8fd77d856831eae92fa0ad1c6b62c2d3db113ac0bc9dbd14aa415a2a9ff",
+          "elapsed": 5.721558885,
+          "cpu": 22.563224,
+          "stop": false
+        },
+        {
+          "index": 25,
+          "greedy": 150268,
+          "logits_sha256": "d1378e2237a33eb2d2785400bf73912a49429e5266d011ca1711c538d8a6cbaa",
+          "elapsed": 5.740385247,
+          "cpu": 22.64793,
+          "stop": false
+        },
+        {
+          "index": 26,
+          "greedy": 149878,
+          "logits_sha256": "da0539ea383819bd189747479c9af64de82f3c247f8c2f627f2a107ef6fe5fd8",
+          "elapsed": 5.856248394,
+          "cpu": 22.976264,
+          "stop": false
+        },
+        {
+          "index": 27,
+          "greedy": 150313,
+          "logits_sha256": "1a9dc0a69e795dcf6b15b0c9e57e7a97055b3e3499aee435a8cf38cb695b2dc3",
+          "elapsed": 5.984865318,
+          "cpu": 23.193067,
+          "stop": false
+        },
+        {
+          "index": 28,
+          "greedy": 11,
+          "logits_sha256": "7b0a1e03863db564b071bcfbb8220d8380e5c228917bb8e066ec1185f0cc0d86",
+          "elapsed": 5.583974168,
+          "cpu": 21.848598,
+          "stop": false
+        },
+        {
+          "index": 29,
+          "greedy": 149876,
+          "logits_sha256": "90c0c40fda0b917a0390c87da6b12e1338d8636d08368a6afa560f9b794408f1",
+          "elapsed": 5.726921539,
+          "cpu": 22.296054,
+          "stop": false
+        },
+        {
+          "index": 30,
+          "greedy": 150244,
+          "logits_sha256": "2b5aa029f55fd11a943c8b013f56defe13f36c6a6aaa7e2d9216468acfaf7c2b",
+          "elapsed": 5.60304716,
+          "cpu": 21.856177,
+          "stop": false
+        },
+        {
+          "index": 31,
+          "greedy": 186870,
+          "logits_sha256": "794c20122d316ae1aa2d1e00d733d93ac687f07f68bee7be119d4b7d163536a5",
+          "elapsed": 5.804657634,
+          "cpu": 22.497179,
+          "stop": false
+        }
+      ]
+    }
+  ],
+  "seconds": 714.8176316239988,
+  "peak_linux_child_rss_kib": 5641156,
+  "model_sha256": "5fcc2171c2c6ac803b92b3c230434cf41f069fe214894e3435fcc9ada38f795f"
+}
