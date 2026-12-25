@@ -43,7 +43,7 @@ h3{font-size:1.04rem;letter-spacing:-.02em}
 #examples{margin-bottom:20px}
 .over,#choices h3{font:500 .76rem/1.4 var(--code);text-transform:uppercase;letter-spacing:.065em;color:var(--muted)}
 #examples .over{margin-right:5px}
-#examples button{border-radius:25px;padding:.62em 1em;color:var(--forest)}
+#examples button{transition:none;border-radius:25px;padding:.62em 1em;color:var(--forest)}
 #examples button[aria-pressed=true]{background:var(--forest);color:#e5ffbd;border-color:var(--forest)}
 .workspace{display:grid;grid-template-columns:clamp(238px,21vw,305px) minmax(0,1fr);align-items:start;gap:16px}
 aside,#results,dialog{background:white;border:1px solid var(--line);border-radius:15px;box-shadow:0 2px 3px #162b2304;min-width:0;overflow:hidden}

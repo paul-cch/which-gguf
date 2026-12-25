@@ -17,9 +17,16 @@ def exercise(browser, width):
     requests = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("request", lambda r: requests.append(r.url))
-    page.goto(PAGE)
+    page.goto(PAGE + "#guides")
     expect(page.locator("#tool")).to_be_visible()
     page.evaluate("document.fonts.ready")
+    expect(page.locator("#guide-filter")).to_be_in_viewport()
+    assert urlparse(page.url).fragment == "guides"
+    page.locator("#guide-filter").fill("bookmark")
+    page.locator('.guide-list a[href="#shortcut"]').click()
+    expect(page.locator("#hf-bookmark")).to_be_visible()
+    page.keyboard.press("Escape")
+    page.goto(PAGE)
     expect(page.locator("#model-count")).to_have_text("115")
     expect(page.locator(".model[aria-current=true]")).to_contain_text("6.47 GiB")
     page.locator("#ctx").select_option("262144")

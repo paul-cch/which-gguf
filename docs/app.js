@@ -455,7 +455,7 @@
       <p>${ctxText(s.ctx)} context · ${kb(s.kv)} cache · ${s.memory - s.reserve} GiB available. ${s.pins.length === 1 ? 'Pick another model or file and add it here.' : 'Change the setup to compare all rows.'}</p>${rows}
       ${canDiff ? `<p>${diffLink(a, b, 'Compare tensor formats and file sizes')}</p>` : ''}`;
   }
-  function render(center = false) {
+  function render(center = false, updateAddress = true) {
     const focus = document.activeElement;
     let selector = '';
     if (focus?.matches('#quant,#publisher')) selector = '#' + focus.id;
@@ -471,6 +471,7 @@
     comparison();
     renderMatrix(center);
     if (selector) document.querySelector(selector)?.focus({preventScroll:true});
+    if (!updateAddress) return;
     try { history.replaceState(null, '', '#' + Fit.encode(s)); } catch { /* Embedded read-only URL */ }
   }
   function chooseRepository(repo, quant = '') {
@@ -608,6 +609,16 @@
 
   async function fromAddress() {
     const hash = location.hash;
+    if (hash === '#guides') {
+      if ($('dialog').open) $('dialog').close();
+      if (!s) {
+        s = index.decode('');
+        render(false, false);
+      }
+      // Loading the picker moves the directory below the new memory grid.
+      $('guides').scrollIntoView({block:'start'});
+      return;
+    }
     if (hash==='#shortcut') {
       if (!s) s = index.decode('');
       render();
