@@ -13,7 +13,9 @@ Extract the whole folder, then open which-gguf.html in a current desktop
 browser. Keep the ten HTML files together. No installation or server is
 required.
 
-1. which-gguf.html finds a model for your memory budget.
+1. which-gguf.html finds a model for your memory budget. Paste a public
+   Hugging Face link, filename or -hf argument. Select File sizes and
+   hashes to check the saved catalog even when there is no memory plan.
 2. check-gguf.html reads local GGUF headers. Select all parts together.
    This tool requires WebAssembly memory64.
 3. mtp.html checks for prediction weights and separate drafts.

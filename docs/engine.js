@@ -288,6 +288,16 @@ const Fit = (() => {
     if (['ollama','ollamaid','ggufid','ollamalist'].includes(name)) {
       return [{text:'Identify an Ollama ID or GGUF file', href:root + 'identify/'}];
     }
+    if (/^(?:fermion(?:research)?)?neutrino(?:2)?(?:trellis|q50|gguf)?$/.test(name)) {
+      const start = Math.min(ctx,131072);
+      const params = new URLSearchParams({ctx:start,key:kv,val:kv,file:/q50|gguf/.test(name)?'stock':'packed'});
+      if (s.device==='cpu') params.set('ram',s.memory - s.reserve);
+      return [
+        {text:'Neutrino-2 · Compare Trellis and Q5_0 on CPU'+(ctx>start?' at 128K':''),href:root+'neutrino-cpu/#'+params},
+        {text:'Try image input with Trellis',href:root+'neutrino-cpu/vision/'},
+        {text:'Check CPU and GPU splits for Q5_0',href:root+'neutrino-2/'}
+      ];
+    }
     const loyal = ['loyal','loyalai'].includes(name);
     const links = [];
     if (loyal || /^(?:loyalai)?loyal6gb(?:mtp|tq10)?(?:gguf)?$/.test(name)) {

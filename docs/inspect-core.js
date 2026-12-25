@@ -37,13 +37,18 @@ const GGUFInput = (() => {
     const repo = owner + '/' + model;
     if (!model || !validRepo(repo)) error(bad);
     if (!route) return {repo, revision:'main', path:''};
-    if (route === 'tree' && revision) return {repo,revision,path:''};
+    if (route === 'tree' && revision) {
+      const folder = rest.join('/');
+      return folder ? {repo,revision,path:'',folder} : {repo,revision,path:''};
+    }
     if (!['resolve','blob'].includes(route) || !revision || !/\.gguf$/i.test(rest.at(-1) || '')) error(bad);
     return {repo, revision, path:rest.join('/')};
   }
   function publicURL(query) {
-    const {repo,revision,path} = query;
-    return 'https://huggingface.co/' + repo + (path ? '/blob/' + revision + '/' + path : '/tree/' + revision);
+    const {repo,revision,path,folder} = query;
+    const root = 'https://huggingface.co/' + repo;
+    return path ? root + '/blob/' + revision + '/' + path :
+      root + '/tree/' + revision + (folder ? '/' + folder : '');
   }
   function parts(name) {
     const match = name.match(partPattern);
@@ -71,6 +76,9 @@ const GGUFInput = (() => {
     if (!validRepo(info.id) || info.id.toLowerCase() !== query.repo.toLowerCase() ||
         !/^[0-9a-f]{40}$/.test(info.sha) || info.private || info.gated ||
         !Array.isArray(info.siblings)) error('Choose a public, ungated model repository.');
+    if (/^[0-9a-f]{40}$/i.test(query.revision) && info.sha !== query.revision.toLowerCase()) {
+      error('The Hub returned a different revision. Check the original link.');
+    }
     const sizes = new Map();
     // Keep full models named e.g. Family-Q4_K_M-MTP.gguf. A draft sidecar
     // usually starts with mtp- or lives in an MTP/ directory. The worker
@@ -83,6 +91,7 @@ const GGUFInput = (() => {
     const groups = new Map();
     for (const path of sizes.keys()) {
       if (query.path && query.path !== path) continue;
+      if (query.folder && !path.startsWith(query.folder + '/')) continue;
       const shard = path.match(partPattern);
       if (!query.path && shard && Number(shard[2]) !== 1) continue;
       let group;

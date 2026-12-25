@@ -22,7 +22,7 @@ test('accept only public Hub routes and drop query strings and fragments', () =>
   assert.deepEqual(u,{repo,revision,path:second});
   assert.equal(Input.publicURL(u),clean);
   assert.deepEqual(Input.parseLink(repo),{repo,revision:'main',path:''});
-  assert.deepEqual(Input.parseLink('https://hf.co/'+repo+'/tree/branch/Q4'),{repo,revision:'branch',path:''});
+  assert.deepEqual(Input.parseLink('https://hf.co/'+repo+'/tree/branch/Q4'),{repo,revision:'branch',path:'',folder:'Q4'});
   for (const bad of ['file:///tmp/x.gguf','http://huggingface.co/'+repo,'https://hf.co.bad.example/'+repo,
     'https://user@hf.co/'+repo,'https://hf.co:8443/'+repo, 'spaces/x','datasets/y',
     'https://hf.co/foo/bar/resolve/main/%2D%2Doption.gguf', 'https://hf.co/foo/bar/blob/main/a%20b.gguf',
@@ -49,6 +49,19 @@ test('parse model hf:// URIs without forwarding paths or credentials to a differ
     'https://huggingface.co/buckets/example/resolve/main/a.gguf','hf://models/foo']) {
     assert.throws(() => Input.parseLink(bad));
   }
+});
+
+test('folder URLs stay in the requested revision and directory when reading a Hub manifest',()=>{
+  const url='https://huggingface.co/'+repo+'/tree/'+revision+'/Q4';
+  const query=Input.parseLink(url+'?download=true#discard');
+  assert.equal(Input.publicURL(query),url);
+  const extended={...manifest,siblings:[...manifest.siblings,{rfilename:'Q4X/other.gguf',size:98765}]};
+  const found=Input.manifest(extended,query);
+  assert.equal(found.length,1);
+  assert.deepEqual(found[0].files.map(f=>f.path),[first,second]);
+  assert.throws(()=>Input.manifest(extended,{...query,folder:'Q4/missing'}),/No complete/);
+  assert.throws(()=>Input.manifest({...extended,sha:'b'.repeat(40)},query),/different revision/);
+  assert.equal(Input.publicURL(Input.parseLink(url+'/part')),url+'/part');
 });
 
 test('accept a single local file or a complete numbered set and sort by shard', () => {

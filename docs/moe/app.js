@@ -269,10 +269,11 @@
         const files=[...catalog.files.values()].filter(f=>
           f.source.repo.toLowerCase()===q.repo.toLowerCase() &&
           (q.revision==='main' || q.revision===f.source.revision) &&
+          (!q.folder || f.build.files.every(part=>part.path.startsWith(q.folder+'/'))) &&
           (!q.path || f.build.files.some(part=>part.path===q.path)));
         const found=new Set(files);
         sorted=alternatives.filter(r=>found.has(r.file) &&
-          (q.path || !$('fits').checked || r.plan.fits));
+          (q.path || q.folder || !$('fits').checked || r.plan.fits));
         if (!found.size || (q.path && found.size!==1)) sorted=[];
       } catch {
         sorted=[];

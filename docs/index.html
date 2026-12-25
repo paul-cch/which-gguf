@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Which GGUF? Find a local LLM that fits your RAM or VRAM</title>
-  <meta name="description" content="Check 2,185 GGUF files on CPU or Apple silicon at 2K to 256K context. Compare quantizations and KV cache sizes before downloading a local LLM.">
+  <meta name="description" content="Check RAM for 2,185 GGUF builds. Paste a Hugging Face URL, filename or llama.cpp -hf argument. Check file sizes and hashes across 1,124 repositories.">
   <meta name="theme-color" content="#f5f6f3">
   <link rel="canonical" href="https://paul-cch.github.io/which-gguf/">
   <meta property="og:title" content="Which GGUF?">
@@ -17,6 +17,8 @@
   <script defer src="engine.js"></script>
   <script defer src="inspect-core.js"></script>
   <script defer src="hub-link.js"></script>
+  <script defer src="identify/lookup.js"></script>
+  <script defer src="saved-files.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -91,7 +93,7 @@
             <button id="close-browser" class="quiet" data-action="close-browser" aria-label="Close model list"><svg><use href="#i-close"/></svg></button>
             <select id="sort" aria-label="Sort models"><option value="popular">Popular</option><option value="size">Smallest</option><option value="az">A to Z</option></select>
           </div>
-          <div class="search"><svg><use href="#i-search"/></svg><input id="query" type="search" autocomplete="off" placeholder="Search or paste a Hub link" aria-label="Search model names or paste a Hugging Face URL"></div>
+          <div class="search"><svg><use href="#i-search"/></svg><input id="query" type="search" autocomplete="off" placeholder="Name, file or Hugging Face link" aria-label="Search by model, filename, Hugging Face link or llama.cpp -hf argument"></div>
           <div class="filter toggle" role="group" aria-label="Filter by memory">
             <button data-filter="all" aria-pressed="true">All</button><button data-filter="fits" aria-pressed="false">Fits</button><button data-filter="four" aria-pressed="false">Fits 4-bit+</button>
           </div>
@@ -198,7 +200,7 @@
     </section>
   <footer>
     <span id="snapshot"></span>
-    <nav aria-label="More"><button class="quiet" aria-label="How it works" data-action="method">How it works</button><a href="https://huggingface.co/spaces/paulccg/which-gguf" target="_blank" rel="noopener">Space</a><a href="https://huggingface.co/datasets/paulccg/which-gguf" target="_blank" rel="noopener">Data</a><a href="https://github.com/paul-cch/which-gguf/releases/latest/download/which-gguf-offline.zip" target="_blank" rel="noopener">Offline ZIP</a><a href="https://github.com/paul-cch/which-gguf" target="_blank" rel="noopener">Source</a></nav>
+    <nav aria-label="More"><button class="quiet" aria-label="How it works" data-action="method">How it works</button><a href="https://huggingface.co/spaces/paulccg/which-gguf" target="_blank" rel="noopener">Space</a><a href="https://huggingface.co/datasets/paulccg/which-gguf" target="_blank" rel="noopener">Data</a><a href="https://github.com/paul-cch/which-gguf/releases/download/gguf-browser-v1.9.0/which-gguf-offline.zip" target="_blank" rel="noopener">Offline ZIP</a><a href="https://github.com/paul-cch/which-gguf" target="_blank" rel="noopener">Source</a></nav>
   </footer>
 </main>
 <dialog id="dialog" aria-labelledby="modal-title"><div class="modal-head row"><h2 id="modal-title"></h2><button class="icon" data-action="close" aria-label="Close dialog"><svg><use href="#i-close"/></svg></button></div><div id="modal-body"></div></dialog>

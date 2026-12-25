@@ -63,6 +63,8 @@
       <p>${more}</p>${planner}${link(url, 'Check on your GPU')}</div>`;
   }
   function openDialog(title, html) {
+    clearTimeout(toastTimer);
+    $('toast').hidden = true;
     $('modal-title').textContent = title;
     $('modal-body').innerHTML = html;
     if (!$('dialog').open) $('dialog').showModal();
@@ -188,13 +190,7 @@
   }
 
   function matching(query) {
-    let q = query.trim().toLowerCase();
-    if (/^https?:\/\/(www\.)?(huggingface\.co|hf\.co)\//.test(q)) {
-      try {
-        const path = decodeURIComponent(new URL(q).pathname).slice(1);
-        q = path.split('/').slice(0, 2).join('/');
-      } catch { /* Treat malformed links as literal text. */ }
-    }
+    const q = query.trim().toLowerCase();
     const clean = text => text.toLowerCase().replace(/[-_ /.:]/g, '');
     const needle = clean(q);
     const list = [];
@@ -212,20 +208,162 @@
     if ($('sort').value === 'az') list.sort((a,b) => a.item.name.localeCompare(b.item.name, 'en', {numeric:true}));
     return list;
   }
+  function sizeButton(lookup) {
+    if (!lookup) return '';
+    const hint = window.OFFLINE_INDEX ? 'Uses the included file list.' :
+      'Downloads a 1.86 MB catalog from GitHub once. Your search stays here.';
+    return `<div class="size-option"><button class="outline" type="button" data-sizes="${esc(JSON.stringify(lookup))}">File sizes and hashes</button>
+      <small>${hint}</small></div>`;
+  }
+  const disk = bytes => bytes<1e6 ? bytes.toLocaleString('en-US')+' bytes' :
+    (bytes<1e9 ? (bytes/1e6).toFixed(2)+' MB' : (bytes/1e9).toFixed(2)+' GB')+' · '+unit(bytes);
+  function savedPart({path,sha,size}) {
+    return `<li>${link(GGUFIndex.link(path),path.name)}
+      <small>${size.toLocaleString('en-US')} bytes</small><span class="file-hash">${sha}</span>
+      <button type="button" class="text-btn" data-sha="${sha}" aria-label="Copy SHA-256 for ${esc(path.name)}">Copy SHA-256</button>
+    </li>`;
+  }
+  function savedDetails(row, lookup, single) {
+    const {parts,bytes,count,target,title,tables} = row;
+    const caption = count===1 ? '1 file' : bytes===null ? parts.length+' of '+count+' parts' : count+' numbered parts';
+    const summary = tables.length ? tables.map(t=>t.format+' · '+disk(t.total)).join('<br>') :
+      caption+' · '+(bytes===null ? 'Total unknown' : disk(bytes));
+    const sized = summary.replace(/ (GB|GiB|MiB|MB)(?=<|$| )/g,'&nbsp;$1');
+    const query = SavedFiles.inspect(row,GGUFInput);
+    const links = query ? `<a href="${esc(inspectorLink(query))}">Try the text model inspector →</a>` : '';
+    const more = tables.length ? (parts.length===1 ? 'Keep part 1 and choose one n-gram table for part 2.' :
+      'Keep all five numbered parts and add the Engram table.')+' Pass the table with <code>--ple</code>.' : '';
+    const warn = tables.length ? '<p class="notice">'+more+'</p>' : bytes===null ? '<p class="notice">Some parts are missing from the list. A separate table may be required. Check the original model card.</p>' : '';
+    const source = base+'/'+target.repo+'/tree/'+target.revision;
+    return `<details class="saved-row" ${single ? 'open' : ''}>
+      <summary><span>${esc(title)}</span>${lookup.repo ? '' : '<small>'+esc(target.repo)+'</small>'}
+      <small>${sized}</small></summary>
+      <p>${link(source,'Revision '+target.revision.slice(0,10))} ${links}</p>${warn}
+      <ul>${parts.map(savedPart).join('')}</ul>
+      ${tables.map(t=>`<div class="table-option"><b>${t.format} · ${disk(t.total)} combined</b>
+        <ul>${savedPart(t)}</ul>
+        ${link('https://paul-cch.github.io/which-gguf/reuse/#to='+t.id,'Check for an identical table')}</div>`).join('')}
+      </details>`;
+  }
+  function fileResults(list, matches, lookup) {
+    const limit=24;
+    if (matches.length <= limit) {
+      list.insertAdjacentHTML('beforeend',matches.map(row=>savedDetails(row,lookup,matches.length===1)).join(''));
+      return;
+    }
+    list.insertAdjacentHTML('beforeend',`<label for="file-search">Filter by publisher or file name</label>
+      <input id="file-search" type="search" autocomplete="off">
+      <p role="status" id="file-count"></p><div id="file-page"></div>
+      <button class="outline" type="button" id="next-files">Show more files</button>`);
+    let filtered, shown;
+    function append(focus) {
+      const start = shown;
+      const page = filtered.slice(shown,shown+limit);
+      $('file-page').insertAdjacentHTML('beforeend',page.map(row=>savedDetails(row,lookup,false)).join(''));
+      shown+=page.length;
+      $('file-count').textContent=shown.toLocaleString('en-US')+' of '+filtered.length.toLocaleString('en-US')+' results';
+      if (focus) $('file-page').children[start]?.querySelector('summary').focus();
+      $('next-files').hidden = shown===filtered.length;
+    }
+    function select() {
+      const text=$('file-search').value.trim().toLowerCase();
+      filtered=matches.filter(r=>!text || r.target.repo.toLowerCase().includes(text) ||
+        r.parts.some(part=>part.path.name.toLowerCase().includes(text)));
+      $('file-page').replaceChildren();
+      shown=0;
+      append(false);
+    }
+    $('file-search').oninput=select;
+    $('next-files').onclick=()=>append(true);
+    select();
+  }
+  async function showSizes(lookup) {
+    openDialog('File sizes and hashes','<div id="size-list" role="status">Opening the saved file list…</div>');
+    const list = $('size-list');
+    try {
+      const library = await SavedFiles.load();
+      if (!$('dialog').open || !list.isConnected) return;
+      const matches = SavedFiles.find(library,lookup);
+      const what = lookup.repo || lookup.name || lookup.path;
+      const date = library.utc.slice(0,10);
+      list.removeAttribute('role');
+      const info = `<p><b>${esc(what)}</b><br>${esc(date)} snapshot · ${library.repos.toLocaleString('en-US')} repositories</p>`;
+      if (!matches.length) {
+        list.innerHTML = info+'<p>No match for that name or revision. You can still check a public link or local GGUF in the inspector.</p>';
+        return;
+      }
+      const note = '<p>Disk sizes exclude memory for context and working space. A Hub checksum can verify a download. It cannot tell you whether the file is safe.</p>';
+      list.innerHTML = info+note;
+      fileResults(list,matches,lookup);
+    } catch {
+      list.textContent = 'Could not open the saved catalog. Check your connection or try the offline kit in a browser with Web Crypto and gzip support.';
+    }
+  }
+  function relatedGuides(query) {
+    if (query.path || query.folder || query.revision!=='main') return [];
+    return Fit.familyGuides(query.repo.split('/')[1],s);
+  }
+  function matchedButton({source,build}) {
+    const plan = index.plan(build,s);
+    const status = plan?.status ?? 'unavailable';
+    const current = source.repo===s.repo && build.quant===s.quant;
+    const hint = plan ? unit(plan.total)+' · '+statuses[status]+(s.device==='gpu'?' in VRAM alone':'') :
+      s.device==='mac' && metalState!=='ready' ? 'No Metal plan' : 'No plan at '+ctxText(s.ctx);
+    const parts = build.files.length;
+    return `<button class="model exact" data-repo="${esc(source.repo)}" data-exact="${esc(build.quant)}" aria-current="${current}">
+      <span class="model-name">${esc(source.name)} · ${esc(build.quant)}</span>
+      <span class="exact-repo">${esc(source.repo)} · ${parts} ${parts===1?'file':'parts'}</span>
+      <span class="model-desc"><span class="dot ${status}"></span>${esc(hint)}</span>
+      <span class="plan-action">${current?'Selected':'Open plan →'}</span></button>`;
+  }
+  function renderAddress(choice) {
+    const {kind,query,label} = choice;
+    const reset = '<button class="outline" data-action="reset-search">Back to all models</button>';
+    const list = $('models');
+    $('model-count').textContent = '';
+    if (kind==='invalid') {
+      list.innerHTML = `<div class="empty specialized"><b>Check the model link</b>
+        <p>Paste a public Hugging Face model page, a GGUF file or folder, or an ID like <code>owner/repo:Q4_K_M</code>.</p>${reset}</div>`;
+      return;
+    }
+    const items = kind==='filename' ? choice.matches : kind==='inspect' ? [] : [choice];
+    if (!items.length) {
+      const guides = query && !label ? relatedGuides(query) : [];
+      const hint = label ? 'No exact match for '+esc(label)+' in this repository. Choose a file manually in the inspector.' :
+        query?.folder ? 'No unique build in this folder. Check the files in that folder with the inspector.' :
+        query?.path ? 'No memory plan for that file and revision. The inspector can read its header.' :
+        query ? 'The main grid has no plan for this repository at the requested revision.' :
+        'No exact filename match. Open a local file or paste its full Hugging Face link.';
+      const action = label ? 'Choose a file from this repository' : query ? 'Check this Hub link' : 'Check a local file';
+      list.innerHTML = `<div class="empty specialized"><b>${guides.length?'More ways to check this model':'Outside this snapshot'}</b><p>${hint}</p>
+        <a href="${esc(inspectorLink(query))}">${action} ${icon('up')}</a>
+        ${sizeButton(label ? null : choice.lookup || query)}
+        ${guides.length ? '<p>Related tools for this model family</p>'+guides.map(g=>link(g.href,g.text)).join('') : ''}
+        ${reset}</div>`;
+      return;
+    }
+    const note = {file:'Exact file',folder:'One build in this folder',label:'Exact build label',
+      repo:'Suggested build from this repository',base:'Suggested conversion of '+(query?.repo || ''),
+      filename:items.length===1?'Exact filename':'Several files have this name. Check the publisher.'};
+    const files = kind==='filename' ? choice.lookup : kind==='label' || kind==='base' ?
+      {repo:choice.source.repo,revision:choice.source.revision,path:choice.build.files[0].path} : query;
+    const detail = kind==='filename' ? 'A filename alone cannot verify the weights.' :
+      query.revision==='main' ? 'The live files may have changed.' : 'The revision matches.';
+    $('model-count').textContent = items.length;
+    list.innerHTML = `<div class="address-note"><b>${esc(note[kind])}</b>
+      <p>${index.data.snapshot} snapshot. ${detail}</p></div>
+      ${items.map(matchedButton).join('')}
+      ${sizeButton(files)}
+      <div class="address-note">${filter!=='all' ? '<p>Direct links show the requested file even when it exceeds your budget.</p>' : ''}
+      ${reset}</div>`;
+  }
   function renderModels() {
     const text = $('query').value;
-    let query;
-    try { query = GGUFInput.parseLink(text); } catch { /* Normal free-text search. */ }
-    let list = matching(text);
-    if (query?.path) {
-      // Never silently substitute a different build for an unindexed file.
-      list = list.filter(entry => entry.sources.some(source =>
-        source.repo.toLowerCase() === query.repo.toLowerCase() &&
-        (query.revision === 'main' || query.revision === source.revision) &&
-        source.variants.some(v => v.files.some(f => f.path === query.path))));
-    }
+    const choice = HubLink.search(index,s,text,GGUFInput);
+    if (choice) { renderAddress(choice); return; }
+    const list = matching(text);
     const active = selection();
-    const guides = list.length || query ? [] : Fit.familyGuides(text, s);
+    const guides = list.length ? [] : Fit.familyGuides(text, s);
     $('model-count').textContent = guides.length ? '' : list.length;
     if (guides.length) {
       const note = guides[0].href.endsWith('/identify/') ?
@@ -250,7 +388,7 @@
         <span class="model-name">${esc(item.name)}</span><span class="model-desc"><span class="dot ${status}"></span><span class="sr">${statuses[status]} </span>${hint}</span>
         <span class="model-count">${count} build${count === 1 ? '' : 's'}</span></button>`;
     }).join('') || `<div class="empty"><b>No matching models</b><p>Try a shorter name or clear the fit filter. This index covers ${index.data.counts.models} model names.</p><button class="outline" data-action="reset-search">Clear filters</button>
-      <a href="${esc(inspectorLink(query))}">${query ? 'Check this Hub link' : 'Check a file outside the index'} ${icon('up')}</a></div>`;
+      <a href="${esc(inspectorLink())}">Check a file outside the index ${icon('up')}</a></div>`;
   }
   function budgetSegments(build, plan) {
     const free = Math.max(plan.spare, 0);
@@ -644,11 +782,12 @@
     const {query,kind,source,build} = choice;
     if (kind==='inspect') {
       render();
-      const guides = !query.path && query.revision==='main' ? Fit.familyGuides(query.repo.split('/')[1],s) : [];
+      const guides = relatedGuides(query);
       openDialog('Outside this snapshot', `
-        <p class="hub-path">${esc(query.repo)} · ${esc(query.revision)}${query.path ? '<br>'+esc(query.path) : ''}</p>
-        <p>The index has no match for this ${query.path ? 'file' : 'repository'} at that revision. The inspector can check the public repository for GGUF files when you choose <b>Find files</b>.</p>
+        <p class="hub-path">${esc(query.repo)} · ${esc(query.revision)}${query.path || query.folder ? '<br>'+esc(query.path || query.folder) : ''}</p>
+        <p>The index has no unique match for this ${query.path ? 'file' : query.folder ? 'folder' : 'repository'} at that revision. The inspector can check the public repository for GGUF files when you choose <b>Find files</b>.</p>
         <p><a class="primary" id="open-inspector" href="${esc(inspectorLink(query))}">Continue in the inspector ${icon('up')}</a></p>
+        ${sizeButton(query)}
         ${guides.map(g=>'<p>Related guide · '+link(g.href,g.text)+'</p>').join('')}`);
       return;
     }
@@ -661,6 +800,7 @@
     const group = kind==='repo' ? 'this repository' :
       choice.publishers+' indexed '+(choice.publishers===1?'publisher':'publishers')+' for '+query.repo;
     const message = kind==='file' ? 'Matched the exact filename' :
+      kind==='folder' ? 'Matched the only build in this folder' :
       !plan ? 'No plan for this context in '+group :
       plan.spare<0 ? 'The smallest plan from '+group+' is '+unit(-plan.spare)+' over budget' :
       'Suggested a build from '+group;
@@ -773,12 +913,8 @@
     renderModels();
     $('models').scrollTop = 0;
   }
-  function pickFromSearch(repo) {
-    const source = index.repos.get(repo);
-    let query = $('query').value.trim().split('?')[0].split('#')[0];
-    try { query = decodeURIComponent(query); } catch { /* Leave invalid text as a literal. */ }
-    const build = source.variants.find(v => v.files.some(f => query.endsWith('/' + f.path) || query === f.path));
-    chooseRepository(repo, build?.quant);
+  function pickFromSearch(repo, quant) {
+    chooseRepository(repo, quant);
     showBrowser(false);
     if (window.matchMedia('(max-width:860px)').matches) $('result').scrollIntoView({block:'nearest'});
   }
@@ -825,7 +961,9 @@
     const d = button.dataset;
     if (d.action) return handleAction(d.action);
     if (!index) return;
-    if (d.repo) return pickFromSearch(d.repo);
+    if (d.sizes) return showSizes(JSON.parse(d.sizes));
+    if (d.sha) return copy(d.sha,'SHA-256 copied');
+    if (d.repo) return pickFromSearch(d.repo,d.exact);
     if (d.step) return step(d.step, Number(d.delta));
     if (d.filter) {
       filter = d.filter;
@@ -862,7 +1000,22 @@
       case 'sort': renderModels(); $('models').scrollTop = 0; break;
     }
   });
-  $('query').addEventListener('input', () => { renderModels(); $('models').scrollTop = 0; });
+  $('query').addEventListener('input', event => {
+    const field = event.target;
+    // Keep URL parameters out of the input, links and browser history.
+    if (/^\s*https:\/\/(?:(?:www\.)?huggingface\.co|hf\.co)\//i.test(field.value)) {
+      const address = field.value.split(/[?#]/,1)[0];
+      if (address!==field.value) field.value = address;
+    }
+    renderModels();
+    $('models').scrollTop = 0;
+    if (event.inputType==='insertFromPaste') {
+      const choice = HubLink.search(index,s,field.value,GGUFInput);
+      if (['file','folder','label'].includes(choice?.kind) || choice?.matches?.length===1) {
+        $('models').querySelector('[data-exact]')?.click();
+      }
+    }
+  });
   // Keep the guide directory usable even if the calculator index is unavailable.
   function filterGuides() {
     const clean = text => text.toLowerCase().replace(/[^a-z0-9]+/g, ' ');
@@ -895,8 +1048,10 @@
     if (e.key === 'Escape' && $('browser').classList.contains('open')) showBrowser(false);
     if (e.key === 'Enter' && e.target === $('query') && !e.isComposing) {
       e.preventDefault();
-      $('models').querySelector('[data-repo],.empty a')?.focus();
-      $('models').querySelector('[data-repo]')?.click();
+      const matches = $('models').querySelectorAll('[data-repo]');
+      const target = matches[0] ?? $('models').querySelector('.empty a,.size-option button');
+      target?.focus();
+      if (matches.length===1 || (matches.length && !target.dataset.exact)) target.click();
     }
     if ((e.key === '/' && !['INPUT','SELECT'].includes(e.target.tagName)) || ((e.ctrlKey || e.metaKey) && e.key === 'k')) {
       e.preventDefault(); showBrowser(true); $('query').select();

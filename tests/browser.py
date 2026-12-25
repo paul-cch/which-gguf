@@ -54,10 +54,22 @@ def exercise(browser, width):
     if width < 860:
         page.locator("[data-action=browse]").click()
     search = page.locator("#query")
+    repo = "unsloth/Qwen4-35B-A3B-GGUF"
+    search.fill(f"https://hf.co/{repo}/tree/{'f' * 40}")
+    expect(page.locator("#models [data-repo]")).to_have_count(0)
+    search.fill(f"https://hf.co/{repo}/tree/main/UD-Q4_K_M")
+    expect(page.locator("#models [data-repo]")).to_contain_text("UD-Q4_K_M")
+    search.fill(f"-hf {repo}:ud-q4_k_m")
+    expect(page.locator("#models [data-repo]")).to_contain_text("UD-Q4_K_M")
     search.fill(
         "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/blob/main/"
         "UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf"
     )
+    expect(page.locator("#models [data-repo]")).to_contain_text("UD-Q4_K_M")
+    page.locator("#models [data-sizes]").click()
+    expect(page.locator(".saved-row")).to_contain_text("2 numbered parts")
+    expect(page.locator(".file-hash")).to_have_count(2)
+    page.keyboard.press("Escape")
     search.press("Enter")
     assert not page.locator(".right").evaluate("el => el.inert")
     expect(page.locator("#quant")).to_have_value("UD-Q4_K_M")

@@ -102,6 +102,35 @@ label,.label{display:flex;align-items:center;gap:5px;font-weight:570;color:var(-
 .specialized a{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:13px 10px;margin:6px 0;background:#f0f7f4;border-radius:8px;line-height:1.55;font-weight:600}
 .specialized a svg{flex:none}
 .specialized button{margin:18px 0 0}
+.address-note{padding:14px 12px;color:var(--muted);font-size:13px;line-height:1.55;overflow-wrap:anywhere}
+.address-note b{color:var(--ink);font-weight:650}
+.address-note p{margin:4px 0 9px}
+.model.exact{border:1px solid var(--line);margin:3px 0;grid-template-columns:minmax(0,1fr);row-gap:7px}
+.model.exact .model-name,.exact-repo{overflow-wrap:anywhere;white-space:normal;line-height:1.5}
+.model.exact .model-desc{color:var(--ink);font-size:13px}
+.model.exact .dot{flex:none}
+.model.exact .plan-action{color:var(--green);font-weight:620;font-size:13px;margin-top:3px}
+.model.exact[aria-current=true] .plan-action{color:var(--ink)}
+.exact-repo{font-size:12px;color:var(--muted)}
+.size-option{margin:12px;line-height:1.55}
+.specialized .size-option,#modal-body .size-option{margin:12px 0}
+.size-option button{margin:0;white-space:normal;height:auto;min-height:38px;text-align:left}
+.size-option small,.saved-row small{display:block;color:var(--muted);font-size:12px;margin:6px 0}
+.saved-row{border:1px solid var(--line);border-radius:11px;margin:8px 0;overflow-wrap:anywhere}
+.saved-row summary{padding:12px 14px;cursor:pointer;font-weight:625}
+.saved-row summary small{font-weight:525;margin:4px 0 0}
+.saved-row[open] summary{background:#f4f8f5;border-radius:11px 11px 0 0}
+#size-list .saved-row p{margin:11px 14px}
+#size-list .saved-row p:not(.notice){display:flex;flex-wrap:wrap;gap:8px 16px}
+.saved-row ul{list-style:none;padding:0 14px;margin:0}
+.saved-row li{border-top:1px solid var(--line);padding:11px 0}
+.saved-row .file-hash{display:block;user-select:all;font:500 12px/1.6 var(--mono);color:var(--muted)}
+.saved-row .text-btn{padding:6px 0}
+.saved-row svg{width:13px;height:13px;margin-left:4px}
+.table-option{padding:10px 14px 14px;background:#f4f8f5;border-top:1px solid var(--line);border-radius:8px}
+.table-option ul{margin:8px 0 0;padding:0}
+#file-search{display:block;width:100%;margin:7px 0;padding:9px 10px;font-size:16px;border:1px solid #6b837a;border-radius:8px}
+#file-count{font-size:13px}
 .nav-inspect{color:var(--green)}
 #result,#matrix,#comparison{padding:24px 27px}
 .title{gap:13px;min-width:0;flex-wrap:wrap}

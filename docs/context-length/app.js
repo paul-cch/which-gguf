@@ -372,7 +372,7 @@
       apply({repo:s.repo,quant:b.quant,ram:ram.value,keep:keep.value,pair:cache,mode:mode.value});
       showLookup(false);
       const extra=b.files.length>1?' Includes all '+num(b.files.length)+' parts.':'';
-      const note=kind==='file'?'Matched the file.':kind==='base'?'Selected a conversion of this model.':'Selected one GGUF from this repository.';
+      const note=kind==='file'?'Matched the file.':kind==='folder'?'Matched the only build in this folder.':kind==='base'?'Selected a conversion of this model.':'Selected one GGUF from this repository.';
       $('match').textContent=note+extra+(cache===pair.value?'':' Showing '+P.label(pair.value)+' because this build needs matching formats.');
       repo.focus();
     };

@@ -2,7 +2,7 @@
 
 **Find a local LLM that fits your RAM or VRAM before you download it.** Pick your memory and context length, or paste a public Hugging Face link. Which GGUF? compares 2,185 builds and gives you the files and llama.cpp command for the one you choose.
 
-[Open the calculator](https://huggingface.co/spaces/paulccg/which-gguf) · [Check a GGUF file](https://paulccg-which-gguf.static.hf.space/inspect.html) · [Save a browser shortcut](https://paul-cch.github.io/which-gguf/#shortcut) · [Download the offline kit](https://github.com/paul-cch/which-gguf/releases/latest/download/which-gguf-offline.zip)
+[Open the calculator](https://huggingface.co/spaces/paulccg/which-gguf) · [Check a GGUF file](https://paulccg-which-gguf.static.hf.space/inspect.html) · [Save a browser shortcut](https://paul-cch.github.io/which-gguf/#shortcut) · [Download the offline kit](https://github.com/paul-cch/which-gguf/releases/download/gguf-browser-v1.9.0/which-gguf-offline.zip)
 
 [![Qwen3-4B-Instruct-2507 is 2.33 GiB on disk and needs 20.43 GiB of planned CPU memory at 128K. Qwen3.5-4B is 2.55 GiB on disk and needs 6.75 GiB. Both use Q4_K_M weights and an F16 cache.](media/cover.png)](https://paulccg-which-gguf.static.hf.space/#repo=unsloth/Qwen3-4B-Instruct-2507-GGUF&quant=Q4_K_M&ctx=131072&memory=16&reserve=3&kv=f16&device=cpu&pin=unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M&pin=unsloth/Qwen3.5-4B-GGUF:Q4_K_M)
 
@@ -20,6 +20,8 @@ Say you have **16 GiB of RAM** and leave 3 GiB for the OS and other apps. Both f
 | A graphics card | [Split a model between GPU and RAM](https://paul-cch.github.io/which-gguf/moe/) · [Compare coding models](https://paul-cch.github.io/which-gguf/coding-models/split/) · [Check your own GPU](#device-check) |
 | A file or a link | [Inspect a GGUF](https://paul-cch.github.io/which-gguf/inspect.html) · [Compare two builds](https://paul-cch.github.io/which-gguf/gguf-diff/) · [Find reusable shards](https://paul-cch.github.io/which-gguf/identify/#reuse) |
 | A model that already runs | [Read a speed test](https://paul-cch.github.io/which-gguf/llama-bench/) · [Check the actual cache type](https://paul-cch.github.io/which-gguf/coding-models/cache/) · [Test tool calls](https://paul-cch.github.io/which-gguf/tool-calls/) |
+
+**Already have a file in mind?** Paste a Hugging Face URL, filename or `-hf unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M` into the search box. Even a link to part two selects the whole build. [File sizes and hashes](GUIDE.md#paste-a-file-or-a-command) covers 23,926 files from 1,124 repositories, including files without a memory plan.
 
 The [**Will it fit?** bookmark](https://paul-cch.github.io/which-gguf/#shortcut) remembers your memory and context settings. Click it on a public Hugging Face model page to open the picker. Choose **Files & details** to copy a command pinned to the file revision. **Compare** keeps up to four files side by side.
 

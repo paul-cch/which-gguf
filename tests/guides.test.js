@@ -44,6 +44,20 @@ test('family searches preserve supported settings without sending search terms o
   assert.match(Fit.familyGuides('ollama list',Fit.defaults)[0].href,/\/identify\/$/);
 });
 
+test('the Neutrino CPU guide carries the available RAM, context and KV format',()=>{
+  const cpu = require('../docs/neutrino-cpu/cpu.js');
+  const setup={...Fit.defaults,ctx:262144,memory:12.5,reserve:1.75,kv:'q8_0'};
+  for (const [term,file] of [['Neutrino-2','packed'],['Neutrino-2-Trellis','packed'],['Neutrino-2-GGUF','stock']]) {
+    const [main,image,split]=Fit.familyGuides(term,setup);
+    const u=new URL(main.href);
+    assert.deepEqual(cpu.parse(u.hash), {ram:'10.75',ctx:'131072',key:'q8_0',val:'q8_0',file});
+    assert.match(image.href,/neutrino-cpu\/vision\/$/);
+    assert.match(split.href,/neutrino-2\/$/);
+    assert.doesNotMatch(Fit.familyGuides(term,{...setup,device:'gpu'})[0].href,/ram=/);
+  }
+  assert.deepEqual(Fit.familyGuides('neutrino-2.gguf',setup),[]);
+});
+
 test('specialist calculators open the exact selected files, context and cache', () => {
   let total = 0;
   const digests = parts => parts.map(f => f.sha256);

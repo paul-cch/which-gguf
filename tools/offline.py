@@ -98,8 +98,9 @@ def build(source, *, kit=False):
                 .replace('font-src \'self\'', 'font-src data:')
                 .replace('img-src \'self\'', 'img-src data:'))
     page = re.sub(r'  <link rel="preload".*?\n', "", page)
-    scripts = re.findall(r'  <script defer src="([\w-]+\.js)"></script>', page)
-    page = re.sub(r'  <script defer src="[\w-]+\.js"></script>\n', "", page)
+    script_tag = r'  <script defer src="((?:identify/)?[\w-]+\.js)"></script>'
+    scripts = re.findall(script_tag, page)
+    page = re.sub(script_tag + r"\n", "", page)
     page = page.replace('"icon.svg"', f'"{uri("icon.svg", "image/svg+xml")}"')
     for sheet in re.findall(r'<link rel="stylesheet" href="([\w/-]+\.css)">', page):
         css = read(sheet)
@@ -157,6 +158,8 @@ def build(source, *, kit=False):
         if source == "index.html":
             metal = read("apple-metal.json.gz").replace("<", "\\u003c")
             script += f"window.OFFLINE_METAL={metal};\n"
+            files = json.dumps(read("identify/catalog.js")).replace("<", "\\u003c")
+            script += f"window.OFFLINE_FILES={files};\n"
             page = page.replace('href="mtp/index.html"', 'href="mtp.html"')
             if kit:
                 page = page.replace('href="mac/index.html"', 'href="mac.html"')
