@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+# Launch Loyal's TQ1_G file with its own Linux CPU build.
+set -euo pipefail
+export PATH=/usr/bin:/bin
+root="$(cd -- "$(dirname -- "$0")" && pwd -P)"
+printf '%s\n' 'Powered by Loyal Puli 1.5 by Loyal (https://loyal.ai)' >&2
+usage() {
+ cat <<'HELP'
+  ./puli --plan          show CPU memory estimates, no GGUF needed
+  ./puli --verify        check the full local GGUF and this bundle
+  ./puli 'question'      one reply
+  ./puli                 interactive chat
+  ./puli --server        serve the local API at 127.0.0.1:8080
+  ./puli --version       show the patched llama.cpp version
+
+MODEL defaults to ./Loyal-Puli-1.5-30B-TQ1_G.gguf in your current directory.
+Set CTX (default 2048), KV (f16, q8_0 or q4_0), THREADS (4), LIMIT (512)
+and PORT (8080). KV can also be a key:value pair like q8_0:q4_0.
+The server uses the max_tokens in each request. See USAGE.md for examples.
+HELP
+}
+fail() { printf '%s\n' "$*" >&2; exit 2; }
+if (( $# > 1 )); then usage >&2; exit 2; fi
+case "${1:-}" in
+ --help|-h) usage; exit 0 ;;
+ --plan|--verify|--version|--server) ;;
+ --*) fail 'Unknown option. Try ./puli --help.' ;;
+esac
+if ! (cd "$root" && sha256sum --quiet --strict --check SHA256SUMS); then
+ echo 'Bundle checksum failed. Extract the archive into a fresh directory.' >&2
+ exit 1
+fi
+ctx="${CTX:-2048}"
+threads="${THREADS:-4}"
+limit="${LIMIT:-512}"
+port="${PORT:-8080}"
+cache="${KV:-f16}"
+for n in "$ctx" "$threads" "$limit" "$port"; do
+ [[ "$n" =~ ^[1-9][0-9]{0,5}$ ]] || fail 'Use positive integers for CTX, THREADS, LIMIT and PORT.'
+done
+case "$ctx" in
+ 2048|4096|8192|16384|32768|65536|131072) ;;
+ *) fail 'Use a power of two from 2048 to 131072 for CTX.' ;;
+esac
+((threads <= 128 && limit < ctx && port <= 65535)) || fail 'Use up to 128 threads, LIMIT below CTX and PORT up to 65535.'
+[[ "$cache" =~ ^(f16|q8_0|q4_0)(:(f16|q8_0|q4_0))?$ ]] || fail 'Use f16, q8_0, q4_0 or a pair like q8_0:q4_0 for KV.'
+key="${cache%%:*}"
+value="${cache##*:}"
+if [[ "${1:-}" = --plan ]]; then
+ awk -F, -v k="$key" -v v="$value" -v n="$ctx" '
+   $1==k && $2==v && $3==n {
+     printf "TQ1_G, %d positions, %s keys and %s values. One chat slot.\n", n, k, v
+     printf "Model %.1f MiB + context %.1f MiB + compute %.1f MiB\n", $4/1048576, $5/1048576, $6/1048576
+     printf "Chat %.2f GiB. Separate llama-fit-params estimate %.2f GiB.\n", $7/1073741824, $9/1073741824
+     found++
+   }
+   END {if (found!=1) exit 1}
+ ' "$root/memory.csv"
+ echo 'Estimates only. Leave RAM for the runtime, OS and other apps.'
+ exit 0
+fi
+model="${MODEL:-./Loyal-Puli-1.5-30B-TQ1_G.gguf}"
+if [[ "${1:-}" != --version ]]; then
+ [[ -f "$model" && -r "$model" && $(stat -Lc '%s' -- "$model") = 7603581504 ]] ||
+   fail 'Set MODEL to your local 7,603,581,504-byte Loyal-Puli-1.5-30B-TQ1_G.gguf.'
+ model="$(realpath -e -- "$model")"
+ if [[ "${1:-}" = --verify ]]; then
+  [[ $(sha256sum < "$model" | cut -d' ' -f1) = e6005c21f57c8383d57fb9cb3c44c972dde7b3c69545af1fd8d9f3ce4c52182c ]] ||
+    fail 'GGUF checksum failed. Check the revision and the download.'
+  echo 'Bundle and GGUF checksums matched.'
+  exit 0
+ fi
+ [[ $(head -c 13175360 -- "$model" | sha256sum | cut -d' ' -f1) = 1d2c851b5f1d35abd1af273ceeb04cd67fc143396a4519434f0ac6f82a919f5f ]] ||
+   fail 'Wrong GGUF header. Run ./puli --verify.'
+fi
+[[ $(uname -sm) = 'Linux x86_64' ]] || fail 'This build needs x86-64 Linux.'
+for feature in sse4_2 avx avx2 fma f16c; do
+ grep -qw "$feature" /proc/cpuinfo || fail "This build needs $feature."
+done
+cd -- "$root/bin"
+clean=(env -i "HOME=${HOME:-/nonexistent}" "TERM=${TERM:-dumb}" PATH=/usr/bin:/bin LC_ALL=C.UTF-8
+       HF_HUB_OFFLINE=1 HF_HUB_DISABLE_TELEMETRY=1 "OMP_NUM_THREADS=$threads" OMP_WAIT_POLICY=PASSIVE)
+if [[ "${1:-}" = --version ]]; then exec "${clean[@]}" ./llama-cli --version; fi
+args=(--offline -m "$model" -ngl 0 --device none --fit off --no-warmup
+      --no-repack --load-mode mmap -np 1 -c "$ctx" -b 512 -ub 128 -fa on
+      -ctk "$key" -ctv "$value" -t "$threads" -tb "$threads" --jinja
+      --chat-template-kwargs '{"reasoning_effort":"low"}')
+if [[ "${1:-}" = --server ]]; then
+ exec "${clean[@]}" ./llama-server "${args[@]}" --host 127.0.0.1 --port "$port" --cache-ram 0 --no-webui
+fi
+if [[ $# = 1 ]]; then
+ exec "${clean[@]}" ./llama-cli "${args[@]}" --simple-io --single-turn --no-escape --color off --no-display-prompt --temp 0 --seed 44 -n "$limit" -p "$1"
+fi
+exec "${clean[@]}" ./llama-cli "${args[@]}" -n "$limit"

@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Loyal Puli 1.5 · Compare GGUF RAM and test 500K or 1M tokens</title>
-  <meta name="description" content="Check your Puli file locally. Compare RAM for five GGUFs, run the 6.98 GB packed weights on a CPU or try 500K and 1M prompts on CUDA.">
+  <title>Loyal Puli 1.5 · Run TQ1_G on Linux and compare six GGUFs</title>
+  <meta name="description" content="Run the 7.60 GB TQ1_G on Linux without compiling llama.cpp. Compare RAM for six Puli GGUFs, check a local file or try a 1M-token prompt on CUDA.">
   <meta name="theme-color" content="#113c36">
   <link rel="canonical" href="https://paul-cch.github.io/which-gguf/loyal-puli-1-5/">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Run Loyal Puli 1.5 on a CPU">
-  <meta property="og:description" content="Check your Puli version, compare the packed files and GGUF, then copy a Linux command. No model upload.">
+  <meta property="og:description" content="Run the 7.60 GB TQ1_G with a prebuilt Linux kit. Compare six GGUFs with the original 6.98 GB packed file.">
   <meta property="og:image" content="https://paul-cch.github.io/which-gguf/loyal-puli-1-5/cover.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="../icon.svg" type="image/svg+xml">
@@ -30,11 +30,11 @@
   <div class="intro">
     <p class="eyebrow">Linux &nbsp; / &nbsp; Text only &nbsp; / &nbsp; 30B</p>
     <h1>Run Loyal Puli 1.5 on a CPU</h1>
-    <p>Use the 6.98 GB packed weights on AVX2 Linux or compare five GGUFs for llama.cpp. Already have a file? Check which build it is before downloading another.</p>
-    <p class="jumps"><a href="#cuda">CUDA cache calculator ↓</a> <a href="#long">500K and 1M token tests ↓</a></p>
+    <p>Use the 6.98 GB packed weights on AVX2 Linux or compare six GGUFs for llama.cpp. Already have a file? Check which build it is before downloading another.</p>
+    <p class="jumps"><a id="try-tq" href="#layout=TQ1_G&amp;ctx=4096">Run the 7.60 GB GGUF ↓</a> <a href="#cuda">CUDA cache calculator ↓</a> <a href="#long">500K and 1M token tests ↓</a></p>
   </div>
   <p id="loading" role="status">Loading the CPU plans…</p>
-  <noscript><p>Use the <a href="https://github.com/paul-cch/which-gguf/tree/puli-cpu-v0.3.1/puli-cpu">packed runner instructions</a> or the <a href="https://huggingface.co/paulccg/Loyal-Puli-1.5-30B-GGUF">GGUF launcher</a> without JavaScript.</p></noscript>
+  <noscript><p>Use the <a href="https://github.com/paul-cch/which-gguf/tree/puli-tq1g-v1.0.0/tools/puli/ternary">TQ1_G CPU kit</a>, the <a href="https://github.com/paul-cch/which-gguf/tree/puli-cpu-v0.3.1/puli-cpu">packed runner instructions</a> or the <a href="https://huggingface.co/paulccg/Loyal-Puli-1.5-30B-GGUF">GGUF launcher</a> without JavaScript.</p></noscript>
   <div id="interactive" hidden>
     <section class="identify" aria-labelledby="check-title">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H5v20h7M14 2l5 5v4M14 2v6h5"/><circle cx="16" cy="16" r="4"/><path d="m19 19 3 3"/></svg>
@@ -50,19 +50,22 @@
       <div class="top"><h2 id="choose">Choose a format</h2><span>Download size</span></div>
       <div id="formats" role="group" aria-labelledby="choose">
         <button type="button" data-layout="packed" aria-pressed="true"><span>Original packed</span><strong>6.98 GB</strong><i style="--width:36.28%"></i><small>AVX2 Linux runner</small></button>
-        <button type="button" data-layout="gguf" aria-pressed="false"><span id="gguf-name">Q4_K_M GGUF</span><strong id="gguf-size">19.25 GB</strong><i style="--width:100%"></i><small>5 builds · llama.cpp</small></button>
+        <button type="button" data-layout="gguf" aria-pressed="false"><span id="gguf-name">Q4_K_M GGUF</span><strong id="gguf-size">19.25 GB</strong><i style="--width:100%"></i><small>6 builds · llama.cpp</small></button>
       </div>
       <div id="pick-gguf" class="controls" hidden>
         <label>GGUF file<select id="variant">
+          <option value="TQ1_G">Loyal · TQ1_G · 7.60 GB · CPU kit</option>
           <option value="Q4_K_M">Loyal · Q4_K_M · 16.94 GB</option>
           <option value="gguf" selected>Which GGUF? · Q4_K_M · 19.25 GB</option>
           <option value="Q5_K_M">Loyal · Q5_K_M · 19.81 GB</option>
           <option value="Q6_K">Loyal · Q6_K · 22.87 GB</option>
           <option value="Q8_0">Loyal · Q8_0 · 29.61 GB</option>
         </select></label>
-        <p>Two Q4_K_M files share a name. We keep them in different folders and check their SHA-256. <a href="https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B-GGUF#run-the-ternary-file">TQ1_G needs Loyal’s patch ↗</a></p>
+        <p id="file-guide">Two Q4_K_M files share a name. We keep them in different folders and check their SHA-256. <a href="https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B-GGUF#run-the-ternary-file">Loyal’s build instructions ↗</a></p>
+        <p id="try-guide" hidden>Have the GGUF already? You can use it in place. To try it without a compiler, <a id="open-tq" href="https://colab.research.google.com/github/paul-cch/which-gguf/blob/puli-tq1g-v1.0.0/tools/puli/ternary/quickstart.ipynb">open the CPU notebook ↗</a>.</p>
       </div>
       <p class="credit" id="credit"></p>
+      <p class="terms" id="ternary-note" hidden><strong>TQ1_G uses a patched llama.cpp.</strong> The Linux kit includes Loyal’s patch and a local chat server. With a 4K slot, the server peaked at <strong>7.55 GiB</strong> in a short test. <a href="#tested-tq">Check timings and replies ↓</a> <a href="https://github.com/paul-cch/which-gguf/releases/tag/puli-tq1g-v1.0.0">Download the kit ↗</a> · <a href="https://github.com/paul-cch/which-gguf/tree/puli-tq1g-v1.0.0/tools/puli/ternary">Build it yourself ↗</a></p>
       <p class="terms" id="official-note" hidden>I checked these plans with llama.cpp b13638 using headers only. For a local API with this file, follow <a href="https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B-GGUF#run-the-standard-files">Loyal’s llama-server instructions</a>.</p>
       <div class="controls" id="budget">
         <label>Installed RAM · GiB<input id="ram" type="number" step="any" min="1" max="4096" inputmode="decimal" value="16"></label>
@@ -70,7 +73,7 @@
         <label id="ctx-label" hidden>Context length<select id="ctx">
           <option value="2048">2K</option><option value="4096">4K</option><option value="8192">8K</option><option value="16384">16K</option><option value="32768">32K</option><option value="65536">64K</option><option value="131072">128K</option>
         </select></label>
-        <label id="kv-label" hidden>KV cache<select id="kv"><option value="f16">F16</option><option value="q8_0">Q8_0</option><option value="q4_0">Q4_0</option></select></label>
+        <label id="kv-label" hidden>KV cache<select id="kv"><option value="f16">F16</option><option value="q8_0">Q8_0</option><option value="q4_0">Q4_0</option><optgroup id="pairs" label="Keys / values" hidden disabled></optgroup></select></label>
       </div>
       <p class="issue" id="issue" role="alert" hidden></p>
       <div class="calculation" id="calculation">
@@ -85,7 +88,7 @@
         </div>
         <p id="advice" aria-live="polite"></p>
         <details id="compare" hidden>
-          <summary>Compare all five at these settings</summary>
+          <summary>Compare all six at these settings</summary>
           <table>
             <thead><tr><th scope="col">File</th><th scope="col">Buffers</th><th scope="col">After reserve</th></tr></thead>
             <tbody id="other-plans"></tbody>
@@ -99,7 +102,7 @@
         <label>Where are the files?<select id="files">
           <option value="download">Download them</option><option value="folder">In a local folder</option><option id="cache" value="cache">In the runner’s cache</option>
         </select></label>
-        <label>What should it do?<select id="run"><option value="chat">Verify and chat</option><option id="serve" value="api">Serve a local API</option><option value="check">Verify only</option></select></label>
+        <label>What should it do?<select id="run"><option value="chat">Verify and chat</option><option id="serve" value="api">Serve a local API</option><option value="check">Verify only</option><option id="only-plan" value="plan" disabled hidden>Check CPU without weights</option></select></label>
       </div>
       <p id="requirements"></p>
       <p class="terms">For adults. Read the <a href="https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B/blob/0a1513241ed08e53fcc3e6695f7bb0b69249c4a4/LICENSE-NAL.txt">license</a> and <a href="https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B/blob/0a1513241ed08e53fcc3e6695f7bb0b69249c4a4/USAGE_POLICY.md">usage policy</a> first. Keep the model credit visible. Section 11 restricts integration with Anthropic products and use of the weights and outputs.</p>
@@ -107,13 +110,21 @@
       <pre id="command" aria-label="Linux command" tabindex="0"></pre>
       <div class="buttons"><button class="primary" type="button" id="copy">Copy command</button><button class="outline" type="button" id="share">Copy settings link</button><a id="notebook" href="https://colab.research.google.com/github/paul-cch/which-gguf/blob/puli-cpu-v0.3.1/puli-cpu/quickstart-1.5.ipynb">Open notebook ↗</a></div>
       <p id="feedback" role="status"></p>
+      <details id="reuse-kit" hidden>
+        <summary>Start again offline</summary>
+        <p>Run this from the same directory after you’ve verified the full file once. It checks the runtime and GGUF header at startup. Choose “Verify only” to recheck the full file.</p>
+        <pre id="rerun" tabindex="0" aria-label="Offline command"></pre>
+        <button class="outline" type="button" id="copy-rerun">Copy offline command</button>
+        <p id="reuse-status" role="status"></p>
+      </details>
       <div id="client" hidden>
         <h3 id="client-title">Try a streamed answer</h3>
-        <p>Wait for <strong>Ready</strong>, then run this in another terminal. If you set a key, use the Python client below. Press Ctrl+C in the first terminal to stop the server.</p>
+        <p id="ternary-help" hidden>When the server is listening, run this in another terminal. Only people and apps you trust should have access to this computer. Press Ctrl+C in the first terminal to stop the server.</p>
+        <p id="server-help">Wait for <strong>Ready</strong>, then run this in another terminal. If you set a key, use the Python client below. Press Ctrl+C in the first terminal to stop the server.</p>
         <pre id="request" tabindex="0" aria-labelledby="client-title">curl --noproxy '*' -iN http://127.0.0.1:8123/v1/chat/completions \
   -H 'Content-Type: application/json' \
   -d '{"model":"loyal-puli-1.5-30b","messages":[{"role":"user","content":"What is 17 + 25? Reply with just the number."}],"stream":true,"max_tokens":16,"temperature":0,"seed":44}'</pre>
-        <div class="buttons"><button class="outline" type="button" id="copy-request">Copy request</button><a href="https://github.com/paul-cch/which-gguf/tree/puli-api-v0.2.0/tools/puli/server#python-client">Python client and API guide ↗</a></div>
+        <div class="buttons"><button class="outline" type="button" id="copy-request">Copy request</button><a id="api-client-link" href="https://github.com/paul-cch/which-gguf/tree/puli-api-v0.2.0/tools/puli/server#python-client">Python client and API guide ↗</a></div>
         <p id="client-status" role="status"></p>
       </div>
     </section>
@@ -173,7 +184,7 @@
       </table>
       <p class="terms" id="long-note">Each input includes the chat template. We allowed 512 reply tokens. Full KV covers the 13 full-attention layers in BF16. The last column counts extra input positions with the default prefill.</p>
     </div>
-    <p>With the default <code>--prefill 1024</code>, the runner processes the first half of each 2,048-token block again. <strong>Use <code>--prefill 2048</code> if memory permits.</strong> It removed that extra work in every trace. I counted the extra positions. I didn’t measure speed.</p>
+    <p>With the default <code>--prefill 1024</code>, the runner processes the first half of each 2,048-token block again. <strong>Use <code>--prefill 2048</code> if memory permits.</strong> It removed that extra work in every trace. I counted repeated positions and only timed the 2,048 setting on the A100.</p>
     <h3>Try the same lookup</h3>
     <p>Test the beginning, middle and end of a synthetic register. The kit makes six fixed prompts and scores a plain answer locally. Saving a prompt needs Python 3.11+ and no model. The long test needs the full checkpoint and a compatible NVIDIA GPU. You can <a href="#retrieval">try the shortest case on CPU</a>.</p>
     <div class="buttons"><a class="primary" href="https://github.com/paul-cch/which-gguf/releases/download/puli-cuda-v0.3.0/puli-context.pyz">Download test kit · 17 KB</a><a href="https://github.com/paul-cch/which-gguf/blob/three-codes-v1.0.0/tools/puli/context/long.md">Instructions, checksum and results ↗</a></div>
@@ -191,13 +202,15 @@
   </section>
   <section class="evidence" aria-labelledby="proof">
     <h2 id="proof">What ran on a CPU?</h2>
+    <p id="tested-tq"><strong>Loyal’s 7.60 GB TQ1_G.</strong> The Linux server answered all eight short questions correctly and streamed the same addition answer. It returned three codes in order from 185 records. Peak RAM was <strong>7.55 GiB</strong> with a 4K F16 slot. The plan for buffers alone was 7.25 GiB.</p>
+    <p>On four virtual CPU threads, the median short reply took <strong>104 seconds</strong>. The 2,048-token lookup took <strong>15 min 27 s</strong>. I ran each once with the patched b13449 build. These checks cover one Linux machine. <a href="https://github.com/paul-cch/which-gguf/tree/puli-tq1g-v1.0.0/tools/puli/ternary#cpu-results">See each result and rerun the tests</a> · <a href="#layout=TQ1_G&amp;ctx=4096&amp;run=api">Get the server command</a></p>
     <p><strong>Packed weights.</strong> I asked the model to add 17 and 25 and name Japan’s capital. It got both right. Under a 2,100 MiB memory limit, checking files, loading and answering took <strong>598.9 seconds</strong>. Compact mode can keep working by rereading weights from disk. Leave enough RAM for the weights if you want to chat.</p>
-    <p id="retrieval"><strong>Three codes in a register.</strong> The default CPU command found all three codes in order in <strong>9 tokens</strong>. With <code>--think low</code>, it used all 96 allowed tokens and found none. I used the same question both times. The default adds three tokens to the 512-token input to start the answer. <a href="https://github.com/paul-cch/which-gguf/tree/main/tools/puli#short-retrieval-test">Run both versions</a>.</p>
-    <p><strong>Which GGUF? Q4_K_M.</strong> All eight short prompts produced answers in llama.cpp b13638. The model got seven right and missed a request to copy <code>K7Q9</code>. I used a 2K context, a shared prefix, greedy decoding and the direct answer channel. Those checks cover short answers on a Linux CPU. I haven’t tested a Mac or GPU.</p>
+    <p id="retrieval"><strong>Three codes in a register.</strong> The default packed CPU command found all three codes in order in <strong>9 tokens</strong>. With <code>--think low</code>, it used all 96 allowed tokens and found none. I used the same question both times. The default adds three tokens to the 512-token input to start the answer. <a href="https://github.com/paul-cch/which-gguf/tree/main/tools/puli#short-retrieval-test">Run both versions</a>.</p>
+    <p><strong>Which GGUF? Q4_K_M.</strong> All eight short prompts produced answers in llama.cpp b13638. The model got seven right and missed a request to copy <code>K7Q9</code>. I used a 2K context, a shared prefix, greedy decoding and the direct answer channel. These checks cover short answers on a Linux CPU. I haven’t tested this GGUF on a Mac or GPU.</p>
     <p><strong>Local API.</strong> I tested the original weights and GGUF with the <a href="https://github.com/paul-cch/which-gguf/releases/tag/puli-api-v0.2.0">same server</a>. Both returned 42 directly and by stream, then Tokyo in a conversation with history. <a href="https://github.com/paul-cch/which-gguf/blob/puli-api-v0.2.0/data/puli-api-v0.2.0.json">See the request results</a> and the <a href="https://github.com/paul-cch/which-gguf/blob/main/data/puli-1.5-api-compact-v0.3.1.json">retest with CPU runner 0.3.1</a>.</p>
     <ul class="checks" id="checks" aria-label="Eight GGUF prompt results" hidden></ul>
     <details>
-      <summary>Why is the GGUF larger?</summary>
+      <summary>Why is the 19.25 GB Q4_K_M larger?</summary>
       <p>Loyal packs five ternary weights into a byte for most projections. The AVX2 runner reads those codes directly. For llama.cpp I reversed the input rotation, restored the learned scales and quantized the matrices again. That makes the file larger and adds rounding error.</p>
     </details>
     <details>
@@ -206,9 +219,9 @@
     </details>
     <details>
       <summary>What does the local file check prove?</summary>
-      <p>It compares the size and SHA-256 of up to 64 KiB. Loyal’s Q5, Q6 and Q8 files share the same prefix. Their sizes tell them apart even if you renamed the file. The rest could still be incomplete or damaged. Use “Verify only” for a standard GGUF on Linux. No filename or file data enters a shared link.</p>
+      <p>It compares the size and SHA-256 of up to 64 KiB. Loyal’s Q5, Q6 and Q8 files share the same prefix. Their sizes tell them apart even if you renamed the file. The rest could still be incomplete or damaged. Choose “Verify only” for a full checksum on Linux. No filename or file data enters a shared link.</p>
     </details>
-    <p class="sources"><a href="https://github.com/paul-cch/which-gguf/tree/puli-cpu-v0.3.1/puli-cpu">CPU source</a> · <a href="https://github.com/paul-cch/which-gguf/tree/puli-cpu-v0.3.1/tools/puli">Reproduce the checks</a> · <a href="https://huggingface.co/paulccg/Loyal-Puli-1.5-30B-GGUF/blob/main/memory.csv">24 conversion plans</a> · <a href="https://github.com/paul-cch/which-gguf/blob/puli-cpu-v0.3.1/data/puli-1.5-loyal-memory.csv">84 Loyal plans</a> · <a href="https://github.com/paul-cch/which-gguf/blob/main/data/puli-signatures.csv">File signatures</a></p>
+    <p class="sources"><a href="https://github.com/paul-cch/which-gguf/tree/puli-cpu-v0.3.1/puli-cpu">CPU source</a> · <a href="https://github.com/paul-cch/which-gguf/tree/puli-cpu-v0.3.1/tools/puli">Reproduce the checks</a> · <a href="https://huggingface.co/paulccg/Loyal-Puli-1.5-30B-GGUF/blob/main/memory.csv">24 conversion plans</a> · <a href="https://github.com/paul-cch/which-gguf/blob/puli-cpu-v0.3.1/data/puli-1.5-loyal-memory.csv">84 standard plans</a> · <a href="https://github.com/paul-cch/which-gguf/blob/puli-tq1g-v1.0.0/tools/puli/ternary/memory.csv">63 TQ1_G plans</a> · <a href="https://github.com/paul-cch/which-gguf/blob/main/data/puli-signatures.csv">File signatures</a></p>
   </section>
   <footer>
     <p>Powered by Loyal Puli 1.5 by <a href="https://loyal.ai">Loyal</a> using the original weights and quantized activations. The mixed Q4_K_M GGUF is based on Loyal Puli 1.5 by <a href="https://loyal.ai">Loyal</a>. Which GGUF? is independent.</p>

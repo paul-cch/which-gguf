@@ -1,0 +1,20 @@
+Powered by Loyal Puli 1.5 by Loyal (https://loyal.ai).
+This independent CPU runtime includes no model weights.
+
+Base: llama.cpp b13449, copyright the ggml authors, MIT.
+https://github.com/ggml-org/llama.cpp/tree/0e66caddc718cfabf35b7c04c4097a8cfa26eb4e
+Loyal supplied the TQ1_G patch. It changes the type system, readers,
+Muse Glimmer graph, CPU and Metal kernels and related tests. This build
+uses only the CPU backend.
+https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B-GGUF/blob/1942c4667ec1ac4ba2c64513739f3b99390ab983/llama.cpp-puli-tq1g.patch
+
+Which GGUF? added the CLI credit to the four entry points, the API credit
+to tools/server/server-http.cpp, and the launcher, instructions and plans.
+The included patched.json records hashes of all changed source files.
+The model is subject to Loyal's NAL and the underlying Muse Glimmer
+license and usage policy. See licenses/loyal/. Anthropic and its direct
+or indirect subsidiaries have no permission under the NAL. See Section
+11 for restrictions on use with Anthropic products. Keep the credit in
+all user interfaces, API responses and unattended logs.
+
+https://github.com/paul-cch/which-gguf

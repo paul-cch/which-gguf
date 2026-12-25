@@ -24,7 +24,9 @@ tags:
 
 **There are two files called `Loyal-Puli-1.5-30B-Q4_K_M.gguf`.** This one is **19.25 GB**. [Loyal’s release](https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B-GGUF) is **16.94 GB**. Keep this one in `Puli-GGUF` and Loyal’s in `Loyal-GGUF`. [Check which file you have](https://paul-cch.github.io/which-gguf/loyal-puli-1-5/) using its size and first 64 KiB, then verify the full checksum.
 
-At 2K with F16 cache, llama.cpp plans **18.13 GiB** for this conversion and **15.97 GiB** for [Loyal’s Q4](https://paul-cch.github.io/which-gguf/loyal-puli-1-5/#layout=Q4_K_M&ram=24&reserve=3&ctx=2048&kv=f16). Leave extra room for the runtime and OS. I tested answers on this conversion only. The [7.60 GB TQ1_G file](https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B-GGUF#run-the-ternary-file) requires Loyal’s llama.cpp patch.
+At 2K with F16 cache, llama.cpp plans **18.13 GiB** for this conversion and **15.97 GiB** for [Loyal’s Q4](https://paul-cch.github.io/which-gguf/loyal-puli-1-5/#layout=Q4_K_M&ram=24&reserve=3&ctx=2048&kv=f16). Leave extra room for the runtime and OS. Of the two Q4 files, I tested answers only on this 19.25 GB conversion.
+
+**Need a smaller file?** [Loyal’s 7.60 GB TQ1_G](https://paul-cch.github.io/which-gguf/loyal-puli-1-5/#layout=TQ1_G&ctx=4096) needs a patched llama.cpp. The [9.8 MB Linux CPU kit](https://github.com/paul-cch/which-gguf/tree/puli-tq1g-v1.0.0/tools/puli/ternary) includes the patch, chat and a local API. The 2K F16 plan is **7.22 GiB**. With a 4K slot, the server peaked at **7.55 GiB** on eight short questions, a streamed repeat and a 2,048-token lookup. A short answer took 104 seconds at the median on four CPU threads. [Checks and timings](https://paul-cch.github.io/which-gguf/loyal-puli-1-5/#tested-tq). Powered by Loyal Puli 1.5 by [Loyal](https://loyal.ai).
 
 [Check your RAM and copy a command](https://paul-cch.github.io/which-gguf/loyal-puli-1-5/#layout=gguf&ram=24&reserve=3&ctx=2048&kv=f16) · [Identify a local Puli file](https://paul-cch.github.io/which-gguf/loyal-puli-1-5/)
 

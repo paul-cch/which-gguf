@@ -39,6 +39,35 @@ def memory(rows, end):
     return plans
 
 
+def ternary_plans():
+    folder = Path(__file__).resolve().parent / "ternary"
+    plans = {}
+    types = ("f16", "q8_0", "q4_0")
+    with (folder / "memory.csv").open(newline="", encoding="utf-8") as f:
+        for row in csv.DictReader(f):
+            key, value = row["key"], row["value"]
+            kv = key if key == value else f"{key}:{value}"
+            ctx = int(row["positions"])
+            triple = [
+                int(row[k])
+                for k in ("model_bytes", "context_bytes", "chat_compute_bytes")
+            ]
+            if (
+                key not in types
+                or value not in types
+                or min(triple) <= 0
+                or sum(triple) != int(row["chat_total_bytes"])
+                or ctx in plans.get(kv, {})
+            ):
+                raise ValueError("Check the TQ1_G CPU plan")
+            plans.setdefault(kv, {})[ctx] = triple
+    if len(plans) != 9 or any(
+        set(rows) != {2**i for i in range(11, 18)} for rows in plans.values()
+    ):
+        raise ValueError("Check TQ1_G coverage")
+    return plans
+
+
 def guide():
     plans = memory(table("puli-1.5-memory.csv"), 19)
     signatures = []
@@ -72,13 +101,15 @@ def guide():
             raise ValueError("Check Loyal file signatures")
         if kind in formats:
             report = memory([x for x in rows if x["quant"] == kind], 18)
-            if any(
-                not n - 17 * 2**20 < value[0] < n
-                for series in report.values()
-                for value in series.values()
-            ):
-                raise ValueError("Unexpected tensor size")
-            official[kind] = {"bytes": n, "sha256": item["sha256"], "plans": report}
+        else:
+            report = ternary_plans()
+        if any(
+            not n - 17 * 2**20 < value[0] < n
+            for series in report.values()
+            for value in series.values()
+        ):
+            raise ValueError("Unexpected tensor size")
+        official[kind] = {"bytes": n, "sha256": item["sha256"], "plans": report}
     batch = json.loads((DATA / "puli-1.5-batch.json").read_bytes())
     compact = json.loads((DATA / "puli-1.5-compact-v0.3.1.json").read_bytes())
     if (
@@ -100,6 +131,9 @@ def guide():
         "plans": plans,
         "official": official,
         "revision": source["revision"],
+        "installer": hashlib.sha256(
+            (Path(__file__).resolve().parent / "ternary" / "setup_puli.py").read_bytes()
+        ).hexdigest(),
         "signatures": signatures,
         "gguf": GGUF,
         "checks": {c["case"]: c["matches"] for c in batch["cases"]},

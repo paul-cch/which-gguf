@@ -6,8 +6,9 @@ const PuliPlan = (() => {
   const caches = ['f16','q8_0','q4_0'];
   const defaults = {layout:'packed',ram:16,reserve:3,ctx:2048,kv:'f16',files:'download',run:'chat'};
   const official = ['Q4_K_M','Q5_K_M','Q6_K','Q8_0'];
+  const mixed = caches.flatMap(k=>caches.filter(v=>v!==k).map(v=>k+':'+v));
   const revision = '1942c4667ec1ac4ba2c64513739f3b99390ab983';
-  const choices = {layout:['packed','gguf',...official],kv:caches,files:['download','folder','cache'],run:['chat','check','api']};
+  const choices = {layout:['packed','gguf','TQ1_G',...official],kv:[...caches,...mixed],files:['download','folder','cache'],run:['chat','check','api','plan']};
   const wheel = 'https://github.com/paul-cch/which-gguf/releases/download/puli-cpu-v0.3.1/which_gguf_puli_cpu-0.3.1-cp312-cp312-linux_x86_64.whl#sha256=90c86902c953bf9de97eb8170aa449920af0368569511dba93b557b905a46c4d';
   const name = 'Loyal-Puli-1.5-30B-Q4_K_M.gguf';
   const repo = 'paulccg/Loyal-Puli-1.5-30B-GGUF';
@@ -28,9 +29,17 @@ const PuliPlan = (() => {
       if (params.getAll(key).length !== 1 || !raw.trim() || !valid(key,value)) invalid.push(key);
       else state[key] = value;
     }
+    if (state.layout !== 'TQ1_G' && mixed.includes(state.kv)) {
+      state.kv = defaults.kv;
+      invalid.push('kv');
+    }
     if (state.layout !== 'packed' && state.files === 'cache') {
       state.files = 'folder';
       invalid.push('files');
+    }
+    if (state.layout !== 'TQ1_G' && state.run === 'plan') {
+      state.run = 'check';
+      invalid.push('run');
     }
     if (official.includes(state.layout) && state.run === 'api') {
       state.run = 'check';
@@ -46,6 +55,7 @@ const PuliPlan = (() => {
   }
   function validate(s) {
     return Object.keys(defaults).every(key => valid(key,s[key])) &&
+      (s.layout === 'TQ1_G' || (!mixed.includes(s.kv) && s.run !== 'plan')) &&
       s.reserve < s.ram && !(s.layout !== 'packed' && s.files === 'cache') &&
       !(official.includes(s.layout) && s.run === 'api') &&
       !(s.layout === 'gguf' && s.run === 'api' && (s.ctx !== 2048 || s.kv !== 'f16'));
@@ -53,7 +63,7 @@ const PuliPlan = (() => {
   function budget(s, data) {
     if (!validate(s)) throw Error('Check the RAM, reserve and launch options.');
     const available = Math.floor((s.ram - s.reserve) * unit);
-    const source = official.includes(s.layout) ? data.official[s.layout] : data;
+    const source = s.layout === 'TQ1_G' || official.includes(s.layout) ? data.official[s.layout] : data;
     const [weights,kv,compute] = source.plans[s.kv][s.ctx];
     const plan = weights + kv + compute;
     const target = s.layout === 'packed' ? (s.run === 'api' ? 10 : 8) * unit : plan;
@@ -95,8 +105,34 @@ const PuliPlan = (() => {
     };
     return completed * cost(2048) + cost(tail);
   }
+  function ternaryCommand(s,data) {
+    const file = 'Loyal-Puli-1.5-30B-TQ1_G.gguf';
+    const installer = 'setup-puli-1.0.0.py';
+    const src = 'https://github.com/paul-cch/which-gguf/releases/download/puli-tq1g-v1.0.0/setup_puli.py';
+    if (data.revision !== revision || data.official.TQ1_G.sha256 !== 'e6005c21f57c8383d57fb9cb3c44c972dde7b3c69545af1fd8d9f3ce4c52182c' ||
+        data.installer !== '4dc6f299d7855f8532ebed4cfb6fe5bdc4f438632d5b4d42647dc4aab8b4c264') throw Error('Check the TQ1_G release.');
+    const download = s.files === 'download';
+    const local = (download ? './Puli/' : './Loyal-GGUF/') + file;
+    const plan = 'CTX='+s.ctx+' KV='+s.kv+' ';
+    const parts = [
+      '(test -f '+installer+' || (\n'+
+      '  tmp=$(mktemp ./.setup-puli.XXXXXXXX) || exit 1\n'+
+      '  trap \'rm -f -- "$tmp"\' EXIT\n'+
+      '  curl -fsSL --proto =https --proto-redir =https '+src+' -o "$tmp" &&\n'+
+      '  ln -T -- "$tmp" '+installer+'\n'+
+      '))',
+      "echo '"+data.installer+'  '+installer+"' | sha256sum --check -",
+      plan+'python3 -I '+installer+(s.run === 'plan' ? '' : download ? ' --weights' : ' --existing '+local)
+    ];
+    if (s.run === 'chat' || s.run === 'api') {
+      const serve = s.run === 'api';
+      parts.push(plan+(serve ? 'PORT=8123 ' : '')+'MODEL='+local+' ./Puli/puli-tq1g-linux-avx2/puli'+(serve ? ' --server' : ''));
+    }
+    return parts.join(' &&\n');
+  }
   function command(s, data) {
     if (!validate(s)) throw Error('Invalid settings');
+    if (s.layout === 'TQ1_G') return ternaryCommand(s,data);
     const api = s.run === 'api', parts = [];
     if (api) parts.push(
       '(test -e puli-server-0.2.0.pyz || curl -fsSL https://github.com/paul-cch/which-gguf/releases/download/puli-api-v0.2.0/puli-server.pyz -o puli-server-0.2.0.pyz)',
@@ -154,6 +190,6 @@ const PuliPlan = (() => {
     const [,,release,layout,kind] = match;
     return {release,layout,kind,prefixOnly:file.size > limit};
   }
-  return {unit,contexts,caches,defaults,parse,validate,budget,command,identify,cuda,cudaCommand,official,prefill};
+  return {unit,contexts,caches,defaults,parse,validate,budget,command,identify,cuda,cudaCommand,official,prefill,mixed};
 })();
 if (typeof module !== 'undefined') module.exports = PuliPlan;

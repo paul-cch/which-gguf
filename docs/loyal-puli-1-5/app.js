@@ -9,6 +9,9 @@
   const presses = [...document.querySelectorAll('[data-layout]')];
   const fields = ['ram','reserve','ctx','kv','run','files'];
   const labels = {addition:'Addition',capital:'Capital city',spanish:'Spanish',quantity:'Counting',field:'JSON field',color:'Color',sort:'Sorting',copy:'Copy code'};
+  const packedBook = $('notebook').href;
+  const cpuBook = $('open-tq').href;
+  const clientDefault = $('request').textContent;
   let layout = 'packed', data, serial = 0, matched = null;
   const gib = bytes => (bytes/F.unit).toFixed(2) + ' GiB';
   const mib = bytes => (bytes/2**20).toFixed(1) + ' MiB';
@@ -21,6 +24,13 @@
     layout = mode;
     const isGguf = mode !== 'packed', loyal = F.official.includes(mode);
     if (isGguf && $('files').value === 'cache') $('files').value = 'folder';
+    const ternary = mode === 'TQ1_G';
+    $('pairs').hidden = $('pairs').disabled = !ternary;
+    if (!ternary && F.mixed.includes($('kv').value)) $('kv').value = 'f16';
+    $('only-plan').hidden = $('only-plan').disabled = !ternary;
+    if (!ternary && $('run').value === 'plan') $('run').value = 'check';
+    $('file-guide').hidden = ternary;
+    $('ternary-note').hidden = $('try-guide').hidden = !ternary;
     $('serve').disabled = loyal;
     if (loyal && $('run').value === 'api') $('run').value = 'check';
     if (isGguf) $('variant').value = mode;
@@ -33,24 +43,37 @@
     $('cache').hidden = $('cache').disabled = isGguf;
     $('pick-gguf').hidden = $('compare').hidden = !isGguf;
     $('official-note').hidden = !loyal;
-    $('files-link').href = loyal ? official : isGguf ? model : original;
+    $('files-link').href = loyal || ternary ? official : isGguf ? model : original;
     const link = document.createElement('a');
     link.href = 'https://loyal.ai';
     link.textContent = 'Loyal';
-    const credit = loyal ? ['Powered by Loyal Puli 1.5 by ','. This is Loyal’s '+mode+' file.'] :
+    const credit = loyal || ternary ? ['Powered by Loyal Puli 1.5 by ','. This is Loyal’s '+mode+' file.'] :
       mode === 'gguf' ? ['Based on Loyal Puli 1.5 by ','. Which GGUF? restored the projections and quantized them to mixed Q4_K_M.'] :
       ['Powered by Loyal Puli 1.5 by ','. The CPU runner reads the packed weights in place and quantizes activations.'];
     $('credit').replaceChildren(credit[0], link, credit[1]);
   }
   function render(updateURL = true) {
     const s = state(), isGguf = s.layout !== 'packed', loyal = F.official.includes(s.layout);
-    const api = s.run === 'api', fixed = isGguf && api;
+    const ternary = s.layout === 'TQ1_G', split = F.mixed.includes(s.kv);
+    const api = s.run === 'api', fixed = s.layout === 'gguf' && api;
+    $('compare').hidden = !isGguf || split;
     $('ctx').disabled = $('kv').disabled = fixed;
     $('ctx-label').hidden = $('kv-label').hidden = !isGguf || fixed;
     $('budget').classList.toggle('four',isGguf && !fixed);
-    $('notebook').hidden = isGguf || api;
+    $('notebook').hidden = (isGguf && !ternary) || api;
+    $('notebook').href = ternary ? cpuBook : packedBook;
     const valid = F.validate(s);
-    $('client').hidden = $('security').hidden = !api || !valid;
+    const planOnly = ternary && s.run === 'plan';
+    $('files').disabled = planOnly;
+    $('reuse-kit').hidden = !valid || !ternary || !(s.run === 'chat' || api);
+    $('reuse-status').textContent = $('rerun').textContent = '';
+    $('client').hidden = !api || !valid;
+    $('security').hidden = !api || !valid || ternary;
+    $('server-help').hidden = $('api-client-link').hidden = ternary;
+    $('ternary-help').hidden = !ternary;
+    $('request').textContent = ternary ? clientDefault
+      .replace('"model":"loyal-puli-1.5-30b",','')
+      .replace('"max_tokens":16','"max_tokens":256,"chat_template_kwargs":{"reasoning_effort":"low"},"cache_prompt":false,"stream_options":{"include_usage":true}') : clientDefault;
     $('client-status').textContent = '';
     $('feedback').textContent = '';
     $('copy').disabled = $('share').disabled = !valid;
@@ -72,7 +95,7 @@
     if (isGguf) {
       const table = $('other-plans');
       table.replaceChildren();
-      for (const option of $('variant').options) {
+      for (const option of split ? [] : $('variant').options) {
         const name = option.value;
         const row = document.createElement('tr');
         const tally = F.budget({...s,layout:name,run:'check'},data);
@@ -104,7 +127,11 @@
         'The buffers fit this budget. Actual process memory also includes the tokenizer and other allocations.';
       if (b.available < b.weights) tip = 'The weights alone exceed your budget. Reducing the context won’t close that gap.';
       if (fixed) tip += ' The API uses a fixed 2K F16 context. Allow extra RAM for the server.';
-      if (!loyal && (s.ctx > 2048 || s.kv !== 'f16')) tip += ' This setting has an allocation plan only. The generation check used 2K with F16.';
+      if (ternary) {
+        tip += ' The estimates use the patched CPU build. Longer contexts can change the answer and take much longer to process.';
+        if (split) tip += ' Choose matching keys and values to compare all six files.';
+      }
+      if (!loyal && !ternary && (s.ctx > 2048 || s.kv !== 'f16')) tip += ' This setting has an allocation plan only. The generation check used 2K with F16.';
     } else {
       const goal = (api ? '10 GiB for the API' : '8 GiB for short prompts');
       tip = b.margin < 0 ? 'Below the suggested ' + goal + '. Rereading weights from disk can take minutes.' :
@@ -112,7 +139,17 @@
     }
     $('advice').textContent = tip;
     let req;
-    if (isGguf) {
+    if (ternary) {
+      req = 'Use x86-64 Linux with AVX2, FMA, F16C, SSE4.2, glibc 2.34+, GNU OpenMP, libstdc++ with GLIBCXX_3.4.30, curl and Python 3.10+. Start in a private folder. ';
+      if (planOnly) {
+        req += 'This checks your CPU and prints the memory plan. Only the installer and the 9.8 MB runtime download. You can try it without the 7.60 GB model.';
+      } else {
+        req += s.files === 'download' ? 'Allow 10 GB of free disk. The installer reuses a verified file in Puli. ' :
+          'Keep your GGUF in Loyal-GGUF. The installer reads it in place. ';
+        req += 'The 9.8 MB CPU kit goes in Puli. ' + (s.run === 'check' ? 'The check stops before inference.' :
+          api ? 'Use it only on a trusted machine. The API has no password.' : 'Type /exit to end chat.');
+      }
+    } else if (isGguf) {
       const folder = loyal ? 'Loyal-GGUF' : 'Puli-GGUF';
       const scratch = loyal ? Math.ceil(data.official[s.layout].bytes/F.unit)+2 : 20;
       req = s.files === 'download' ? 'Install the Hugging Face CLI and allow '+scratch+' GiB of free disk. ' :
@@ -128,13 +165,15 @@
     }
     if (api) req += ' Use curl in a trusted directory. Keep port 8123 on this computer.';
     $('requirements').textContent = req;
-    $('command').textContent = F.command(s,data);
+    const cmd = F.command(s,data);
+    $('command').textContent = cmd;
+    if (!$('reuse-kit').hidden) $('rerun').textContent = cmd.split('\n').pop();
     if (updateURL) {
       try { history.replaceState(null,'','#'+new URLSearchParams(s)); } catch (_) { /* Static iframes can restrict history. */ }
     }
   }
   function restore(event) {
-    const jumping = ['#cuda','#long'].includes(location.hash);
+    const jumping = ['#cuda','#long','#retrieval','#tested-tq'].includes(location.hash);
     if (jumping && event) return;
     const {state:s,invalid} = F.parse(location.hash);
     for (const k of fields) $(k).value = String(s[k]);
@@ -268,8 +307,11 @@
   async function copy(what) {
     const s = state();
     if (!F.validate(s)) return;
-    const request = what === 'request', status = $(request ? 'client-status' : 'feedback');
-    const text = request ? $('request').textContent : what === 'share' ? url+'#'+new URLSearchParams(s) : F.command(s,data);
+    const request = what === 'request', rerun = what === 'rerun';
+    const status = $(request ? 'client-status' : rerun ? 'reuse-status' : 'feedback');
+    const area = $(request ? 'request' : rerun ? 'rerun' : 'command');
+    const text = what === 'share' ? url+'#'+new URLSearchParams(s) : area.textContent;
+    if (!text) return;
     try {
       await navigator.clipboard.writeText(text);
       status.textContent = request ? 'Request copied.' : what === 'share' ? 'Settings link copied. Only the options above are included.' : 'Command copied.';
@@ -278,7 +320,6 @@
         $('feedback').textContent = text;
       } else {
         const range = document.createRange();
-        const area = $(request ? 'request' : 'command');
         area.focus();
         range.selectNodeContents(area);
         window.getSelection().removeAllRanges();
@@ -305,9 +346,9 @@
       if (result.layout === 'loyal') {
         const stock = F.official.includes(result.kind);
         $('match').textContent = 'Loyal Puli 1.5 · '+result.kind+' GGUF. The size and first 64 KiB match. '+
-          (stock ? 'Verify the full file before use.' : 'TQ1_G needs Loyal’s patched llama.cpp. The standard GGUF commands below won’t read it.');
+          (stock ? 'Verify the full file before use.' : 'Use the patched CPU kit below to verify the whole file.');
         $('loyal-files').hidden = false;
-        if (stock) {
+        if (stock || result.kind === 'TQ1_G') {
           $('select').textContent = 'Verify Loyal’s '+result.kind;
           $('select').hidden = false;
         }
@@ -333,7 +374,7 @@
     if (!res.ok) throw Error();
     data = await res.json();
     if (Object.keys(data.checks).length !== 8 || data.signatures.length !== 18 ||
-      F.official.some(name=>!data.official[name]?.plans) ||
+      [...F.official,'TQ1_G'].some(name=>!data.official[name]?.plans) ||
       F.caches.some(k=>F.contexts.some(n=>data.plans[k][n].length!==3))) throw Error();
     for (const [key,label] of Object.entries(labels)) {
       const li=document.createElement('li');
@@ -344,6 +385,10 @@
       $('checks').appendChild(li);
     }
     $('checks').hidden = false;
+    for (const pair of F.mixed) {
+      const [k,v] = pair.toUpperCase().split(':');
+      $('pairs').appendChild(new Option(k+' K / '+v+' V',pair));
+    }
     for (const id of fields) $(id).addEventListener('input',render);
     for (const button of presses) button.onclick=()=>{ choose(button.dataset.layout === 'gguf' ? $('variant').value : 'packed'); render(); };
     $('variant').onchange=()=>{ choose($('variant').value); render(); };
@@ -351,6 +396,7 @@
     $('copy').onclick=()=>copy('copy');
     $('share').onclick=()=>copy('share');
     $('copy-request').onclick=()=>copy('request');
+    $('copy-rerun').onclick=()=>copy('rerun');
     $('open').onclick=()=>$('local').click();
     $('local').onchange=()=>{
       const file=$('local').files[0];
@@ -360,7 +406,7 @@
     $('select').onclick=()=>{
       if (!matched || matched.release!=='1.5') return;
       const chosen = matched.layout === 'loyal' ? matched.kind : matched.layout;
-      if (!['gguf','packed',...F.official].includes(chosen)) return;
+      if (!['gguf','packed','TQ1_G',...F.official].includes(chosen)) return;
       choose(chosen);
       $('files').value='folder';
       $('run').value='check';
@@ -368,16 +414,24 @@
       if ($('command').hidden) $('ram').focus();
       else $('command').focus();
     };
+    $('try-tq').onclick = event => {
+      event.preventDefault();
+      choose('TQ1_G');
+      $('ctx').value='4096';
+      render();
+      $('variant').focus({preventScroll:true});
+      $('choose').scrollIntoView();
+    };
     window.addEventListener('hashchange',restore);
     restore();
     $('loading').hidden = true;
     $('interactive').hidden = false;
-    if (['#cuda','#long'].includes(location.hash)) {
+    if (['#cuda','#long','#retrieval','#tested-tq'].includes(location.hash)) {
       // WebKit can restore an old scroll position while the fonts finish loading.
       // Let the calculator take up its final space before following the fragment.
       await document.fonts.ready;
       requestAnimationFrame(() => {
-        if (['#cuda','#long'].includes(location.hash)) $(location.hash.slice(1)).scrollIntoView();
+        if (['#cuda','#long','#retrieval','#tested-tq'].includes(location.hash)) $(location.hash.slice(1)).scrollIntoView();
       });
     }
   }

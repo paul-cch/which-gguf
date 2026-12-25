@@ -6,13 +6,14 @@
 
 | GGUF | Download | 2K with F16 | 128K with F16 |
 | --- | ---: | ---: | ---: |
+| [Loyal TQ1_G](ternary/) | 7.60 GB | 7.22 GiB | 8.86 GiB |
 | Loyal Q4_K_M | 16.94 GB | 15.97 GiB | 17.61 GiB |
 | Which GGUF? Q4_K_M | 19.25 GB | 18.13 GiB | 19.77 GiB |
 | Loyal Q5_K_M | 19.81 GB | 18.65 GiB | 20.29 GiB |
 | Loyal Q6_K | 22.87 GB | 21.50 GiB | 23.14 GiB |
 | Loyal Q8_0 | 29.61 GB | 27.78 GiB | 29.42 GiB |
 
-These figures cover model, cache and compute buffers on CPU. Keep extra RAM for the runtime and OS. We checked [all 84 Loyal plans](../../data/puli-1.5-loyal-memory.csv) with b13638’s `llama-fit-params` using sparse files built from headers. We haven’t run those four models. The 7.60 GB TQ1_G needs [Loyal’s llama.cpp patch](https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B-GGUF#run-the-ternary-file). It has no stock plan.
+These figures cover model, cache and compute buffers on CPU. Keep extra RAM for the runtime and OS. We checked [all 84 standard Loyal plans](../../data/puli-1.5-loyal-memory.csv) with b13638’s `llama-fit-params` using sparse files built from headers. We haven’t run those four models. The 7.60 GB TQ1_G needs [Loyal’s llama.cpp patch](https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B-GGUF#run-the-ternary-file). Our [AVX2 Linux kit](ternary/) includes that patch on b13449. [Check its 63 CPU plans](ternary/memory.csv), [try the notebook](ternary/quickstart.ipynb) or [compare the measured results](https://paul-cch.github.io/which-gguf/loyal-puli-1-5/#tested-tq). Powered by Loyal Puli 1.5 by [Loyal](https://loyal.ai).
 
 To reproduce the table for Loyal’s four standard files, [build the planner](../build-planner.sh) and run the following from the root of this repo. Use a sparse-file filesystem and put llama.cpp b13638 on your path. This fetches bounded prefixes from the [pinned release](../../data/puli-1.5-loyal.json). Full-file SHA-256 values come from the Hub. Q5_K_M, Q6_K and Q8_0 have identical first 64 KiB, so file length matters.
 

@@ -57,7 +57,7 @@ a:not(.outline,.primary,.brand,.quiet){text-decoration:underline;text-underline-
 #switch{color:#0a6550;margin-top:9px;text-decoration:underline;text-underline-offset:3px}
 .launch{margin:29px 0 13px}
 #requirements{font-size:14px;line-height:1.52;margin:13px 0 7px;color:#364f49}
-#command,#request,#cuda-command{background:#102f2c;color:#edfaf2;white-space:pre-wrap;overflow-wrap:anywhere;line-break:anywhere;font:500 13px/1.62 var(--mono);padding:19px 21px;border-radius:12px;margin:16px 0;border:1px solid #0d2624}
+#command,#request,#rerun,#cuda-command{background:#102f2c;color:#edfaf2;white-space:pre-wrap;overflow-wrap:anywhere;line-break:anywhere;font:500 13px/1.62 var(--mono);padding:19px 21px;border-radius:12px;margin:16px 0;border:1px solid #0d2624}
 #cuda{margin-top:24px;scroll-margin-top:16px}
 #cuda p:not(:empty){margin-top:13px;line-height:1.55}
 #cuda .controls{margin-top:20px}
@@ -65,7 +65,7 @@ a:not(.outline,.primary,.brand,.quiet){text-decoration:underline;text-underline-
 @media(min-width:740px){#cuda .controls{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:739px){#cuda .controls label:last-child{grid-column:1/-1}}
 #cuda p code{white-space:nowrap}
-#command,#request,#cuda-command{line-break:auto}
+#command,#request,#rerun,#cuda-command{line-break:auto}
 #cuda .buttons{margin-top:14px}
 #cuda .outline[aria-pressed=true]{background:var(--dark);color:white}
 #cuda input:disabled{background:#edf1ef;color:#788982}
@@ -130,7 +130,7 @@ footer p{max-width:630px}
   .buttons a{width:100%;margin:8px 0 0}
   .buttons :is(.primary,.outline){padding:0 12px;font-size:13px}
   #key{gap:6px 12px}
-  #command,#request,#cuda-command{font-size:12px;padding:14px}
+  #command,#request,#rerun,#cuda-command{font-size:12px;padding:14px}
   .evidence{margin:37px auto}
   .evidence h2{font-size:26px}
   .evidence p,summary{font-size:16px}
@@ -199,3 +199,9 @@ footer p{max-width:630px}
   #compare th:first-child{width:33%}
   #gguf-name{overflow-wrap:anywhere}
 }
+
+#reuse-kit{margin-top:18px;border-top:1px solid #d5e0dc;padding-top:16px}
+#reuse-kit p:not(:empty){font-size:14px;line-height:1.55;margin-top:8px}
+#choose{scroll-margin-top:22px}
+#credit{margin:8px 0}
+#ternary-note{margin-top:6px;color:#294a42}

@@ -228,7 +228,6 @@ test('each Loyal build uses its own measured budgets, folder, credit and immutab
     assert.equal(s.state.files,'folder');
     assert.equal(s.invalid.length,2);
   }
-  assert.throws(()=>P.command({...P.defaults,layout:'TQ1_G'},data));
   assert.equal(new Set(src.files.map(f=>f.prefix_sha256)).size,3);
   assert.equal(new Set(data.signatures.map(t=>t[0]+' '+t[1])).size,18);
 });
@@ -245,5 +244,88 @@ test('identification distinguishes three equal GGUF prefixes by file size', asyn
     const file = {size:item.bytes,slice:()=>new Blob([Buffer.alloc(65536)])};
     assert.deepEqual(await P.identify(file,data,mock),
       {release:'1.5',layout:'loyal',kind:item.kind,prefixOnly:true});
+  }
+});
+
+test('TQ1_G uses all 63 chat estimates, including mixed KV, and preserves them in links', () => {
+  const csv = fs.readFileSync(require.resolve('../tools/puli/ternary/memory.csv'),'utf8');
+  const seen = new Set();
+  for (const row of csv.trim().split('\n').slice(1)) {
+    const [k,v,ctx,w,c,tmp,total,fit,second] = row.split(',');
+    const kv = k === v ? k : k+':'+v;
+    const s = {...P.defaults,layout:'TQ1_G',kv,ctx:Number(ctx),run:'api'};
+    seen.add(kv+'-'+ctx);
+    assert.deepEqual(P.parse('#'+new URLSearchParams(s)),{state:s,invalid:[]});
+    const b = P.budget(s,data);
+    assert.deepEqual([b.weights,b.kv,b.compute,b.plan,b.target],[+w,+c,+tmp,+total,+total]);
+    assert.equal(+w + +c + +fit,+second);
+    const exact = {...s,ram:b.plan/P.unit+s.reserve};
+    assert.equal(P.budget(exact,data).margin,0);
+    assert.equal(P.budget({...exact,ram:exact.ram-1/P.unit},data).margin,-1);
+    const cmd = P.command(s,data);
+    assert.ok(cmd.includes('CTX='+ctx+' KV='+kv+' python3 -I'));
+    assert.ok(cmd.includes('CTX='+ctx+' KV='+kv+' PORT=8123 MODEL='));
+    assert.ok(cmd.endsWith('/puli --server'));
+    if (k !== v) for (const layout of ['packed','gguf',...P.official]) {
+      const bad = {...s,layout,run:'chat'};
+      assert.throws(()=>P.command(bad,data));
+      const parsed = P.parse('#'+new URLSearchParams(bad));
+      assert.deepEqual(parsed.invalid,['kv']);
+      assert.equal(parsed.state.kv,'f16');
+    }
+  }
+  assert.equal(seen.size,63);
+  assert.equal(P.mixed.length,6);
+});
+
+test('TQ1_G pins the installer, GGUF, archive and notebook, and keeps previously downloaded files', () => {
+  const setup = fs.readFileSync(require.resolve('../tools/puli/ternary/setup_puli.py'));
+  const book = JSON.parse(fs.readFileSync(require.resolve('../tools/puli/ternary/quickstart.ipynb'),'utf8'));
+  const ref = require('../data/puli-1.5-loyal.json').files.find(i=>i.kind==='TQ1_G');
+  const digest = createHash('sha256').update(setup).digest('hex');
+  assert.equal(data.installer,digest);
+  assert.equal(data.official.TQ1_G.sha256,ref.sha256);
+  for (const value of [ref.sha256,ref.path,data.revision,'puli-tq1g-v1.0.0','puli-tq1g-linux-avx2']) {
+    assert.ok(setup.includes(value),value);
+  }
+  const installer = setup.toString().split('def main():')[0].split('\n').slice(1).join('\n')
+    .replace('import argparse\n','').replace('import urllib.error\n','');
+  assert.ok(book.cells.some(c=>c.source.join('').includes(installer)));
+  assert.ok(book.cells.filter(c=>c.cell_type==='code').every(c=>!c.outputs.length&&c.execution_count===null));
+  for (const files of ['download','folder']) for (const run of ['chat','api','check']) {
+    const s = {...P.defaults,layout:'TQ1_G',ctx:4096,kv:'q8_0:q4_0',files,run};
+    const cmd = P.command(s,data);
+    assert.equal(spawnSync('bash',['-n'],{input:cmd}).status,0);
+    assert.equal(cmd.includes('--weights'),files==='download');
+    assert.equal(cmd.includes('--existing ./Loyal-GGUF/'+ref.path),files==='folder');
+    assert.equal(cmd.includes('MODEL='),run!=='check');
+    assert.equal(cmd.includes(' --server'),run==='api');
+    assert.equal(cmd.includes('PORT=8123'),run==='api');
+    assert.ok(cmd.includes(digest+'  setup-puli-1.0.0.py'));
+    assert.ok(cmd.includes('puli-tq1g-v1.0.0/setup_puli.py'));
+    assert.doesNotMatch(cmd,/hf download|llama-cli|puli-server|undefined/);
+    for (const name of ['installer','revision']) assert.throws(()=>P.command(s,{...data,[name]:'0'.repeat(64)}));
+    assert.throws(()=>P.command(s,{...data,official:{TQ1_G:{sha256:"'"}}}));
+  }
+  for (const entry of ['kv=q8_0:q8_0','kv=q4_0%3Bpwd','ctx=1000000','files=cache','run=api&run=chat','kv=q4_0%0A','ctx=4096%20%26']) {
+    const parsed=P.parse('#layout=TQ1_G&'+entry);
+    assert.equal(parsed.invalid.length,1,entry);
+    assert.ok(P.validate(parsed.state));
+    assert.doesNotMatch(P.command(parsed.state,data),/pwd/);
+  }
+});
+
+test('TQ1_G can check the CPU and print a plan with no weights', () => {
+  for (const files of ['folder','download']) {
+    const s = {...P.defaults,files,layout:'TQ1_G',run:'plan',ctx:131072,kv:'q8_0:f16'};
+    const cmd = P.command(s,data);
+    assert.deepEqual(P.parse('#'+new URLSearchParams(s)),{state:s,invalid:[]});
+    assert.match(cmd,/CTX=131072 KV=q8_0:f16 python3 -I setup-puli-1\.0\.0\.py$/);
+    assert.doesNotMatch(cmd,/--weights|--existing|\.gguf|--server|MODEL=/);
+    assert.equal(spawnSync('bash',['-n'],{input:cmd}).status,0);
+    for (const layout of ['packed','gguf',...P.official]) {
+      assert.throws(()=>P.command({...s,layout,kv:'f16'},data));
+      assert.equal(P.parse('#layout='+layout+'&run=plan').state.run,'check');
+    }
   }
 });
