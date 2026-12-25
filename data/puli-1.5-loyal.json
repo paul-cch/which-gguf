@@ -1,0 +1,46 @@
+{
+  "repo": "LoyalAI/Loyal-Puli-1.5-30B-GGUF",
+  "revision": "1942c4667ec1ac4ba2c64513739f3b99390ab983",
+  "files": [
+    {
+      "path": "Loyal-Puli-1.5-30B-Q4_K_M.gguf",
+      "kind": "Q4_K_M",
+      "bytes": 16935315872,
+      "sha256": "741afcffbbd73ebd2ae80fccfd4430a7a16a6bd1b37a186265c63bc4555a02d6",
+      "prefix_sha256": "36e7cf76c51f2d958baee51b7014bb1be7afa769be316335aa0dcce4e0bf62ff",
+      "context": 131072
+    },
+    {
+      "path": "Loyal-Puli-1.5-30B-Q5_K_M.gguf",
+      "kind": "Q5_K_M",
+      "bytes": 19811399904,
+      "sha256": "21823bea6758ea8aa2efd48f3bd57a3deb26773e2d474ad2e933019947b4136f",
+      "prefix_sha256": "923e70d3b3b33c3002bfc5697a8176ffae30816f26cc2d90a5238827532fa61f",
+      "context": 131072
+    },
+    {
+      "path": "Loyal-Puli-1.5-30B-Q6_K.gguf",
+      "kind": "Q6_K",
+      "bytes": 22867239392,
+      "sha256": "77e248f1f359bb510f09fb9088d08d37aeb1e0b4d35e70a0debbe4d862b12458",
+      "prefix_sha256": "923e70d3b3b33c3002bfc5697a8176ffae30816f26cc2d90a5238827532fa61f",
+      "context": 131072
+    },
+    {
+      "path": "Loyal-Puli-1.5-30B-Q8_0.gguf",
+      "kind": "Q8_0",
+      "bytes": 29612982240,
+      "sha256": "c3cca4579a1cac599d71f630e67aceb53b91e5617028ff265f043822ba2c53f0",
+      "prefix_sha256": "923e70d3b3b33c3002bfc5697a8176ffae30816f26cc2d90a5238827532fa61f",
+      "context": 131072
+    },
+    {
+      "path": "Loyal-Puli-1.5-30B-TQ1_G.gguf",
+      "kind": "TQ1_G",
+      "bytes": 7603581504,
+      "sha256": "e6005c21f57c8383d57fb9cb3c44c972dde7b3c69545af1fd8d9f3ce4c52182c",
+      "prefix_sha256": "097996759c297608f41ee9686dc135615bb6acc26f49480a07745f79d8c07e38",
+      "context": 131072
+    }
+  ]
+}

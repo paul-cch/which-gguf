@@ -4,6 +4,8 @@
 
 Powered by Loyal Puli 1.5 by [Loyal](https://loyal.ai). Powered by Loyal Puli 30B by [Loyal](https://loyal.ai). This is an independent check.
 
+**Going past 131K?** [See what happened with 500,000 and 1,000,000 input tokens](long.md). The Mac runner, all five official GGUFs and the packed CUDA runner have different constraints. Download a small prompt generator to check retrieval on your own hardware.
+
 ## What the two limits mean
 
 1. **131,072** is the length [Loyal advertises](https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B/blob/a3a0fa4d2e87904e685058327d790f532a07efcf/README.md#L26) and sets in its [vLLM example](https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B/blob/a3a0fa4d2e87904e685058327d790f532a07efcf/README.md#L146). Its [description of the packed runner](https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B/blob/a3a0fa4d2e87904e685058327d790f532a07efcf/README.md#L114) also mentions this limit.

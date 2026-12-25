@@ -39,7 +39,7 @@ ORIGINAL = Release(
     6_969_237_368,
     6_998_527_918,
 )
-PULI_15 = Release(
+PULI_15_FIRST = Release(
     "Loyal Puli 1.5",
     "LoyalAI/Loyal-Puli-1.5-30B",
     "a3a0fa4d2e87904e685058327d790f532a07efcf",
@@ -49,6 +49,13 @@ PULI_15 = Release(
     512,
     6_953_901_944,
     6_984_170_318,
+)
+# The Mac release changed only README.md and added puli_mlx.py. Verify
+# each complete download against its own list, including all runner code.
+PULI_15 = PULI_15_FIRST._replace(
+    revision="0a1513241ed08e53fcc3e6695f7bb0b69249c4a4",
+    manifest="1ef41c97c49dff981e2f828f0613efd0f9374fecd324878cbc6bcc74d3e97898",
+    download=6_984_185_783,
 )
 RELEASES = {"1.0": ORIGINAL, "1.5": PULI_15}
 # Only the 23 December Puli 1.0 snapshot can use the separate repair folder.
@@ -88,7 +95,7 @@ def read_manifest(path):
         return ORIGINAL._replace(
             revision=LEGACY_REV, manifest=digest, download=6_998_527_378
         ), raw
-    for release in RELEASES.values():
+    for release in (*RELEASES.values(), PULI_15_FIRST):
         if digest == release.manifest:
             return release, raw
     raise ValueError("Unknown SHA256SUMS. Check the revision. No files changed.")
@@ -96,7 +103,7 @@ def read_manifest(path):
 
 def checked_manifest(raw):
     fingerprint = hashlib.sha256(raw).hexdigest()
-    if fingerprint in (ORIGINAL.manifest, PULI_15.manifest):
+    if fingerprint in (ORIGINAL.manifest, PULI_15.manifest, PULI_15_FIRST.manifest):
         return raw
     if fingerprint not in (MANIFEST, UPDATED):
         raise ValueError("Different SHA256SUMS. Check the revision.")
@@ -348,9 +355,9 @@ def main(argv=None):
     if prompt + cap > model.context:
         print(f"  The configured limit leaves {model.context - prompt} reply tokens.")
     print(f"  {cache / MIB:.2f} MiB capped, {default / MIB:.0f} MiB uncapped")
-    if model == PULI_15:
+    if model.repo == PULI_15.repo:
         print(
-            "  The uncapped runner uses 1,048,576 positions. Loyal advertises 131,072."
+            "  The uncapped CUDA runner uses 1,048,576 positions. Loyal advertises 131,072."
         )
         if prompt + cap > 131072:
             print(

@@ -2,13 +2,13 @@
 
 **Set a reply limit before you start.** On a 157-token prompt, Puli 1.5 reserves 13 GiB for its full-attention cache if you omit `--max-tokens`. With `--max-tokens 512` it reserves 8.49 MiB. This is one part of GPU memory. We haven’t measured peak use on a GPU.
 
-**Already have the weights?** Keep them. Current [Puli 1.5](https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B/tree/a3a0fa4d2e87904e685058327d790f532a07efcf) and [Puli 1.0](https://huggingface.co/LoyalAI/Loyal-Puli-30B/tree/c3f0671a235f6a97c7be62a547ed7cb2117b607a) downloads need no README fix. If an earlier Puli 1.0 download stops at `Checksum failed for README.md`, [prepare a separate run folder](#prepare-a-run-folder). The checker recognizes that specific snapshot.
+**Already have the weights?** Keep them. Current [Puli 1.5](https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B/tree/0a1513241ed08e53fcc3e6695f7bb0b69249c4a4) and [Puli 1.0](https://huggingface.co/LoyalAI/Loyal-Puli-30B/tree/c3f0671a235f6a97c7be62a547ed7cb2117b607a) downloads need no README fix. If an earlier Puli 1.0 download stops at `Checksum failed for README.md`, [prepare a separate run folder](#prepare-a-run-folder). The checker recognizes that specific snapshot.
 
-Powered by Loyal Puli 1.5 by [Loyal](https://loyal.ai) or Loyal Puli 30B by [Loyal](https://loyal.ai), according to the release. These independent tools leave the model unchanged. Read the [1.5 license](https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B/blob/a3a0fa4d2e87904e685058327d790f532a07efcf/LICENSE-NAL.txt) and [usage policy](https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B/blob/a3a0fa4d2e87904e685058327d790f532a07efcf/USAGE_POLICY.md) or the [1.0 license](https://huggingface.co/LoyalAI/Loyal-Puli-30B/blob/c3f0671a235f6a97c7be62a547ed7cb2117b607a/LICENSE-NAL.txt) and [usage policy](https://huggingface.co/LoyalAI/Loyal-Puli-30B/blob/c3f0671a235f6a97c7be62a547ed7cb2117b607a/USAGE_POLICY.md). The models are intended for adults. Sections 10 and 11 cover attribution and restrictions involving Anthropic products.
+Powered by Loyal Puli 1.5 by [Loyal](https://loyal.ai) or Loyal Puli 30B by [Loyal](https://loyal.ai), according to the release. These independent tools leave the model unchanged. Read the [1.5 license](https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B/blob/0a1513241ed08e53fcc3e6695f7bb0b69249c4a4/LICENSE-NAL.txt) and [usage policy](https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B/blob/0a1513241ed08e53fcc3e6695f7bb0b69249c4a4/USAGE_POLICY.md) or the [1.0 license](https://huggingface.co/LoyalAI/Loyal-Puli-30B/blob/c3f0671a235f6a97c7be62a547ed7cb2117b607a/LICENSE-NAL.txt) and [usage policy](https://huggingface.co/LoyalAI/Loyal-Puli-30B/blob/c3f0671a235f6a97c7be62a547ed7cb2117b607a/USAGE_POLICY.md). The models are intended for adults. Sections 10 and 11 cover attribution and restrictions involving Anthropic products.
 
 ## Before downloading weights
 
-Use Python 3.11 or later on Linux. Run these commands from this directory or get [the checker and its SHA-256](https://github.com/paul-cch/which-gguf/releases/tag/puli-cuda-v0.2.0). The default check uses only the standard library. Choose one release. Without a model folder or version it assumes 1.0.
+Use Python 3.11 or later on Linux. Run these commands from this directory or get [the checker and its SHA-256](https://github.com/paul-cch/which-gguf/releases/tag/puli-cuda-v0.3.0). The default check uses only the standard library. Choose one release. Without a model folder or version it assumes 1.0.
 
 ```sh
 python3 -I check.py --release 1.5
@@ -21,7 +21,7 @@ For a hardware check, use a CUDA build of [PyTorch](https://pytorch.org/get-star
 python3 -I check.py --release 1.5 --gpu
 ```
 
-This checks imports, BF16 support, a small Triton kernel and the two FlashAttention calls used by [Loyal’s runner](https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B/blob/a3a0fa4d2e87904e685058327d790f532a07efcf/fa.py). A PyTorch upgrade can change those private calls. Use `--imports` instead for the packages alone. The checker fetches no models, runs no repository code and sends no results. PyTorch and Triton can create local caches. Passing the test cannot guarantee the whole model fits.
+This checks imports, BF16 support, a small Triton kernel and the two FlashAttention calls used by [Loyal’s runner](https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B/blob/0a1513241ed08e53fcc3e6695f7bb0b69249c4a4/fa.py). A PyTorch upgrade can change those private calls. Use `--imports` instead for the packages alone. The checker fetches no models, runs no repository code and sends no results. PyTorch and Triton can create local caches. Passing the test cannot guarantee the whole model fits.
 
 ## Run one short prompt
 
@@ -30,11 +30,13 @@ Choose **one** of the two sections. Skip the `hf download` command if you have t
 ### Puli 1.5
 
 ```sh
-hf download LoyalAI/Loyal-Puli-1.5-30B --revision a3a0fa4d2e87904e685058327d790f532a07efcf --local-dir Puli1.5
+hf download LoyalAI/Loyal-Puli-1.5-30B --revision 0a1513241ed08e53fcc3e6695f7bb0b69249c4a4 --local-dir Puli1.5
 python3 -I check.py --model-dir Puli1.5
 ```
 
-After the 70 listed files pass, keep this credit visible when using [chat.py](https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B/blob/a3a0fa4d2e87904e685058327d790f532a07efcf/chat.py).
+The checker accepts the 71 entries in this revision and the 70 in the [first release](https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B/tree/a3a0fa4d2e87904e685058327d790f532a07efcf). Both have the same 55 packed weight files. The extra file is `puli_mlx.py`. If a previous checker rejected `SHA256SUMS`, update the checker and reuse your folder.
+
+After the files pass, keep this credit visible when using [chat.py](https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B/blob/0a1513241ed08e53fcc3e6695f7bb0b69249c4a4/chat.py).
 
 ```sh
 echo 'Powered by Loyal Puli 1.5 by Loyal (https://loyal.ai)'
@@ -86,14 +88,14 @@ With the date fixed to 24 December 2026 and low reasoning effort, the same promp
 | 1.0 | 256 | 317 | 4.02 MiB |
 | 1.0 | Omitted | 131,072 | 1,664 MiB |
 
-Loyal advertises 131,072 positions for 1.5. We haven’t tested longer prompts. The other 39 layers use sliding windows. We exclude those, saved states, temporary weights, CUDA and allocator overhead from the calculation. Reducing `--prefill` changes the chunk size for the prompt and leaves the global reservation unchanged. [Inspect the tensor shapes](../context/) or [try your own budget](https://paul-cch.github.io/which-gguf/loyal-puli-1-5/#cuda).
+Loyal advertises 131,072 positions for 1.5. We traced [500K and 1M inputs](../context/long.md) on CPU without computing answers. For a long prompt, `--prefill 2048` avoids processing part of each 2,048-token block twice. Smaller incoming chunks can still result in 2,048-token steps. The other 39 layers use sliding windows. We exclude those, saved states, temporary weights, CUDA and allocator overhead from the calculation. Reducing `--prefill` changes the chunk size for the prompt and leaves the global reservation unchanged. [Inspect the tensor shapes](../context/) or [try your own budget](https://paul-cch.github.io/which-gguf/loyal-puli-1-5/#cuda).
 
 ## Optional test with Loyal’s own kernels
 
-Review [packed_ops.py for 1.5](https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B/blob/a3a0fa4d2e87904e685058327d790f532a07efcf/packed_ops.py) or [1.0](https://huggingface.co/LoyalAI/Loyal-Puli-30B/blob/c3f0671a235f6a97c7be62a547ed7cb2117b607a/packed_ops.py) before running this step. It needs one small Python file. Skip the download if you have the full repository.
+Review [packed_ops.py for 1.5](https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B/blob/0a1513241ed08e53fcc3e6695f7bb0b69249c4a4/packed_ops.py) or [1.0](https://huggingface.co/LoyalAI/Loyal-Puli-30B/blob/c3f0671a235f6a97c7be62a547ed7cb2117b607a/packed_ops.py) before running this step. It needs one small Python file. Skip the download if you have the full repository.
 
 ```sh
-hf download LoyalAI/Loyal-Puli-1.5-30B packed_ops.py --revision a3a0fa4d2e87904e685058327d790f532a07efcf --local-dir Puli1.5
+hf download LoyalAI/Loyal-Puli-1.5-30B packed_ops.py --revision 0a1513241ed08e53fcc3e6695f7bb0b69249c4a4 --local-dir Puli1.5
 python3 -I matrix_test.py --gpu Puli1.5/packed_ops.py
 ```
 

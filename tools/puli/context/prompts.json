@@ -1,0 +1,134 @@
+{
+  "1000000": {
+    "expected": [
+      "697636",
+      "902908",
+      "985904"
+    ],
+    "pad": 2,
+    "prompt_sha256": "9b323861990a49698c839af0787cad3e367ebe465c126b2711e3b70cd1ca7e99",
+    "prompt_tokens": 1000000,
+    "record_token_offsets": [
+      50156,
+      500064,
+      949963
+    ],
+    "records": 99980,
+    "seed": 25,
+    "target_rows": [
+      4999,
+      49990,
+      94980
+    ]
+  },
+  "1048064": {
+    "expected": [
+      "697636",
+      "902908",
+      "985904"
+    ],
+    "pad": 6,
+    "prompt_sha256": "31bde5326c655f0745e6e6a77a77504379f4a291c571ac4158701fb901d4782b",
+    "prompt_tokens": 1048064,
+    "record_token_offsets": [
+      52556,
+      524094,
+      995623
+    ],
+    "records": 104786,
+    "seed": 25,
+    "target_rows": [
+      5239,
+      52393,
+      99546
+    ]
+  },
+  "130560": {
+    "expected": [
+      "697636",
+      "902908",
+      "985904"
+    ],
+    "pad": 2,
+    "prompt_sha256": "2c2cf9322c7158236f092306b25be6eafa81f6ac5991722a481e17711b6baa84",
+    "prompt_tokens": 130560,
+    "record_token_offsets": [
+      6676,
+      65344,
+      124003
+    ],
+    "records": 13036,
+    "seed": 25,
+    "target_rows": [
+      651,
+      6518,
+      12384
+    ]
+  },
+  "2048": {
+    "expected": [
+      "697636",
+      "902908",
+      "985904"
+    ],
+    "pad": 0,
+    "prompt_sha256": "dd8c3e669e8309b3497d29f7414e87fde5f29a37da18c716a1606b3825b33577",
+    "prompt_tokens": 2048,
+    "record_token_offsets": [
+      256,
+      1084,
+      1913
+    ],
+    "records": 185,
+    "seed": 25,
+    "target_rows": [
+      9,
+      92,
+      175
+    ]
+  },
+  "500000": {
+    "expected": [
+      "697636",
+      "902908",
+      "985904"
+    ],
+    "pad": 2,
+    "prompt_sha256": "6cd1b5edc9dfe34a0ab80206fa4e634d433315fdce1820230a5577c408b1957f",
+    "prompt_tokens": 500000,
+    "record_token_offsets": [
+      25156,
+      250064,
+      474963
+    ],
+    "records": 49980,
+    "seed": 25,
+    "target_rows": [
+      2499,
+      24990,
+      47480
+    ]
+  },
+  "512": {
+    "expected": [
+      "697636",
+      "902908",
+      "985904"
+    ],
+    "pad": 4,
+    "prompt_sha256": "ecdc7d6aeec70173be0ede35666e2d7b7aa5f3b6e08715b78f6e2645e876a145",
+    "prompt_tokens": 512,
+    "record_token_offsets": [
+      176,
+      314,
+      453
+    ],
+    "records": 31,
+    "seed": 25,
+    "target_rows": [
+      1,
+      15,
+      29
+    ]
+  }
+}

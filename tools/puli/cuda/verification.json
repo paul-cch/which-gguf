@@ -1,5 +1,5 @@
 {
-  "check_sha256": "a02c094284fd390d06e7fd3ea0294fa4d6c0bacd8ada0f5f90328454adb54108",
+  "check_sha256": "9ea4aa3db1f4448a65e0561e54129560e67685ded510881b8db630c5705a03f9",
   "gpu_executed": false,
   "kernel_test_date_utc": "2026-12-24",
   "legacy_10": {
@@ -19,6 +19,7 @@
   "matrix_test_sha256": "77e160762eab3324fa7bd2342143f7c66580a154e3b8039261c3eb89b27c455a",
   "official_loader": "Isolated check() from unpack.py",
   "platform": "Linux x86-64, Python 3.12, PyTorch 2.16.0+cpu, Triton 3.9.0, Transformers 5.27.1, tokenizers 0.23.3, safetensors 0.8.0",
+  "previous_check_sha256": "a02c094284fd390d06e7fd3ea0294fa4d6c0bacd8ada0f5f90328454adb54108",
   "puli_10": {
     "manifest_sha256": "21507c0ac2432b6b07b52a54b263d9ec848880c1093ab4de5b957ea222f9913c",
     "official_check": true,
@@ -36,6 +37,16 @@
     "revision": "a3a0fa4d2e87904e685058327d790f532a07efcf",
     "source_unchanged": true,
     "verified": 70
+  },
+  "puli_15_mlx_update": {
+    "date_utc": "2026-12-25",
+    "manifest_sha256": "1ef41c97c49dff981e2f828f0613efd0f9374fecd324878cbc6bcc74d3e97898",
+    "official_check": true,
+    "packed_bytes": 6953901944,
+    "repair_needed": false,
+    "revision": "0a1513241ed08e53fcc3e6695f7bb0b69249c4a4",
+    "source_unchanged": true,
+    "verified": 71
   },
   "triton_per_release": {
     "cpu_cases": 8,
