@@ -84,6 +84,7 @@ models:
   - bartowski/Qwen4-35B-A3B-GGUF
   - unsloth/gpt-oss-120b-GGUF
   - unsloth/Inkling-2-Mini-GGUF
+  - bartowski/granite-3.0-1b-a400m-instruct-GGUF
   - unsloth/Qwen3.8-27B-GGUF
   - unsloth/gemma-4-12b-it-GGUF
   - unsloth/SmolLM2-135M-Instruct-GGUF
@@ -119,6 +120,8 @@ Choose your memory and context window to see which of 2,185 GGUF builds fit. Pas
 **[Why can two CPU expert layers save zero VRAM?](https://paulccg-which-gguf.static.hf.space/moe/layers/index.html)** Check all 40 blocks of each Qwen4 build. In 33 of 55 builds all routed experts started on the host with the software Vulkan driver. Check your own GPU before choosing a setting.
 
 **[Can an 8 GiB GPU run a 15.73 GB model?](https://paulccg-which-gguf.static.hf.space/moe/index.html)** For Inkling 2 Mini UD-IQ4_XS at 32K, a 4 GiB expert cache request uses 6.01 GiB of VRAM and 14.08 GiB of RAM. A 5 GiB request goes 5.23 MiB over a 7 GiB VRAM budget. Compare your two budgets across 614 builds or paste a Hugging Face file link. These are software Vulkan plans with a separate [check for your hardware](https://paulccg-which-gguf.static.hf.space/device/index.html#inkling).
+
+**[How much does a larger expert cache save?](https://paulccg-which-gguf.static.hf.space/moe/replay/index.html)** On Granite 1B, raising the cache from 256 to 384 MiB cut small-batch uploads from 7.07 to 2.99 GiB on software Vulkan. [Replay Inkling’s CPU route](https://paulccg-which-gguf.static.hf.space/moe/replay/index.html#trace=inkling-map), compare Qwen4 or [read your llama.cpp log locally](https://paulccg-which-gguf.static.hf.space/moe/replay/index.html#logs).
 
 **Already picked a GGUF?** [Find your longest context](https://paulccg-which-gguf.static.hf.space/context-length/index.html). On a 16 GiB laptop with 3 GiB kept free, Glimmer 1.5 UD-IQ3_XXS fits a planned chat window of 51,968 tokens with F16. With Q8 keys and Q4 values, the estimate rises to 133,376 tokens. Both figures include the reply. A smaller cache can change the answers.
 

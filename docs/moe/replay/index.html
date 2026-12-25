@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; font-src 'self'; worker-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#103c37">
+  <title>llama.cpp MoE cache replay · Compare expert hits and uploads</title>
+  <meta name="description" content="Replay a llama.cpp expert trace locally. See what extra VRAM buys on Granite, Qwen4 and Inkling. Read a cache log, change the CPU share or export totals.">
+  <link rel="canonical" href="https://paul-cch.github.io/which-gguf/moe/replay/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="An 80% cache hit rate still cost 3 GiB in uploads">
+  <meta property="og:description" content="Try a different cache on the same expert choices. Replay the llama.cpp host cache in your browser.">
+  <meta property="og:image" content="https://paul-cch.github.io/which-gguf/moe/replay/preview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../../icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="core.js"></script>
+  <script defer src="log.js"></script>
+  <script defer src="samples.js"></script>
+  <script defer src="worker.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#controls">Skip to settings</a>
+  <header class="wrap">
+    <a class="brand" href="../../index.html"><img src="../../icon.svg" width="36" height="36" alt="">Which GGUF?</a>
+    <nav aria-label="Project">
+      <a href="../index.html">VRAM planner</a>
+      <a href="https://github.com/paul-cch/which-gguf/releases/download/moe-replay-v1.0.0/moe-replay.html">Offline version ↓</a>
+      <a href="https://github.com/paul-cch/which-gguf">GitHub ↗</a>
+    </nav>
+  </header>
+  <main class="wrap">
+    <div class="intro">
+      <div>
+        <p class="kicker">llama.cpp &nbsp; / &nbsp; MoE cache replay</p>
+        <h1>What does a larger expert cache save?</h1>
+        <p>Keep the expert choices fixed. Change how much fits on the GPU and count the bytes you’d still have to move.</p>
+      </div>
+      <div class="jumps"><a class="jump mobile" href="#result-title">See comparison ↓</a><a class="jump" href="#logs">I have a log <span aria-hidden="true">↓</span></a></div>
+    </div>
+
+    <noscript>Turn on JavaScript for replay or <a href="https://github.com/paul-cch/which-gguf/tree/main/tools/moe/replay">read the measurements</a>.</noscript>
+
+    <div class="lab" id="controls">
+      <section class="setup" aria-labelledby="setup-title">
+        <h2 id="setup-title">Choose a trace</h2>
+        <label for="sample" class="sr">Recorded example</label>
+        <select id="sample"></select>
+        <p id="origin" class="hint"></p>
+        <div class="fileActions">
+          <button type="button" class="plain" id="browse">Open my .mct file</button>
+          <input type="file" id="file" hidden accept=".mct,application/octet-stream">
+          <button type="button" id="clear" class="plain" hidden>Clear file</button>
+        </div>
+        <label class="tick" id="inkWrap"><input type="checkbox" id="ink">Use Inkling 2 Mini UD-IQ4_XS layer map for my file</label>
+        <p class="hint">Up to 16 MiB. Stays in this tab. <a href="#capture">Record a trace</a></p>
+        <hr>
+        <div class="two">
+          <label>Cache · MiB<input id="mib" type="number" min="1" max="1048576" step="1" inputmode="numeric" value="384"></label>
+          <label>Compare with<input id="base" type="number" min="1" max="1048576" step="1" inputmode="numeric" value="256" aria-label="Reference cache in MiB"></label>
+        </div>
+        <label for="share" class="line"><span>CPU share of misses</span><output id="shareValue" for="share">0%</output></label>
+        <input id="share" type="range" min="0" max="100" step="1" value="0">
+        <p class="hint">Applies after a group fills. CPU work reserves extra slots. A large batch can still upload experts at 100%.</p>
+        <label class="tick"><input id="warm" type="checkbox">Preload experts at startup</label>
+        <details id="more"><summary>CPU cutoff</summary>
+          <label>Largest eligible batch<input type="number" id="cutoff" value="31" min="0" max="32" step="1" inputmode="numeric"></label>
+          <p class="hint">Vulkan and CUDA default to 31 tokens here. Set 32 to try the share on every recorded batch, or 0 to reserve the slots only.</p>
+        </details>
+        <button id="reset" type="button" class="plain">Reset settings</button>
+      </section>
+
+      <section class="panel" aria-labelledby="result-title">
+        <div class="line">
+          <h2 id="result-title" tabindex="-1">Expert traffic</h2>
+          <div class="seg" role="group" aria-label="Batch sizes">
+            <button type="button" data-bucket="small" aria-pressed="true">≤8</button>
+            <button type="button" data-bucket="large" aria-pressed="false">&gt;8</button>
+            <button type="button" data-bucket="total" aria-pressed="false">All</button>
+          </div>
+        </div>
+        <p class="hint" id="scope"></p>
+        <p id="error" role="alert" hidden></p>
+        <p id="status" role="status">Reading the example…</p>
+        <div id="results" hidden>
+          <div class="headline">
+            <div class="stats">
+              <div><span>Cache hit rate</span><strong id="rate"></strong></div>
+              <div><span>Uploaded</span><strong id="up"></strong></div>
+              <div><span>Misses on CPU</span><strong id="cpu"></strong></div>
+            </div>
+            <p id="verdict"></p>
+          </div>
+          <p class="warning" id="warn" hidden></p>
+          <div class="line charthead">
+            <h3 id="chart-title">Uploads by cache size</h3>
+            <div class="seg" role="group" aria-label="Chart metric">
+              <button type="button" data-plot="up" aria-pressed="true">Uploads</button>
+              <button type="button" data-plot="rate" aria-pressed="false">Hit rate</button>
+            </div>
+          </div>
+          <div id="chart" role="group" aria-labelledby="chart-title"></div>
+          <p class="hint" id="legend"></p>
+          <p id="startup"></p>
+          <div class="actions">
+            <button type="button" id="csv">Save totals ↓</button>
+            <button type="button" id="link" class="light">Copy example link</button>
+            <button type="button" id="flags" class="light">Copy cache flags</button>
+          </div>
+          <p class="hint" id="copied" role="status"></p>
+        </div>
+      </section>
+    </div>
+
+    <section class="audit" id="audit" aria-labelledby="counts-title" hidden>
+      <h2 id="counts-title">Where did the misses go?</h2>
+      <p id="details"></p>
+      <div class="table" tabindex="0" role="region" aria-label="Counts by batch size">
+        <table>
+          <thead><tr><th>Bucket</th><th>Lookups</th><th>Bypassed</th><th>Hits</th><th>Misses</th><th>On CPU</th><th>Copies</th><th>Upload MiB</th></tr></thead>
+          <tbody id="counts"></tbody>
+        </table>
+      </div>
+      <p id="coverage" class="hint"></p>
+      <details>
+        <summary>Allocation and trial command</summary>
+        <p id="capacity"></p>
+        <p>The cache flags set the size and CPU share. The trial command also sets preloading and forces host lookups. Replace the model path and add a prompt.</p>
+        <pre tabindex="0" role="region" aria-label="Trial command"><code id="command"></code></pre>
+        <button id="trial" type="button" class="light">Copy trial command</button>
+        <p id="trialStatus" role="status"></p>
+        <p>Add the flags to your own command after <a href="../index.html">checking the RAM and VRAM plan</a>. A replay can ask for more memory than you have. The CPU cutoff here changes the estimate only.</p>
+      </details>
+    </section>
+
+    <div class="below">
+      <section id="logs" class="card" aria-labelledby="logs-title">
+        <p class="kicker">Already ran llama.cpp?</p>
+        <h2 id="logs-title">Read the cache log</h2>
+        <p>Paste the final <code>llama_moe_cache: ubatch</code> lines. Each is a separate counter for one context and bucket. Log text stays in this tab.</p>
+        <label for="lines" class="sr">Cache log lines</label>
+        <textarea id="lines" rows="4" autocomplete="off" spellcheck="false" autocorrect="off" placeholder="llama_moe_cache: ubatch &lt;= 8: hits = …"></textarea>
+        <div class="actions">
+          <button id="read" type="button">Read counters</button>
+          <button id="testLog" type="button" class="light">Use sample</button>
+          <button id="wipe" type="button" class="plain">Clear</button>
+        </div>
+        <p id="logAlert" role="alert" hidden></p>
+        <p id="logStatus" role="status"></p>
+        <div id="logRows"></div>
+      </section>
+      <section id="capture" class="card" aria-labelledby="capture-title">
+        <p class="kicker">Linux · llama.cpp b13638</p>
+        <h2 id="capture-title">Record a private trace</h2>
+        <p>Choose an MoE GGUF and a cache size that fits. This example starts empty and keeps the prompt small. Run it from a shell with <code>llama-completion</code> on your path.</p>
+        <pre tabindex="0" role="region" aria-label="Trace capture command"><code id="shell">umask 077
+dir=$(mktemp -d) &amp;&amp;
+LLAMA_MOE_CACHE_TRACE="$dir/routes.mct" \
+LLAMA_MOE_CACHE_WARMUP=0 \
+llama-completion -m ./model.gguf \
+  -ngl all --cpu-moe --no-repack \
+  --moe-cache-mib 384 --moe-cache-cpu-share 0 --no-warmup \
+  -b 32 -ub 32 -c 512 -lv 4 \
+  -p "A path along the river" -n 96 \
+  --no-conversation --temp 0 &amp;&amp;
+printf '%s\n' "$dir/routes.mct"</code></pre>
+        <button id="copyCommand" class="light" type="button">Copy example command</button>
+        <p id="commandStatus" class="hint" role="status"></p>
+        <p>Exit cleanly to flush the file and print the counters. Tracing switches to host lookups. Keep the file private. The sequence of selected experts can reveal information about your text.</p>
+      </section>
+    </div>
+    <section class="notes" id="limits" aria-labelledby="limits-title">
+      <h2 id="limits-title">What the comparison measures</h2>
+      <div>
+        <h3>One recorded route</h3>
+        <p>Each lookup is for a layer and a microbatch. Repeated selections of the same expert in that lookup count once. The last layer of a prompt can have just one token, so the small bucket can include prompt work.</p>
+        <p>We ran Granite on software Vulkan. Its two recorded examples took different routes. Compare settings within one trace. For Qwen4 and Inkling we fed 256 tokens of fixed text one at a time on CPU, then paired the expert IDs with single-device sizing headers. The latter are simulated cache results.</p>
+      </div>
+      <div>
+        <h3>Uploads and speed</h3>
+        <p>Uploads cover expert weights copied on misses. The chart excludes startup transfers, ordinary layer traffic and work that bypassed the cache. For tokens per second on your hardware, use <a href="https://github.com/ggml-org/llama.cpp/blob/cbe12fcefd4a7380bc3fafce8b91f6309e0f79f4/scripts/moe-cache-tune.py">llama.cpp’s tuning script</a>.</p>
+        <p>Host expert groups only. A trace can omit lookups. Borrowed compute buffers, device-specific CPU eligibility, shared layers and scalar scales can change the result. Select the special layer map only for the stated Inkling file.</p>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap">
+    <a href="https://github.com/paul-cch/which-gguf/tree/main/tools/moe/replay">Method and source</a>
+    <a href="https://github.com/paul-cch/which-gguf/releases/tag/moe-replay-v1.0.0">Traces and command line</a>
+    <a href="../../kv-lab/engine-licenses.txt" id="licenses">Engine licenses</a>
+    <a href="https://github.com/paul-cch/which-gguf">Star Which GGUF? on GitHub ↗</a>
+  </footer>
+</body>
+</html>

@@ -139,6 +139,7 @@
     <div>
       <p>With the experts in system RAM, <button class="link" id="ink-example">Inkling 2 Mini UD-IQ4_XS</button> has a plan below 7 GiB of VRAM at 32K context. Requesting a 4 GiB expert cache puts 6,158 MiB on the device and 14,415 MiB on the host. Requesting 5 GiB takes the device 5 MiB over that 7 GiB budget.</p>
       <p>These are software Vulkan plans with F16 keys and values. Physical GPUs can allocate differently. We didn’t measure speed. <a href="https://paul-cch.github.io/which-gguf/moe/">Compare 614 builds across RAM and VRAM</a>. <button class="link" id="ink-plan">Get the command for your machine</button> or <a href="https://github.com/paul-cch/which-gguf/blob/main/tools/moe/inkling.md" target="_blank" rel="noopener">inspect the checks ↗</a>.</p>
+      <p>With the same 4 GiB cache, two CPU traces gave different upload estimates. Compare <a href="https://paul-cch.github.io/which-gguf/moe/replay/#trace=inkling-map">256 tokens of a story</a> with <a href="https://paul-cch.github.io/which-gguf/moe/replay/#trace=inkling-tides">256 tokens of Python</a>.</p>
     </div>
   </section>
   <section class="learn card">

@@ -1,0 +1,48 @@
+from collections import defaultdict
+from datetime import datetime, timedelta, timezone
+from statistics import median
+
+
+def daily_readings(lines):
+    """Return one median river height for each station and UTC date."""
+    stations = defaultdict(dict)
+    for line_number, text in enumerate(lines, start=1):
+        if not text.strip() or text.startswith("#"):
+            continue
+        name, timestamp, height = (cell.strip() for cell in text.split(","))
+        if not name:
+            raise ValueError(f"Missing station on line {line_number}")
+        instant = datetime.fromisoformat(timestamp)
+        if instant.tzinfo is None:
+            raise ValueError(f"Missing time zone on line {line_number}")
+        key = instant.astimezone(timezone.utc)
+        reading = int(height)
+        samples = stations[name]
+        if key in samples and samples[key] != reading:
+            raise ValueError(f"Conflicting readings for {name} at {key}")
+        samples[key] = reading
+
+    result = {}
+    for name in sorted(stations):
+        by_day = defaultdict(list)
+        for key, reading in sorted(stations[name].items()):
+            by_day[key.date()].append(reading)
+        result[name] = {day: median(values) for day, values in by_day.items()}
+    return result
+
+
+def changes(series):
+    """Yield signed changes for pairs of consecutive calendar days."""
+    step = timedelta(days=1)
+    for day, height in sorted(series.items()):
+        if day - step in series:
+            yield day, height - series[day - step]
+
+
+measurements = [
+    "pier,2026-03-19T13:22:00+00:00,153",
+    "pier,2026-03-20T14:00:00+00:00,145",
+    "pier,2026-03-20T16:01:00+00:00,141",
+]
+days = daily_readings(measurements)["pier"]
+assert list(changes(days))[0][1] == -10

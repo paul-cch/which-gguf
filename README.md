@@ -53,6 +53,8 @@ Changing Qwen4 or DeepSeek 1214 builds? Run `hf gguf switch --cached` to look fo
 
 For Inkling 2 Mini UD-IQ4_XS, a 4 GiB expert cache request uses **6.01 GiB of VRAM and 14.08 GiB of RAM**. The next step, 5 GiB, goes 5.23 MiB over the VRAM budget. The expert weights stay in system RAM. The GPU cache holds extra copies.
 
+**[How much traffic does that cache save?](https://paul-cch.github.io/which-gguf/moe/replay/#trace=inkling-map)** With a 4 GiB cache, Inkling’s CPU route gave an estimated 43.11 GiB of expert uploads on 256 story tokens and 60.15 GiB on 256 tokens of Python. [Replay a private llama.cpp trace](https://paul-cch.github.io/which-gguf/moe/replay/#capture) or [compare six examples offline](https://github.com/paul-cch/which-gguf/releases/tag/moe-replay-v1.0.0).
+
 ```sh
 hf gguf moe --vram 7 --ram 20 -c 32k
 hf gguf moe unsloth/Inkling-2-Mini-GGUF:UD-IQ4_XS --vram 7 --ram 20 -c 32k --json

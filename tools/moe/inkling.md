@@ -6,6 +6,8 @@ The [UD-IQ4_XS file](https://huggingface.co/unsloth/Inkling-2-Mini-GGUF/blob/807
 
 We used llama.cpp [b13638](https://github.com/ggml-org/llama.cpp/releases/tag/b13638) with Mesa software Vulkan on Linux x86-64. The planner read GGUF metadata. We did not load the weights, run inference or measure a physical GPU. Leave room for other applications, the driver and the runtime in both memory pools. Backends can place different tensors on the CPU.
 
+In a separate CPU experiment, we loaded this exact file and recorded which experts it selected. [Replay the story](https://paul-cch.github.io/which-gguf/moe/replay/#trace=inkling-map) and [the Python snippet](https://paul-cch.github.io/which-gguf/moe/replay/#trace=inkling-tides). With a 4 GiB cache, Inkling’s CPU route gave an estimated 43.11 GiB of expert uploads on 256 story tokens and 60.15 GiB on 256 tokens of Python. [How the replay handles shared layers and scales](replay/).
+
 | Requested expert cache | Device MiB | System RAM MiB | Margin with 7 GiB available |
 | ---: | ---: | ---: | ---: |
 | 0 GiB | 2,067 | 14,415 | 5,101 MiB left |

@@ -151,6 +151,7 @@
       <p>A mixture-of-experts model selects a subset of its experts for each token. llama.cpp can keep the full set in RAM and cache frequently used experts on the GPU. The extra copies use VRAM even when your model file stays the same size.</p>
       <p>You can also move experts a few layers at a time. <a href="https://paul-cch.github.io/which-gguf/moe/layers/">Compare <code>-ncmoe</code> settings for 55 Qwen4 builds</a> on Apple Metal, software Vulkan or your own GPU.</p>
       <p>The KV cache holds the conversation. Changing its precision can affect output quality. The expert cache holds weights. Both add to the context column.</p>
+      <p>Already have a model? <a href="https://paul-cch.github.io/which-gguf/moe/replay/">Replay a llama.cpp expert trace</a> to compare uploads at different sizes, or <a href="https://paul-cch.github.io/which-gguf/moe/replay/#logs">read the hit rate and CPU share in your log</a>. Files stay in your browser.</p>
     </div>
     <div><h2>What did we check?</h2>
       <p id="study">We used pinned GGUF metadata and llama.cpp’s memory planner with one software Vulkan device. The budgets here assume separate RAM and VRAM. A Mac or integrated GPU may share one pool.</p>
