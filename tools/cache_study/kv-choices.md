@@ -6,7 +6,7 @@ Run one local model with F16, Q8_0 and Q4_0. **KV Choices counts the questions t
 
 ## Try 48 questions
 
-Use x86-64 Linux, Python 3.10 or later, a Haswell-compatible CPU (AVX2, FMA, F16C and BMI2), glibc 2.34 or later, libstdc++ with GLIBCXX_3.4.30 and GNU OpenMP. The [Linux download](https://github.com/paul-cch/which-gguf/releases/tag/kv-choices-v1.0.0) includes the scorer and four CPU libraries. You need no Python packages, compiler, GPU or account.
+Use x86-64 Linux, Python 3.10 or later, a Haswell-compatible CPU (AVX2, FMA, F16C and BMI2), glibc 2.34 or later, libstdc++ with GLIBCXX_3.4.30 and GNU OpenMP. The [Linux download](https://github.com/paul-cch/which-gguf/releases/tag/kv-choices-v1.1.0) includes two scorers and four CPU libraries. You need no Python packages, compiler, GPU or account.
 
 Check the two files from the same release in a fresh directory, then unpack the kit.
 
@@ -25,6 +25,14 @@ model='/path/to/model.gguf'
 
 `--download` fetches just the [155,325-byte CSV](https://huggingface.co/datasets/ikawrakow/winogrande-eval-for-llama.cpp/blob/93f7fb0697ca6cd2c7e5727dcba3b7200fa4014c/winogrande-debiased-eval.csv) and checks its SHA-256. It never fetches weights. Run with `--inspect` first to test the tokenizer without scoring. The quick run checks the first 48 questions. Use it to test the setup before committing time to a full run.
 
+## Put Q8 on just one side of the cache
+
+Add `--mixed` to test F16, Q8 keys with Q4 values, and Q4 keys with Q8 values. Use the same switch with `--full` to check the entire split. The command prints the KV memory that llama.cpp reported, rounded to two decimal places. [How to compare the two mixed settings](https://github.com/paul-cch/which-gguf/blob/kv-choices-v1.1.0/tools/cache_study/choices-mixed.md)
+
+```sh
+./kv-choices/kv-choices "$model" --download --mixed --out quick-mixed.json
+```
+
 ## Run all 1,267 questions offline
 
 Download the CSV once in a new directory. You can transfer it and the kit to an offline machine.
@@ -40,9 +48,9 @@ The full run hashes every model part, then makes 19 scoring passes. It can take 
 
 ## Read the result
 
-[Open the viewer](https://paul-cch.github.io/which-gguf/kv-choices/) and select the JSON you saved with `--out`. Compare two runs, inspect changed questions, and export a row-by-row CSV. [Download the offline version and see the measured examples](choices-viewer.md).
+For the standard three caches, [open the viewer](https://paul-cch.github.io/which-gguf/kv-choices/) and select the JSON you saved with `--out`. Compare two runs, inspect changed questions, and export a row-by-row CSV. [Download the offline version and see the measured examples](https://github.com/paul-cch/which-gguf/blob/kv-choices-v1.1.0/tools/cache_study/choices-viewer.md). Read mixed results in the terminal or the saved JSON. The original viewer accepts only the standard formats.
 
-1. **Correct** counts correct choices for the first cache in the row. The second column names the reference. Both keys and values use the same format.
+1. **Correct** counts correct choices for the first cache in the row. The second column names the reference. For a mixed pair, the first type applies to keys and the second to values.
 2. **Changed** is the number of questions where the two settings chose different words. Each change either gained a correct answer or lost one. Equal overall scores can hide changes in both directions.
 3. **Ties** counts equal scores for the two words. The first word wins exact ties. The full run repeats the first 24 questions with F16 one sentence at a time. If that changes choices, batching itself matters.
 4. **Privacy**. The report contains checksums, settings, counts and zero-based question numbers. A file hash can identify a model. The report omits local paths, input text and raw scores. Nothing is uploaded. The scorer uses a private temporary directory and removes it on normal exit.
@@ -57,14 +65,17 @@ Use the same model, build, machine and thread count for a comparison. The quick 
 
 ## Build from source
 
-The [repository](https://github.com/paul-cch/which-gguf/tree/kv-choices-v1.0.0/tools/cache_study) includes the runner and C++ source. Set `LLAMA_SRC` to a clean llama.cpp checkout at `cbe12fcefd4a7380bc3fafce8b91f6309e0f79f4` and `LLAMA_BIN` to the extracted [b13638 Ubuntu x64 CPU directory](https://github.com/ggml-org/llama.cpp/releases/download/b13638/llama-b13638-bin-ubuntu-x64.tar.gz). The archive's SHA-256 is `62c807f09f4450e346cbd288115e13950ff49f4ff8ad6bf86650ed4eb7aa09e4`. From the Which GGUF? repository root, run the following.
+The [repository](https://github.com/paul-cch/which-gguf/tree/kv-choices-v1.1.0/tools/cache_study) includes the runner and C++ source. Set `LLAMA_SRC` to a clean llama.cpp checkout at `cbe12fcefd4a7380bc3fafce8b91f6309e0f79f4` and `LLAMA_BIN` to the extracted [b13638 Ubuntu x64 CPU directory](https://github.com/ggml-org/llama.cpp/releases/download/b13638/llama-b13638-bin-ubuntu-x64.tar.gz). The archive's SHA-256 is `62c807f09f4450e346cbd288115e13950ff49f4ff8ad6bf86650ed4eb7aa09e4`. From the Which GGUF? repository root, run the following.
 
 ```sh
 bash tools/cache_study/build-wino.sh "$LLAMA_SRC" "$LLAMA_BIN" ./wino-score
+bash tools/cache_study/build-wino-mixed.sh "$LLAMA_SRC" "$LLAMA_BIN" ./wino-score-mixed
 python3 -IB tools/cache_study/kv_choices.py "$model" --csv wino.csv \
   --binary ./wino-score --runtime "$LLAMA_BIN" --threads 4 --full
 ```
 
-Only pass a scorer you trust to `--binary`. The kit checks the bundled executable and library hashes. A local compiler can produce a different binary. The report records its SHA-256. To reproduce the release archive with the original scorer binary, run `python3 tools/cache_study/choices_bundle.py ./wino-score "$LLAMA_BIN" "$LLAMA_SRC" ./new-output`. The release includes the MIT notices for Which GGUF? and llama.cpp. It contains no questions or model weights.
+Use `--mixed --binary ./wino-score-mixed` for the two mixed pairs. Building the second scorer requires GNU patch. It applies the cache change in a temporary directory, preserving the original C++ source.
+
+Only pass a scorer you trust to `--binary`. The kit checks the bundled executable and library hashes. A local compiler can produce a different binary. The report records its SHA-256. To reproduce the release archive with the original scorer binaries, run `python3 tools/cache_study/choices_bundle.py ./wino-score "$LLAMA_BIN" "$LLAMA_SRC" ./new-output --mixed ./wino-score-mixed`. The release includes the MIT notices for Which GGUF? and llama.cpp. It contains no questions or model weights.
 
 WinoGrande is by Sakaguchi, Le Bras, Bhagavatula and Choi. See [the paper](https://arxiv.org/abs/1907.10641) and the [validation split](https://huggingface.co/datasets/allenai/winogrande/viewer/winogrande_xl/validation). We checked that the sentences, options and answers in the CSV prepared by ikawrakow match the validation rows in order.

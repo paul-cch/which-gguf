@@ -1,0 +1,21 @@
+--- wino_score.cpp
++++ wino_score.cpp
+@@ -106,3 +106,6 @@
+ void score(char ** argv) {
+-    const auto cache = format(argv[3]);
++    const std::string cache(argv[3]);
++    const auto colon = cache.find(':');
++    const auto keys = format(cache.substr(0, colon));
++    const auto values = colon == std::string::npos ? keys : format(cache.substr(colon + 1));
+     const int threads = integer(argv[4], 256);
+@@ -144,3 +147,4 @@
+     cp.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_ENABLED;
+-    cp.type_k = cp.type_v = cache;
++    cp.type_k = keys;
++    cp.type_v = values;
+     std::unique_ptr<llama_context, decltype(&llama_free)> ctx(
+@@ -198,3 +202,3 @@
+     umask(0077);
+-    require(argc == 7, "usage: wino-score MODEL INPUT.tsv CACHE THREADS SEQUENCES (SCORES.tsv | --inspect)");
++    require(argc == 7, "usage: wino-score MODEL INPUT.tsv KEY[:VALUE] THREADS SEQUENCES (SCORES.tsv | --inspect)");
+     const char * path = std::getenv("GGML_BACKEND_PATH");

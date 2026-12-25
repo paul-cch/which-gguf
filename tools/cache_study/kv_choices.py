@@ -24,6 +24,9 @@ else:
 
 require = wino.require
 FORMATS = F16, Q8, Q4 = wino.FORMATS
+# Reuse the six balanced orders. Q8 and Q4 refer to key type in the mixed run.
+MIXED = {F16: F16, Q8: "q8_0:q4_0", Q4: "q4_0:q8_0"}
+MIXED_SCORER = "0b3072838501f07bbcda12d3070d14c6df9189ce131bf15b9914fa3455c08586"
 BIN = Path(__file__).resolve().parents[1] / "bin"
 SCORER = "0be2d6d056d76c2a2555376c5b0b3341de03fc4641f6ee9f4fc905c4387129ce"
 RUNTIME = "cbe12fcefd4a7380bc3fafce8b91f6309e0f79f4"
@@ -90,6 +93,8 @@ def runtime(binary, lib, threads):
     identity = file_sha256(binary)
     if binary == BIN / "wino-score":
         require(identity == SCORER, "Check the bundled scorer against SHA256SUMS.")
+    if binary == BIN / "wino-score-mixed":
+        require(identity == MIXED_SCORER, "Check the mixed scorer against SHA256SUMS.")
     return identity, {
         "PATH": os.defpath,
         "LC_ALL": "C",
@@ -101,16 +106,20 @@ def runtime(binary, lib, threads):
 
 
 def shape(log, count):
-    found = re.findall(SHAPE, log, re.M)
+    found = re.findall(SHAPE, log, re.MULTILINE)
     require(len(found) == 1, "Missing tokenizer counts.")
     n, vocab, decoded, scored, longest = map(int, found[0])
     require(
         n == count and vocab > 1 and decoded >= scored >= 2 * n and 1 < longest <= 129,
         "Unexpected tokenizer counts.",
     )
-    return dict(
-        items=n, vocabulary=vocab, decoded=decoded, scored=scored, longest=longest
-    )
+    return {
+        "items": n,
+        "vocabulary": vocab,
+        "decoded": decoded,
+        "scored": scored,
+        "longest": longest,
+    }
 
 
 def validate(log, fmt, lanes, count):
@@ -128,6 +137,9 @@ def validate(log, fmt, lanes, count):
             re.findall(rf"llama_context: {name}\s*=\s*(\S+)", log) == [str(value)],
             "Unexpected runtime setting " + name,
         )
+    require(fmt in {*FORMATS, *MIXED.values()}, "Unknown cache combination.")
+    keys, _, values = fmt.partition(":")
+    values = values or keys
     caches = re.findall(
         r"llama_kv_cache: size =\s*[\d.]+ MiB [^\n]+?K \((\w+)\):\s*[\d.]+ MiB, V \((\w+)\):",
         log,
@@ -135,13 +147,15 @@ def validate(log, fmt, lanes, count):
     require(
         caches
         and len(caches) == log.count("llama_kv_cache: size =")
-        and all(k == v == fmt for k, v in caches)
+        and all(k == keys and v == values for k, v in caches)
         and "CPU_REPACK model buffer" not in log
         and "LLAMA_ATTN_ROT_DISABLE" not in log
         and "non-consecutive token position" not in log,
-        "Expected both cache sides to use " + fmt + " with Flash Attention.",
+        "Expected cache types " + fmt + " with Flash Attention.",
     )
-    final = re.findall(r"^done batches=(\d+) decoded=(\d+) scored=(\d+)$", log, re.M)
+    final = re.findall(
+        r"^done batches=(\d+) decoded=(\d+) scored=(\d+)$", log, re.MULTILINE
+    )
     require(len(final) == 1, "Missing completion counts.")
     batches, seen, scored = map(int, final[0])
     require(
@@ -154,6 +168,16 @@ def validate(log, fmt, lanes, count):
     return sizes
 
 
+def memory_mib(log):
+    """Use only the runtime's KV allocations. Hybrid state is reported separately."""
+    amounts = re.findall(r"llama_kv_cache: size =\s*(\d+\.\d+) MiB ", log)
+    require(
+        amounts and len(amounts) == log.count("llama_kv_cache: size ="),
+        "Missing KV allocation.",
+    )
+    return [float(x) for x in amounts]
+
+
 def call(args, env, work, prompt, fmt, lanes, target):
     proc = subprocess.run(
         [args.binary, args.model, prompt, fmt, str(args.threads), str(lanes), target],
@@ -161,6 +185,7 @@ def call(args, env, work, prompt, fmt, lanes, target):
         cwd=work,
         stdin=subprocess.DEVNULL,
         capture_output=True,
+        check=False,
     )
     if proc.returncode:
         # Keep paths, prompts and runtime logs out of the report.
@@ -177,12 +202,12 @@ def quick_summary(rows, labels):
     ids = set(range(QUICK))
     require(all(set(row) == ids for row in rows.values()), "Incomplete quick check.")
     pairs = ((F16, F16), (Q8, F16), (Q4, F16), (Q4, Q8))
-    return dict(
-        overall=[
+    return {
+        "overall": [
             dict(cache=a, reference=b, **wino.compare(rows[a], rows[b], labels))
             for a, b in pairs
         ]
-    )
+    }
 
 
 def run(args, work):
@@ -215,24 +240,32 @@ def run(args, work):
     if args.full:
         rows["serial"] = {}
     counts = {}
+    allocation = {}
     for step, (block, fmt, lanes) in enumerate(tasks, 1):
         ids = wino.indices(block) if args.full else list(range(QUICK))
         prompt.write_bytes(b"".join(lines[i] for i in ids))
         target = work / f"{step}.tsv"
+        cache_format = MIXED[fmt] if args.mixed else fmt
         print(
-            f"{step}/{len(tasks)}  {fmt}  {len(ids)} items  {lanes} sequences",
+            f"{step}/{len(tasks)}  {cache_format}  {len(ids)} items  {lanes} sequences",
             file=sys.stderr,
             flush=True,
         )
-        log = call(args, env, work, prompt, fmt, lanes, target)
+        log = call(args, env, work, prompt, cache_format, lanes, target)
         require(
             before == wino.large.kv_check.stamp(loaded), "Model or runtime changed."
         )
-        measured = validate(log, fmt, lanes, len(ids))
+        measured = validate(log, cache_format, lanes, len(ids))
         require(
             measured == counts.setdefault(block, measured),
             "Token counts changed across formats.",
         )
+        if args.mixed and lanes == 8:
+            sizes = memory_mib(log)
+            require(
+                allocation.setdefault(cache_format, sizes) == sizes,
+                "KV allocation changed between blocks.",
+            )
         cache = "serial" if lanes == 1 else fmt
         require(not set(rows[cache]).intersection(ids), "Duplicate items.")
         rows[cache].update(wino.parse_scores(target, ids, measured))
@@ -248,8 +281,17 @@ def run(args, work):
         "Unexpected vocabulary or length.",
     )
     summary = wino.summarize(rows, labels) if args.full else quick_summary(rows, labels)
+    if args.mixed:
+        require(set(allocation) == set(MIXED.values()), "Missing cache allocation.")
+        summary["kv_mib"] = allocation
+        # The paired comparison and serial control are unchanged. Publish both
+        # actual cache types on each side so readers cannot treat them as uniform.
+        for group in [summary["overall"], *summary.get("blocks", [])]:
+            for row in group:
+                for key in ("cache", "reference"):
+                    row[key] = MIXED[row[key]]
     return dict(
-        schema=1,
+        schema=2 if args.mixed else 1,
         mode="full" if args.full else "quick",
         threads=args.threads,
         counts=declared,
@@ -280,6 +322,11 @@ def cli(argv=None):
         action="store_true",
         help="all 1,267 questions and a serial control (default is a 48-item smoke test)",
     )
+    p.add_argument(
+        "--mixed",
+        action="store_true",
+        help="compare F16 with Q8_0 keys and Q4_0 values, then the reverse pairing",
+    )
     p.add_argument("--inspect", action="store_true", help="check tokenization only")
     p.add_argument(
         "--hash-model",
@@ -305,7 +352,7 @@ def cli(argv=None):
     p.add_argument(
         "--binary",
         type=Path,
-        default=BIN / "wino-score",
+        default=None,
         help="path to a trusted local build of wino-score",
     )
     args = p.parse_args(argv)
@@ -314,11 +361,14 @@ def cli(argv=None):
     if args.inspect and args.out:
         p.error("--inspect has no scores to save")
     args.model = args.model.expanduser().absolute()
+    if args.binary is None:
+        args.binary = BIN / ("wino-score-mixed" if args.mixed else "wino-score")
     args.binary = args.binary.expanduser().absolute()
     args.runtime = args.runtime.expanduser().resolve()
-    if args.out:
-        if args.out.is_symlink() or args.out.exists() or not args.out.parent.is_dir():
-            p.error("choose a new report name in an existing folder")
+    if args.out and (
+        args.out.is_symlink() or args.out.exists() or not args.out.parent.is_dir()
+    ):
+        p.error("choose a new report name in an existing folder")
     return args
 
 
@@ -336,10 +386,14 @@ def main():
         wino.large.write(args.out, result)
     if not args.full:
         print("Quick check only. Use --full for the validation split.")
-    print("Cache   Compare   Correct     Changed   Gained   Lost   Ties")
+    if args.mixed:
+        for pair, entries in result["kv_mib"].items():
+            print(f"{pair}  KV {sum(entries):.2f} MiB across eight sequences")
+        print("Read each pair as keys:values. F16 uses F16 for both.")
+    print("Cache       Compare     Correct     Changed   Gained   Lost   Ties")
     for row in result["overall"]:
         print(
-            f"{row['cache']:<8}{row['reference']:<10}{row['correct']:>4}/{row['items']:<5}"
+            f"{row['cache']:<12}{row['reference']:<12}{row['correct']:>4}/{row['items']:<5}"
             f"{row['changed']:>7}{len(row['gained']):>9}{len(row['lost']):>7}{len(row['ties']):>7}"
         )
     if args.full:

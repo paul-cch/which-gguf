@@ -16,20 +16,21 @@ from tools.cache_study import kv_choices as quiz
 
 
 def log(n, cache, lanes):
+    key, _, value = cache.partition(":")
     prefix = f"items={n} vocabulary=1000 decode={n * 4} targets={n * 2} longest=3\n"
-    params = dict(
-        n_seq_max=lanes,
-        n_ctx=256 * lanes,
-        n_ctx_seq=256,
-        n_batch=128,
-        n_ubatch=128,
-        flash_attn="enabled",
-        kv_unified="false",
-    )
+    params = {
+        "n_seq_max": lanes,
+        "n_ctx": 256 * lanes,
+        "n_ctx_seq": 256,
+        "n_batch": 128,
+        "n_ubatch": 128,
+        "flash_attn": "enabled",
+        "kv_unified": "false",
+    }
     return (
         prefix
         + "".join(f"llama_context: {k} = {v}\n" for k, v in params.items())
-        + f"llama_kv_cache: size = 1.00 MiB (256 cells), K ({cache}): 0.50 MiB, V ({cache}): 0.50 MiB\n"
+        + f"llama_kv_cache: size = 1.00 MiB (256 cells), K ({key}): 0.50 MiB, V ({value or key}): 0.50 MiB\n"
         f"done batches={2 * n} decoded={n * 4} scored={2 * n}\n"
     )
 
@@ -108,7 +109,11 @@ class TestChoices(unittest.TestCase):
                 calls.append((ids, fmt, lanes))
                 text = "item\tchoice\tprefix\ttargets\tnll\n"
                 for i, item in enumerate(ids):
-                    first = labels[item] if fmt != quiz.Q4 else 3 - labels[item]
+                    first = (
+                        labels[item]
+                        if fmt.split(":")[0] != quiz.Q4
+                        else 3 - labels[item]
+                    )
                     for side in (1, 2):
                         text += f"{i}\t{side}\t2\t1\t{1 if first == side else 3}\n"
                 target.write_text(text)
@@ -148,6 +153,42 @@ class TestChoices(unittest.TestCase):
             self.assertEqual(result["overall"][3]["lost"], list(range(1267)))
             self.assertNotIn("private-", json.dumps(result))
             self.assertNotIn(td, json.dumps(result))
+
+            calls.clear()
+            mixed = quiz.run(quiz.cli([*flags, "--mixed"]), root)
+            self.assertEqual(mixed["schema"], 2)
+            self.assertEqual(
+                mixed["kv_mib"], {fmt: [1.0] for fmt in quiz.MIXED.values()}
+            )
+            self.assertEqual(
+                calls,
+                [
+                    (quiz.wino.indices(i), quiz.MIXED[f], n)
+                    for i, f, n in quiz.wino.TESTS
+                ],
+            )
+            self.assertEqual(
+                [x["correct"] for x in mixed["overall"]], [1267, 1267, 0, 0]
+            )
+            self.assertEqual(mixed["overall"][3]["lost"], list(range(1267)))
+            for group in [mixed["overall"], *mixed["blocks"]]:
+                self.assertEqual(group[3]["cache"], "q4_0:q8_0")
+                self.assertEqual(group[3]["reference"], "q8_0:q4_0")
+                self.assertEqual(group[2]["reference"], "f16")
+                self.assertEqual(group[1]["cache"], "q8_0:q4_0")
+
+    def test_mixed_scorer_rejects_reversed_or_ignored_flags(self):
+        raw = log(48, "q8_0:q4_0", 8)
+        self.assertEqual(quiz.validate(raw, "q8_0:q4_0", 8, 48)["items"], 48)
+        self.assertEqual(quiz.memory_mib(raw + raw), [1.0, 1.0])
+        with self.assertRaisesRegex(ValueError, "Missing KV"):
+            quiz.memory_mib(raw + "llama_kv_cache: size = unknown")
+        for fmt in ("q4_0:q8_0", "q4_0", "q8_0", "f16", "q8_0:other"):
+            with self.assertRaises(ValueError):
+                quiz.validate(raw, fmt, 8, 48)
+        argv = ["model.gguf", "--csv", "file.csv"]
+        self.assertEqual(quiz.cli(argv).binary.name, "wino-score")
+        self.assertEqual(quiz.cli([*argv, "--mixed"]).binary.name, "wino-score-mixed")
 
     def test_distribution_has_stable_bytes_modes_and_relative_paths(self):
         contents = {
