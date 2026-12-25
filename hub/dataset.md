@@ -150,6 +150,10 @@ configs:
     data_files:
       - split: test
         path: data/qwen4_ple_answers.parquet
+  - config_name: tool_history
+    data_files:
+      - split: test
+        path: data/tool_history.parquet
   - config_name: coding_offload
     data_files:
       - split: train
@@ -248,6 +252,8 @@ hf gguf unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M -m 16 -c 128K --kv q8_0 --jso
 ```
 
 ## Choose a table
+
+If a preview is still being prepared, open the [data folder](https://huggingface.co/datasets/paulccg/which-gguf/tree/main/data) for the Parquet files. You can query them directly with DuckDB or PyArrow.
 
 **[Which coding models fit my GPU?](https://paul-cch.github.io/which-gguf/coding-models/split/)** Start with [55,080 layer placements](https://huggingface.co/datasets/paulccg/which-gguf/viewer/coding_offload/train). To see the key and value formats that llama.cpp reported, open [536 CPU cache checks](https://huggingface.co/datasets/paulccg/which-gguf/viewer/coding_cache/train) or [read your own log locally](https://paul-cch.github.io/which-gguf/coding-models/cache/#read).
 
@@ -529,6 +535,8 @@ Match rows on `model`, `context_tokens` and `passage` before comparing formats. 
 [kv_choices](https://huggingface.co/datasets/paulccg/which-gguf/viewer/kv_choices/test) has 15,204 rows. Six small models each use two weight files and the same 1,267 WinoGrande questions. Filter to one `file_id`. In `q4_vs_f16`, `lost` means F16 got the answer right and Q4 got it wrong. On `qwen3-06-q4` that happened 301 times. Another 245 went the other way. On 10,613 rows all three caches agreed and the reports omit their choice. The three correctness fields are null on these rows. Use the [file totals](https://paul-cch.github.io/which-gguf/kv-choices/summary.csv) for scores. [Explore changes](https://paul-cch.github.io/which-gguf/kv-choices/#model=qwen3-06-q4&cache=q4) · [Study design and limits](https://github.com/paul-cch/which-gguf/blob/main/tools/cache_study/choices-viewer.md)
 
 [qwen4_ple_answers](https://huggingface.co/datasets/paulccg/which-gguf/viewer/qwen4_ple_answers/test) has one row per WinoGrande validation question, numbered from zero. The first four correctness flags cover IQ4_NL, Q2_0-opt, PTQ1_0 and Q1_0 with the same Qwen4 UD-IQ2_XXS first file and F16 cache. Filter `table_disagreement` for the 234 questions where the four tables differed. The last two correctness flags keep PTQ1_0 and use Q8_0 or Q4_0 cache. All six columns cover all 1,267 questions. Loading Q1_0 on demand gave identical scores. [Compare answers and peak RAM](https://paul-cch.github.io/which-gguf/qwen4-ple/answers/) · [Measurements and methods](https://github.com/paul-cch/which-gguf/blob/main/tools/engram/answers.md)
+
+[tool_history](https://huggingface.co/datasets/paulccg/which-gguf/viewer/tool_history/test) has 2,024 text replays with llama.cpp. Each row gives the input arguments, rendered call, parsed output and template hashes. Filter `case_id` to `null` or `nullable-text-null` to see how the accepted types affect the result. [Download Parquet](https://huggingface.co/datasets/paulccg/which-gguf/resolve/main/data/tool_history.parquet) · [Check a GGUF locally](https://paul-cch.github.io/which-gguf/tool-calls/) · [Separate test with 88 generated replies](https://github.com/paul-cch/which-gguf/releases/download/tool-calls-v1.0.0/echo.csv)
 
 [qwen4_batching](https://huggingface.co/datasets/paulccg/which-gguf/viewer/qwen4_batching/test) compares up to eight sentences together with one at a time. On one Qwen4 35B A3B build, F16 and Q4_0 each got 903 right with one slot. They disagreed on 100 questions. Filter `q4_vs_f16 == "opposite"` to find the 20 questions where switching to Q4_0 helped in one layout and hurt in the other. The 1,267 zero-based rows have six correctness columns. These are null on the 1,037 rows without a change because the public reports only identify changed answers. [Compare the layouts](https://paul-cch.github.io/which-gguf/kv-choices/batch/) · [Protocol and limits](https://github.com/paul-cch/which-gguf/blob/main/tools/cache_study/batching.md)
 

@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'none'; base-uri 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>GGUF tool call checker for llama.cpp · Which GGUF?</title>
+  <meta name="description" content="Test how llama.cpp formats tool arguments in Qwen, Dory, Cascade and other chat templates. Check your GGUF locally and save a separate Jinja override.">
+  <link rel="canonical" href="https://paul-cch.github.io/which-gguf/tool-calls/">
+  <meta property="og:title" content="Why did null come back as “None”? · GGUF tool call checker">
+  <meta property="og:description" content="Replay 22 tool calls locally. Check a GGUF, inspect the exact text and save an override without changing your model.">
+  <meta property="og:image" content="https://paul-cch.github.io/which-gguf/tool-calls/preview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="data.js"></script>
+  <script defer src="check.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#inspect">Skip to checker</a>
+  <header class="wrap">
+    <a class="brand" href="../index.html"><img src="../icon.svg" width="36" height="36" alt="">Which GGUF?</a>
+    <nav aria-label="Project">
+      <a href="#evidence">Model test</a>
+      <a href="https://github.com/paul-cch/which-gguf/releases/download/tool-calls-v1.0.0/tool-calls.html">Offline version ↓</a>
+      <a href="https://github.com/paul-cch/which-gguf">GitHub ↗</a>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <div class="intro">
+      <div>
+        <p class="eyebrow">llama.cpp b13638 &nbsp; / &nbsp; Tool call checker</p>
+        <h1>Did your tool arguments change?</h1>
+        <p class="lead">Some chat templates turn JSON <code>null</code> into the word <code>None</code>. Replay a call, inspect the text and save a separate template if yours matches.</p>
+      </div>
+      <div id="drop" hidden>
+        <svg width="35" height="40" viewBox="0 0 35 40" fill="none" aria-hidden="true">
+          <path d="M5 1h16l10 10v24a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V4a3 3 0 0 1 3-3Z" fill="#fff" stroke="currentColor" stroke-width="1.8"/>
+          <path d="M21 2v10h9M10 19v4l-3 2 3 2v4m13-12v4l3 2-3 2v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="16.5" cy="25" r="3" fill="currentColor"/>
+        </svg>
+        <div>
+          <button type="button" id="browse">Choose a GGUF or .jinja</button>
+          <input type="file" id="file" accept=".gguf,.jinja,.jinja2,.j2" aria-label="Select a local template or GGUF" hidden>
+          <p>Or drop the first shard here. Reads up to 24 MiB. Your file stays on this device.</p>
+        </div>
+      </div>
+    </div>
+
+    <noscript><p>Enable JavaScript to run the checker or <a href="https://github.com/paul-cch/which-gguf/releases/tag/tool-calls-v1.0.0">get the command-line version</a>. See the model test and limitations below.</p></noscript>
+    <p id="unavailable" role="alert" hidden>The checker could not start. Reload or use the offline version.</p>
+    <section id="inspect" aria-label="Tool call replay" hidden>
+      <div class="toolbar">
+        <div class="presets" role="group" aria-label="Saved examples">
+          <button type="button" data-example="qwen">Qwen3.5</button>
+          <button type="button" data-example="dory">Dory 2.0</button>
+          <button type="button" data-example="coder">Qwen3-Coder</button>
+          <button type="button" data-example="qwen4">Qwen4</button>
+        </div>
+        <button id="all" type="button" aria-expanded="false" aria-controls="catalog" class="outline">Browse 237 sources</button>
+      </div>
+      <div id="catalog" class="panel" hidden>
+        <label for="filter">Find a model, publisher, filename or template SHA-256</label>
+        <input type="search" id="filter" autocomplete="off" placeholder="e.g. Cascade 3 Q4_K_M">
+        <small id="found" role="status"></small>
+        <div id="choices"></div>
+      </div>
+      <div id="fileStatus" role="status" hidden></div>
+      <div id="readError" role="alert" hidden></div>
+      <div id="result" class="panel">
+        <div class="top">
+          <div>
+            <p class="eyebrow" id="mode"></p>
+            <h2 id="model"></h2>
+            <p id="published"></p>
+          </div>
+          <div class="topActions">
+            <button type="button" id="run" class="outline">Run example locally</button>
+            <button type="button" id="share" class="link">Copy example link</button>
+            <span id="linkStatus" role="status"></span>
+          </div>
+        </div>
+        <div class="matrix">
+          <div class="caption">
+            <h3>Calls preserved</h3>
+            <span>Pick a square to inspect the arguments.</span>
+          </div>
+          <div id="grid" role="group" aria-label="Results for all 22 cases"></div>
+          <div class="key" aria-hidden="true"><span><i class="same">✓</i> Same</span><span><i class="changed">≠</i> Changed</span><span><i class="lost">–</i> No call</span></div>
+        </div>
+
+        <div class="casebar">
+          <label for="case">Test case <select id="case"></select></label>
+          <button type="button" id="edit" aria-expanded="false" aria-controls="editor" class="outline">Try a value</button>
+          <label class="think"><input id="thinking" type="checkbox"> Thinking on</label>
+        </div>
+        <div id="editor" hidden>
+          <label for="value">One JSON value</label>
+          <textarea id="value" maxlength="2048" rows="2" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off">null</textarea>
+          <div class="inline">
+            <label><input id="nullable" type="checkbox" checked> Allow null as well</label>
+            <button type="button" id="test">Replay value</button>
+            <button type="button" id="reset" class="link">Back to saved cases</button>
+          </div>
+          <p>We infer the type after parsing JSON in this browser. Try <code>false</code>, <code>"null"</code> or <code>[true, null]</code>. Use sample data and simple keys. Values stay in this tab.</p>
+          <p id="editError" role="alert" hidden></p>
+        </div>
+        <div class="incoming">
+          <div><h3>Sent to the template</h3><span id="schema"></span></div>
+          <pre id="original"></pre>
+        </div>
+        <div id="comparisons"></div>
+        <div class="meaning">
+          <p id="explain"></p>
+          <button id="request" type="button" class="link">Save test request ↓</button>
+        </div>
+        <div class="footnote">This replays a saved call as text through the llama.cpp parser. It runs no model and invokes no tool. <a href="#evidence">See actual generation ↓</a></div>
+      </div>
+      <div id="export" hidden class="panel">
+        <div>
+          <h2 id="exportTitle">Use the separate template</h2>
+          <p id="exportNote"></p>
+        </div>
+        <button type="button" id="download">Save .jinja override ↓</button>
+        <div id="useFlags">
+          <p>Add these flags to the server command for this file. Remove them to switch back.</p>
+          <div><code id="flags"></code><button class="outline" type="button" id="copyFlags">Copy flags</button></div>
+          <small id="flagStatus" role="status"></small>
+        </div>
+      </div>
+      <details class="meta" id="details">
+        <summary>Template hashes, exact change and source</summary>
+        <div id="provenance"></div>
+      </details>
+      <p class="sr" id="announcement" role="status"></p>
+    </section>
+    <section id="evidence" class="section">
+      <p class="eyebrow">Generation &nbsp; / &nbsp; Linux CPU</p>
+      <h2>What did the model actually say?</h2>
+      <p>We asked <a href="https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/tree/6ab461498e2023f6e3c1baea90a8f0fe38ab64d0">Qwen3.5-0.8B</a> to repeat a previous tool call with exactly the same arguments. Both the Q3_K_M and Q4_K_M versions repeated <strong>19 of 22</strong> exactly with the original template and <strong>21 of 22</strong> with the override.</p>
+      <label class="echo" for="echoCase" hidden>Explore the generated calls <select id="echoCase"></select></label>
+      <div class="triptych" aria-label="One generated example">
+        <div><h3>Previous call</h3><code id="echoInput">{"value":null}</code></div>
+        <div><h3>Original template</h3><code id="echoOriginal">{"value":"None"}</code></div>
+        <div><h3>With override</h3><code id="echoOverride">{"value":null}</code></div>
+      </div>
+      <p id="echoText" role="status">Both files turned a missing value into the string <code>"None"</code> when the field allowed text or null. The override preserved JSON null.</p>
+      <p>Both files generated the same arguments on every test. They could reproduce booleans even when the text replay above failed. Parsing a fixed string and generating an answer are different tests.</p>
+      <p>Each run used llama.cpp b13638, greedy decoding and thinking off. We never executed the <code>preview</code> tool. These examples test an echo request on one small model. They do not predict how often an agent will choose the right tool.</p>
+      <div class="links"><a href="https://github.com/paul-cch/which-gguf/tree/tool-calls-v1.0.0/tools/tool_history#model-test">Commands and setup ↗</a><a href="https://github.com/paul-cch/which-gguf/releases/download/tool-calls-v1.0.0/echo.csv">All 88 replies as CSV ↓</a></div>
+    </section>
+    <section class="section">
+      <p class="eyebrow">Method &nbsp; / &nbsp; Limits</p>
+      <h2>What to check in your own setup</h2>
+      <div class="notes">
+        <div>
+          <h3>Match the actual file</h3>
+          <p>Publishers can edit the chat template when they convert a model. We checked 213 GGUF entries across 58 repositories, 20 model repositories and four llama.cpp examples. They contain 26 distinct templates. A template match says nothing about the weights.</p>
+        </div>
+        <div>
+          <h3>Keep strings and null separate</h3>
+          <p>The override writes non-string arguments as JSON. If one field allows both strings and null, the literal string <code>"null"</code> can still turn into JSON <code>null</code>. Give that field a single type or omit an optional field when there’s no value.</p>
+        </div>
+        <div>
+          <h3>Replay before exporting</h3>
+          <p>The checker runs the llama.cpp Jinja renderer and text parser in WebAssembly. It compares all 22 calls with saved native results, with thinking off and on. Only recognized templates can run. Unknown files stay untouched.</p>
+        </div>
+        <div>
+          <h3>Check the server as well</h3>
+          <p>Save a test request and send it to your local server’s <code>/apply-template</code> endpoint to inspect the prompt. A server override can take precedence over the file. The Dory change matches <a href="https://huggingface.co/nvidia/NVIDIA-Nemotron-Labs-Dory2.0-4B-BF16/discussions/2">mr-andrey-isachenko’s proposal</a>.</p>
+        </div>
+      </div>
+      <div class="links">
+        <a href="https://github.com/paul-cch/which-gguf/tree/tool-calls-v1.0.0/tools/tool_history">Methods and CLI ↗</a>
+        <a href="https://huggingface.co/datasets/paulccg/which-gguf/viewer/tool_history/test">2,024 checks ↗</a>
+        <a href="https://github.com/paul-cch/which-gguf/releases/download/tool-calls-v1.0.0/sources.csv">Source list ↓</a>
+        <a href="https://github.com/paul-cch/which-gguf/releases/tag/tool-calls-v1.0.0">Offline kit ↗</a>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap">
+    <a href="../index.html">← Which GGUF?</a>
+    <a href="notices.txt">Template licenses</a>
+    <a href="../kv-lab/engine-licenses.txt">Runtime licenses</a>
+    <a href="https://github.com/paul-cch/which-gguf">Source on GitHub ↗</a>
+  </footer>
+</body>
+</html>

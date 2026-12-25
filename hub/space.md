@@ -17,6 +17,8 @@ tags:
   - unified-memory
   - context-length
   - coding-agents
+  - tool-calling
+  - chat-template
   - benchmarks
   - llama-cpp
   - local-llm
@@ -44,6 +46,9 @@ models:
   - AtomicChat/DeepSeek-V4.1-Flash-1214-GGUF
   - AtomicChat/DeepSeek-V4.1-Flash-1214-GSQ-RCO-GGUF
   - magnitudedev/DeepSeek-V4.1-Flash-1214-GGUF
+  - Qwen/Qwen3.5-4B
+  - unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF
+  - nvidia/NVIDIA-Nemotron-Labs-Dory2.0-4B-BF16
   - nvidia/Nemotron-Labs-Cascade-3-30B-A3B
   - bartowski/Nemotron-Labs-Cascade-3-30B-A3B-GGUF
   - LoyalAI/Pack-of-Pups
@@ -147,6 +152,8 @@ Changing Qwen4 or DeepSeek 1214 builds? Run `hf gguf switch --cached` to look fo
 ## Check the download
 
 **[Do I have the same model twice?](https://github.com/paul-cch/hf-gguf#do-i-have-the-same-gguf-twice)** Run `hf gguf scan --hub --ollama` to check both caches. Add `--verify` to compare matching sizes by SHA-256. Hard links count once. The scan never deletes or uploads files.
+
+**[Why did `null` come back as `"None"`?](https://paulccg-which-gguf.static.hf.space/tool-calls/index.html)** We asked Qwen3.5-0.8B to repeat 22 tool calls. The original template preserved 19 calls and a one-line override preserved 21. Both Q3_K_M and Q4_K_M gave the same answers. Check your GGUF locally, try a JSON value or [run the offline checker](https://github.com/paul-cch/which-gguf/releases/tag/tool-calls-v1.0.0).
 
 **[Does your Cascade 3 GGUF add an extra token?](https://paul-cch.github.io/which-gguf/cascade-3/)** All 127 builds we checked put `<s>` before the first message. With [NVIDIA’s launch option](https://huggingface.co/nvidia/Nemotron-Labs-Cascade-3-30B-A3B/discussions/17#6b2c487841bdb9e44b5883d4), all 4,572 prompt checks matched. [Check your file offline](https://github.com/paul-cch/which-gguf/releases/tag/cascade-v1.0) or [see why Q6_K saves only 32 MB over Q8_0](https://paul-cch.github.io/which-gguf/cascade-3/#compare).
 

@@ -1,0 +1,14 @@
+{
+  "json": [
+    "args_value | tojson | safe if args_value is mapping or (args_value is sequence and args_value is not string) else args_value | string",
+    "args_value | string if args_value is string else args_value | tojson | safe"
+  ],
+  "step": [
+    "args_value | tojson(ensure_ascii=False) | safe if args_value is mapping or (args_value is sequence and args_value is not string) else args_value | string",
+    "args_value | string if args_value is string else args_value | tojson(ensure_ascii=False) | safe"
+  ],
+  "coder": [
+    "args_value if args_value is string else args_value | string",
+    "args_value if args_value is string else args_value | tojson"
+  ]
+}

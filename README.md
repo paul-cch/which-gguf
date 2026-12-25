@@ -14,6 +14,7 @@ Browse 2,185 GGUF builds, paste a Hugging Face file link or open a local GGUF. T
 | Check a big download | [Compare two files](https://paul-cch.github.io/which-gguf/gguf-diff/) · [Find duplicates](https://github.com/paul-cch/hf-gguf#do-i-have-the-same-gguf-twice) · [Reuse shards](https://paul-cch.github.io/which-gguf/identify/#reuse) · [Reuse a lookup table](https://paul-cch.github.io/which-gguf/reuse/) |
 | Fit more tokens | [Context length calculator](https://paul-cch.github.io/which-gguf/context-length/) · [Cache or weights](#why-check-the-context-window) · [Q8 keys or Q8 values](https://paul-cch.github.io/which-gguf/kv-cache/) · [2K vs 16K](https://paul-cch.github.io/which-gguf/kv-precision/) · [Try it live](https://huggingface.co/spaces/paulccg/kv-cache-lab) · [Test retrieval](https://paul-cch.github.io/which-gguf/recall/) |
 | Try an image or a draft model | [Vision](#add-image-input) · [Multi-token prediction](#add-multi-token-prediction) · [Measure speed](https://paul-cch.github.io/which-gguf/mtp-speed/) |
+| Check tool calls | [Replay a call in llama.cpp](https://paul-cch.github.io/which-gguf/tool-calls/) · [Inspect a local template](https://paul-cch.github.io/which-gguf/tool-calls/#model=dory&case=null) · [Test a running server](tools/tool_history#check-the-running-server) |
 | Use the plans in another tool | [Python CLI](#command-line) · [MCP](#offline-mcp-server) · [Agent skill](#agent-skill) · [Data files](#use-the-data) |
 
 **[Which coding model fits my GPU?](https://paul-cch.github.io/which-gguf/coding-models/split/)** Set separate limits for RAM and VRAM. Compare 67 GGUF builds by OpenEvals score, move layers between CPU and GPU and see which combinations fit. The 55,080 plans use software Vulkan. [Check your own GPU](https://github.com/paul-cch/which-gguf/releases/tag/coding-fit-v1.0.0) without downloading the weights.
@@ -112,6 +113,8 @@ The bookmark reads the page address and drops query parameters and fragments. Th
 <summary>Shards, tensor types, drafts and prompt templates</summary>
 
 **[Do I have the same model twice?](https://github.com/paul-cch/hf-gguf#do-i-have-the-same-gguf-twice)** Run `hf gguf scan --hub --ollama` to check both caches. Add `--verify` to compare matching sizes by SHA-256. Hard links count once. The scan never deletes or uploads files.
+
+**[Why did `null` come back as `"None"`?](https://paul-cch.github.io/which-gguf/tool-calls/)** We asked Qwen3.5-0.8B to repeat 22 tool calls. The original template preserved 19 calls and a one-line override preserved 21. Both Q3_K_M and Q4_K_M gave the same answers. Check your GGUF locally, try a JSON value or [run the offline checker](https://github.com/paul-cch/which-gguf/releases/tag/tool-calls-v1.0.0).
 
 **[Does your Cascade 3 GGUF add an extra token?](https://paul-cch.github.io/which-gguf/cascade-3/)** All 127 builds we checked put `<s>` before the first message. With [NVIDIA’s launch option](https://huggingface.co/nvidia/Nemotron-Labs-Cascade-3-30B-A3B/discussions/17#6b2c487841bdb9e44b5883d4), all 4,572 prompt checks matched. [Check your file offline](https://github.com/paul-cch/which-gguf/releases/tag/cascade-v1.0) or [see why Q6_K saves only 32 MB over Q8_0](https://paul-cch.github.io/which-gguf/cascade-3/#compare).
 

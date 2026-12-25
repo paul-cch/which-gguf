@@ -62,6 +62,14 @@ curl -fsS http://127.0.0.1:8080/v1/chat/completions \
   -d '{"model":"dory","messages":[{"role":"user","content":"What is 17 + 25? Reply with just the number."}],"temperature":0,"max_tokens":12,"seed":42,"stream":false,"cache_prompt":false}'
 ```
 
+## Using tools
+
+In saved tool calls, this GGUF’s template writes `True`, `False` and `None` for JSON booleans and null. On 22 synthetic calls the text parser recovered 16 exactly. With [mr-andrey-isachenko’s proposed change](https://huggingface.co/nvidia/NVIDIA-Nemotron-Labs-Dory2.0-4B-BF16/discussions/2), it recovered 21. The literal string `"null"` still became JSON null when the field allowed both types.
+
+[Open the tool call checker](https://paul-cch.github.io/which-gguf/tool-calls/#model=last&case=null), choose this GGUF and save the separate `.jinja` file. Add `--chat-template-file ./tool-history-82753bef5c.jinja` after `--jinja` in the command above and restart the server. Remove that option to switch back. The weights stay unchanged.
+
+We verified the rendered calls with this file’s header and the Linux server kit. This tests formatting and parsing. [Only the separate Qwen3.5 test](https://paul-cch.github.io/which-gguf/tool-calls/#evidence) measured model responses.
+
 ## How much RAM?
 
 These are GiB of CPU buffers for one chat slot, including weights, context and compute. Reserve room for the rest of the process, your OS and other programs. A 6 GiB plan does not guarantee a fit on a 6 GiB machine.

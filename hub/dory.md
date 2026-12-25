@@ -64,6 +64,12 @@ Compare 57 listings from eleven publishers. Seven groups have matching SHA-256 c
 
 If you already have a GGUF, choose **Identify my file**. Your browser matches the file size and reads up to 8 MiB of header data locally. It uploads nothing. Run the full SHA-256 check in step 2 before loading weights.
 
+## Does Dory preserve tool arguments?
+
+The 57 listings share a chat template that writes `True`, `False` and `None` for JSON booleans and null in saved calls. The llama.cpp text parser recovered 16 of 22 calls exactly. A [one-line override](https://huggingface.co/nvidia/NVIDIA-Nemotron-Labs-Dory2.0-4B-BF16/discussions/2) preserved 21. The string `"null"` still changed to JSON null in a field that accepts both.
+
+[Check your file](https://paul-cch.github.io/which-gguf/tool-calls/#model=dory&case=null) to save a separate template and copy the server flags. We checked the rendered text with the Linux kit. We haven’t tested Dory’s generated tool calls.
+
 ## What did you test?
 
 We used [the llama.cpp revision recommended by NVIDIA](https://github.com/shan18/llama.cpp/tree/c7a2009584dce855eb7dece379010e89f1ceb521). We checked 192 combinations for each of the 49 distinct files using the GGUF headers. The calculator also provides the separate `llama-fit-params` estimate. Its batch compute buffer can be larger than the one the chat server reserves.

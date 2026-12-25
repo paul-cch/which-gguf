@@ -143,6 +143,7 @@ tar -xzf dory-cpu-x86_64.tar.gz &amp;&amp;
           <summary>3. Start the server</summary>
           <div class="row"><h3>One chat slot · reasoning off</h3><button type="button" class="text" data-copy="server">Copy server</button></div>
           <pre tabindex="0"><code id="server"></code></pre>
+          <p>Using tools? Dory’s template can turn JSON <code>null</code> into the word <code>None</code> in a saved call. <a href="https://paul-cch.github.io/which-gguf/tool-calls/#model=dory&amp;case=null">Check the arguments and save a separate template</a> without changing the GGUF.</p>
           <details id="server-check">
             <summary>Check the running server’s memory in bytes</summary>
             <p>Run this in another terminal once the server is ready. Python 3 reads the local server’s allocation report. The output lists weights, context and compute, in that order.</p>

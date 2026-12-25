@@ -162,6 +162,7 @@
       <div class="command"><code id="quick">python3 cascade-check.pyz --port 8080 --quick</code><button class="copy" data-copy="quick" disabled>Copy test</button></div>
       <p>The quick test sends five sample chats to 127.0.0.1. Remove <code>--quick</code> for all 36. It checks the rendered prompt’s token sequence and the server’s input count. It never requests a generated answer.</p>
       <p>Seeing <code>extra_bos</code> on every case? Add the <a href="#flag">launch option</a> and test again. A different mismatch may involve the model, template or settings.</p>
+      <p>Using tools? All 127 Cascade listings share a template that renders JSON <code>null</code> as <code>None</code>. <a href="https://paul-cch.github.io/which-gguf/tool-calls/#model=cascade&amp;case=null">Check a tool call and save a separate Jinja file</a>. Run the token check above with the original template before changing it.</p>
       <details class="box" id="results">
         <summary>How we ran 4,572 prompt checks</summary>
         <p>We used the GGUF headers and real vocabularies with llama.cpp b13638. Each build got 12 chat histories with thinking left at its default, enabled and disabled. Those 36 cases give 20 distinct reference token sequences. Some settings produce the same prompt.</p>

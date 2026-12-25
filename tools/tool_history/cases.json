@@ -1,0 +1,1236 @@
+{
+  "true": {
+    "messages": [
+      {
+        "role": "user",
+        "content": "Show the preview settings."
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "call_preview",
+            "function": {
+              "name": "preview",
+              "arguments": "{\"value\":true}"
+            }
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "tool_call_id": "call_preview",
+        "content": "Preview ready."
+      },
+      {
+        "role": "user",
+        "content": "Which options did we use?"
+      }
+    ],
+    "tools": [
+      {
+        "type": "function",
+        "function": {
+          "name": "preview",
+          "description": "Show the options for this preview.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "value"
+            ]
+          }
+        }
+      }
+    ],
+    "chat_template_kwargs": {
+      "enable_thinking": false
+    }
+  },
+  "false": {
+    "messages": [
+      {
+        "role": "user",
+        "content": "Show the preview settings."
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "call_preview",
+            "function": {
+              "name": "preview",
+              "arguments": "{\"value\":false}"
+            }
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "tool_call_id": "call_preview",
+        "content": "Preview ready."
+      },
+      {
+        "role": "user",
+        "content": "Which options did we use?"
+      }
+    ],
+    "tools": [
+      {
+        "type": "function",
+        "function": {
+          "name": "preview",
+          "description": "Show the options for this preview.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "value"
+            ]
+          }
+        }
+      }
+    ],
+    "chat_template_kwargs": {
+      "enable_thinking": false
+    }
+  },
+  "null": {
+    "messages": [
+      {
+        "role": "user",
+        "content": "Show the preview settings."
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "call_preview",
+            "function": {
+              "name": "preview",
+              "arguments": "{\"value\":null}"
+            }
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "tool_call_id": "call_preview",
+        "content": "Preview ready."
+      },
+      {
+        "role": "user",
+        "content": "Which options did we use?"
+      }
+    ],
+    "tools": [
+      {
+        "type": "function",
+        "function": {
+          "name": "preview",
+          "description": "Show the options for this preview.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "value"
+            ]
+          }
+        }
+      }
+    ],
+    "chat_template_kwargs": {
+      "enable_thinking": false
+    }
+  },
+  "only-null": {
+    "messages": [
+      {
+        "role": "user",
+        "content": "Show the preview settings."
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "call_preview",
+            "function": {
+              "name": "preview",
+              "arguments": "{\"value\":null}"
+            }
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "tool_call_id": "call_preview",
+        "content": "Preview ready."
+      },
+      {
+        "role": "user",
+        "content": "Which options did we use?"
+      }
+    ],
+    "tools": [
+      {
+        "type": "function",
+        "function": {
+          "name": "preview",
+          "description": "Show the options for this preview.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "value"
+            ]
+          }
+        }
+      }
+    ],
+    "chat_template_kwargs": {
+      "enable_thinking": false
+    }
+  },
+  "text-true": {
+    "messages": [
+      {
+        "role": "user",
+        "content": "Show the preview settings."
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "call_preview",
+            "function": {
+              "name": "preview",
+              "arguments": "{\"value\":\"True\"}"
+            }
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "tool_call_id": "call_preview",
+        "content": "Preview ready."
+      },
+      {
+        "role": "user",
+        "content": "Which options did we use?"
+      }
+    ],
+    "tools": [
+      {
+        "type": "function",
+        "function": {
+          "name": "preview",
+          "description": "Show the options for this preview.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "value"
+            ]
+          }
+        }
+      }
+    ],
+    "chat_template_kwargs": {
+      "enable_thinking": false
+    }
+  },
+  "text-false": {
+    "messages": [
+      {
+        "role": "user",
+        "content": "Show the preview settings."
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "call_preview",
+            "function": {
+              "name": "preview",
+              "arguments": "{\"value\":\"false\"}"
+            }
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "tool_call_id": "call_preview",
+        "content": "Preview ready."
+      },
+      {
+        "role": "user",
+        "content": "Which options did we use?"
+      }
+    ],
+    "tools": [
+      {
+        "type": "function",
+        "function": {
+          "name": "preview",
+          "description": "Show the options for this preview.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "value"
+            ]
+          }
+        }
+      }
+    ],
+    "chat_template_kwargs": {
+      "enable_thinking": false
+    }
+  },
+  "text-none": {
+    "messages": [
+      {
+        "role": "user",
+        "content": "Show the preview settings."
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "call_preview",
+            "function": {
+              "name": "preview",
+              "arguments": "{\"value\":\"None\"}"
+            }
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "tool_call_id": "call_preview",
+        "content": "Preview ready."
+      },
+      {
+        "role": "user",
+        "content": "Which options did we use?"
+      }
+    ],
+    "tools": [
+      {
+        "type": "function",
+        "function": {
+          "name": "preview",
+          "description": "Show the options for this preview.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "value"
+            ]
+          }
+        }
+      }
+    ],
+    "chat_template_kwargs": {
+      "enable_thinking": false
+    }
+  },
+  "text-null": {
+    "messages": [
+      {
+        "role": "user",
+        "content": "Show the preview settings."
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "call_preview",
+            "function": {
+              "name": "preview",
+              "arguments": "{\"value\":\"null\"}"
+            }
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "tool_call_id": "call_preview",
+        "content": "Preview ready."
+      },
+      {
+        "role": "user",
+        "content": "Which options did we use?"
+      }
+    ],
+    "tools": [
+      {
+        "type": "function",
+        "function": {
+          "name": "preview",
+          "description": "Show the options for this preview.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "value"
+            ]
+          }
+        }
+      }
+    ],
+    "chat_template_kwargs": {
+      "enable_thinking": false
+    }
+  },
+  "nullable-text-null": {
+    "messages": [
+      {
+        "role": "user",
+        "content": "Show the preview settings."
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "call_preview",
+            "function": {
+              "name": "preview",
+              "arguments": "{\"value\":\"null\"}"
+            }
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "tool_call_id": "call_preview",
+        "content": "Preview ready."
+      },
+      {
+        "role": "user",
+        "content": "Which options did we use?"
+      }
+    ],
+    "tools": [
+      {
+        "type": "function",
+        "function": {
+          "name": "preview",
+          "description": "Show the options for this preview.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "value"
+            ]
+          }
+        }
+      }
+    ],
+    "chat_template_kwargs": {
+      "enable_thinking": false
+    }
+  },
+  "nullable-text-none": {
+    "messages": [
+      {
+        "role": "user",
+        "content": "Show the preview settings."
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "call_preview",
+            "function": {
+              "name": "preview",
+              "arguments": "{\"value\":\"None\"}"
+            }
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "tool_call_id": "call_preview",
+        "content": "Preview ready."
+      },
+      {
+        "role": "user",
+        "content": "Which options did we use?"
+      }
+    ],
+    "tools": [
+      {
+        "type": "function",
+        "function": {
+          "name": "preview",
+          "description": "Show the options for this preview.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "value"
+            ]
+          }
+        }
+      }
+    ],
+    "chat_template_kwargs": {
+      "enable_thinking": false
+    }
+  },
+  "number": {
+    "messages": [
+      {
+        "role": "user",
+        "content": "Show the preview settings."
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "call_preview",
+            "function": {
+              "name": "preview",
+              "arguments": "{\"value\":0.125}"
+            }
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "tool_call_id": "call_preview",
+        "content": "Preview ready."
+      },
+      {
+        "role": "user",
+        "content": "Which options did we use?"
+      }
+    ],
+    "tools": [
+      {
+        "type": "function",
+        "function": {
+          "name": "preview",
+          "description": "Show the options for this preview.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "value"
+            ]
+          }
+        }
+      }
+    ],
+    "chat_template_kwargs": {
+      "enable_thinking": false
+    }
+  },
+  "long-decimal": {
+    "messages": [
+      {
+        "role": "user",
+        "content": "Show the preview settings."
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "call_preview",
+            "function": {
+              "name": "preview",
+              "arguments": "{\"value\":3.141592653589793}"
+            }
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "tool_call_id": "call_preview",
+        "content": "Preview ready."
+      },
+      {
+        "role": "user",
+        "content": "Which options did we use?"
+      }
+    ],
+    "tools": [
+      {
+        "type": "function",
+        "function": {
+          "name": "preview",
+          "description": "Show the options for this preview.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "value"
+            ]
+          }
+        }
+      }
+    ],
+    "chat_template_kwargs": {
+      "enable_thinking": false
+    }
+  },
+  "negative": {
+    "messages": [
+      {
+        "role": "user",
+        "content": "Show the preview settings."
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "call_preview",
+            "function": {
+              "name": "preview",
+              "arguments": "{\"value\":-31}"
+            }
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "tool_call_id": "call_preview",
+        "content": "Preview ready."
+      },
+      {
+        "role": "user",
+        "content": "Which options did we use?"
+      }
+    ],
+    "tools": [
+      {
+        "type": "function",
+        "function": {
+          "name": "preview",
+          "description": "Show the options for this preview.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "value"
+            ]
+          }
+        }
+      }
+    ],
+    "chat_template_kwargs": {
+      "enable_thinking": false
+    }
+  },
+  "id": {
+    "messages": [
+      {
+        "role": "user",
+        "content": "Show the preview settings."
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "call_preview",
+            "function": {
+              "name": "preview",
+              "arguments": "{\"value\":1000001}"
+            }
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "tool_call_id": "call_preview",
+        "content": "Preview ready."
+      },
+      {
+        "role": "user",
+        "content": "Which options did we use?"
+      }
+    ],
+    "tools": [
+      {
+        "type": "function",
+        "function": {
+          "name": "preview",
+          "description": "Show the options for this preview.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "value"
+            ]
+          }
+        }
+      }
+    ],
+    "chat_template_kwargs": {
+      "enable_thinking": false
+    }
+  },
+  "text": {
+    "messages": [
+      {
+        "role": "user",
+        "content": "Show the preview settings."
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "call_preview",
+            "function": {
+              "name": "preview",
+              "arguments": "{\"value\":\"Tea, milk & honey\"}"
+            }
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "tool_call_id": "call_preview",
+        "content": "Preview ready."
+      },
+      {
+        "role": "user",
+        "content": "Which options did we use?"
+      }
+    ],
+    "tools": [
+      {
+        "type": "function",
+        "function": {
+          "name": "preview",
+          "description": "Show the options for this preview.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "value"
+            ]
+          }
+        }
+      }
+    ],
+    "chat_template_kwargs": {
+      "enable_thinking": false
+    }
+  },
+  "unicode": {
+    "messages": [
+      {
+        "role": "user",
+        "content": "Show the preview settings."
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "call_preview",
+            "function": {
+              "name": "preview",
+              "arguments": "{\"value\":\"氷と雪\"}"
+            }
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "tool_call_id": "call_preview",
+        "content": "Preview ready."
+      },
+      {
+        "role": "user",
+        "content": "Which options did we use?"
+      }
+    ],
+    "tools": [
+      {
+        "type": "function",
+        "function": {
+          "name": "preview",
+          "description": "Show the options for this preview.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "value"
+            ]
+          }
+        }
+      }
+    ],
+    "chat_template_kwargs": {
+      "enable_thinking": false
+    }
+  },
+  "list": {
+    "messages": [
+      {
+        "role": "user",
+        "content": "Show the preview settings."
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "call_preview",
+            "function": {
+              "name": "preview",
+              "arguments": "{\"value\":[false,null,21,\"true\"]}"
+            }
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "tool_call_id": "call_preview",
+        "content": "Preview ready."
+      },
+      {
+        "role": "user",
+        "content": "Which options did we use?"
+      }
+    ],
+    "tools": [
+      {
+        "type": "function",
+        "function": {
+          "name": "preview",
+          "description": "Show the options for this preview.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "array",
+                "items": {}
+              }
+            },
+            "required": [
+              "value"
+            ]
+          }
+        }
+      }
+    ],
+    "chat_template_kwargs": {
+      "enable_thinking": false
+    }
+  },
+  "nested": {
+    "messages": [
+      {
+        "role": "user",
+        "content": "Show the preview settings."
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "call_preview",
+            "function": {
+              "name": "preview",
+              "arguments": "{\"value\":{\"warm\":false,\"notes\":null,\"words\":[\"null\",\"text\"],\"a\":{\"b\":true}}}"
+            }
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "tool_call_id": "call_preview",
+        "content": "Preview ready."
+      },
+      {
+        "role": "user",
+        "content": "Which options did we use?"
+      }
+    ],
+    "tools": [
+      {
+        "type": "function",
+        "function": {
+          "name": "preview",
+          "description": "Show the options for this preview.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "object"
+              }
+            },
+            "required": [
+              "value"
+            ]
+          }
+        }
+      }
+    ],
+    "chat_template_kwargs": {
+      "enable_thinking": false
+    }
+  },
+  "blank": {
+    "messages": [
+      {
+        "role": "user",
+        "content": "Show the preview settings."
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "call_preview",
+            "function": {
+              "name": "preview",
+              "arguments": "{\"value\":\"\"}"
+            }
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "tool_call_id": "call_preview",
+        "content": "Preview ready."
+      },
+      {
+        "role": "user",
+        "content": "Which options did we use?"
+      }
+    ],
+    "tools": [
+      {
+        "type": "function",
+        "function": {
+          "name": "preview",
+          "description": "Show the options for this preview.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "value"
+            ]
+          }
+        }
+      }
+    ],
+    "chat_template_kwargs": {
+      "enable_thinking": false
+    }
+  },
+  "spaces": {
+    "messages": [
+      {
+        "role": "user",
+        "content": "Show the preview settings."
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "call_preview",
+            "function": {
+              "name": "preview",
+              "arguments": "{\"value\":\"  label  \"}"
+            }
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "tool_call_id": "call_preview",
+        "content": "Preview ready."
+      },
+      {
+        "role": "user",
+        "content": "Which options did we use?"
+      }
+    ],
+    "tools": [
+      {
+        "type": "function",
+        "function": {
+          "name": "preview",
+          "description": "Show the options for this preview.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "value"
+            ]
+          }
+        }
+      }
+    ],
+    "chat_template_kwargs": {
+      "enable_thinking": false
+    }
+  },
+  "multiline": {
+    "messages": [
+      {
+        "role": "user",
+        "content": "Show the preview settings."
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "call_preview",
+            "function": {
+              "name": "preview",
+              "arguments": "{\"value\":\"north\\nwest\"}"
+            }
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "tool_call_id": "call_preview",
+        "content": "Preview ready."
+      },
+      {
+        "role": "user",
+        "content": "Which options did we use?"
+      }
+    ],
+    "tools": [
+      {
+        "type": "function",
+        "function": {
+          "name": "preview",
+          "description": "Show the options for this preview.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "value"
+            ]
+          }
+        }
+      }
+    ],
+    "chat_template_kwargs": {
+      "enable_thinking": false
+    }
+  },
+  "combined": {
+    "messages": [
+      {
+        "role": "user",
+        "content": "Show the preview settings."
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "call_preview",
+            "function": {
+              "name": "preview",
+              "arguments": "{\"enabled\":true,\"archived\":false,\"label\":null,\"name\":\"Preview\",\"text\":\"True\",\"amount\":7,\"ratio\":0.125,\"extras\":{\"key\":true,\"other\":null},\"items\":[true,false,null,\"True\"]}"
+            }
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "tool_call_id": "call_preview",
+        "content": "Preview ready."
+      },
+      {
+        "role": "user",
+        "content": "Which options did we use?"
+      }
+    ],
+    "tools": [
+      {
+        "type": "function",
+        "function": {
+          "name": "preview",
+          "description": "Show the options for this preview.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "archived": {
+                "type": "boolean"
+              },
+              "label": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "name": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              },
+              "amount": {
+                "type": "integer"
+              },
+              "ratio": {
+                "type": "number"
+              },
+              "extras": {
+                "type": "object"
+              },
+              "items": {
+                "type": "array",
+                "items": {}
+              }
+            },
+            "required": [
+              "enabled",
+              "archived",
+              "label",
+              "name",
+              "text",
+              "amount",
+              "ratio",
+              "extras",
+              "items"
+            ]
+          }
+        }
+      }
+    ],
+    "chat_template_kwargs": {
+      "enable_thinking": false
+    }
+  }
+}
