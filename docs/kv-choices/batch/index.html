@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src https://huggingface.co https://*.hf.co https://*.huggingface.co; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#103c37">
+  <meta name="referrer" content="no-referrer">
+  <title>Qwen4 changed 100 answers and got the same score · KV Choices</title>
+  <meta name="description" content="Does Q4 KV cache hurt accuracy? On 1,267 WinoGrande questions the answer depended on batching. Compare Qwen4 35B at one and eight slots in llama.cpp.">
+  <link rel="canonical" href="https://paul-cch.github.io/which-gguf/kv-choices/batch/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Qwen4 changed 100 answers and got the same score">
+  <meta property="og:description" content="Switching to Q4 cache cost 17 correct answers in batches. One at a time, 50 gains offset 50 losses. Explore the 1,267 questions.">
+  <meta property="og:image" content="https://paul-cch.github.io/which-gguf/kv-choices/batch/preview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../../icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="../questions.js"></script>
+  <script defer src="data.js"></script>
+  <script defer src="batch.js"></script>
+</head>
+<body>
+<a class="skip" href="#compare">Skip to the comparison</a>
+<header class="wrap">
+  <a class="brand" href="https://huggingface.co/spaces/paulccg/which-gguf"><img width="34" height="34" src="../../icon.svg" alt="">Which GGUF?</a>
+  <nav aria-label="More on KV cache"><a href="https://paul-cch.github.io/which-gguf/kv-choices/">Other models</a><a href="#method">Method</a></nav>
+</header>
+<main class="wrap">
+  <div class="intro">
+    <p class="eyebrow"><span class="dot"></span> Qwen4 35B A3B &nbsp; / &nbsp; WinoGrande</p>
+    <h1>100 answers changed.<br>The score stayed the same.</h1>
+    <p>We cut the precision of Qwen4’s memory for past tokens from F16 to Q4. Scoring one sentence at a time, it gained 50 correct answers and lost 50. Scoring up to eight together, it lost 17 more than it gained.</p>
+  </div>
+  <section id="compare" aria-label="Cache comparison">
+    <div class="controls">
+      <h2>Change the KV cache</h2>
+      <div id="pairs" role="group" aria-label="Cache comparison" hidden>
+        <button data-pair="q4" aria-pressed="true">F16 → Q4</button>
+        <button data-pair="q8" aria-pressed="false">F16 → Q8</button>
+        <button data-pair="q4q8" aria-pressed="false">Q8 → Q4</button>
+      </div>
+    </div>
+    <div class="scoreboard">
+      <div class="legend"><span>1,267 questions per run</span><span class="key"><b class="loss">−</b> Lost <b class="win">+</b> Gained</span></div>
+      <div class="cards" id="cards" aria-live="polite" aria-atomic="true">
+        <article><h3>Up to eight together</h3><p class="delta">−17 correct</p><p>910 → 893 correct. 64 lost, 47 gained.</p></article>
+        <article><h3>One at a time</h3><p class="delta">No net change</p><p>903 → 903 correct. 50 lost, 50 gained.</p></article>
+      </div>
+      <p class="annotation" id="annotation">Only 39 questions changed in both layouts. On 20 of those, the change went in opposite directions.</p>
+    </div>
+  </section>
+  <section class="cases" id="cases" hidden>
+    <div class="heading"><h2>Which questions changed?</h2><button id="share">Copy link to this row</button></div>
+    <p id="count"></p>
+    <div class="explore">
+      <div class="filters" id="filters" role="group" aria-label="Filter by effect of changing the cache"></div>
+      <div class="card">
+        <div class="step">
+          <button id="previous" aria-label="Previous question">←</button>
+          <label for="item">Row</label>
+          <select id="item"></select>
+          <span id="position"></span>
+          <button id="next" aria-label="Next question">→</button>
+        </div>
+        <div id="detail" aria-live="polite" aria-atomic="true">
+          <p id="question"></p>
+          <div class="table-wrap">
+            <table>
+              <caption class="sr">Answer on this row in each layout</caption>
+              <thead><tr><th scope="col">Sentences</th><th id="a" scope="col">F16</th><th id="b" scope="col">Q4</th></tr></thead>
+              <tbody id="answers"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="source"><a id="example" href="https://huggingface.co/datasets/allenai/winogrande" target="_blank" rel="noopener">Open source row ↗</a><span id="status" role="status"></span></div>
+      </div>
+    </div>
+    <div class="text-opt" id="opt">
+      <b>Want to see the sentences?</b>
+      <p id="privacy">The 155 KB file contains all the public validation questions and answer keys. We check its SHA-256 first. Local files stay in your browser.</p>
+      <div class="actions">
+        <button id="fetch">Load from Hugging Face</button>
+        <button id="open">Open local CSV</button>
+        <input type="file" id="file" hidden accept=".csv,text/csv" aria-label="Open WinoGrande CSV">
+        <a href="https://huggingface.co/datasets/ikawrakow/winogrande-eval-for-llama.cpp/resolve/93f7fb0697ca6cd2c7e5727dcba3b7200fa4014c/winogrande-debiased-eval.csv">Get source CSV ↗</a>
+      </div>
+      <p id="notice" role="status"></p>
+    </div>
+  </section>
+  <section class="fixed">
+    <h2>What if the cache stays the same?</h2>
+    <p>Keep the cache format fixed and switch from up to eight sentences together to one at a time. Even with F16, Qwen4 changed 101 choices.</p>
+    <div class="table-wrap">
+      <table>
+        <caption class="sr">Moving from eight slots to one with each cache held fixed</caption>
+        <thead><tr><th scope="col">Cache</th><th scope="col">8 slots</th><th scope="col">1 slot</th><th scope="col">Changed</th><th scope="col">Gained</th><th scope="col">Lost</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">F16</th><td>910</td><td>903</td><td>101</td><td>47</td><td>54</td></tr>
+          <tr><th scope="row">Q8</th><td>898</td><td>904</td><td>96</td><td>51</td><td>45</td></tr>
+          <tr><th scope="row">Q4</th><td>893</td><td>903</td><td>106</td><td>58</td><td>48</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">The first two numbers count correct choices out of 1,267. There were no ties. Q8 and Q4 mean Q8_0 and Q4_0 for both keys and values.</p>
+    <div class="takeaway"><h3>What to do with this result</h3>
+      <p>When you compare cache formats, keep the same slots and batches. Check which answers moved in each direction. If you usually serve one person at a time, try that setup too.</p>
+    </div>
+  </section>
+  <section id="method">
+    <h2>How we checked</h2>
+    <p>We used the <a href="https://huggingface.co/paulccg/Qwen4-35B-A3B-Engram-GGUF/tree/a20944f55e6a5371e9e8ba8584f52cdace9a4ae0">same UD-IQ2_XXS weights and compact table</a>, four CPU threads, llama.cpp b13638 and Flash Attention. For each of two possible words, we scored the sentence ending that follows it. The model chose the word that made the ending more likely.</p>
+    <p>We tried the single-slot run after seeing the batched results. Each slot got 256 positions. Eight slots reserved 2,048 positions in total. One slot reserved 256. The number of active sequences, batch shapes and memory layout changed together. We cannot tell which operation caused a particular flip.</p>
+    <p>F16 repeats gave exactly the same score differences on the first 24 single-slot questions and the first batched group of 212. These checks cover one model and short sentences, up to 37 tokens per option. They don’t establish how a long chat or a different GPU behaves.</p>
+    <p>Across the six settings, 230 rows had a change. We can reconstruct correctness for those rows from gains and losses. The remaining 1,037 rows have blank answer columns because the public reports only identify changes. Row numbers start at zero.</p>
+    <p class="links"><a id="csv" href="choices.csv" download="qwen4-choices.csv">Download all 1,267 rows</a><a href="https://huggingface.co/datasets/paulccg/which-gguf/viewer/qwen4_batching/test">Hugging Face table ↗</a><a href="https://github.com/paul-cch/which-gguf/blob/main/tools/cache_study/batching.md">Code and runs ↗</a></p>
+    <p class="small">WinoGrande by Sakaguchi, Le Bras, Bhagavatula and Choi. The <a href="https://huggingface.co/datasets/ikawrakow/winogrande-eval-for-llama.cpp">validation file by ikawrakow</a> matches the <a href="https://huggingface.co/datasets/allenai/winogrande/viewer/winogrande_debiased/validation">original row order</a>. No question text is bundled here.</p>
+  </section>
+</main>
+<footer class="wrap"><a href="https://paul-cch.github.io/which-gguf/">Which GGUF?</a><a href="#compare">Back to comparison ↑</a></footer>
+</body>
+</html>
