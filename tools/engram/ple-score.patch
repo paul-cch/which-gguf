@@ -1,0 +1,48 @@
+--- wino_score.cpp
++++ ple_score.cpp
+@@ -3,0 +4,2 @@
++#include "llama-ext.h"
++#include <sys/sysmacros.h>
+@@ -105,0 +108,24 @@
++// Linux counts only resident pages mapped to this process. A page may be shared.
++// Match device and inode so that spaces, symbolic links and renamed files work.
++void mapped(const char * phase, const char * path) {
++    struct stat target{};
++    require(stat(path, &target) == 0 && S_ISREG(target.st_mode), "Expected a GGUF file");
++    std::ifstream input("/proc/self/smaps");
++    std::string line;
++    unsigned long long kb = 0, mapped_kb = 0;
++    bool match = false;
++    while (std::getline(input, line)) {
++        unsigned int maj, min;
++        unsigned long long ino, value, start, end, offset;
++        if (std::sscanf(line.c_str(), "%llx-%llx %*s %llx %x:%x %llu", &start, &end, &offset, &maj, &min, &ino) == 6) {
++            match = ino == target.st_ino && maj == major(target.st_dev) && min == minor(target.st_dev);
++        } else if (match && std::sscanf(line.c_str(), "Rss: %llu kB", &value) == 1) {
++            kb += value;
++        } else if (match && std::sscanf(line.c_str(), "Size: %llu kB", &value) == 1) {
++            mapped_kb += value;
++        }
++    }
++    require(input.eof() && mapped_kb > 0 && kb <= mapped_kb, "Cannot inspect table mapping");
++    std::printf("ple phase=%s mapped_kib=%llu rss_kib=%llu\n", phase, mapped_kb, kb);
++}
++
+@@ -116 +142,4 @@
+-    mp.lazy_mode = LLAMA_LAZY_MODE_AUTO;
++    const std::string mode(argv[8]);
++    require(mode == "auto" || mode == "on", "Choose auto or on");
++    mp.lazy_mode = mode == "on" ? LLAMA_LAZY_MODE_ON : LLAMA_LAZY_MODE_AUTO;
++    const char * paths[] = {argv[1], argv[7]};
+@@ -118 +147 @@
+-        llama_model_load_from_file(argv[1], mp), llama_model_free);
++        llama_model_load_from_splits(paths, 2, mp), llama_model_free);
+@@ -136,0 +166,3 @@
++    std::printf("ple mode=%s lazy_bytes=%zu parameters=%llu\n", mode.c_str(),
++                llama_model_lazy_size(model.get()), (unsigned long long) llama_model_n_params(model.get()));
++    mapped("loaded", argv[7]);
+@@ -192,0 +225 @@
++    mapped("scored", argv[7]);
+@@ -199 +232 @@
+-    require(argc == 7, "usage: wino-score MODEL INPUT.tsv CACHE THREADS SEQUENCES (SCORES.tsv | --inspect)");
++    require(argc == 9, "usage: ple-score FIRST INPUT.tsv CACHE THREADS SEQUENCES (SCORES.tsv | --inspect) TABLE MODE");
