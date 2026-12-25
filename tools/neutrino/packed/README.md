@@ -98,6 +98,10 @@ diff -u ../../../data/neutrino-2/packed/cpu-one-output.csv plans/cpu-one-output.
 
 The two planners use one sequence, two threads, flash attention, 512-token batches, 128-token microbatches and no repacking. The C API requests one output. The CLI planner can reserve more output space. Each CLI column rounds down separately to MiB. The two files have equal context allocations in all 63 matched settings.
 
+## Can I try Vulkan?
+
+The [Linux Vulkan kit](../vulkan/) uses the same 5.23 GB GGUF. Before downloading it, check your device against 392 synthetic operations and compare the RAM and VRAM split at several layer counts. The CPU package on this page runs without a Vulkan driver.
+
 ## What the AVX2 change does
 
 [Trellis decoding](trellis.h) reuses a 256 KiB lookup table per codebook per thread. It checks the codebook contents and falls back to the original path if negation could overflow an 8-bit entry. A single use of an expert can combine decoding with its dot product. [Normal-float decoding](nf.h) unpacks 3, 4 or 5 bits per weight and accumulates integer dot products.

@@ -1,0 +1,214 @@
+--- a/ggml/src/ggml-cpu/ops.cpp
++++ b/ggml/src/ggml-cpu/ops.cpp
+@@ -12585,7 +12585,20 @@
+     const float      norm  = ((const float *) dst->src[1]->data)[1344 + bits - 3];
+     GGML_ASSERT((group == 64 || group == 128) && n_words == 16 + bits*group);
+ #ifdef N2_AVX2
++    // The converter makes each pair from two independent centroids. An arbitrary
++    // pair table (including the upstream test fixture) needs the scalar lookup.
+     const n2::centroids centers(table, bits);
++    const int count = 1 << bits;
++    bool independent = true;
++    for (int j = 0; j < count && independent; ++j) {
++        for (int i = 0; i < count; ++i) {
++            const uint32_t expected = (table[i] & 255) | ((table[j] & 255) << 8);
++            if ((table[j*count + i] & 65535) != expected) {
++                independent = false;
++                break;
++            }
++        }
++    }
+ #endif
+
+     for (int64_t r = n_rows*params->ith/params->nth; r < n_rows*(params->ith + 1)/params->nth; ++r) {
+@@ -12596,40 +12609,46 @@
+             const uint32_t * words = (const uint32_t *) data->data + (r/32*n_groups + g)*n_words;
+             const float      scale = GGML_CPU_FP16_TO_FP32(((const ggml_fp16_t *) words)[r%32]);
+
++            int8_t w[128];
+ #ifdef N2_AVX2
+-            n2::nf_group nf;
+-            const auto * codes = words + 16 + r%32;
+-            if (bits == 3) {
+-                nf.decode<3>(codes, group, centers);
+-            } else if (bits == 4) {
+-                nf.decode<4>(codes, group, centers);
+-            } else {
+-                nf.decode<5>(codes, group, centers);
+-            }
+-#else
+-            int8_t w[128];
+-            for (int64_t i = 0; i < group; i += 2) {
+-                const int64_t pos = i*bits;
+-                uint64_t code = words[16 + pos/32*32 + r%32];
+-                if (pos%32 + 2*bits > 32) {
+-                    code |= (uint64_t) words[16 + (pos/32 + 1)*32 + r%32] << 32;
+-                }
+-                const uint32_t pair = table[(code >> (pos%32)) & ((1u << (2*bits)) - 1)];
+-                w[i]     = (int8_t) (pair & 0xFF);
+-                w[i + 1] = (int8_t) (pair >> 8);
+-            }
++            n2::nf_group nf{};
++            if (independent) {
++                const auto * codes = words + 16 + r%32;
++                if (bits == 3) {
++                    nf.decode<3>(codes, group, centers);
++                } else if (bits == 4) {
++                    nf.decode<4>(codes, group, centers);
++                } else {
++                    nf.decode<5>(codes, group, centers);
++                }
++            } else
+ #endif
++            {
++                for (int64_t i = 0; i < group; i += 2) {
++                    const int64_t pos = i*bits;
++                    uint64_t code = words[16 + pos/32*32 + r%32];
++                    if (pos%32 + 2*bits > 32) {
++                        code |= (uint64_t) words[16 + (pos/32 + 1)*32 + r%32] << 32;
++                    }
++                    const uint32_t pair = table[(code >> (pos%32)) & ((1u << (2*bits)) - 1)];
++                    w[i]     = (int8_t) (pair & 0xFF);
++                    w[i + 1] = (int8_t) (pair >> 8);
++                }
++            }
+             for (int64_t t = 0; t < dst->ne[1]; ++t) {
+                 const float  * scales = (const float *) y->data + t*y->ne[0];
+                 const int8_t * values = (const int8_t *) (scales + n_cols/128) + g*group;
++                int32_t sum = 0;
+ #ifdef N2_AVX2
+-                const int32_t sum = nf.dot(values);
+-#else
+-                int32_t sum = 0;
+-                for (int64_t i = 0; i < group; ++i) {
+-                    sum += w[i]*values[i];
+-                }
++                if (independent) {
++                    sum = nf.dot(values);
++                } else
+ #endif
++                {
++                    for (int64_t i = 0; i < group; ++i) {
++                        sum += w[i]*values[i];
++                    }
++                }
+                 ((float *) dst->data)[t*n_rows + r] += sum*scale*scales[g*group/128]*norm;
+             }
+         }
+--- a/tests/test-backend-ops.cpp
++++ b/tests/test-backend-ops.cpp
+@@ -1581,7 +1581,7 @@
+                 ggml_backend_tensor_get(t2, t2_data.data(), 0, ggml_nbytes(t2));
+
+                 if (memcmp(t1_data.data(), t2_data.data(), ggml_nbytes(t1)) != 0) {
+-                    printf("sentinel mismatch: %s ", t1->name);
++                    fprintf(stderr, "sentinel mismatch: %s ", t1->name);
+                     ud->ok = false;
+                     return true;
+                 }
+@@ -1593,7 +1593,7 @@
+             for (size_t i = 0; i < f1.size(); i++) {
+                 // check for nans
+                 if (std::isnan(f1[i]) || std::isnan(f2[i])) {
+-                    printf("[%s] NaN at index %zu (%s=%f %s=%f) ", ggml_op_desc(t1), i, bn1, f1[i], bn2, f2[i]);
++                    fprintf(stderr, "[%s] NaN at index %zu (%s=%f %s=%f) ", ggml_op_desc(t1), i, bn1, f1[i], bn2, f2[i]);
+                     ud->ok = false;
+                     return true;
+                 }
+@@ -1601,12 +1601,12 @@
+                 if (isinf_or_max(f1[i]) || isinf_or_max(f2[i])) {
+                     if (isinf_or_max(f1[i]) && isinf_or_max(f2[i])) {
+                         if (std::signbit(f1[i]) != std::signbit(f2[i])) {
+-                            printf("[%s] inf sign mismatch: %s=%f %s=%f ", ggml_op_desc(t1), bn1, f1[i], bn2, f2[i]);
++                            fprintf(stderr, "[%s] inf sign mismatch: %s=%f %s=%f ", ggml_op_desc(t1), bn1, f1[i], bn2, f2[i]);
+                             ud->ok = false;
+                             return true;
+                         }
+                     } else {
+-                        printf("[%s] inf mismatch: %s=%f %s=%f ", ggml_op_desc(t1), bn1, f1[i], bn2, f2[i]);
++                        fprintf(stderr, "[%s] inf mismatch: %s=%f %s=%f ", ggml_op_desc(t1), bn1, f1[i], bn2, f2[i]);
+                         ud->ok = false;
+                         return true;
+                     }
+@@ -1615,7 +1615,7 @@
+
+             double err = ud->tc->err(f1.data(), f2.data(), f1.size());
+             if (err > ud->tc->max_err(ud->backend1)) {
+-                printf("[%s] ERR = %.9f > %.9f ", ggml_op_desc(t1), err, ud->tc->max_err(ud->backend1));
++                fprintf(stderr, "[%s] ERR = %.9f > %.9f ", ggml_op_desc(t1), err, ud->tc->max_err(ud->backend1));
+                 //for (int i = 0; i < (int) f1.size(); i++) {
+                 //    printf("%5d %9.6f %9.6f, diff = %9.6f\n", i, f1[i], f2[i], f1[i] - f2[i]);
+                 //}
+@@ -1641,7 +1641,7 @@
+             auto callback_same = [](int index, ggml_tensor * t1, ggml_tensor * t2, void * user_data) -> bool {
+                 callback_userdata * ud = (callback_userdata *) user_data;
+                 if (!ud->tc->same_output(t1, t2)) {
+-                    printf("[%s] not deterministic ", ggml_op_desc(t1));
++                    fprintf(stderr, "[%s] not deterministic ", ggml_op_desc(t1));
+                     ud->ok = false;
+                 }
+                 return true;
+@@ -7134,6 +7134,10 @@
+         init_tensor_uniform(ggml_get_tensor(ctx, "scale"));
+         init_tensor_uniform(ggml_get_tensor(ctx, "b"));
+         init_ids(ctx);
++        // The harness checks every guard for both corruption and nonfinite values.
++        for (ggml_tensor * sentinel : sentinels) {
++            init_tensor_uniform(sentinel);
++        }
+     }
+
+     void reinit_perf_iter(ggml_context * ctx) override {
+@@ -11493,7 +11497,7 @@
+
+     std::string op_desc(ggml_tensor * t) override {
+         GGML_UNUSED(t);
+-        return "INKLING2_nf";
++        return independent ? "INKLING2_nf_centroids" : "INKLING2_nf";
+     }
+
+     std::string vars() override { return VARS_TO_STR4(m, n, k, bits); }
+@@ -11508,8 +11512,10 @@
+
+     bool run_whole_graph() override { return true; }
+
+-    test_inkling2_nf(int64_t m, int64_t n, int64_t k, int bits)
+-        : m(m), n(n), k(k), bits(bits), group(bits == 5 ? 64 : 128) {}
++    const bool independent;
++
++    test_inkling2_nf(int64_t m, int64_t n, int64_t k, int bits, bool independent = false)
++        : m(m), n(n), k(k), bits(bits), group(bits == 5 ? 64 : 128), independent(independent) {}
+
+     static ggml_tensor * op(ggml_context * ctx, const char * id, ggml_type type, int64_t ne0, int64_t ne1, std::vector<ggml_tensor *> args) {
+         return ggml_custom_4d(ctx, type, ne0, ne1, 1, 1, args.data(), args.size(), nullptr, GGML_N_TASKS_MAX, const_cast<char *>(id));
+@@ -11547,6 +11553,20 @@
+                 }
+             } else if (strcmp(t->name, "table") == 0) {
+                 std::generate(v.begin(), v.end(), [&]() { return (rng() % 255 + 129) % 256 | ((rng() % 255 + 129) % 256) << 8; });
++                if (independent) {
++                    // Same pair layout as the model, with synthetic centroids.
++                    uint32_t * table = v.data();
++                    for (int width : { 8, 16, 32 }) {
++                        uint32_t centers[32];
++                        for (int i = 0; i < width; ++i) {
++                            centers[i] = table[i] & 255;
++                        }
++                        for (int i = 0; i < width*width; ++i) {
++                            table[i] = centers[i%width] | (centers[i/width] << 8);
++                        }
++                        table += width*width;
++                    }
++                }
+                 std::generate((float *) &v[1344], (float *) &v[1344] + 3, [&]() { return scale(rng); });
+             } else if (strcmp(t->name, "sign") == 0) {
+                 std::generate((float *) v.data(), (float *) v.data() + v.size(), [&]() { return rng() & 1 ? -1.0f : 1.0f; });
+@@ -13964,6 +13984,9 @@
+             test_cases.emplace_back(new test_inkling2_nf(1024, n_tokens, 2304, bits));
+             test_cases.emplace_back(new test_inkling2_nf(2304, n_tokens, 3072, bits));
+             test_cases.emplace_back(new test_inkling2_nf(32,   n_tokens, 2304, bits));
++            test_cases.emplace_back(new test_inkling2_nf(1024, n_tokens, 2304, bits, true));
++            test_cases.emplace_back(new test_inkling2_nf(2304, n_tokens, 3072, bits, true));
++            test_cases.emplace_back(new test_inkling2_nf(32,   n_tokens, 2304, bits, true));
+         }
+         test_cases.emplace_back(new test_inkling2_unsort({ 128, 256, 300, 58 }, n_tokens));
+     }

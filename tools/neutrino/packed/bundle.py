@@ -28,9 +28,9 @@ LIBRARIES = [
 ]
 
 
-def read_files(base, binary, profile):
+def binaries(binary, tools, libraries, *, profile=None, system=()):
     files = {}
-    for name in TOOLS + LIBRARIES + ["profile"]:
+    for name in tools + libraries + (["profile"] if profile is not None else []):
         p = profile if name == "profile" else (binary / name).resolve()
         if name != "profile" and p.parent != binary.resolve():
             raise ValueError(f"Unexpected symlink for {name}")
@@ -39,7 +39,7 @@ def read_files(base, binary, profile):
         if paths != ["$ORIGIN"]:
             raise ValueError(f"Rebuild {name} with a library path of $ORIGIN")
         needed = re.findall(r"\(NEEDED\).+?\[([^]]*)\]", attrs)
-        external = set(needed) - set(LIBRARIES)
+        external = set(needed) - set(libraries) - set(system)
         if external - {
             "libstdc++.so.6",
             "libm.so.6",
@@ -53,8 +53,11 @@ def read_files(base, binary, profile):
         }:
             raise ValueError(f"Review shared library dependencies for {name}")
         files["bin/" + name] = p.read_bytes()
-    for name in ("neutrino", "CHANGES.txt", "upstream.json", "USAGE.md"):
-        files[name] = (HERE / name).read_bytes()
+    return files
+
+
+def notices(base):
+    files = {}
     for name in ("NOTICE", "LICENSE.md", "LICENSE-APACHE-2.0.txt"):
         files["licenses/model/" + name] = (
             HERE.parents[2] / "data/neutrino-2" / name
@@ -84,6 +87,17 @@ def read_files(base, binary, profile):
         b"miniaudio by David Reid, alternative 1\nstb_image by Sean Barrett and contributors, alternative B\n"
         b"subprocess.h by Sheredom\n"
     )
+    return files
+
+
+def read_files(base, binary, profile):
+    files = binaries(binary, TOOLS, LIBRARIES, profile=profile) | notices(base)
+    for name in ("neutrino", "CHANGES.txt", "upstream.json", "USAGE.md"):
+        files[name] = (HERE / name).read_bytes()
+    return seal(files)
+
+
+def seal(files):
     files["SHA256SUMS"] = "".join(
         hashlib.sha256(data).hexdigest() + "  " + key + "\n"
         for key, data in sorted(files.items())
@@ -91,7 +105,9 @@ def read_files(base, binary, profile):
     return files
 
 
-def package(archive, files):
+def package(archive, files, *, folder="neutrino-linux-avx2"):
+    if not re.fullmatch(r"[a-z0-9-]+", folder):
+        raise ValueError("Invalid archive folder")
     with (
         archive.open("xb") as stream,
         gzip.GzipFile(
@@ -102,7 +118,7 @@ def package(archive, files):
         for name, data in sorted(files.items()):
             if not data:
                 raise ValueError(name)
-            item = tarfile.TarInfo("neutrino-linux-avx2/" + name)
+            item = tarfile.TarInfo(folder + "/" + name)
             item.size = len(data)
             item.mode = (
                 0o755 if name == "neutrino" or name.startswith("bin/") else 0o644

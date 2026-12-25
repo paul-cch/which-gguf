@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Neutrino-2 by Fermion Research. Validate the extracted package before importing local code.
+set -euo pipefail
+export PATH=/usr/bin:/bin
+root="$(cd -- "$(dirname -- "$0")" && pwd -P)"
+if ! (cd "$root" && sha256sum --quiet --strict --check SHA256SUMS); then
+ echo "Bundle verification failed. Extract the archive into a fresh directory." >&2
+ exit 1
+fi
+exec python3 -IB "$root/run.py" "$@"

@@ -1,0 +1,19 @@
+Powered by Neutrino, Fermion Research
+
+Neutrino-2 is by Fermion Research. Paulccg converted the original checkpoint
+to GGUF using Daniel Oliveira's packed layout. The conversion retains
+trellis experts, packed attention and tiered output. The input table uses
+Q8_0 and the side tensors use GGML layouts. The tokenizer and chat template
+come from the original model repository. The sizing template retains the
+tensor directory and shape metadata, replaces the vocabulary with dummy
+strings and omits the weights. The Fermion Community License 1.1 applies
+to the model and its derivatives.
+
+This independent build applies Daniel Oliveira's twelve patches to
+llama.cpp v1.1.1. Which GGUF? adds the AVX2 expert and normal-float paths,
+a general lookup for arbitrary pairs, and the Linux launcher. The tester
+initializes guard tensors, reports numerical diagnostics on stderr and
+includes 54 more synthetic comparisons with model-style centroid pairs.
+The original comparison thresholds are unchanged.
+
+The archive contains no weights, draft head, GPU driver or Fermion runtime.

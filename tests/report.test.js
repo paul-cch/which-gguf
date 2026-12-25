@@ -116,3 +116,20 @@ test('multiple devices each need room and CPU buffers count against the host', (
   assert.equal(Report.chooseExperts(x,2003/1024,0,true).state,'none');
   assert.equal(Report.chooseExperts(x,2004/1024,0,true).state,'fit');
 });
+
+test('all nine cache settings retain key/value order without exposing other input', () => {
+  const view = kv_type => Report.parse(JSON.stringify({
+    schema:'which-gguf-device/1',unit:'MiB',kv_type,context_tokens:32768,
+    runs:[{gpu_layers:'all',rows:[host,device]}],kv_offload:false,
+  }));
+  const types = ['f16','q8_0','q4_0'];
+  for (const k of types) for (const v of types) {
+    const pair = k === v ? k : k + '/' + v;
+    const parsed = view(pair);
+    assert.equal(parsed.kv,pair);
+    assert.equal(parsed.noKV,true);
+  }
+  for (const k of ['q8_0/private','private/f16','q4_0/f16/q8_0','f16\\n',['f16'],null]) {
+    assert.equal(view(k).kv,null);
+  }
+});

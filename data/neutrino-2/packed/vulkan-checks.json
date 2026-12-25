@@ -1,0 +1,367 @@
+{
+  "cases_sha256": "ed5cc216560207a9271a0ce48022a457554ba2197e8952dc3e7e816108590fc8",
+  "chat": {
+    "answer": "42",
+    "cache": "f16",
+    "context": 2048,
+    "device": "Vulkan0",
+    "driver": "lavapipe",
+    "gpu_layers": "all",
+    "max_tokens": 12,
+    "question": "What is 17 + 25? Reply with just the number.",
+    "seed": 42,
+    "temperature": 0,
+    "thinking": false,
+    "threads": 2
+  },
+  "checked_utc": "2026-12-25",
+  "copy_reference": {
+    "all_logits_matched": true,
+    "context": 2048,
+    "credit": "Powered by Neutrino, Fermion Research",
+    "earlier_cpu_release_first_token": 40,
+    "earlier_cpu_release_matching_prefix": 0,
+    "input_sha256": "b00cc4039c887e4b742de9fae4562e1de75a702ece495319c3036eb8a28cbf72",
+    "mode": "CPU only, F16 KV, greedy, fresh context",
+    "model": "Neutrino-2 by Fermion Research",
+    "model_sha256": "5fcc2171c2c6ac803b92b3c230434cf41f069fe214894e3435fcc9ada38f795f",
+    "original_port_ops_sha256": "864c4f42bef13dc9b9a962044a0293fcefb1a455ff3c59f194f55f23a8a5c6ab",
+    "patched_port_ops_sha256": "31cc18bee2080720ef5935b8e2d5ef44bd78a3e58adb9f1235c7452075d44dca",
+    "prompt": "Copy this code exactly and say nothing else: K7Q9",
+    "prompt_tokens": 48,
+    "reply_limit": 12,
+    "states": [
+      {
+        "greedy": 42,
+        "index": 0,
+        "logits_sha256": "1369cf02821206f814b50aff9c5298699ab588815ee821babb513e495be0570c",
+        "stop": false
+      },
+      {
+        "greedy": 22,
+        "index": 1,
+        "logits_sha256": "1c0ffe7e16dfc15318d0bf39d25f587a0acfc12e9348ff88bc8777b0e7a67f27",
+        "stop": false
+      },
+      {
+        "greedy": 48,
+        "index": 2,
+        "logits_sha256": "8d03cb35a8013a412f7defa732473be42c0231936c98172ae70978a08d9f992e",
+        "stop": false
+      },
+      {
+        "greedy": 24,
+        "index": 3,
+        "logits_sha256": "b6d10a55c26ef81aa667c8c0fcd077e21b909cc55a5df7c0b21d15922c7a64f9",
+        "stop": false
+      },
+      {
+        "greedy": 200010,
+        "index": 4,
+        "logits_sha256": "a7c01f5fb5dcce339736705336632f7b0911e42d1b4f74c4cebc25409d6c4a45",
+        "stop": false
+      },
+      {
+        "greedy": 200006,
+        "index": 5,
+        "logits_sha256": "886ffb83fc2f61219ec0429d8c12f8231f528362f88491d5b9133db608a11d6f",
+        "stop": true
+      }
+    ],
+    "steps": 6,
+    "threads": 2,
+    "values_per_step": 200058
+  },
+  "credit": "Powered by Neutrino, Fermion Research",
+  "format": "Trellis",
+  "launcher_returned_1_for_incomplete_check": true,
+  "local_api": {
+    "cache": "f16",
+    "context": 2048,
+    "device": "none",
+    "matches_to_cpu_package": 7,
+    "max_tokens": 12,
+    "references_sha256": "4f414925dab12dfb1e998a414a3e5fcfb455187eaa13bfff71dbfa6e32168539",
+    "results": [
+      {
+        "case": "add",
+        "exact": true,
+        "finish": "stop",
+        "nonempty": true,
+        "output_tokens": 3,
+        "prompt_tokens": 49,
+        "stream": false,
+        "trimmed_answer_sha256": "73475cb40a568e8da8a045ced110137e159f890ac4da883b6b17dc651b3a8049"
+      },
+      {
+        "case": "city",
+        "exact": true,
+        "finish": "stop",
+        "nonempty": true,
+        "output_tokens": 3,
+        "prompt_tokens": 47,
+        "stream": false,
+        "trimmed_answer_sha256": "ec2d191680171ca9603105aa2be38a46228a8e1c75e3ef0383c7ebbd1287110a"
+      },
+      {
+        "case": "copy",
+        "exact": true,
+        "finish": "stop",
+        "nonempty": true,
+        "output_tokens": 6,
+        "prompt_tokens": 48,
+        "stream": false,
+        "trimmed_answer_sha256": "4684c8322766a02a18f6af10433f6803c3130ed241954e2e4bc0e2a6a19b9df3"
+      },
+      {
+        "case": "field",
+        "exact": true,
+        "finish": "stop",
+        "nonempty": true,
+        "output_tokens": 3,
+        "prompt_tokens": 65,
+        "stream": false,
+        "trimmed_answer_sha256": "77d1eefaf7e6e91b0f4d16b77fad6b483e7ba5f66f03ad5a08e64abc783fbc14"
+      },
+      {
+        "case": "history",
+        "exact": true,
+        "finish": "stop",
+        "nonempty": true,
+        "output_tokens": 3,
+        "prompt_tokens": 58,
+        "stream": false,
+        "trimmed_answer_sha256": "5dd272b4f316b776a7b8e3d0894b37e1e42be3d5d3b204b8a5836cc50597a6b1"
+      },
+      {
+        "case": "spanish",
+        "exact": true,
+        "finish": "stop",
+        "nonempty": true,
+        "output_tokens": 3,
+        "prompt_tokens": 50,
+        "stream": false,
+        "trimmed_answer_sha256": "4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce"
+      },
+      {
+        "case": "order",
+        "exact": true,
+        "finish": "stop",
+        "nonempty": true,
+        "output_tokens": 3,
+        "prompt_tokens": 56,
+        "stream": false,
+        "trimmed_answer_sha256": "4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce"
+      },
+      {
+        "case": "stream",
+        "exact": true,
+        "finish": "stop",
+        "nonempty": true,
+        "output_tokens": 3,
+        "prompt_tokens": 49,
+        "stream": true,
+        "trimmed_answer_sha256": "73475cb40a568e8da8a045ced110137e159f890ac4da883b6b17dc651b3a8049"
+      }
+    ],
+    "seed": 42,
+    "temperature": 0,
+    "template_and_ids_match": true,
+    "thinking": false,
+    "threads": 2
+  },
+  "model": "Neutrino-2 by Fermion Research",
+  "model_bytes": 5230688960,
+  "model_sha256": "5fcc2171c2c6ac803b92b3c230434cf41f069fe214894e3435fcc9ada38f795f",
+  "modes": {
+    "cpu": "Distributed build with --device none",
+    "qa": "Separate CPU-device-only backend using software integer dot products, excluded from the archive",
+    "release": "Distributed build with the usual test for accelerated integer dot products"
+  },
+  "operations": {
+    "qa": {
+      "cases": {
+        "INKLING2_bias": {
+          "failed": 0,
+          "passed": 12,
+          "unsupported": 0
+        },
+        "INKLING2_clip": {
+          "failed": 0,
+          "passed": 48,
+          "unsupported": 0
+        },
+        "INKLING2_conv": {
+          "failed": 0,
+          "passed": 18,
+          "unsupported": 0
+        },
+        "INKLING2_ctrl_down": {
+          "failed": 0,
+          "passed": 24,
+          "unsupported": 0
+        },
+        "INKLING2_ctrl_gate": {
+          "failed": 0,
+          "passed": 24,
+          "unsupported": 0
+        },
+        "INKLING2_gate": {
+          "failed": 0,
+          "passed": 12,
+          "unsupported": 0
+        },
+        "INKLING2_mix": {
+          "failed": 0,
+          "passed": 96,
+          "unsupported": 0
+        },
+        "INKLING2_nf": {
+          "failed": 0,
+          "passed": 54,
+          "unsupported": 0
+        },
+        "INKLING2_nf_centroids": {
+          "failed": 0,
+          "passed": 54,
+          "unsupported": 0
+        },
+        "INKLING2_situ": {
+          "failed": 0,
+          "passed": 12,
+          "unsupported": 0
+        },
+        "INKLING2_unsort": {
+          "failed": 0,
+          "passed": 6,
+          "unsupported": 0
+        },
+        "MUL_MAT_ID_TB": {
+          "failed": 0,
+          "passed": 32,
+          "unsupported": 0
+        }
+      },
+      "failed": 0,
+      "passed": 392,
+      "unsupported": 0
+    },
+    "release": {
+      "cases": {
+        "INKLING2_bias": {
+          "failed": 0,
+          "passed": 12,
+          "unsupported": 0
+        },
+        "INKLING2_clip": {
+          "failed": 0,
+          "passed": 48,
+          "unsupported": 0
+        },
+        "INKLING2_conv": {
+          "failed": 0,
+          "passed": 18,
+          "unsupported": 0
+        },
+        "INKLING2_ctrl_down": {
+          "failed": 0,
+          "passed": 24,
+          "unsupported": 0
+        },
+        "INKLING2_ctrl_gate": {
+          "failed": 0,
+          "passed": 24,
+          "unsupported": 0
+        },
+        "INKLING2_gate": {
+          "failed": 0,
+          "passed": 12,
+          "unsupported": 0
+        },
+        "INKLING2_mix": {
+          "failed": 0,
+          "passed": 96,
+          "unsupported": 0
+        },
+        "INKLING2_nf": {
+          "failed": 0,
+          "passed": 0,
+          "unsupported": 54
+        },
+        "INKLING2_nf_centroids": {
+          "failed": 0,
+          "passed": 0,
+          "unsupported": 54
+        },
+        "INKLING2_situ": {
+          "failed": 0,
+          "passed": 12,
+          "unsupported": 0
+        },
+        "INKLING2_unsort": {
+          "failed": 0,
+          "passed": 6,
+          "unsupported": 0
+        },
+        "MUL_MAT_ID_TB": {
+          "failed": 0,
+          "passed": 0,
+          "unsupported": 32
+        }
+      },
+      "failed": 0,
+      "passed": 252,
+      "unsupported": 140
+    }
+  },
+  "physical_gpu_tested": false,
+  "plans": {
+    "csv_sha256": "f4d17bb595487983f79cd48f08d106ce625228a6ae8d2917c101f4ab0c0325ef",
+    "depth_includes_reply": true,
+    "fit_arguments": [
+      "--offline",
+      "--fit-print",
+      "on",
+      "--log-jsonl",
+      "-fa",
+      "on",
+      "-b",
+      "512",
+      "-ub",
+      "128",
+      "-t",
+      "2",
+      "--no-repack"
+    ],
+    "payload_offset_bytes": 12023168,
+    "shape_bytes": 2979008,
+    "shape_xz_sha256": "f1bf5498090b3270cbffbcf1c58c43639693790ce149977cba2c9f578db2b3d0",
+    "source": "llama-fit-params, compared full GGUF with sparse sizing template",
+    "tensor_count": 1051,
+    "totals": {
+      "cpu": {
+        "matched": 63,
+        "rejected": 0
+      },
+      "qa": {
+        "matched": 22,
+        "rejected": 3
+      },
+      "release": {
+        "matched": 22,
+        "rejected": 3
+      }
+    },
+    "unit": "MiB"
+  },
+  "platform": "Ubuntu 22.04 x86-64, CPU with AVX2, Mesa lavapipe, LLVM 15.0.7",
+  "release": {
+    "bytes": 22649926,
+    "name": "neutrino-linux-vulkan.tar.gz",
+    "sha256": "70059da957ceb633c586ca4d1e711d7a52fd54182867c6e422da2f084fd711d5",
+    "tag": "neutrino-vulkan-v1.0.0",
+    "test_sha256": "9f4efba3133ce3060d979e76fd9841c1812fd28a394869b6bc20aab4de695055",
+    "vulkan_sha256": "d397a6b49c6fc4a5cf93f39f7490f8a87d16c7aa6138c07725125a1ca49d438b"
+  },
+  "tester_returned_success_despite_unsupported_cases": true
+}

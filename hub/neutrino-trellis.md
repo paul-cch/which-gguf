@@ -15,16 +15,17 @@ tags:
   - llama-cpp
   - cpu
   - avx2
+  - vulkan
   - linux
   - trellis
   - quantization
 ---
 
-# Neutrino-2 · 5.23 GB on a Linux CPU
+# Neutrino-2 · 5.23 GB on Linux
 
-[Check RAM](https://paul-cch.github.io/which-gguf/neutrino-cpu/) · [CPU timing test](https://paul-cch.github.io/which-gguf/neutrino-cpu/#speed) · [Try image input](#can-it-read-an-image) · [Get the Linux build](https://github.com/paul-cch/which-gguf/releases/tag/neutrino-cpu-v1.0.0) · [Download the GGUF](https://huggingface.co/paulccg/Neutrino-2-Trellis/resolve/v1.0/Neutrino-2-Trellis.gguf) · [Build from source](https://github.com/paul-cch/which-gguf/tree/neutrino-cpu-v1.0.0/tools/neutrino/packed#build-the-runtime)
+[Check RAM](https://paul-cch.github.io/which-gguf/neutrino-cpu/) · [CPU timing test](https://paul-cch.github.io/which-gguf/neutrino-cpu/#speed) · [Try image input](#can-it-read-an-image) · [Check Vulkan](#can-i-use-vulkan) · [Get the CPU build](https://github.com/paul-cch/which-gguf/releases/tag/neutrino-cpu-v1.0.0) · [Download the GGUF](https://huggingface.co/paulccg/Neutrino-2-Trellis/resolve/v1.0/Neutrino-2-Trellis.gguf) · [Build from source](https://github.com/paul-cch/which-gguf/tree/neutrino-cpu-v1.0.0/tools/neutrino/packed#build-the-runtime)
 
-**This GGUF needs a custom llama.cpp build.** Try the 9.16 MB Linux package below before downloading the weights. It runs on x86-64 CPUs with AVX2, FMA, F16C and SSE4.2. If you want stock llama.cpp, use the [18.65 GB Q5_0 version](https://huggingface.co/paulccg/Neutrino-2-GGUF) instead.
+**This GGUF needs a custom llama.cpp build.** Try the 9.16 MB CPU package or [check your Vulkan driver](#can-i-use-vulkan) before downloading the weights. It runs on x86-64 CPUs with AVX2, FMA, F16C and SSE4.2. If you want stock llama.cpp, use the [18.65 GB Q5_0 version](https://huggingface.co/paulccg/Neutrino-2-GGUF) instead.
 
 This is an independent conversion of [Neutrino-2 by Fermion Research](https://huggingface.co/FermionResearch/Neutrino-2). Powered by Neutrino, Fermion Research
 
@@ -62,6 +63,20 @@ THREADS=2 CTX=2048 ./neutrino 'What is 17 + 25? Reply with just the number.'
 ```
 
 I got `42`. Run `./neutrino` to chat or `./neutrino --server` for a local API at `127.0.0.1:8080`. Keep it local, as there is no authentication. The launcher defaults to four threads, a 2K context and thinking off. [API request and test commands](https://github.com/paul-cch/which-gguf/tree/neutrino-cpu-v1.0.0/tools/neutrino/packed#local-api-and-chat-checks)
+
+## Can I use Vulkan?
+
+On x86-64 Linux, the [22.65 MB Vulkan kit](https://github.com/paul-cch/which-gguf/tree/neutrino-vulkan-v1.0.0/tools/neutrino/vulkan) uses this same GGUF. You can try it before downloading the model. You’ll need an AVX2 CPU, the Vulkan loader and a driver. Daniel Oliveira’s [original port](https://github.com/danslo/neutrino2-vulkan/tree/b2f73316b31148bb974b6c102c0ff1600ea58b9e) reports results on a Radeon 8060S. I tested with software Vulkan on a CPU. I haven’t tested a physical GPU.
+
+From the extracted `neutrino-linux-vulkan` directory, run each check separately.
+
+```sh
+./neutrino --list-devices
+./neutrino --check
+./neutrino --fit -c 8K -ngl 0,32,40,48,all
+```
+
+Look for your graphics card and all 392 comparisons passing. Check the host row even if you ask for all layers. With Mesa’s software driver, 140 cases were unsupported and 4,862 MiB of weights stayed on CPU. [Read the measurements and limitations](https://github.com/paul-cch/which-gguf/tree/neutrino-vulkan-v1.0.0/data/neutrino-2/packed#what-did-the-vulkan-check-find).
 
 ## Can it read an image?
 

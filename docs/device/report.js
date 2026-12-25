@@ -49,7 +49,8 @@ const DeviceReport = (() => {
     return {
       format:'device',runs,
       ctx:count(report.context_tokens) ? report.context_tokens : null,
-      kv:['f16','q8_0','q8_0/q4_0','q4_0'].includes(report.kv_type) ? report.kv_type : null,
+      kv:typeof report.kv_type === 'string' && /^(?:f16|q8_0|q4_0)(?:\/(?:f16|q8_0|q4_0))?$/.test(report.kv_type)
+        ? report.kv_type : null,
       cpuMoe:report.cpu_moe === true,noKV:report.kv_offload === false,
     };
   }

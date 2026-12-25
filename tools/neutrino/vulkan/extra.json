@@ -1,0 +1,53 @@
+{
+  "repo": "danslo/neutrino2-vulkan",
+  "revision": "b2f73316b31148bb974b6c102c0ff1600ea58b9e",
+  "base": "1579b02545274244eb159d204218d8dfab37baf0",
+  "patches": [
+    {
+      "path": "patches/opt-4-merged-bias.patch",
+      "blob": "011d9eb752a31c20b9a8d51a79cfd9e465bd871d",
+      "sha256": "c0b7d908bd9503eb4255ac6af4a3aa5e0260cff8bffbecb6a9ade2436d3e8589"
+    },
+    {
+      "path": "patches/opt-5-decoder.patch",
+      "blob": "a97c05a664d17248e26bbe26818588f561c234ee",
+      "sha256": "19f89b465f1413c47cb9620e7f33a7412a2dd99a4131de04b09dbe16fc3c29f0"
+    },
+    {
+      "path": "patches/opt-6-control-gates.patch",
+      "blob": "eb686da3d8a1bd9cbc2e7041359127ae1dee5e36",
+      "sha256": "8c623ccede6a79ba80f6a736c91c892cfa6d821d38b59a7b96e0a582842cd25a"
+    },
+    {
+      "path": "patches/opt-7-parallel-attention.patch",
+      "blob": "792e4ab380878df54a3b9d3a991f404c851cbc38",
+      "sha256": "40c4451aaa27d0c99c2dfd17fecc7eed71f315ba7f909821a6f4ef925ec17071"
+    },
+    {
+      "path": "patches/opt-8-cache-lines.patch",
+      "blob": "c7164a1cce1776060a235396daeb6619d05b2256",
+      "sha256": "3c316db0856c4c7ae6e5875a007887523b436bc8a24f13225498ba20afefaebf"
+    },
+    {
+      "path": "patches/opt-9-submissions.patch",
+      "blob": "a590b7e450fa14b51d7679973f4141cbe701e2d3",
+      "sha256": "805f0b97a4be0e9a35a72a9028494e2c411031010a49ac9e2f56df18b69fab5f"
+    },
+    {
+      "path": "patches/opt-10-small-batches.patch",
+      "blob": "31e57bd1fc8e55ab1dc7a12f80a6ebc5acf4f6f0",
+      "sha256": "341292bf7c8d39b8f4665f8d9b07d082973de22755d51f437d80c0958960bfa8"
+    },
+    {
+      "path": "patches/draft-head.patch",
+      "blob": "becec4d589956d51ddf9c76cf37fdcb5ff52cbed",
+      "sha256": "c566d6545d752ffd7c45ac74edc9b522248dcc2ba6d0f6401f96aae96ec15c4c"
+    }
+  ],
+  "base_patches": "a408ff07e1d3f72b2a566b73d4ff5a678fa564daa470a27218d9276e05ee754d",
+  "before": "864c4f42bef13dc9b9a962044a0293fcefb1a455ff3c59f194f55f23a8a5c6ab",
+  "after": "c8ed1c821aec7eb342e88c892cbcbee7426e143d6e30860fc791fb881e6baf99",
+  "runner": "31cc18bee2080720ef5935b8e2d5ef44bd78a3e58adb9f1235c7452075d44dca",
+  "tester": "17e4c196b6ef4e45c74ae7cffea3bb7fd23a18dfad12d9d8b0beeb33bdef3b79",
+  "backend": "dca5034cb888971bf3b0834440a211b90d5e98f52408e2ee7b28863980daeee0"
+}

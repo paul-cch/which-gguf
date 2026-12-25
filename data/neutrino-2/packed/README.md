@@ -6,6 +6,17 @@ This independent conversion of [Neutrino-2 by Fermion Research](https://huggingf
 
 Powered by Neutrino, Fermion Research
 
+## What did the Vulkan check find?
+
+The [Linux Vulkan kit](../../../tools/neutrino/vulkan/) estimates memory and tests the packed operations before you download Neutrino-2. I used Mesa lavapipe on a CPU. There was no physical GPU. [All settings and test results](vulkan-checks.json) refer to this build.
+
+1. With the distributed library, [252 synthetic cases passed and 140 were unsupported](vulkan-cases.csv). The raw test process returned success. The launcher reports an incomplete result for this driver. A separate [software integer dot product experiment](../../../tools/neutrino/vulkan/software.md) ran all 392 comparisons and passed. That library stays out of the download.
+2. [The planner table](vulkan-plans.csv) compares the full GGUF with a [77,380-byte compressed sizing template](trellis-shape.xz). The 63 CPU plans and 22 completed software Vulkan plans all matched. In the separate experiment, another 22 completed plans matched. The template retains tensor shapes and offsets, replaces token strings with numbered placeholders and omits the model weights.
+3. At 8K with F16 cache and all layers requested, the regular build planned 114 MiB of weights on Vulkan0 and 4,862 MiB on the host. With software dot products enabled, the planner moved 4,381 MiB to Vulkan0 and left 595 MiB on the host. Neither placement measures hardware VRAM or speed.
+4. At 128K, the driver rejected F16, Q8_0 and Q8_0 keys with Q4_0 values when the cache was on the device. Both builds accepted Q4_0 there, and F16 with the cache on CPU. Those rejections apply to this setup.
+
+The CSV labels the regular Vulkan build `release` and the separate software experiment `qa`. `cpu` uses the downloadable build with `--device none`. Each accepted configuration has one row per buffer. Rejected configurations have no allocation figures. `cpu_kv=1` requests `--no-kv-offload`. In the other rows llama.cpp decides placement. Cache types list keys first.
+
 ## What the smaller file changes
 
 At an 8,192-token context with F16 keys and values the packed build planned **12,791 MiB less** than the stock Q5_0 build. The context itself occupied the same number of bytes at all 63 matched settings.

@@ -34,6 +34,14 @@ Find out how much llama.cpp puts in system RAM and how much goes to each GPU. Co
 2. **If you’re choosing a file**, select **Plan a GGUF**. The command uses your own `llama-fit-params` and a small set of sizing templates. It needs no model weights. Paste the resulting JSON into **Read a log**.
 3. **If you want to try an example**, change the GPU layer count and watch the two bars move. This example used a software Vulkan driver. Switch to **CPU example** to see a buffer that’s easy to miss.
 
+## Can I check a Vulkan driver before downloading Neutrino-2?
+
+Yes. The [Linux Vulkan kit](https://github.com/paul-cch/which-gguf/tree/neutrino-vulkan-v1.0.0/tools/neutrino/vulkan) includes a check for the packed operations in the [5.23 GB Trellis GGUF](https://huggingface.co/paulccg/Neutrino-2-Trellis) of Neutrino-2 by Fermion Research. It can compare several offload settings without downloading the model. I tested with software Vulkan on a CPU.
+
+From the extracted kit, run `./neutrino --fit -c 8K -ngl 0,32,40,48,all --json > fit.json`. Open `fit.json` in **Read a log**. Check both the host and device weights. Even if you request every layer, some operations can stay on the CPU.
+
+Powered by Neutrino, Fermion Research
+
 ## Which models fit my Mac?
 
 [Compare two amounts of unified memory](https://paul-cch.github.io/which-gguf/mac/) using 46,032 Apple M3 plans. The comparison lets you see what changes if you use a smaller KV cache. To check a specific file, run the local helper with `--device MTL0 --gpu-layers all`, import the result here and select shared memory. Keep room for macOS and other apps.
@@ -80,6 +88,6 @@ python3 which-gguf-device.pyz unsloth/Qwen4-35B-A3B-GGUF --quant UD-IQ4_XS -c 32
 
 The templates describe the tensor shapes, storage types and offsets of the indexed builds. The helper creates temporary sparse files, calls the local planner in offline mode and removes the files. Use a temporary drive that supports sparse files. The helper also accepts a local GGUF with `--file`. Neither check runs inference.
 
-[Offline viewer](https://github.com/paul-cch/which-gguf/releases/download/moe-v0.2.0/llama-memory.html) · [Pick a GGUF for your RAM budget](https://huggingface.co/spaces/paulccg/which-gguf) · [Source and validation](https://github.com/paul-cch/which-gguf#device-check) · [Report a mismatch](https://github.com/paul-cch/which-gguf/issues/new)
+[Offline viewer](https://github.com/paul-cch/which-gguf/releases/download/neutrino-vulkan-v1.0.0/llama-memory.html) · [Pick a GGUF for your RAM budget](https://huggingface.co/spaces/paulccg/which-gguf) · [Source and validation](https://github.com/paul-cch/which-gguf#device-check) · [Report a mismatch](https://github.com/paul-cch/which-gguf/issues/new)
 
 Part of Which GGUF? Code is MIT licensed. The original measurements are CC0. The embedded Inter and IBM Plex Mono fonts use the SIL Open Font License.
