@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>What KV cache format did llama.cpp use? · Check a log or 67 GGUFs</title>
+  <meta name="description" content="Read K and V formats from your llama.cpp log locally. See why a Q4 GGUF can have an F16 cache and compare 536 CPU memory checks at 262,144 tokens.">
+  <link rel="canonical" href="https://paul-cch.github.io/which-gguf/coding-models/cache/">
+  <meta name="theme-color" content="#113c36">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="What KV cache format did llama.cpp use?">
+  <meta property="og:description" content="Check your log locally and compare the default, F16, Q8 and Q4 context allocations for 67 GGUF builds.">
+  <meta property="og:image" content="https://paul-cch.github.io/which-gguf/coding-models/cache/cover.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../../icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../style.css">
+  <link rel="stylesheet" href="cache.css">
+  <script defer src="logs.js"></script>
+  <script defer src="cache.js"></script>
+</head>
+<body>
+<header class="wrap masthead">
+  <a class="brand" href="../../"><img src="../../icon.svg" width="38" height="38" alt="">Which GGUF?</a>
+  <nav aria-label="Project">
+    <a class="quiet" href="../index.html">RAM</a>
+    <a class="quiet" href="../split/index.html">GPU</a>
+    <a class="outline" href="#read">Check a log ↓</a>
+  </nav>
+</header>
+<main class="wrap">
+  <div class="intro">
+    <h1>What KV cache format did llama.cpp use?</h1>
+    <p>A Q4 weight file can have an F16 cache. With both cache flags omitted, llama.cpp reported <b>F16 keys and F16 values for all 67 builds</b> we checked on CPU. <a href="#method">What that tells us about OpenEvals</a></p>
+  </div>
+  <noscript>To check a log manually, look for a line like <code>llama_kv_cache: size = … K (f16) … V (f16)</code>. <a href="https://huggingface.co/datasets/paulccg/which-gguf/viewer/coding_cache/train">See all 536 checks</a>.</noscript>
+  <div id="app" hidden>
+    <section class="pane" aria-label="Compare reported cache formats">
+      <div class="selectors">
+        <label>Model family<select id="family"></select></label>
+        <label>GGUF build<select id="build"></select></label>
+        <button id="share" type="button" class="outline">Copy link</button>
+      </div>
+      <input id="manual" hidden readonly aria-label="Copy this link">
+      <div class="columns">
+        <div>
+          <div class="head"><h2>Context memory</h2><span>262,144 tokens · one slot</span></div>
+          <div class="heads" aria-hidden="true"><span>Request</span><span>K / V in log</span><span>Context</span></div>
+          <div id="choices" role="group" aria-label="Choose a cache setting to inspect"></div>
+          <p class="note">Select a row to see the log and breakdown. Each total includes the KV cache and any other context buffers. Weights and compute are separate.</p>
+        </div>
+        <div class="inspect">
+          <div class="head"><h2 id="mode">Default</h2><span id="release"></span></div>
+          <div class="headline" aria-live="polite"><strong id="amount"></strong><p id="saving"></p></div>
+          <dl id="detail"></dl>
+          <p class="note" id="flags"></p>
+        </div>
+      </div>
+      <p class="explain" id="explain"></p>
+      <details id="receipt">
+        <summary>Show the cache lines</summary>
+        <pre tabindex="0" aria-label="Planner log excerpt" id="evidence"></pre>
+        <p>These lines matched across both CPU versions. We removed timestamps and normalized spacing. The same formats can appear on several lines because a model can use more than one cache.</p>
+      </details>
+      <div class="actions">
+        <a id="weights" href="https://huggingface.co/">Source files ↗</a>
+        <a id="cpu" href="../index.html">Plan CPU memory</a>
+        <a id="gpu" href="../split/index.html">Try GPU offload at 64K</a>
+        <a id="data" href="https://huggingface.co/datasets/paulccg/which-gguf/viewer/coding_cache/train">All 536 checks</a>
+      </div>
+    </section>
+    <section class="pane reader" id="read" aria-labelledby="reader-title">
+      <div class="head">
+        <h2 id="reader-title">Read your own llama.cpp log</h2>
+        <button id="example" class="outline" type="button">Use selected example</button>
+      </div>
+      <p>Find <code>llama_kv_cache: size</code> in the startup log. Paste just those lines here. This page reads them locally and leaves them out of shared links.</p>
+      <label class="sr" for="paste">Cache log lines</label>
+      <textarea id="paste" maxlength="131072" rows="4" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="llama_kv_cache: size = … K (f16): … MiB, V (f16): … MiB"></textarea>
+      <div class="head">
+        <p id="message" role="status">Waiting for cache lines.</p>
+        <button id="clear" class="quiet" type="button">Clear</button>
+      </div>
+      <div id="entries"></div>
+      <p class="note">An empty V allocation can mean the model shares storage or uses keys alone. A label beside 0 MiB doesn’t prove separate storage. Different lines can come from different contexts or models.</p>
+    </section>
+    <section class="pane repeat" aria-labelledby="repeat-title">
+      <div class="head">
+        <h2 id="repeat-title">Repeat the check without weights</h2>
+        <a href="https://github.com/paul-cch/which-gguf/releases/download/coding-fit-v1.0.0/coding-fit.pyz">Get coding-fit.pyz ↓</a>
+      </div>
+      <p>Use Python 3.10+ and a CPU-only <a href="https://github.com/ggml-org/llama.cpp/releases/tag/b13638">llama-fit-params b13638</a> on your path. The Python tool creates temporary sparse files with the model’s dimensions and runs four local planning checks.</p>
+      <div class="commands"><pre id="command" tabindex="0" aria-label="Local comparison command"></pre><button type="button" class="outline" id="copy">Copy</button></div>
+      <p class="note">To check a server that’s already running, use its startup log above. This command runs an independent CPU check.</p>
+    </section>
+  </div>
+  <section id="method" class="pane method" aria-labelledby="method-title">
+    <h2 id="method-title">Which settings did OpenEvals use?</h2>
+    <p>The <a href="https://huggingface.co/spaces/OpenEvals/local-llm-leaderboard/blob/3ce8399426540a00c5fd41dffc4987623eae7579/index.html#L127-L146">25 December memory chart</a> uses per-model estimates. Its <a href="https://github.com/NielsRogge/harbor-hf-jobs/blob/20ac2ffd2d1b90e51ede54630d1c822440e68c1b/scripts/gguf_memory.py#L19-L30">calculation</a> starts with F16 for typical KV caches and adds model-specific state. DeepSeek uses a separate measurement. Some estimates include a draft model.</p>
+    <p>To know the precision used for an individual score, look for the <b>serving command or startup log</b> from that run. Extra flags can change it. For example, the <a href="https://github.com/NielsRogge/harbor-hf-jobs/blob/20ac2ffd2d1b90e51ede54630d1c822440e68c1b/harbor_hf/models.yaml#L445-L457">GigaChat4 recipe</a> asks for Q8_0 keys and values. GigaChat4 is outside this set of 67. We haven’t verified the precision of every hosted run.</p>
+    <p>We matched 67 repository and quantization labels, pinned the files and used their shapes on CPU. Each model ran through two planners. We used b13638 for all 67, <a href="https://github.com/ggml-org/llama.cpp/blob/d2640767401fd480bd939b18209b460b57a648a4/common/common.h#L622-L623">b13119</a> for 65 and the <a href="https://github.com/NielsRogge/harbor-hf-jobs/blob/20ac2ffd2d1b90e51ede54630d1c822440e68c1b/harbor_hf/models.yaml#L219-L228">NemoChonk revision</a> b13464 for the other two. All checks used Flash Attention, 512 batch tokens and 128 microbatch tokens.</p>
+    <p>Each total comes from the <a href="https://github.com/ggml-org/llama.cpp/tree/5c9cd370bbf6c9fa4aaf4a73fd28c89df47d6098">C API plan</a> and matches both CLI readings after rounding down to MiB. Component sizes come from the verbose log, which rounds to two decimals. The tool measures allocations only. Quantizing the cache <a href="../../kv-choices/index.html">can change answers</a>.</p>
+    <div class="actions">
+      <a href="https://github.com/paul-cch/which-gguf/tree/coding-fit-v1.0.0/tools/coding_gpu#cache-precision">Method and code</a>
+      <a href="https://github.com/paul-cch/which-gguf/releases/download/coding-fit-v1.0.0/coding-cache-checks.csv">Download CSV</a>
+      <a id="offline" href="https://github.com/paul-cch/which-gguf/releases/download/coding-fit-v1.0.0/coding-cache.html">Save offline</a>
+    </div>
+  </section>
+  <p id="notice" role="status" hidden></p>
+</main>
+<footer class="wrap"><a href="../../">Which GGUF?</a><a href="https://github.com/paul-cch/which-gguf">Star on GitHub ↗</a></footer>
+</body>
+</html>

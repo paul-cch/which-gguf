@@ -142,6 +142,14 @@ configs:
     data_files:
       - split: test
         path: data/winogrande_cache.parquet
+  - config_name: coding_offload
+    data_files:
+      - split: train
+        path: data/coding_offload.parquet
+  - config_name: coding_cache
+    data_files:
+      - split: train
+        path: data/coding_cache.parquet
   - config_name: qwen4_batching
     data_files:
       - split: test
@@ -233,6 +241,8 @@ hf gguf unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M -m 16 -c 128K --kv q8_0 --jso
 
 ## Choose a table
 
+**[Which coding models fit my GPU?](https://paul-cch.github.io/which-gguf/coding-models/split/)** Start with [55,080 layer placements](https://huggingface.co/datasets/paulccg/which-gguf/viewer/coding_offload/train). To see the key and value formats that llama.cpp reported, open [536 CPU cache checks](https://huggingface.co/datasets/paulccg/which-gguf/viewer/coding_cache/train) or [read your own log locally](https://paul-cch.github.io/which-gguf/coding-models/cache/#read).
+
 **[Which GGUFs fit on my Mac?](https://paul-cch.github.io/which-gguf/mac/)** Compare different amounts of unified memory or [filter the Apple M3 table](https://huggingface.co/datasets/paulccg/which-gguf/viewer/apple_metal/train). At 32K context with 4 GiB kept free and files labelled 4-bit or higher, 59 of 115 names fit a 16 GiB budget with F16. With Q8_0 the count rises to 63. For example, Unsloth’s Qwen3-14B IQ4_XS falls from 13,002 to 10,685 MiB on the same file.
 
 **[How much VRAM does `-ncmoe` save?](https://paul-cch.github.io/which-gguf/moe/layers/)** Inspect expert placement by block. In 33 of 55 Qwen4 builds, all 120 routed main-model tensors started on the host with software Vulkan. [Compare two backends](#cpu-expert-layers).
@@ -289,6 +299,18 @@ The DeepSeek sweep is a separate CSV in the calculator Space. [Download 1,584 CP
 The [offline table](https://huggingface.co/datasets/paulccg/which-gguf/resolve/main/apple-metal.json.gz) contains the eight whole-MiB fields followed by `plan_bytes` and `chat_bytes`. In [nine SmolLM2 server runs](https://huggingface.co/datasets/paulccg/which-gguf/blob/main/verification/apple-metal-loaded.json), the standard plan exceeded the server’s reported buffer totals by 18–24 MiB. The one-output plan reduced the gap to 1–3 MiB. This checks one small model, without vision or a speculative draft.
 
 [Replay instructions](https://github.com/paul-cch/which-gguf/tree/main/tools/metal) · [261 version comparisons](https://huggingface.co/datasets/paulccg/which-gguf/blob/main/verification/apple-metal-controls.csv)
+
+## Coding models and KV formats
+
+[The 25 December comparison](https://paul-cch.github.io/which-gguf/coding-models/) matches repository and quantization labels for 67 GGUF builds in the [OpenEvals snapshot](https://huggingface.co/spaces/OpenEvals/local-llm-leaderboard/tree/3ce8399426540a00c5fd41dffc4987623eae7579). Both tables here contain independent llama.cpp plans. The comparison loads scores from OpenEvals separately. We cannot confirm every file revision or serving flag used by the benchmark.
+
+[`coding_offload`](https://huggingface.co/datasets/paulccg/which-gguf/viewer/coding_offload/train) records one allocation plan per build, KV format, context and layer placement. For each of the 67 builds, the grid covers six lengths from 2,048 to 65,536 and three symmetric cache formats. It includes every numeric layer count from 1 through the last prediction block, `all` and, for routed experts, `all` with `cpu_moe` set. `gpu_layers` records the requested `-ngl` value. Some weights can stay on the host even when you request all layers.
+
+Use `gpu_bytes` and `host_bytes` as separate limits. Each sums that side’s weights, context and compute. `lazy_bytes` are already included. `external_table` names a file loaded with `--ple`. The plans use llama.cpp b13638 on software Vulkan, one sequence, Flash Attention, 512 batch tokens, 128 microbatch tokens and repacking off. These are allocation estimates. A physical GPU and a different backend can change the split. [Compare the layers](https://paul-cch.github.io/which-gguf/coding-models/split/) or [run the checker](https://github.com/paul-cch/which-gguf/tree/coding-fit-v1.0.0/tools/coding_gpu#check-your-own-gpu).
+
+[`coding_cache`](https://huggingface.co/datasets/paulccg/which-gguf/viewer/coding_cache/train) checks 262,144-token contexts with the CPU planner. For every GGUF, we compared b13638 with b13119 or, for two NemoChonk files, b13464. `cache_k` and `cache_v` are the requests, with `default` meaning both flags were omitted. `reported_k` and `reported_v` come from verbose logs. Every default gave F16 for both. Log labels can describe shared storage, including zero separate value bytes.
+
+`context_mib` is the integer CLI reading. `context_bytes` comes from the matching CPU plan at [5c9cd37](https://github.com/ggml-org/llama.cpp/tree/5c9cd370bbf6c9fa4aaf4a73fd28c89df47d6098). It rounds down to the same MiB. `kv_mib` and `recurrent_mib` sum rounded entries in `cache_lines`. Other buffers can make the context larger. [Inspect an example](https://paul-cch.github.io/which-gguf/coding-models/cache/) · [Methods and scripts](https://github.com/paul-cch/which-gguf/tree/coding-fit-v1.0.0/tools/coding_gpu#cache-precision).
 
 ## CPU expert layers
 

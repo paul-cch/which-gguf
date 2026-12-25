@@ -152,6 +152,14 @@ function renderPick(list) {
   text('name',short(source.name));
   text('publisher',source.repo.split('/')[0]);
   text('quant',build.quant);
+  const planLink = new URLSearchParams({pick:selected.key,kv:state.kv});
+  $('precision').href = 'cache/index.html#' + planLink;
+  planLink.set('all','1');
+  planLink.set('ctx',Math.min(state.ctx,65536));
+  planLink.set('memory',state.memory);
+  planLink.set('reserve',state.reserve);
+  $('offload').href = 'split/index.html#' + planLink;
+  text('offload',state.ctx>65536 ? 'Try a GPU split at 64K' : 'Try a GPU split');
   text('planned',size(total));
   text('spare',size(Math.abs(spare)) + (over ? ' over budget' : ' left in budget'));
   for (const [id,label,bytes] of [['weights','weight',build.model_bytes],['context','context',context],['compute','compute',work]]) {

@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self' https://huggingface.co; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Which coding model fits my GPU? · GGUF VRAM and RAM calculator</title>
+  <meta name="description" content="Find a coding model for your VRAM and RAM. Compare 67 GGUF builds by OpenEvals scores, move layers to the GPU and check your own card without downloading weights.">
+  <link rel="canonical" href="https://paul-cch.github.io/which-gguf/coding-models/split/">
+  <meta name="theme-color" content="#113c36">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Which coding model fits my GPU?">
+  <meta property="og:description" content="Try 55,080 llama.cpp memory plans for 67 coding models and quantizations. Check GPU offload and get the command.">
+  <meta property="og:image" content="https://paul-cch.github.io/which-gguf/coding-models/split/cover.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../../icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../style.css">
+  <link rel="stylesheet" href="split.css">
+  <script defer src="../../engine.js"></script>
+  <script defer src="../ranking.js"></script>
+  <script defer src="split.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+<header class="wrap masthead">
+  <a class="brand" href="../../"><img src="../../icon.svg" width="38" height="38" alt="">Which GGUF?</a>
+  <nav aria-label="Project">
+    <a class="quiet" href="../index.html">CPU only</a>
+    <a class="quiet method" href="#method">Method</a>
+    <button class="outline" type="button" id="share" disabled>Copy link</button>
+  </nav>
+</header>
+<main class="wrap">
+  <div class="intro">
+    <div>
+      <h1>Which coding model fits my GPU?</h1>
+      <p>Set two memory limits. Compare 67 GGUF builds by OpenEvals score, then check the layer split on your own card.</p>
+    </div>
+    <a class="outline" href="#local" id="jump-local">Check my GPU ↓</a>
+  </div>
+  <p id="load" role="status">Reading placement plans…</p>
+  <noscript><p>Use the <a href="https://github.com/paul-cch/which-gguf/tree/coding-fit-v1.0.0/tools/coding_gpu">offline Python tool</a> or <a href="https://huggingface.co/datasets/paulccg/which-gguf/viewer/coding_offload/train">download the memory plans</a> without JavaScript.</p></noscript>
+  <div id="app" hidden>
+    <div id="manual" hidden>
+      <label for="link">Copy this link to share your settings</label>
+      <input id="link" readonly>
+      <button type="button" id="dismiss" class="outline">Close</button>
+    </div>
+    <section class="card controls" aria-label="Hardware and context">
+      <div class="presets">
+        <b>One GPU</b>
+        <div role="group" aria-label="Example VRAM and RAM in GiB">
+          <button type="button" data-memory="8,16">8 + 16</button>
+          <button type="button" data-memory="12,32">12 + 32</button>
+          <button type="button" data-memory="16,32">16 + 32</button>
+          <button type="button" data-memory="24,64">24 + 64</button>
+          <button type="button" data-memory="48,128">48 + 128</button>
+        </div>
+        <span>VRAM + RAM in GiB</span>
+        <button type="button" id="reset">Reset</button>
+      </div>
+      <div class="inputs">
+        <label><span><i class="swatch gpu"></i>VRAM</span><input id="vram" type="number" step=".25" min="1" max="2048" required inputmode="decimal"></label>
+        <label>Keep free in VRAM<input id="vfree" type="number" step=".25" min="0" max="2048" required inputmode="decimal"></label>
+        <label><span><i class="swatch host"></i>System RAM</span><input id="memory" type="number" step=".25" min="1" max="2048" required inputmode="decimal"></label>
+        <label>Keep free in RAM<input id="reserve" type="number" step=".25" min="0" max="2048" required inputmode="decimal"></label>
+        <label>Context<select id="ctx">
+          <option value="2048">2K</option><option value="4096">4K</option><option value="8192">8K</option>
+          <option value="16384">16K</option><option value="32768">32K</option><option value="65536">64K</option>
+        </select></label>
+        <label>KV cache<select id="kv"><option value="f16">F16</option><option value="q8_0">Q8_0</option><option value="q4_0">Q4_0</option></select></label>
+      </div>
+      <p id="source-note">Estimates use software Vulkan. A physical GPU can move more weights into VRAM and exceed your limit. <a href="../index.html">CPU only</a> · <a href="../../mac/index.html">Mac with shared memory</a></p>
+      <p class="problem" id="invalid" role="alert" hidden></p>
+    </section>
+    <section class="compare" aria-label="Coding model comparison" id="compare">
+      <div class="card list" id="list">
+        <div class="listHead">
+          <div class="heading"><h2 id="heading">Models</h2><label class="inline"><input type="checkbox" id="showAll">Show misses</label></div>
+          <p id="summary" role="status"></p>
+          <div class="filter">
+            <label class="inline"><input type="checkbox" id="resident" aria-describedby="room-note">Room for all buffers in VRAM <span id="room-count"></span></label>
+            <p id="room-note">Adds RAM and VRAM at <code>-ngl all</code> and checks the sum against your VRAM budget. Some weights can still stay in RAM.</p>
+          </div>
+          <div class="scores" id="scores">
+            <label>Rank by<select id="metric">
+              <option value="index">Combined</option><option value="deepswe">DeepSWE</option><option value="tb21">Terminal-Bench 2.1</option>
+              <option value="tb41">Terminal-Bench 4.1</option><option value="ple">Engineering · PLE</option>
+            </select></label>
+            <label>Test coverage<select id="coverage">
+              <option value="official">Published scores</option><option value="complete">All 201 tasks</option>
+            </select></label>
+          </div>
+          <div id="fallback" hidden><span id="problem"></span> <button type="button" id="retry">Load scores</button></div>
+          <label class="find"><span class="sr">Filter by model, publisher or quantization</span><input id="query" type="search" maxlength="70" placeholder="Filter by model, publisher or quant…"></label>
+          <div class="cols" aria-hidden="true"><span>Model · build</span><span id="sort">Score</span><span>VRAM</span><span>RAM</span></div>
+        </div>
+        <div id="rows" role="group" aria-label="Select a GGUF"></div>
+        <p id="empty" hidden>No files matched these filters. <button id="clear" type="button">Clear filters</button></p>
+        <p id="list-note">Memory in GiB. Scores come from each benchmark’s original setup. Bars show 95% intervals.</p>
+      </div>
+      <section id="detail" class="card detail" aria-labelledby="name">
+        <div id="panel">
+          <div class="heading"><span id="publisher"></span><strong id="verdict"></strong></div>
+          <h2 id="name" tabindex="-1"></h2>
+          <div class="heading identity"><code id="quant"></code><span id="download"></span></div>
+          <p id="score"></p>
+          <div class="bars">
+            <div class="meter">
+              <div><b>VRAM</b><strong id="gpu-size"></strong></div>
+              <div class="track" aria-hidden="true"><i id="gpu-bar" class="gpu"></i></div>
+              <p id="gpu-left"></p>
+            </div>
+            <div class="meter">
+              <div><b>RAM</b><strong id="host-size"></strong></div>
+              <div class="track" aria-hidden="true"><i id="host-bar" class="host"></i></div>
+              <p id="host-left"></p>
+            </div>
+          </div>
+          <div class="placement">
+            <div class="heading">
+              <label for="place">GPU layers <code>-ngl</code></label>
+              <select id="place"></select>
+            </div>
+            <div id="curve" aria-hidden="true">
+              <div class="legend-split"><span><i class="swatch gpu"></i>VRAM <b id="gpu-ratio"></b></span><span><i class="swatch host"></i>RAM <b id="host-ratio"></b></span><span class="threshold">Budget</span></div>
+              <svg id="plot" viewBox="0 0 480 78" preserveAspectRatio="none"></svg>
+            </div>
+            <input id="slider" type="range" min="0" max="1" step="1" aria-label="Change the requested placement" aria-describedby="why">
+            <div class="ends" id="ends"><span id="first"></span><button type="button" id="auto">Choose for me</button><span id="last"></span></div>
+            <p id="why"></p>
+            <p id="warning" hidden></p>
+          </div>
+          <details id="breakdown">
+            <summary>Where does the memory go?</summary>
+            <div class="scroll"><table>
+              <thead><tr><th scope="col">GiB</th><th scope="col">VRAM</th><th scope="col">RAM</th></tr></thead>
+              <tbody id="parts"></tbody>
+            </table></div>
+            <p id="lazy"></p><p id="rounding" hidden></p>
+            <button type="button" class="textAction" id="csv">Save all placements as CSV</button>
+          </details>
+          <div class="actions">
+            <a class="primary" id="jump" href="#commands">Get commands ↓</a>
+            <a id="pair" href="../index.html">Compare scores ↗</a>
+            <a id="precision" href="../cache/index.html">KV precision</a>
+            <a id="repo" target="_blank" rel="noopener">Model card ↗</a>
+          </div>
+        </div>
+        <p id="none" hidden>Choose a model to see the memory split.</p>
+      </section>
+    </section>
+    <section id="local" class="card tools" aria-labelledby="local-title">
+      <div class="heading"><h2 id="local-title">Check your GPU without the weights</h2><a href="https://github.com/paul-cch/which-gguf/releases/download/coding-fit-v1.0.0/coding-fit.pyz">Get coding-fit.pyz ↓</a></div>
+      <p>Use Python 3.10+ and <a target="_blank" rel="noopener" href="https://github.com/ggml-org/llama.cpp/releases/tag/b13638">llama.cpp b13638</a> with your GPU backend. Run <code>llama-fit-params --list-devices</code> and choose one discrete GPU. The checker uses temporary sparse files with no weights. Use a filesystem that supports sparse files.</p>
+      <div class="local-options">
+        <label>Device name<input id="target" list="devices" type="text" maxlength="12" spellcheck="false" autocapitalize="off" autocomplete="off"></label>
+        <datalist id="devices"><option value="CUDA0"></option><option value="Vulkan0"></option><option value="ROCm0"></option><option value="SYCL0"></option></datalist>
+        <label>Placements to check<select id="scope">
+          <option value="scan">All placements</option>
+          <option value="single">Selected split only</option>
+        </select></label>
+        <p id="check-model"></p>
+      </div>
+      <p id="bad-device" class="problem" role="alert" hidden>Use a device name such as CUDA0 or Vulkan0.</p>
+      <div id="check-area">
+        <pre tabindex="0" aria-label="Offline GPU sizing command" id="check"></pre>
+        <div class="actions"><button type="button" class="outline" id="copy-check">Copy check</button><button type="button" class="outline" id="open-report">Open fit.json</button><button type="button" class="outline" hidden id="clear-report">Back to estimates</button></div>
+      </div>
+      <input id="file" type="file" accept=".json,application/json" hidden aria-label="Local coding-fit report">
+      <p id="file-status" role="status">Open the report to compare the placements on your card. Its contents stay on this device.</p>
+    </section>
+    <section class="card tools" id="commands" aria-labelledby="run">
+      <div class="heading"><h2 id="run">Download and run</h2><a href="#detail">Back to plan ↑</a></div>
+      <p id="needs"></p>
+      <label id="reuse" hidden>Already have Unsloth’s 1214 IQ4_NL table?
+        <select id="table">
+          <option value="">Download ISTA’s table</option>
+          <option value="standalone">Reuse standalone IQ4_NL</option>
+          <option value="UD-IQ1_S">Reuse part 5 of UD-IQ1_S</option>
+          <option value="UD-IQ1_M">Reuse part 5 of UD-IQ1_M</option>
+        </select>
+      </label>
+      <p id="saving" hidden></p>
+      <p id="risk"></p>
+      <div id="run-area">
+        <pre tabindex="0" aria-label="Download and launch command" id="launch"></pre>
+        <div class="actions"><button class="primary" type="button" id="copy-run">Copy launch command</button><a id="files" target="_blank" rel="noopener">See pinned files ↗</a></div>
+      </div>
+    </section>
+  </div>
+  <section class="method-block" id="method" aria-labelledby="method-title">
+    <h2 id="method-title">What the numbers mean</h2>
+    <div>
+      <p><b>Scores.</b> This page checks the <a href="https://huggingface.co/spaces/OpenEvals/local-llm-leaderboard/tree/3ce8399426540a00c5fd41dffc4987623eae7579" target="_blank" rel="noopener">25 December OpenEvals snapshot</a> in your browser. The combined index covers DeepSWE and Terminal-Bench 2.1. Some grades are missing. Choose full coverage to exclude those runs. We match build labels. The benchmark may use a different file revision, layer split or cache.</p>
+      <p><b>Memory.</b> We measured 55,080 allocation plans with llama.cpp b13638 and one software Vulkan device. Each uses one sequence, Flash Attention, 512 batch tokens, 128 microbatch tokens and repacking off. These plans include weights, context state and compute buffers. Our software driver limits storage buffer ranges to 128 MiB. On a physical GPU, more weights may move into VRAM. The driver, OS and other apps need extra room. We didn’t measure generation speed.</p>
+      <p><b>Choice.</b> We look for the largest number of weight bytes on the GPU that fits both budgets. Ties favor smaller total allocations. If nothing fits, we show the smallest combined shortfall. <code>all</code> asks to offload as much as possible. The backend may still keep weights in RAM. <code>--cpu-moe</code> keeps routed experts on the host.</p>
+    </div>
+    <p class="links"><a href="https://github.com/paul-cch/which-gguf/tree/coding-fit-v1.0.0/tools/coding_gpu">Replicate the plans</a> · <a href="https://huggingface.co/datasets/paulccg/which-gguf/viewer/coding_offload/train">Browse the data</a> · <a href="https://github.com/paul-cch/which-gguf/releases/download/coding-fit-v1.0.0/coding-fit.html">Save this tool offline</a> · <a href="../../moe/index.html">Expert cache calculator</a></p>
+  </section>
+  <div id="notice" role="status" hidden></div>
+</main>
+<footer class="wrap"><a href="../../">Which GGUF?</a><a href="https://github.com/paul-cch/which-gguf" target="_blank" rel="noopener">Star on GitHub ↗</a></footer>
+</body>
+</html>

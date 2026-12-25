@@ -2,14 +2,14 @@
 'use strict';
 
 const Coding = (fit => {
-  const snapshot = 'ed719e5c3508c8fc8d3fb2d5d4d5258000693d28';
+  const snapshot = '3ce8399426540a00c5fd41dffc4987623eae7579';
   const base = 'https://huggingface.co/spaces/OpenEvals/local-llm-leaderboard/raw/' + snapshot + '/';
   const hashes = {
-    'tb21.json': '3dc91121dffe86b048c250084cb271f3ca2756be0fb9e3798f75eeee0b35a1ce',
-    'index.json': '8a8fee021f99d4b31135768cbcbbe46c4bed96473002921d3e10cf10c2cba867',
-    'tb41.json': '2e53821b17a34eeba40a2a0042994abc15ccfa1e431851e53875a5cd555b50cb',
+    'tb21.json': '549f95532d6e9ca876bb27c81ed511eb3671d7229bc28c53c8c8caafafba1c8b',
+    'index.json': '2c20e829bb5f8917e78735dcc5000d9af3c714e33e981022c2b748012cc1896e',
+    'tb41.json': 'c4f84ac49100dfa360204c22c3957262f980e2e2bb87d1c72c63a294c9717f84',
     'ple.json': 'b9fd67a7e6770d4ce8c32943f30886004e44a08b138fa1fff9ce614548a894ee',
-    'ties.json': 'f95d66c1048a9c0f975e14ec54770a1bf7407b2d8746325b6c32c9e16cfbf6c1',
+    'ties.json': '51c010c81250ec28f005331d1908142a183806ae86fb95bf23dd42ea064b33cb',
   };
   const labels = {index:'Combined', deepswe:'DeepSWE', tb21:'Terminal-Bench 2.1', tb41:'Terminal-Bench 4.1', ple:'PLE'};
   const coverage = ['complete','official','all'];

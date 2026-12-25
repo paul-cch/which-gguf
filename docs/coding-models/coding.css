@@ -269,3 +269,4 @@ dl,dd{margin:0}
 #tableChoice p{margin:0 0 7px}
 #tableChoice a{color:#defaa7;text-underline-offset:3px;text-decoration:underline}
 @media(max-width:425px){#tableChoice select{font-size:16px;text-overflow:ellipsis}}
+.morePlans{display:flex;gap:8px 18px;flex-wrap:wrap;font-size:13px;margin:12px 0}

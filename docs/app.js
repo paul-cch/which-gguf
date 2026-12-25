@@ -121,7 +121,22 @@
       }
     }
     for (const a of document.querySelectorAll('.nav-inspect')) a.href = inspectorLink();
-    for (const a of document.querySelectorAll('.nav-coding')) a.href = codingLink();
+    for (const a of document.querySelectorAll('.nav-coding')) a.href =
+      s.device === 'gpu' && s.ctx <= 65536 ? codingSplit() : codingLink();
+    for (const a of document.querySelectorAll('.nav-split')) a.href = codingSplit();
+  }
+
+  function codingSplit() {
+    const page = window.OFFLINE_INDEX ? 'https://paul-cch.github.io/which-gguf/coding-models/split/' : 'coding-models/split/index.html';
+    const params = new URLSearchParams({ctx:Math.min(s.ctx,65536),kv:s.kv});
+    if (s.device === 'gpu') {
+      params.set('vram',s.memory);
+      params.set('vfree',s.reserve);
+    } else if (s.device === 'cpu') {
+      params.set('memory',s.memory);
+      params.set('reserve',s.reserve);
+    }
+    return page + '#' + params;
   }
 
   function codingLink() {

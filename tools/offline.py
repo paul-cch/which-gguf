@@ -166,7 +166,7 @@ def build(source, *, kit=False):
                 page = page.replace('href="device/index.html', 'href="llama-memory.html')
             # Other guides are separate from the offline calculators.
             page = re.sub(
-                r'href="([a-z0-9-]+/)(index\.html|[a-z0-9-]+\.html)(?=[?#"])',
+                r'href="((?:[a-z0-9-]+/)+)(index\.html|[a-z0-9-]+\.html)(?=[?#"])',
                 lambda m: 'href="https://paul-cch.github.io/which-gguf/'
                 + m[1]
                 + ("" if m[2] == "index.html" else m[2]),
