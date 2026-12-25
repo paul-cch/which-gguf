@@ -49,7 +49,11 @@ llama-fit-params -m "$FIRST" --ple "$TABLE" --offline --fit-print on --fit off \
 
 The CLI prints weights, context and compute separately. With Q1_0 our CPU returned `Host 13598 280 129`.
 
-## How we will compare answers
+## Answer comparison plan
+
+**[Results and commands](answers.md)** · [Inspect all 1,267 answers and peak memory](https://paul-cch.github.io/which-gguf/qwen4-ple/answers/) · [Original plan](https://github.com/paul-cch/which-gguf/blob/df4f60dadfe08dd762f93ae0d0857dab11c00f48/tools/engram/ple.md#how-we-will-compare-answers)
+
+Q1_0 changed 137 answers compared with IQ4_NL. Switching Q1_0 from automatic loading to on-demand reads lowered peak RAM in all six groups and left all scores unchanged. We kept the original rules below for reference.
 
 We set these rules after seeing our [earlier PTQ1_0 cache results](../cache_study/batching.md), the [WikiText comparison](README.md#smaller-first-file-separate-comparison) and Qmint’s published numbers. We chose the question because a smaller download is useful only if the resulting model still suits the task. This test is exploratory.
 

@@ -141,13 +141,14 @@
     <div class="notes">
       <article class="card">
         <h3>Why peak RAM can differ</h3>
-        <p>llama.cpp counts the mapped buffers in the plan. Some pages may stay on disk. In b13638 automatic lazy loading starts at <a href="https://github.com/ggml-org/llama.cpp/blob/cbe12fcefd4a7380bc3fafce8b91f6309e0f79f4/src/llama-model-loader.cpp#L1192-L1217">4 GiB</a>. Only Q1_0 falls below that threshold. To test it with on-demand reads, set <code>--lazy-mode on</code> and keep memory mapping enabled.</p>
+        <p>llama.cpp counts the mapped buffers in the plan. Some pages may stay on disk. In b13638 the table must exceed <a href="https://github.com/ggml-org/llama.cpp/blob/cbe12fcefd4a7380bc3fafce8b91f6309e0f79f4/src/llama-model-loader.cpp#L1192-L1217">4 GiB</a> for automatic on-demand reads. Only Q1_0 falls below that threshold. With memory mapping enabled, <a href="https://paul-cch.github.io/which-gguf/qwen4-ple/answers/#from=q1&amp;to=q1-on"><code>--lazy-mode on</code> lowered the Q1_0 peak by 572 MiB</a> in our CPU test.</p>
       </article>
       <article class="card">
-        <h3>What else to check</h3>
-        <p>These are <code>llama-fit-params</code> estimates. We used one slot, flash attention, 512/128 batches and no repacking. We haven’t measured a discrete GPU. Smaller tables can change the answers. <a href="https://paul-cch.github.io/which-gguf/qwen4-engram/">See our paired prediction tests</a> for IQ4_NL and PTQ1_0.</p>
+        <h3>Which answers changed?</h3>
+        <p>Switching from IQ4_NL to Q1_0 changed 137 of 1,267 answers on WinoGrande. Q1_0 gained 74 and lost 63. <a href="https://paul-cch.github.io/which-gguf/qwen4-ple/answers/">Compare the questions and peak RAM</a> or see <a href="https://paul-cch.github.io/which-gguf/qwen4-engram/">our WikiText predictions</a> for IQ4_NL and PTQ1_0.</p>
       </article>
     </div>
+    <p>The plans above are <code>llama-fit-params</code> estimates. We used one slot, flash attention, 512/128 batches and no repacking. We haven’t measured a discrete GPU.</p>
     <p><a href="https://github.com/paul-cch/which-gguf/blob/main/tools/engram/ple.md">How to reproduce the measurements</a> · <a href="https://github.com/paul-cch/which-gguf/blob/main/tools/engram/ple-files.json">File paths and hashes</a> · <a href="https://github.com/paul-cch/which-gguf/releases/tag/qwen4-ple-fit-v1.0.0">Offline files</a></p>
   </section>
 </main>

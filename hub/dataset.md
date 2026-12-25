@@ -146,6 +146,10 @@ configs:
     data_files:
       - split: test
         path: data/kv_choices.parquet
+  - config_name: qwen4_ple_answers
+    data_files:
+      - split: test
+        path: data/qwen4_ple_answers.parquet
   - config_name: coding_offload
     data_files:
       - split: train
@@ -523,6 +527,8 @@ Match rows on `model`, `context_tokens` and `passage` before comparing formats. 
 [winogrande_cache](https://huggingface.co/datasets/paulccg/which-gguf/viewer/winogrande_cache/test) has 28 rows. Filter to `group == "all"` for the 1,267 validation questions. The six other groups partition those questions by row number modulo six. Select a single `cache` and `reference` pair. Each changed answer is a gain or a loss because there are two options. The F16 row compares the reference to itself. Serial checks are separate. [Open each change by question](https://paul-cch.github.io/which-gguf/kv-precision/#answers=q4) · [Scoring method](https://github.com/paul-cch/which-gguf/blob/main/tools/cache_study/wino.md)
 
 [kv_choices](https://huggingface.co/datasets/paulccg/which-gguf/viewer/kv_choices/test) has 15,204 rows. Six small models each use two weight files and the same 1,267 WinoGrande questions. Filter to one `file_id`. In `q4_vs_f16`, `lost` means F16 got the answer right and Q4 got it wrong. On `qwen3-06-q4` that happened 301 times. Another 245 went the other way. On 10,613 rows all three caches agreed and the reports omit their choice. The three correctness fields are null on these rows. Use the [file totals](https://paul-cch.github.io/which-gguf/kv-choices/summary.csv) for scores. [Explore changes](https://paul-cch.github.io/which-gguf/kv-choices/#model=qwen3-06-q4&cache=q4) · [Study design and limits](https://github.com/paul-cch/which-gguf/blob/main/tools/cache_study/choices-viewer.md)
+
+[qwen4_ple_answers](https://huggingface.co/datasets/paulccg/which-gguf/viewer/qwen4_ple_answers/test) has one row per WinoGrande validation question, numbered from zero. The first four correctness flags cover IQ4_NL, Q2_0-opt, PTQ1_0 and Q1_0 with the same Qwen4 UD-IQ2_XXS first file and F16 cache. Filter `table_disagreement` for the 234 questions where the four tables differed. The last two correctness flags keep PTQ1_0 and use Q8_0 or Q4_0 cache. All six columns cover all 1,267 questions. Loading Q1_0 on demand gave identical scores. [Compare answers and peak RAM](https://paul-cch.github.io/which-gguf/qwen4-ple/answers/) · [Measurements and methods](https://github.com/paul-cch/which-gguf/blob/main/tools/engram/answers.md)
 
 [qwen4_batching](https://huggingface.co/datasets/paulccg/which-gguf/viewer/qwen4_batching/test) compares up to eight sentences together with one at a time. On one Qwen4 35B A3B build, F16 and Q4_0 each got 903 right with one slot. They disagreed on 100 questions. Filter `q4_vs_f16 == "opposite"` to find the 20 questions where switching to Q4_0 helped in one layout and hurt in the other. The 1,267 zero-based rows have six correctness columns. These are null on the 1,037 rows without a change because the public reports only identify changed answers. [Compare the layouts](https://paul-cch.github.io/which-gguf/kv-choices/batch/) · [Protocol and limits](https://github.com/paul-cch/which-gguf/blob/main/tools/cache_study/batching.md)
 

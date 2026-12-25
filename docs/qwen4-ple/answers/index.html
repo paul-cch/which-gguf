@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src https://huggingface.co https://*.hf.co https://*.huggingface.co; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#113c36">
+  <title>Qwen4 GGUF · Smaller tables, peak RAM and 1,267 answers</title>
+  <meta name="description" content="Compare four Qwen4 35B A3B lookup tables and three KV formats. See how on-demand loading changes peak RAM and which WinoGrande answers changed.">
+  <link rel="canonical" href="https://paul-cch.github.io/which-gguf/qwen4-ple/answers/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Qwen4 · 8.05 GiB less on disk, 214 MiB more RAM at peak">
+  <meta property="og:description" content="We changed the lookup table and checked 1,267 answers. Try automatic and on-demand loading on the same files.">
+  <meta property="og:image" content="https://paul-cch.github.io/which-gguf/qwen4-ple/answers/preview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../../icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="../../kv-choices/questions.js"></script>
+  <script defer src="answers.js"></script>
+  <script defer src="compare.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#compare">Skip to comparison</a>
+  <header class="wrap">
+    <a class="brand" href="../../index.html"><img src="../../icon.svg" alt="" width="36" height="36">Which GGUF?</a>
+    <nav aria-label="Project">
+      <a href="../index.html">Plan memory</a>
+      <a href="https://github.com/paul-cch/which-gguf/releases/download/qwen4-ple-answers-v1.0.0/qwen4-ple-answers.html">Offline version ↓</a>
+      <a href="https://github.com/paul-cch/which-gguf">GitHub ↗</a>
+    </nav>
+  </header>
+  <main class="wrap">
+    <div class="intro">
+      <div>
+        <p class="eyebrow">Qwen4 35B A3B &nbsp; / &nbsp; Linux CPU</p>
+        <h1><span id="diskTitle">8.05 GiB less on disk</span>.<br><span id="ramTitle">214 MiB more at peak</span>.</h1>
+      </div>
+      <div class="lead">
+        <p>We kept the first GGUF file fixed and tried four lookup tables. See which answers changed and how much RAM each run used.</p>
+        <a href="#why">Why Q1_0 used more RAM ↓</a>
+      </div>
+    </div>
+
+    <noscript><p>With automatic loading, IQ4_NL peaked at 14.32 GiB and Q1_0 at 14.53 GiB. Reading Q1_0 on demand lowered the peak to 13.97 GiB and left every score unchanged. Enable JavaScript to compare each pair or <a href="https://github.com/paul-cch/which-gguf/blob/main/tools/engram/answers.md">read the measurements</a>.</p></noscript>
+    <p id="unavailable" role="alert" hidden>Could not verify these results. Reload the page or use the offline file.</p>
+    <div id="interactive" hidden>
+      <section id="compare" class="frame" aria-label="Choose two setups">
+        <div class="topline">
+          <div class="presets" role="group" aria-label="Examples">
+            <button type="button" data-pair="iq4,q1">Smaller table</button>
+            <button type="button" data-pair="q1,q1-on">On demand</button>
+            <button type="button" data-pair="ptq,ptq-q4">Smaller KV cache</button>
+          </div>
+          <div class="share">
+            <button class="link" id="copy" type="button">Copy comparison link</button>
+            <span id="copyStatus" role="status"></span>
+          </div>
+        </div>
+        <div class="setup">
+          <label for="from"><span class="letter">A</span> From<select id="from"></select></label>
+          <button type="button" class="swap" id="swap" aria-label="Swap the two setups" title="Swap the two setups">⇄</button>
+          <label for="to"><span class="letter">B</span> To<select id="to"></select></label>
+        </div>
+        <p class="hint" id="difference"></p>
+        <div class="metrics">
+          <div>
+            <h2>Both files on disk</h2>
+            <div class="figures" id="disk"></div>
+            <p id="diskNote"></p>
+          </div>
+          <div>
+            <h2>Peak RAM</h2>
+            <div class="figures" id="peak"></div>
+            <p id="peakNote"></p>
+          </div>
+          <div>
+            <h2>Correct out of 1,267</h2>
+            <div class="figures" id="score"></div>
+            <p id="scoreNote"></p>
+          </div>
+        </div>
+        <div class="fine"><span>Highest process RSS across six runs per setup. It varies with the input.</span><a id="files" href="#runs">See all six runs ↓</a></div>
+        <p class="sr" id="summary" role="status"></p>
+      </section>
+
+      <section id="answers" class="section" aria-labelledby="change">
+        <p class="eyebrow">WinoGrande &nbsp; / &nbsp; Validation</p>
+        <div class="sectionline">
+          <h2 id="change"></h2>
+          <p id="balance"></p>
+        </div>
+        <div class="answerbox frame">
+          <div class="overview">
+            <div id="filters" role="group" aria-label="Choose which answers to browse"></div>
+            <p id="mapHelp" class="hint">Each square is one question. Pick a square, use the arrows or enter a row number.</p>
+            <div id="map" role="slider" tabindex="0" aria-label="WinoGrande question" aria-describedby="mapHelp" aria-valuenow="0" aria-valuemin="0" aria-valuemax="1266"></div>
+            <div class="mapcaption"><span>Row 0</span><span id="selected"></span><span>1,266</span></div>
+          </div>
+          <div class="detail">
+            <div class="rowselect">
+              <label for="row">Row <input id="row" inputmode="numeric" type="number" min="0" max="1266" step="1" value="0"></label>
+              <span id="position"></span>
+              <div class="move">
+                <button type="button" id="previous" aria-label="Previous matching question">←</button>
+                <button type="button" id="next" aria-label="Next matching question">→</button>
+              </div>
+            </div>
+            <p id="rowError" role="alert" hidden>Enter a whole number from 0 to 1,266.</p>
+            <div id="reading" aria-live="polite" aria-atomic="true">
+              <h3 id="outcome"></h3>
+              <p id="sentence" hidden></p>
+              <div class="verdict" id="first"></div>
+              <div class="verdict" id="second"></div>
+              <a id="original" href="https://huggingface.co/datasets/allenai/winogrande">Original question ↗</a>
+            </div>
+            <div class="questiontools">
+              <p class="hint" id="questionHint">Load the original sentences and options from Hugging Face, or open a local copy. The page checks the file before showing it.</p>
+              <div class="actions">
+                <button type="button" id="fetch">Load text · 155 kB</button>
+                <button type="button" id="choose" class="outline">Open CSV</button>
+                <input type="file" id="upload" hidden accept=".csv,text/csv">
+                <button class="outline" type="button" id="forget" hidden>Clear text</button>
+                <a id="source" href="https://huggingface.co/datasets/ikawrakow/winogrande-eval-for-llama.cpp/resolve/93f7fb0697ca6cd2c7e5727dcba3b7200fa4014c/winogrande-debiased-eval.csv">Get CSV ↗</a>
+              </div>
+              <p id="fileStatus" role="status"></p>
+              <p id="fileError" role="alert" hidden></p>
+            </div>
+          </div>
+        </div>
+        <p class="hint">The model chose between two words or phrases for a blank in each sentence. We counted a change when it chose a different option. These questions test one English task. They tell us little about long chats, code or recall.</p>
+      </section>
+
+      <section class="section" id="why" aria-labelledby="whytitle">
+        <p class="eyebrow">A closer look &nbsp; / &nbsp; Q1_0</p>
+        <h2 id="whytitle">Why did the smaller file use more RAM?</h2>
+        <div class="explain">
+          <div>
+            <p>In llama.cpp b13638, automatic loading reads this table on demand only when it exceeds <a href="https://github.com/ggml-org/llama.cpp/blob/cbe12fcefd4a7380bc3fafce8b91f6309e0f79f4/src/llama-model-loader.cpp#L1192-L1217">4 GiB</a>. The 10.73 GiB IQ4_NL table qualifies. The 2.68 GiB Q1_0 table falls below the threshold.</p>
+            <p>Immediately after loading, the whole Q1_0 table was resident in RAM. We found no resident pages for IQ4_NL yet. By the end of scoring, 2.28 to 2.48 GiB of the larger table was resident, depending on the group.</p>
+            <p>We tried <code>--lazy-mode on</code> with the same Q1_0 files and memory mapping enabled. Peak RAM fell in all six groups. <strong>All six score files matched byte for byte.</strong></p>
+            <p>If you have Q1_0, try adding <code>--lazy-mode on</code> to your llama.cpp command. Keep memory mapping enabled. Check the <a href="https://github.com/paul-cch/which-gguf/blob/main/tools/engram/answers.md#try-on-demand-loading">example command</a> for the tested file names.</p>
+            <button id="showOn" type="button">Compare both loading modes ↑</button>
+          </div>
+          <aside class="frame" aria-label="On-demand loading results">
+            <h3>Q1_0 peak RAM by group</h3>
+            <div id="savings"></div>
+            <p id="range"></p>
+            <p class="hint">A separate 24-question check, scored one at a time, saved 2.30 GiB. How much you save depends on which pages you touch and how long they stay in memory.</p>
+          </aside>
+        </div>
+      </section>
+
+      <section class="section" id="runs" aria-labelledby="runsTitle">
+        <p class="eyebrow">Selected pair &nbsp; / &nbsp; Six groups</p>
+        <h2 id="runsTitle">How consistent was the difference?</h2>
+        <p id="runIntro"></p>
+        <div class="frame scroller" tabindex="0" role="region" aria-label="Per-group gains, losses and measured memory">
+          <table>
+            <thead>
+              <tr><th>Group</th><th>Questions</th><th>Gained</th><th>Lost</th><th>Net right</th><th>A peak</th><th>B peak</th><th>RAM change</th></tr>
+            </thead>
+            <tbody id="blocks"></tbody>
+          </table>
+        </div>
+        <p id="variation"></p>
+        <p class="hint">Group 0 contains rows 0, 6, 12 and so on. Each group starts a fresh process. Peak RSS includes the model, mapped pages, cache, runtime and scoring buffers. These readings from Linux CPU runs cannot predict GPU memory or the minimum RAM you need.</p>
+        <p id="downloads"><a id="fileA" href="https://huggingface.co">Table A ↗</a><a id="fileB" href="https://huggingface.co">Table B ↗</a><a href="../index.html">Compare memory plans ↗</a></p>
+      </section>
+    </div>
+    <section class="section methods" aria-labelledby="method">
+      <h2 id="method">How we checked</h2>
+      <div class="columns">
+        <div>
+          <h3>Four tables, one first file</h3>
+          <p>Each setup uses the same 11.88 GB UD-IQ2_XXS first file. We changed the per-layer embedding table, or PLE, in the second file. With automatic loading and F16 keys and values, the four tables gave the same answer on 1,033 questions. All four got 783 right and 250 wrong. They differed on 234.</p>
+          <p>We used four AVX2 CPU threads, no repacking, Flash Attention and batches of up to eight sequences. No ties occurred. Changing the <a href="https://paul-cch.github.io/which-gguf/kv-choices/batch/">batch layout</a> can change a choice.</p>
+        </div>
+        <div>
+          <h3>Two follow-up checks</h3>
+          <p>The <a href="https://github.com/paul-cch/which-gguf/blob/df4f60dadfe08dd762f93ae0d0857dab11c00f48/tools/engram/ple.md#how-we-will-compare-answers">original plan</a> covered the four tables, one group with on-demand loading and a serial control. We repeated the other five groups after seeing those results.</p>
+          <p>Q8 and Q4 KV results come from an earlier PTQ1_0 experiment. All seven F16 control files matched. If you change both the table and cache, you can’t attribute the difference to either one alone.</p>
+        </div>
+      </div>
+      <div class="export">
+        <a href="rows.csv" download="qwen4-answers.csv">1,267 verdicts ↓</a>
+        <a href="pairs.csv" download="qwen4-pairs.csv">21 pairs ↓</a>
+        <a href="memory.csv" download="qwen4-memory.csv">42 RAM readings ↓</a>
+        <a href="https://github.com/paul-cch/which-gguf/blob/main/tools/engram/answers.md">Reproduce the results ↗</a>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap">
+    <a href="https://github.com/paul-cch/which-gguf/releases/tag/qwen4-ple-answers-v1.0.0">Files and checksums</a>
+    <a href="https://huggingface.co/datasets/paulccg/which-gguf/viewer/qwen4_ple_answers/test">Dataset ↗</a>
+    <a href="https://github.com/paul-cch/which-gguf">Star Which GGUF? on GitHub ↗</a>
+  </footer>
+</body>
+</html>

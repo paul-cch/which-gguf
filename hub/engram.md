@@ -98,6 +98,12 @@ The same table swap cost 27 correct choices with IQ2 and 10 with Q3. Perplexity 
 - IQ2 [protocol](https://github.com/paul-cch/which-gguf/tree/c4aa20b5a0daec7962f299bf6e5a5e5b92794efb/tools/engram#smaller-first-file-separate-comparison) · [32 measurements](./iq2-predictions.csv) · [summary](./iq2.json)
 - Q3 [protocol](https://github.com/paul-cch/which-gguf/tree/303907aa21f58e7b41922a15d603fa92072d8960/tools/engram) · [48 measurements](./predictions.csv) · [summary](./results.json)
 
+### What changed on WinoGrande?
+
+With the same UD-IQ2_XXS first file and F16 cache, PTQ1_0 got **910 of 1,267** questions right and IQ4_NL got **905**. The table swap [changed 127 answers](https://paul-cch.github.io/which-gguf/qwen4-ple/answers/#from=iq4&to=ptq). PTQ1_0 gained 66 and lost 61. This test asks the model to choose between two sentence completions. WikiText measures next-token predictions.
+
+Across six groups on a Linux CPU, peak process memory reached 14.51 GiB for PTQ1_0 and 14.32 GiB for IQ4_NL. Both tables loaded on demand. Which pages stay in RAM depends on the prompts. [See the six runs and reproduce the test](https://github.com/paul-cch/which-gguf/blob/main/tools/engram/answers.md).
+
 ## Memory and compatibility
 
 **[Compare four lookup tables](https://paul-cch.github.io/which-gguf/qwen4-ple/#device=MTL0&ctx=16384&kv=q8_0&mode=auto&table=PTQ1_0)** on the same UD-IQ2_XXS first file. At 16K with Q8 cache, the Apple M3 estimate went from 21.74 GiB with Unsloth’s IQ4_NL to 15.18 GiB with PTQ1_0. The saving came from the host allocation. Both use the Mac’s unified memory. The [13.5 KiB offline planner](https://github.com/paul-cch/which-gguf/releases/tag/qwen4-ple-fit-v1.0.0) checks your own llama.cpp build without weights.
