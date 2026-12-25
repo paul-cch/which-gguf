@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "which-gguf-puli-cpu"
-version = "0.3.0"
+version = "0.3.1"
 description = "Run Loyal Puli 1.5 and Puli 30B directly from the packed files on an AVX2 Linux CPU"
 requires-python = ">=3.11"
 readme = "README.md"

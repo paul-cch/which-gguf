@@ -46,6 +46,11 @@ PULI_15 = Snapshot(
     "ec050a1f22de9172e88a7d4a5b371649c4f59756fc738d239db758046d39b0cf",
 )
 
+# The Mac release adds puli_mlx.py and changes README.md. All 62 files we
+# read have the same hashes. Keep the download pin and cache directory stable.
+MLX_MANIFEST = "1ef41c97c49dff981e2f828f0613efd0f9374fecd324878cbc6bcc74d3e97898"
+PULI_15_MANIFESTS = frozenset((PULI_15.manifest, MLX_MANIFEST))
+
 
 def snapshot(release, mapped):
     if release == "1.5" and not mapped:
@@ -143,7 +148,7 @@ def select_release(directory, release=None):
         return release
     if directory is not None and (directory / "SHA256SUMS").is_file():
         _, digest = read_manifest(directory)
-        if digest == PULI_15.manifest:
+        if digest in PULI_15_MANIFESTS:
             return "1.5"
     return "1.0"
 
@@ -157,6 +162,8 @@ def check_files(directory, *, mapped=False, release="1.0"):
         allowed.add(CORRECTED_MAPPED_MANIFEST)
     elif release == "1.0":
         allowed.update((ORIGINAL_MANIFEST, PREPARED_MANIFEST))
+    else:
+        allowed.update(PULI_15_MANIFESTS)
     if digest not in allowed:
         raise ValueError(
             f"SHA256SUMS differs from the expected {target.repo} snapshot. Check --release and --model-dir."

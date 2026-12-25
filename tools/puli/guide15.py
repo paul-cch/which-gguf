@@ -16,10 +16,10 @@ def table(name):
         return list(csv.DictReader(f))
 
 
-def guide():
+def memory(rows, end):
     plans = {}
     seen = set()
-    for row in table("puli-1.5-memory.csv"):
+    for row in rows:
         cache = row["kv_type"]
         context = int(row["context_tokens"])
         weights, kv, compute = (
@@ -34,8 +34,13 @@ def guide():
         # The allocator also ran at 256K. Keep the picker within the advertised limit.
         if context <= 131072:
             plans.setdefault(cache, {})[context] = [weights, kv, compute]
-    if seen != {(k, 2**i) for k in ("f16", "q8_0", "q4_0") for i in range(11, 19)}:
+    if seen != {(k, 2**i) for k in ("f16", "q8_0", "q4_0") for i in range(11, end)}:
         raise ValueError("Missing or unexpected allocation")
+    return plans
+
+
+def guide():
+    plans = memory(table("puli-1.5-memory.csv"), 19)
     signatures = []
     for row in table("puli-signatures.csv"):
         size = int(row["bytes"])
@@ -46,10 +51,41 @@ def guide():
         ):
             raise ValueError("Check signature size")
         signatures.append([size, digest, row["release"], row["layout"], row["kind"]])
-    if len(signatures) != 12 or len({t[1] for t in signatures}) != len(signatures):
+    if len(signatures) != 18 or len({(t[0], t[1]) for t in signatures}) != len(
+        signatures
+    ):
         raise ValueError("Check identification table")
+    source = json.loads((DATA / "puli-1.5-loyal.json").read_bytes())
+    rows = table("puli-1.5-loyal-memory.csv")
+    formats = ("Q4_K_M", "Q5_K_M", "Q6_K", "Q8_0")
+    if len(rows) != 84 or {f["kind"] for f in source["files"]} != {*formats, "TQ1_G"}:
+        raise ValueError("Check standard GGUF coverage")
+    official = {}
+    for item in source["files"]:
+        kind = item["kind"]
+        n = item["bytes"]
+        if (
+            [n, item["prefix_sha256"], "1.5", "loyal", kind] not in signatures
+            or len(bytes.fromhex(item["sha256"])) != 32
+            or item["context"] != 131072
+        ):
+            raise ValueError("Check Loyal file signatures")
+        if kind in formats:
+            report = memory([x for x in rows if x["quant"] == kind], 18)
+            if any(
+                not n - 17 * 2**20 < value[0] < n
+                for series in report.values()
+                for value in series.values()
+            ):
+                raise ValueError("Unexpected tensor size")
+            official[kind] = {"bytes": n, "sha256": item["sha256"], "plans": report}
     batch = json.loads((DATA / "puli-1.5-batch.json").read_bytes())
-    compact = json.loads((DATA / "puli-1.5-compact-v0.3.0.json").read_bytes())
+    compact = json.loads((DATA / "puli-1.5-compact-v0.3.1.json").read_bytes())
+    if (
+        compact["version"] != "0.3.1"
+        or compact["release"] != "0a1513241ed08e53fcc3e6695f7bb0b69249c4a4"
+    ):
+        raise ValueError("Check the verified CPU package and model snapshot")
     for name, expected in compact["source"].items():
         src = ROOT / "puli-cpu" / "puli_cpu" / name
         if hashlib.sha256(src.read_bytes()).hexdigest() != expected:
@@ -62,6 +98,8 @@ def guide():
         raise ValueError("Check compact run")
     return {
         "plans": plans,
+        "official": official,
+        "revision": source["revision"],
         "signatures": signatures,
         "gguf": GGUF,
         "checks": {c["case"]: c["matches"] for c in batch["cases"]},

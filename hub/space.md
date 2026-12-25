@@ -94,6 +94,8 @@ models:
 
 Choose your memory and context window to see which of 2,185 GGUF builds fit. Paste a Hugging Face model link, compare up to four files and copy a llama.cpp command. The picker reads a small index and leaves the weights on the Hub.
 
+**[Try a smaller KV cache in your browser](https://huggingface.co/spaces/paulccg/kv-cache-lab)**. What did the goalkeeper watch rise into the air? With SmolLM2 and Q4_K_M weights, F16 and Q8 favor “ball”. Q4 favors “crowd”. [Try the sentence](https://paulccg-kv-cache-lab.static.hf.space/index.html#n=30&w=q4), browse 64 saved examples or score your own text locally.
+
 **[Can I reuse my GGUF table?](https://paulccg-which-gguf.static.hf.space/reuse/index.html)** Switch Unsloth’s DeepSeek Flash 1214 from `UD-IQ2_XXS` to `UD-Q2_K_XL` and **skip 135.17 GB**. Part 6 of the first build contains the same table as part 7 of the second. Check 1,054 ways to switch DeepSeek or Qwen4 builds, verify a local file and copy the `--ple` command. [Same size, different tensor](https://paulccg-which-gguf.static.hf.space/reuse/index.html#from=qwen4/unsloth/UD-IQ2_XXS&to=qwen4/AtomicChat/AD-Q4-Quality) · [Offline tools](https://github.com/paul-cch/which-gguf/releases/tag/gguf-reuse-v1.0.0) · [How we checked](https://github.com/paul-cch/which-gguf/tree/main/tools/table_reuse)
 
 **[Which models fit a 16, 24 or 32 GiB Mac?](https://paulccg-which-gguf.static.hf.space/mac/index.html)** At 32K with F16, our Apple M3 plans put **59 model names within budget at 16 GiB, 85 at 24 GiB and 95 at 32 GiB**. We kept 4 GiB free and chose files labelled 4-bit or higher. [Changing only the cache](https://paulccg-which-gguf.static.hf.space/mac/index.html#memory=16&reserve=4&ctx=32768&kv=f16&bits=4&tab=cache) brings four more names within the 16 GiB budget. [Check an example on a 32 GiB Mac](https://paulccg-which-gguf.static.hf.space/#device=mac&memory=32&reserve=4&ctx=32768&kv=q8_0&repo=unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF&quant=UD-IQ2_XXS).
@@ -120,6 +122,8 @@ Choose your memory and context window to see which of 2,185 GGUF builds fit. Pas
 hf extensions install paul-cch/hf-gguf
 hf gguf
 ```
+
+Changing Qwen4 or DeepSeek 1214 builds? Run `hf gguf switch --cached` to look for reusable tables. To check a standalone file, run `hf gguf switch --file ./table.gguf --prove`. Both checks work offline with [extension 1.8.0](https://github.com/paul-cch/hf-gguf/releases/tag/v1.8.0).
 
 ## Check the download
 
@@ -189,9 +193,11 @@ For another example, open [gpt-oss-120b Q8_0](https://paulccg-which-gguf.static.
 
 **[Qwen4-35B-A3B in 15.23 GiB on disk](https://paulccg-which-gguf.static.hf.space/qwen4-engram/index.html)** with a smaller lookup table. Compare 4,096 predictions per version, check CPU memory and get the command for [the smaller files](https://huggingface.co/paulccg/Qwen4-35B-A3B-Engram-GGUF). You can reuse Unsloth’s UD-IQ2_XXS or UD-Q3_K_XL first file.
 
-**[Run Loyal Puli 1.5 on a CPU](https://paulccg-which-gguf.static.hf.space/loyal-puli-1-5/index.html)**. Identify a file on your device, then choose the 6.98 GB packed download or 19.25 GB llama.cpp conversion. Get the Linux command for the files you have. [Serve a local Chat Completions API](https://paulccg-which-gguf.static.hf.space/loyal-puli-1-5/index.html#layout=packed&run=api&files=folder) without another model download.
+**[Run Loyal Puli 1.5 on a CPU](https://paulccg-which-gguf.static.hf.space/loyal-puli-1-5/index.html)**. Keep the 6.98 GB packed download or compare Loyal’s 16.94 GB Q4_K_M to our 19.25 GB conversion. The two GGUFs share a filename. Open either file in the guide to identify it locally. [Reuse the original files](https://github.com/paul-cch/which-gguf/tree/puli-cpu-v0.3.1/puli-cpu) or [serve a local Chat Completions API](https://paulccg-which-gguf.static.hf.space/loyal-puli-1-5/index.html#layout=packed&run=api&files=folder).
 
 **[Why can Puli 1.5 reserve 13 GiB for a short prompt?](https://paulccg-which-gguf.static.hf.space/loyal-puli-1-5/index.html#cuda)** On a 157-token prompt, `--max-tokens 512` cuts the packed CUDA runner’s full-attention cache to 8.49 MiB. Change either token count to see what the cache needs. We checked tensor shapes on CPU. Other allocations add to peak VRAM.
+
+**[What happens at 500K or 1M tokens?](https://paulccg-which-gguf.static.hf.space/loyal-puli-1-5/index.html#long)** We traced how often the packed CUDA runner processes an input position more than once. At 1M tokens, the default prefill repeats 499,712 positions. A step size of 2,048 avoids those repeats. We checked the shapes on CPU. [Generate a test prompt and score the model’s reply](https://github.com/paul-cch/which-gguf/blob/puli-cuda-v0.3.0/tools/puli/context/long.md) on your own machine.
 
 Powered by Loyal Puli 1.5 by [Loyal](https://loyal.ai) with the original weights and quantized activations. The [mixed Q4_K_M GGUF](https://huggingface.co/paulccg/Loyal-Puli-1.5-30B-GGUF) is based on Loyal Puli 1.5 by [Loyal](https://loyal.ai).
 

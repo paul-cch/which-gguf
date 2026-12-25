@@ -5,8 +5,10 @@ const PuliPlan = (() => {
   const contexts = [2048,4096,8192,16384,32768,65536,131072];
   const caches = ['f16','q8_0','q4_0'];
   const defaults = {layout:'packed',ram:16,reserve:3,ctx:2048,kv:'f16',files:'download',run:'chat'};
-  const choices = {layout:['packed','gguf'],kv:caches,files:['download','folder','cache'],run:['chat','check','api']};
-  const wheel = 'https://github.com/paul-cch/which-gguf/releases/download/puli-cpu-v0.3.0/which_gguf_puli_cpu-0.3.0-cp312-cp312-linux_x86_64.whl#sha256=bdd1571ab0d02cabd235ae6320b5d50f8e5fb1cac0967e07520b4cf6e2a7e6ea';
+  const official = ['Q4_K_M','Q5_K_M','Q6_K','Q8_0'];
+  const revision = '1942c4667ec1ac4ba2c64513739f3b99390ab983';
+  const choices = {layout:['packed','gguf',...official],kv:caches,files:['download','folder','cache'],run:['chat','check','api']};
+  const wheel = 'https://github.com/paul-cch/which-gguf/releases/download/puli-cpu-v0.3.1/which_gguf_puli_cpu-0.3.1-cp312-cp312-linux_x86_64.whl#sha256=90c86902c953bf9de97eb8170aa449920af0368569511dba93b557b905a46c4d';
   const name = 'Loyal-Puli-1.5-30B-Q4_K_M.gguf';
   const repo = 'paulccg/Loyal-Puli-1.5-30B-GGUF';
   const credit = 'Based on Loyal Puli 1.5 by Loyal (https://loyal.ai). Converted to mixed Q4_K_M GGUF by Which GGUF?';
@@ -26,9 +28,13 @@ const PuliPlan = (() => {
       if (params.getAll(key).length !== 1 || !raw.trim() || !valid(key,value)) invalid.push(key);
       else state[key] = value;
     }
-    if (state.layout === 'gguf' && state.files === 'cache') {
+    if (state.layout !== 'packed' && state.files === 'cache') {
       state.files = 'folder';
       invalid.push('files');
+    }
+    if (official.includes(state.layout) && state.run === 'api') {
+      state.run = 'check';
+      invalid.push('run');
     }
     if (state.layout === 'gguf' && state.run === 'api') {
       for (const key of ['ctx','kv']) {
@@ -40,13 +46,15 @@ const PuliPlan = (() => {
   }
   function validate(s) {
     return Object.keys(defaults).every(key => valid(key,s[key])) &&
-      s.reserve < s.ram && !(s.layout === 'gguf' && s.files === 'cache') &&
+      s.reserve < s.ram && !(s.layout !== 'packed' && s.files === 'cache') &&
+      !(official.includes(s.layout) && s.run === 'api') &&
       !(s.layout === 'gguf' && s.run === 'api' && (s.ctx !== 2048 || s.kv !== 'f16'));
   }
   function budget(s, data) {
     if (!validate(s)) throw Error('Check the RAM, reserve and launch options.');
     const available = Math.floor((s.ram - s.reserve) * unit);
-    const [weights,kv,compute] = data.plans[s.kv][s.ctx];
+    const source = official.includes(s.layout) ? data.official[s.layout] : data;
+    const [weights,kv,compute] = source.plans[s.kv][s.ctx];
     const plan = weights + kv + compute;
     const target = s.layout === 'packed' ? (s.run === 'api' ? 10 : 8) * unit : plan;
     return {available,weights,kv,compute,plan,target,margin:available-target};
@@ -64,12 +72,28 @@ const PuliPlan = (() => {
     return {positions, bytes:positions*bytes, saved:(maximum-positions)*bytes,
       reply:positions-prompt, above:positions>131072, clipped:cap!==null && prompt+cap>maximum};
   }
-  function cudaCommand(prompt, cap) {
+  function cudaCommand(prompt, cap, chunk=1024, sample=false) {
     const plan = cuda(prompt,cap);
     if (plan.above) return '';
-    const input = prompt === 157 ? "'Why does ice float?'" : '--file prompt.txt';
+    if (![128,1024,2048].includes(chunk) || typeof sample!=='boolean' ||
+        (sample && ![512,2048,130560].includes(prompt))) throw Error('Check the prefill size and example.');
+    const input = sample ? '--file puli-'+prompt+'.txt' :
+      prompt === 157 ? "'Why does ice float?'" : '--file prompt.txt';
     return "printf '%s\\n' 'Powered by Loyal Puli 1.5 by Loyal (https://loyal.ai).' >&2\n" +
-      'python3 Puli1.5/chat.py '+input+' --strength low --max-tokens '+cap;
+      'python3 Puli1.5/chat.py '+input+' --strength low --prefill '+chunk+' --max-tokens '+cap;
+  }
+  // Stream.advance replays a partially filled 2048-token block from its start.
+  // Restrict this calculation to the three chunk sizes checked against Loyal's code.
+  function prefill(n, chunk) {
+    if (!Number.isSafeInteger(n) || n < 1 || n >= 1048576 || ![128,1024,2048].includes(chunk)) {
+      throw Error('Check the input length and prefill size.');
+    }
+    const completed = Math.floor(n / 2048), tail = n % 2048;
+    const cost = length => {
+      const steps = Math.floor(length / chunk);
+      return chunk * steps * (steps + 1) / 2 + (length % chunk ? length : 0);
+    };
+    return completed * cost(2048) + cost(tail);
   }
   function command(s, data) {
     if (!validate(s)) throw Error('Invalid settings');
@@ -87,19 +111,29 @@ const PuliPlan = (() => {
       parts.push(start + ' --release 1.5' + flags[s.files] + ' ' + mode[s.run]);
       return parts.join(' &&\n');
     }
-    if (!/^[a-f0-9]{64}$/.test(data.gguf)) throw Error('Missing checksum');
+    const loyal = official.includes(s.layout);
+    const digest = loyal ? data.official[s.layout].sha256 : data.gguf;
+    if (typeof digest !== 'string' || !/^[a-f0-9]{64}$/.test(digest) ||
+        (loyal && data.revision !== revision)) throw Error('Check release and checksum.');
+    const model = loyal ? 'LoyalAI/Loyal-Puli-1.5-30B-GGUF' : repo;
+    const filename = loyal ? 'Loyal-Puli-1.5-30B-'+s.layout+'.gguf' : name;
+    // The two Q4_K_M files have identical names and different contents.
+    const dest = loyal ? 'Loyal-GGUF' : 'Puli-GGUF';
+    const local = dest+'/'+filename;
+    const tag = loyal ? revision : 'v1.0';
     if (s.files === 'download') parts.push(
-      'hf download ' + repo + ' ' + name + ' --revision v1.0 --local-dir Puli-GGUF'
+      'hf download ' + model + ' ' + filename + ' --revision ' + tag + ' --local-dir ' + dest
     );
     if (api) {
       // The server verifies the complete file before invoking llama-server.
       parts.push('python3 -I puli-server-0.2.0.pyz --release 1.5 --gguf "Puli-GGUF/' + name + '"');
       return parts.join(' &&\n');
     }
-    parts.push("printf '%s\\n' '" + data.gguf + '  Puli-GGUF/' + name + "' | sha256sum -c -");
+    parts.push("printf '%s\\n' '" + digest + '  ' + local + "' | sha256sum -c -");
     if (s.run === 'chat') {
-      parts.push("printf '%s\\n' '" + credit + "' >&2");
-      parts.push('llama-cli -m Puli-GGUF/' + name + ' --offline --no-repack --fit off -ngl 0 ' +
+      const attribution = loyal ? 'Powered by Loyal Puli 1.5 by Loyal (https://loyal.ai).' : credit;
+      parts.push("printf '%s\\n' '" + attribution + "' >&2");
+      parts.push('llama-cli -m ' + local + ' --offline --no-repack --fit off -ngl 0 ' +
         '-c ' + s.ctx + ' -fa on -t 4 -tb 4 -b 512 -ub 128 -ctk ' + s.kv + ' -ctv ' + s.kv +
         ' --temp 0 --seed 44 --chat-template-kwargs \'{"reasoning_effort":"low"}\'');
     }
@@ -120,6 +154,6 @@ const PuliPlan = (() => {
     const [,,release,layout,kind] = match;
     return {release,layout,kind,prefixOnly:file.size > limit};
   }
-  return {unit,contexts,caches,defaults,parse,validate,budget,command,identify,cuda,cudaCommand};
+  return {unit,contexts,caches,defaults,parse,validate,budget,command,identify,cuda,cudaCommand,official,prefill};
 })();
 if (typeof module !== 'undefined') module.exports = PuliPlan;

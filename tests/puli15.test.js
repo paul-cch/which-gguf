@@ -36,6 +36,16 @@ test('CUDA example only offers a capped command within the advertised window', (
     assert.equal(cmd.includes('--file prompt.txt'),n!==157);
     assert.equal(cmd.includes('Why does ice float?'),n===157);
   }
+  for (const n of [512,2048,130560]) {
+    for (const step of [128,1024,2048]) {
+      const cmd = P.cudaCommand(n,512,step,true);
+      assert.ok(cmd.endsWith('--file puli-'+n+'.txt --strength low --prefill '+step+' --max-tokens 512'));
+      assert.equal(spawnSync('bash',['-n'],{input:cmd}).status,0);
+    }
+  }
+  for(const params of [[512,1,'128',true],[512,1,1.5,true],[512,1,1024,'x'],[513,1,1024,true]]) {
+    assert.throws(()=>P.cudaCommand(...params));
+  }
   for (const [n,cap] of [[157,null],[157,130916],[1048575,1]]) {
     assert.equal(P.cudaCommand(n,cap),'');
   }
@@ -132,4 +142,108 @@ test('1.5 navigation preserves CPU budgets, respects explicit version and ignore
   assert.deepEqual(Fit.familyGuides('puli-1.5.gguf',Fit.defaults),[]);
   assert.deepEqual(Fit.familyGuides('LoyalAI/Loyal-Puli-1.5-30B',Fit.defaults),[]);
   assert.doesNotMatch(Fit.familyGuides('Puli 1.5',{...Fit.defaults,device:'gpu'})[0].href,/[?&#]ram=/);
+});
+
+test('chunk replay matches actual Stream.advance calls for exact-length prompts', () => {
+  const traces = require('../tools/puli/context/trace-results.json');
+  const keys = require('../tools/puli/context/prompts.json');
+  let layers = 0, checks = 0;
+  for (const trace of traces) {
+    const n = trace.prompt_tokens;
+    if (keys[n]) assert.equal(keys[n].prompt_sha256,trace.prompt_sha256);
+    if (n === 1048576) {
+      assert.equal(trace.cuda_reply_tokens,0);
+      assert.throws(()=>P.prefill(n,2048));
+      continue;
+    }
+    const plan = P.cuda(n,512);
+    assert.equal(plan.reply,trace.cuda_reply_tokens);
+    assert.equal(trace.mlx_reply_tokens,Math.min(512,Math.max(131072-n,0)));
+    if (trace.meta_trace) {
+      assert.equal(trace.meta_trace.full_kv_bytes,plan.bytes);
+      assert.equal(trace.meta_trace.layers,52);
+      layers++;
+    }
+    for (const measured of trace.chunk_trace) {
+      assert.equal(P.prefill(n,measured.prefill),measured.step_tokens);
+      checks++;
+    }
+  }
+  assert.equal(layers,6);
+  assert.equal(checks,27);
+  for (const n of [1,128,1023,1024,1025,2047,2048,2049,4095,4096,4097,1048575]) {
+    for (const step of [128,1024,2048]) {
+      let total = 0;
+      for(let pos=0;pos<n;pos+=step) total += pos%2048+Math.min(step,n-pos);
+      assert.equal(P.prefill(n,step),total);
+    }
+  }
+  for(const arg of [[0,1024],[-1,128],[513.1,128],[1000000,256],[512,'128']]) {
+    assert.throws(()=>P.prefill(...arg));
+  }
+});
+
+test('each Loyal build uses its own measured budgets, folder, credit and immutable download', () => {
+  const src = require('../data/puli-1.5-loyal.json');
+  assert.equal(data.revision,src.revision);
+  const known = src.files.filter(item=>item.kind !== 'TQ1_G');
+  assert.deepEqual(P.official,known.map(item=>item.kind));
+  const csv = fs.readFileSync(require.resolve('../data/puli-1.5-loyal-memory.csv'),'utf8');
+  const rows = csv.trim().split('\n').slice(1);
+  assert.equal(rows.length,84);
+  for (const line of rows) {
+    const [layout,kv,ctx,weights,cache,compute,,total] = line.split(',');
+    const s = {...P.defaults,layout,kv,ctx:Number(ctx)};
+    const b = P.budget(s,data);
+    assert.deepEqual([b.weights,b.kv,b.compute,b.plan],[+weights,+cache,+compute,+total]);
+    const exact = {...s,ram:b.plan/P.unit+s.reserve};
+    assert.equal(P.budget(exact,data).margin,0);
+    assert.equal(P.budget({...exact,ram:exact.ram-1/P.unit},data).margin,-1);
+    assert.deepEqual(P.parse('#'+new URLSearchParams(exact)),{state:exact,invalid:[]});
+    const cmd = P.command(s,data);
+    const ref = known.find(item=>item.kind===layout);
+    assert.ok(cmd.includes('hf download '+src.repo+' '+ref.path+' --revision '+src.revision+' --local-dir Loyal-GGUF'));
+    assert.ok(cmd.includes(ref.sha256+'  Loyal-GGUF/'+ref.path));
+    assert.ok(cmd.includes('llama-cli -m Loyal-GGUF/'+ref.path));
+    assert.ok(cmd.includes('Powered by Loyal Puli 1.5 by Loyal'));
+    assert.ok(cmd.includes('-c '+ctx+' -fa on'));
+    assert.ok(cmd.includes('-ctk '+kv+' -ctv '+kv));
+    assert.doesNotMatch(cmd,/Puli-GGUF|paulccg|puli-server|undefined/);
+  }
+  for (const item of known) {
+    const layout = item.kind;
+    for (const files of ['download','folder']) for (const run of ['chat','check']) {
+      const flags = {...P.defaults,layout,files,run};
+      const cmd = P.command(flags,data);
+      assert.equal(spawnSync('bash',['-n'],{input:cmd}).status,0);
+      assert.equal(cmd.includes('hf download'),files==='download');
+      assert.equal(cmd.includes('llama-cli'),run==='chat');
+      assert.equal(cmd.includes(item.sha256),true);
+      assert.throws(()=>P.command(flags,{...data,revision:"'"}));
+    }
+    assert.throws(()=>P.command({...P.defaults,layout,run:'api'},data));
+    assert.throws(()=>P.command({...P.defaults,layout,files:'cache'},data));
+    const s=P.parse('#layout='+layout+'&files=cache&run=api');
+    assert.equal(s.state.run,'check');
+    assert.equal(s.state.files,'folder');
+    assert.equal(s.invalid.length,2);
+  }
+  assert.throws(()=>P.command({...P.defaults,layout:'TQ1_G'},data));
+  assert.equal(new Set(src.files.map(f=>f.prefix_sha256)).size,3);
+  assert.equal(new Set(data.signatures.map(t=>t[0]+' '+t[1])).size,18);
+});
+
+test('identification distinguishes three equal GGUF prefixes by file size', async () => {
+  const sample = require('../data/puli-1.5-loyal.json').files.slice(1,4);
+  const digest = Buffer.from(sample[0].prefix_sha256,'hex');
+  const mock = {subtle:{async digest(alg,buf) {
+    assert.equal(alg,'SHA-256');
+    assert.equal(buf.byteLength,65536);
+    return digest;
+  }}};
+  for (const item of sample) {
+    const file = {size:item.bytes,slice:()=>new Blob([Buffer.alloc(65536)])};
+    assert.deepEqual(await P.identify(file,data,mock),
+      {release:'1.5',layout:'loyal',kind:item.kind,prefixOnly:true});
+  }
 });

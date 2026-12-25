@@ -2,6 +2,8 @@
 
 Use an existing 7 GB packed download with a local OpenAI Chat Completions client. The server also reads the 19.25 GB Q4_K_M GGUF for either release and the 8.51 GB AVX2 layout for Puli 1.0. Choose one layout. All prompts stay on the host.
 
+For a Puli 1.5 folder that includes `puli_mlx.py`, install [CPU runner 0.3.1](../../../puli-cpu/). The 0.2.0 server’s missing-package message mentions the older 0.3.0 wheel. That wheel predates Loyal’s new checksum list. The 0.3.1 wheel accepts both lists and checks every required file.
+
 [Get the 64 KB server, client and tests](https://github.com/paul-cch/which-gguf/releases/tag/puli-api-v0.2.0) · [Puli 1.5 guide](https://paul-cch.github.io/which-gguf/loyal-puli-1-5/) · [Puli 1.0 guide](https://paul-cch.github.io/which-gguf/loyal-puli-30b/#layout=original&run=api&files=folder)
 
 | Model | Local model ID | Read before use |
@@ -29,7 +31,7 @@ echo 'b27d7733580cb7452b165b67a8d9902bf60a702de79f28b87f89689cefdcba9f  puli-ser
 Use [uv](https://docs.astral.sh/uv/) on x86-64 Linux with AVX2, FMA, glibc 2.34 or later and GNU OpenMP. Start with at least 10 GiB of available RAM. Long prompts can use more. Replace `./Puli1.5` with the directory containing the [1.5](https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B) or [1.0](https://huggingface.co/LoyalAI/Loyal-Puli-30B) packed files, license and checksums. The server identifies the version from the checksum list and verifies the files it uses.
 
 ```sh
-wheel='https://github.com/paul-cch/which-gguf/releases/download/puli-cpu-v0.3.0/which_gguf_puli_cpu-0.3.0-cp312-cp312-linux_x86_64.whl#sha256=bdd1571ab0d02cabd235ae6320b5d50f8e5fb1cac0967e07520b4cf6e2a7e6ea'
+wheel='https://github.com/paul-cch/which-gguf/releases/download/puli-cpu-v0.3.1/which_gguf_puli_cpu-0.3.1-cp312-cp312-linux_x86_64.whl#sha256=90c86902c953bf9de97eb8170aa449920af0368569511dba93b557b905a46c4d'
 uv run --no-project --python 3.12 --with "$wheel" python3 -I puli-server.pyz --compact --model-dir "./Puli1.5"
 ```
 

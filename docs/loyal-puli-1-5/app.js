@@ -5,6 +5,7 @@
   const url = 'https://paul-cch.github.io/which-gguf/loyal-puli-1-5/';
   const model = 'https://huggingface.co/paulccg/Loyal-Puli-1.5-30B-GGUF';
   const original = 'https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B';
+  const official = original+'-GGUF';
   const presses = [...document.querySelectorAll('[data-layout]')];
   const fields = ['ram','reserve','ctx','kv','run','files'];
   const labels = {addition:'Addition',capital:'Capital city',spanish:'Spanish',quantity:'Counting',field:'JSON field',color:'Color',sort:'Sorting',copy:'Copy code'};
@@ -18,19 +19,31 @@
   }
   function choose(mode) {
     layout = mode;
-    if (mode === 'gguf' && $('files').value === 'cache') $('files').value = 'folder';
-    for (const button of presses) button.setAttribute('aria-pressed',String(button.dataset.layout === mode));
-    $('cache').hidden = $('cache').disabled = mode === 'gguf';
-    $('files-link').href = mode === 'gguf' ? model : original;
+    const isGguf = mode !== 'packed', loyal = F.official.includes(mode);
+    if (isGguf && $('files').value === 'cache') $('files').value = 'folder';
+    $('serve').disabled = loyal;
+    if (loyal && $('run').value === 'api') $('run').value = 'check';
+    if (isGguf) $('variant').value = mode;
+    const selected = $('variant').value, own = selected === 'gguf';
+    const size = own ? 19246222336 : data.official[selected].bytes;
+    $('gguf-name').textContent = (own ? 'Q4_K_M' : selected)+' GGUF';
+    $('gguf-size').textContent = (size/1e9).toFixed(2)+' GB';
+    presses[0].querySelector('i').style.setProperty('--width',100*6984185783/size+'%');
+    for (const button of presses) button.setAttribute('aria-pressed',String(button.dataset.layout === (isGguf ? 'gguf' : 'packed')));
+    $('cache').hidden = $('cache').disabled = isGguf;
+    $('pick-gguf').hidden = $('compare').hidden = !isGguf;
+    $('official-note').hidden = !loyal;
+    $('files-link').href = loyal ? official : isGguf ? model : original;
     const link = document.createElement('a');
     link.href = 'https://loyal.ai';
     link.textContent = 'Loyal';
-    const credit = mode === 'gguf' ? ['Based on Loyal Puli 1.5 by ','. Which GGUF? restored the projections and quantized them to mixed Q4_K_M.'] :
+    const credit = loyal ? ['Powered by Loyal Puli 1.5 by ','. This is Loyal’s '+mode+' file.'] :
+      mode === 'gguf' ? ['Based on Loyal Puli 1.5 by ','. Which GGUF? restored the projections and quantized them to mixed Q4_K_M.'] :
       ['Powered by Loyal Puli 1.5 by ','. The CPU runner reads the packed weights in place and quantizes activations.'];
     $('credit').replaceChildren(credit[0], link, credit[1]);
   }
   function render(updateURL = true) {
-    const s = state(), isGguf = s.layout === 'gguf';
+    const s = state(), isGguf = s.layout !== 'packed', loyal = F.official.includes(s.layout);
     const api = s.run === 'api', fixed = isGguf && api;
     $('ctx').disabled = $('kv').disabled = fixed;
     $('ctx-label').hidden = $('kv-label').hidden = !isGguf || fixed;
@@ -57,6 +70,26 @@
     $('calculation').classList.toggle('warn',b.margin < 0);
     $('breakdown').hidden = !isGguf;
     if (isGguf) {
+      const table = $('other-plans');
+      table.replaceChildren();
+      for (const option of $('variant').options) {
+        const name = option.value;
+        const row = document.createElement('tr');
+        const tally = F.budget({...s,layout:name,run:'check'},data);
+        const delta = Math.abs(tally.margin);
+        const gap = delta && delta < F.unit/200 ? '<0.01 GiB' : gib(delta);
+        const title = document.createElement('th');
+        title.scope = 'row';
+        title.textContent = name === 'gguf' ? 'Our Q4_K_M' : 'Loyal '+name;
+        row.appendChild(title);
+        if (name === s.layout) row.classList.add('current');
+        for (const value of [gib(tally.plan),gap+(tally.margin < 0 ? ' short' : ' left')]) {
+          const cell = document.createElement('td');
+          cell.textContent = value;
+          row.appendChild(cell);
+        }
+        table.appendChild(row);
+      }
       const blocks = [b.weights,b.kv,b.compute];
       for (let i=0;i<blocks.length;i++) {
         $('meter').children[i].style.width = (100*blocks[i]/b.plan) + '%';
@@ -71,7 +104,7 @@
         'The buffers fit this budget. Actual process memory also includes the tokenizer and other allocations.';
       if (b.available < b.weights) tip = 'The weights alone exceed your budget. Reducing the context won’t close that gap.';
       if (fixed) tip += ' The API uses a fixed 2K F16 context. Allow extra RAM for the server.';
-      if (s.ctx > 2048 || s.kv !== 'f16') tip += ' This setting has an allocation plan only. The generation check used 2K with F16.';
+      if (!loyal && (s.ctx > 2048 || s.kv !== 'f16')) tip += ' This setting has an allocation plan only. The generation check used 2K with F16.';
     } else {
       const goal = (api ? '10 GiB for the API' : '8 GiB for short prompts');
       tip = b.margin < 0 ? 'Below the suggested ' + goal + '. Rereading weights from disk can take minutes.' :
@@ -80,8 +113,10 @@
     $('advice').textContent = tip;
     let req;
     if (isGguf) {
-      req = (s.files === 'download' ? 'Install the Hugging Face CLI and allow 20 GiB of free disk. ' :
-        'Run from the parent of Puli-GGUF. Use the original GGUF filename shown below. ');
+      const folder = loyal ? 'Loyal-GGUF' : 'Puli-GGUF';
+      const scratch = loyal ? Math.ceil(data.official[s.layout].bytes/F.unit)+2 : 20;
+      req = s.files === 'download' ? 'Install the Hugging Face CLI and allow '+scratch+' GiB of free disk. ' :
+        'Run from the parent of '+folder+'. Use the original GGUF filename shown below. ';
       req += api ? 'Use Python 3.11+ with llama-server b13638 on your path. The server verifies the entire GGUF.' :
         s.run === 'check' ? 'Checks the entire file against the release hash. No inference runs.' :
         'Put llama-cli b13638 on your path. The command checks the full file before opening chat.';
@@ -99,7 +134,7 @@
     }
   }
   function restore(event) {
-    const jumping = location.hash === '#cuda';
+    const jumping = ['#cuda','#long'].includes(location.hash);
     if (jumping && event) return;
     const {state:s,invalid} = F.parse(location.hash);
     for (const k of fields) $(k).value = String(s[k]);
@@ -109,13 +144,15 @@
   }
   function setupCuda() {
     const prompt = $('cuda-prompt'), cap = $('cuda-cap'), off = $('cuda-unlimited');
+    const chunk = $('cuda-chunk');
+    let exampleLength = null;
     const count = n => n.toLocaleString('en-US');
     const size = n => {
       const [div,unit] = n >= F.unit ? [F.unit,'GiB'] : n >= 2**20 ? [2**20,'MiB'] : [1024,'KiB'];
       return (n/div).toLocaleString('en-US',{maximumFractionDigits:unit==='GiB'?3:2})+' '+unit;
     };
     function update() {
-      $('cuda-feedback').textContent = $('cuda-command').textContent = '';
+      $('cuda-feedback').textContent = $('cuda-command').textContent = $('cuda-replay').textContent = '';
       off.setAttribute('aria-pressed',String(cap.disabled));
       off.textContent = cap.disabled ? 'Set a cap' : 'Omit the cap';
       $('cuda-fill').disabled = !prompt.validity.valid || prompt.valueAsNumber >= 131072;
@@ -136,16 +173,66 @@
       const note = b.above ? 'This exceeds Loyal’s advertised 131,072 tokens. Reduce the prompt or set a smaller cap to get a command.' :
         'Each position costs 13,312 bytes. The runner reserves the whole budget before it knows how long the reply will be.';
       $('cuda-note').textContent = (b.clipped ? 'The configured limit leaves room for '+count(b.reply)+' reply '+(b.reply===1?'token':'tokens')+'. ' : '') + note;
+      const step = Number(chunk.value);
+      const positions = F.prefill(n,step), repeated = positions-n;
+      if (repeated) {
+        $('cuda-replay').textContent = 'Prefill processes '+count(positions)+' positions, including '+count(repeated)+' repeats. If you have enough memory, select 2,048 to avoid the repeats.';
+      } else if (n>1024 || step!==1024) {
+        $('cuda-replay').textContent = 'Prefill processes '+count(n)+' positions with no repeats. The cache estimate excludes temporary buffers, which can grow with the step size.';
+      }
       if (b.above) return;
       $('cuda-example').hidden = false;
-      $('cuda-run').textContent = (n === 157 ? 'The example question took 157 tokens with Loyal’s template.' :
+      const useSample = n===exampleLength;
+      $('cuda-run').textContent = (useSample ? 'Use the puli-'+n+'.txt file you saved with the test kit.' :
+        n === 157 ? 'The example question took 157 tokens with Loyal’s template.' :
         'Save your question in prompt.txt. Include the template when estimating prompt length.') +
         ' Use the full Puli1.5 folder from Loyal and run from its parent directory.';
-      $('cuda-command').textContent = F.cudaCommand(n,limit);
+      $('cuda-command').textContent = F.cudaCommand(n,limit,step,useSample);
     }
-    for (const field of [prompt,cap]) field.addEventListener('input',update);
+    prompt.addEventListener('input',()=>{ exampleLength=null; update(); });
+    cap.addEventListener('input',update);
+    chunk.addEventListener('change',update);
+    function setExample(n, saved=false) {
+      exampleLength = saved ? n : null;
+      prompt.value = String(n);
+      cap.disabled = false;
+      cap.value = '512';
+      update();
+    }
+    for (const button of document.querySelectorAll('[data-prompt]')) {
+      button.onclick = () => setExample(Number(button.dataset.prompt));
+    }
+    const sample = $('sample'), area = $('sample-command');
+    function promptCommand() {
+      const n = Number(sample.value);
+      $('sample-status').textContent = '';
+      area.textContent = [512,2048,130560,500000,1000000,1048064].includes(n) ?
+        'python3 -I puli-context.pyz '+n+' --save puli-'+n+'.txt' : '';
+    }
+    sample.addEventListener('change',promptCommand);
+    $('sample-plan').onclick = () => setExample(Number(sample.value),true);
+    $('sample-copy').onclick = async () => {
+      const cmd = area.textContent;
+      if (!cmd) return;
+      try {
+        await navigator.clipboard.writeText(cmd);
+        if (cmd === area.textContent) $('sample-status').textContent = 'Prompt command copied.';
+      } catch (_) {
+        if (cmd !== area.textContent) return;
+        area.focus();
+        const range = document.createRange();
+        range.selectNodeContents(area);
+        window.getSelection().removeAllRanges();
+        window.getSelection().addRange(range);
+        $('sample-status').textContent = 'Command selected. Use your device’s Copy action.';
+      }
+    };
+    promptCommand();
+    $('sample-tools').hidden = false;
     $('cuda-reset').onclick = () => {
       cap.disabled = false;
+      chunk.value = '1024';
+      exampleLength = null;
       for (const field of [prompt,cap]) field.value = field.defaultValue;
       update();
     };
@@ -205,7 +292,7 @@
     const token = ++serial;
     $('identified').hidden = false;
     $('match').textContent = 'Checking the file locally…';
-    $('older').hidden = $('select').hidden = true;
+    $('loyal-files').hidden = $('older').hidden = $('select').hidden = true;
     matched = null;
     try {
       const result = await F.identify(file,data,window.crypto);
@@ -215,6 +302,17 @@
         return;
       }
       matched = result;
+      if (result.layout === 'loyal') {
+        const stock = F.official.includes(result.kind);
+        $('match').textContent = 'Loyal Puli 1.5 · '+result.kind+' GGUF. The size and first 64 KiB match. '+
+          (stock ? 'Verify the full file before use.' : 'TQ1_G needs Loyal’s patched llama.cpp. The standard GGUF commands below won’t read it.');
+        $('loyal-files').hidden = false;
+        if (stock) {
+          $('select').textContent = 'Verify Loyal’s '+result.kind;
+          $('select').hidden = false;
+        }
+        return;
+      }
       const title = result.layout === 'gguf' ? 'Q4_K_M GGUF' : 'original packed files';
       const detail = result.prefixOnly ? 'The size and first 64 KiB match. Check the full digest before use.' :
         'The '+(result.kind === 'gguf-SHA256SUMS' ? 'GGUF checksum list' : result.kind)+' matches. The weights still need verification.';
@@ -234,7 +332,8 @@
     const res = await fetch('results.json');
     if (!res.ok) throw Error();
     data = await res.json();
-    if (Object.keys(data.checks).length !== 8 || data.signatures.length !== 12 ||
+    if (Object.keys(data.checks).length !== 8 || data.signatures.length !== 18 ||
+      F.official.some(name=>!data.official[name]?.plans) ||
       F.caches.some(k=>F.contexts.some(n=>data.plans[k][n].length!==3))) throw Error();
     for (const [key,label] of Object.entries(labels)) {
       const li=document.createElement('li');
@@ -246,7 +345,8 @@
     }
     $('checks').hidden = false;
     for (const id of fields) $(id).addEventListener('input',render);
-    for (const button of presses) button.onclick=()=>{ choose(button.dataset.layout); render(); };
+    for (const button of presses) button.onclick=()=>{ choose(button.dataset.layout === 'gguf' ? $('variant').value : 'packed'); render(); };
+    $('variant').onchange=()=>{ choose($('variant').value); render(); };
     $('switch').onclick=()=>{ choose('packed'); render(); presses[0].focus(); };
     $('copy').onclick=()=>copy('copy');
     $('share').onclick=()=>copy('share');
@@ -259,7 +359,9 @@
     };
     $('select').onclick=()=>{
       if (!matched || matched.release!=='1.5') return;
-      choose(matched.layout);
+      const chosen = matched.layout === 'loyal' ? matched.kind : matched.layout;
+      if (!['gguf','packed',...F.official].includes(chosen)) return;
+      choose(chosen);
       $('files').value='folder';
       $('run').value='check';
       render();
@@ -270,12 +372,12 @@
     restore();
     $('loading').hidden = true;
     $('interactive').hidden = false;
-    if (location.hash === '#cuda') {
+    if (['#cuda','#long'].includes(location.hash)) {
       // WebKit can restore an old scroll position while the fonts finish loading.
       // Let the calculator take up its final space before following the fragment.
       await document.fonts.ready;
       requestAnimationFrame(() => {
-        if (location.hash === '#cuda') $('cuda').scrollIntoView();
+        if (['#cuda','#long'].includes(location.hash)) $(location.hash.slice(1)).scrollIntoView();
       });
     }
   }

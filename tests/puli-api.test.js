@@ -26,7 +26,7 @@ test('local Puli 1.5 API commands use a checked program and honor the selected s
         assert.doesNotMatch(cmd,/--compact|--model-dir|llama-cli|--mapped/);
         assert.equal(Plan.budget(state,data).target,data.plans.f16[2048].reduce((a,b)=>a+b));
       } else {
-        assert.match(cmd,/which_gguf_puli_cpu-0\.3\.0-cp312-cp312-linux_x86_64\.whl#sha256=[a-f0-9]{64}/);
+        assert.match(cmd,/which_gguf_puli_cpu-0\.3\.1-cp312-cp312-linux_x86_64\.whl#sha256=90c86902c953bf9de97eb8170aa449920af0368569511dba93b557b905a46c4d/);
         assert.equal(cmd.includes('--model-dir ./Puli1.5'),files==='folder');
         assert.ok(cmd.endsWith('--compact'));
         assert.equal(Plan.budget({...state,ram:13},data).margin,0);

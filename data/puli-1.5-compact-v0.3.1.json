@@ -1,0 +1,54 @@
+{
+  "argv": [
+    "--compact",
+    "--threads",
+    "2",
+    "--max-tokens",
+    "8",
+    "--seed",
+    "44",
+    "--interactive"
+  ],
+  "cases": [
+    {
+      "case": "addition",
+      "expected": "42",
+      "first_seconds": 62.77,
+      "matches": true,
+      "peak_gib": 2.04,
+      "prompt": "What is 17 + 25? Reply with just the number.",
+      "subsequent_per_second": 0.02,
+      "tokens_including_stop": 2
+    },
+    {
+      "case": "capital",
+      "expected": "tokyo",
+      "first_seconds": 51.63,
+      "matches": true,
+      "peak_gib": 2.04,
+      "prompt": "What is the capital of Japan? One word.",
+      "subsequent_per_second": 0.02,
+      "tokens_including_stop": 2
+    }
+  ],
+  "credit": "Powered by Loyal Puli 1.5 by Loyal (https://loyal.ai). Which GGUF? CPU runner, with AVX2 packing and activation quantization.",
+  "linux": true,
+  "memory_limit": 2202009600,
+  "memory_peak": null,
+  "peak_rss_kib": 2142544,
+  "release": "0a1513241ed08e53fcc3e6695f7bb0b69249c4a4",
+  "release_detected": true,
+  "source": {
+    "__init__.py": "1374ad4596857331c40d0890a1beb03bee8e5dd2f2c185af394039f736579a18",
+    "cli.py": "94dff982fa5f7796ae2de68b59b945675b954342e4e5c1f61e084d165fd9f9ca",
+    "files.py": "d835e556b655af09bf393009347587c5078cac3fbf505d8b7efa9ca49df85779",
+    "kernels.cpp": "e21bf991fde8c303742b25a66b6abca2e0df3a213bfb76d7a0deb1d4ea25201f",
+    "mapped.py": "14f8b2398cb2267706901a242206b2c8bb123197e296333f2de0e82d706994cf",
+    "model.py": "2bd1729a01adb5f09d0b8aa1740592c0735e494236d387c45c3bac0362be3457",
+    "repack.py": "929bb93d984c51deabac24261708cce69c12b7f696cd26da03bfbd34afacb40d"
+  },
+  "swap_limit": 67108864,
+  "threads": 2,
+  "version": "0.3.1",
+  "wall_seconds": 598.9
+}

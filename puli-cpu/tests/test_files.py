@@ -73,11 +73,10 @@ class TestDownloads(unittest.TestCase):
             self.assertEqual(files.select_release(None), "1.0")
             self.assertEqual(files.select_release(path), "1.0")
             (path / "SHA256SUMS").touch()
-            with patch.object(
-                files, "read_manifest", return_value=(b"", files.PULI_15.manifest)
-            ):
-                self.assertEqual(files.select_release(path), "1.5")
-                self.assertEqual(files.select_release(path, "1.0"), "1.0")
+            for digest in (files.PULI_15.manifest, files.MLX_MANIFEST):
+                with patch.object(files, "read_manifest", return_value=(b"", digest)):
+                    self.assertEqual(files.select_release(path), "1.5")
+                    self.assertEqual(files.select_release(path, "1.0"), "1.0")
 
     def test_each_pinned_manifest_is_specific_to_its_release_and_layout(self):
         import hashlib
@@ -87,6 +86,7 @@ class TestDownloads(unittest.TestCase):
             (files.ORIGINAL_MANIFEST, "1.0", False),
             (files.PREPARED_MANIFEST, "1.0", False),
             (files.PULI_15.manifest, "1.5", False),
+            (files.MLX_MANIFEST, "1.5", False),
             (files.MAPPED_MANIFEST, "1.0", True),
             (files.CORRECTED_MAPPED_MANIFEST, "1.0", True),
         ]

@@ -1,0 +1,31 @@
+{
+  "RSS_KiB": 1707492,
+  "answer": {
+    "codes_in_order": false,
+    "exact": false,
+    "found": [
+      false,
+      false,
+      false
+    ]
+  },
+  "app_checked": true,
+  "cpu_version": "0.3.1",
+  "effort": "low",
+  "elapsed": 5954.4,
+  "first_seconds": 1032.6,
+  "manifest": "1ef41c97c49dff981e2f828f0613efd0f9374fecd324878cbc6bcc74d3e97898",
+  "max_tokens": 96,
+  "output_sha256": "d6723fa996ced47773f2dea29cce9b11f951e6dafe321a84ac7d32791c3b4660",
+  "output_tokens": 96,
+  "preset": "compact",
+  "prompt_sha256": "ecdc7d6aeec70173be0ede35666e2d7b7aa5f3b6e08715b78f6e2645e876a145",
+  "prompt_tokens": 512,
+  "returncode": 0,
+  "source": "0a1513241ed08e53fcc3e6695f7bb0b69249c4a4",
+  "source_unchanged": true,
+  "threads": 2,
+  "tokenized": true,
+  "utc": "2026-12-25T01:50:01.003711+00:00",
+  "wheel_sha256": "90c86902c953bf9de97eb8170aa449920af0368569511dba93b557b905a46c4d"
+}

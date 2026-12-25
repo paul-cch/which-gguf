@@ -2,7 +2,7 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const url = 'https://paul-cch.github.io/which-gguf/loyal-puli-30b/';
-  const wheel = 'https://github.com/paul-cch/which-gguf/releases/download/puli-cpu-v0.3.0/which_gguf_puli_cpu-0.3.0-cp312-cp312-linux_x86_64.whl#sha256=bdd1571ab0d02cabd235ae6320b5d50f8e5fb1cac0967e07520b4cf6e2a7e6ea';
+  const wheel = 'https://github.com/paul-cch/which-gguf/releases/download/puli-cpu-v0.3.1/which_gguf_puli_cpu-0.3.1-cp312-cp312-linux_x86_64.whl#sha256=90c86902c953bf9de97eb8170aa449920af0368569511dba93b557b905a46c4d';
   const apiUrl = 'https://github.com/paul-cch/which-gguf/releases/download/puli-api-v0.2.0/puli-server.pyz';
   const sha = 'b27d7733580cb7452b165b67a8d9902bf60a702de79f28b87f89689cefdcba9f';
   const folders = {original:'./Puli',mapped:'./Puli-AVX2',gguf:'./Puli-GGUF'};

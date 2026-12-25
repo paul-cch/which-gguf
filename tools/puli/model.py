@@ -40,6 +40,9 @@ if RELEASE == "1.0":
             "b27f69a8025511e55a0740a2b3ce112e934f89408a50e1f3af4d24f1f666726e",
         }
     )
+else:
+    # Puli 1.5 added the Mac runner and changed the model card only.
+    MANIFESTS.add("1ef41c97c49dff981e2f828f0613efd0f9374fecd324878cbc6bcc74d3e97898")
 NAL = "a9ea0204df7b1a1c83b3bdef4019e388167688846f3dfa71f941ef53f0da8db3"
 BASE = f"https://huggingface.co/{REPO}"
 CREDIT = f"Based on {LABEL} by Loyal (https://loyal.ai). Converted to mixed Q4_K_M GGUF by Which GGUF?"

@@ -6,21 +6,23 @@
 
 [![Which GGUF showing a 6.47 GiB CPU plan for Qwen3.5-9B and a grid of file sizes and context windows](media/preview.png)](https://huggingface.co/spaces/paulccg/which-gguf)
 
-**[Can I reuse my GGUF table?](https://paul-cch.github.io/which-gguf/reuse/)** Switch Unsloth’s DeepSeek Flash 1214 from `UD-IQ2_XXS` to `UD-Q2_K_XL` and **skip 135.17 GB**. Part 6 of the first build contains the same table as part 7 of the second. Check 1,054 ways to switch DeepSeek or Qwen4 builds, verify a local file and copy the `--ple` command. [Same size, different tensor](https://paul-cch.github.io/which-gguf/reuse/#from=qwen4/unsloth/UD-IQ2_XXS&to=qwen4/AtomicChat/AD-Q4-Quality) · [Offline tools](https://github.com/paul-cch/which-gguf/releases/tag/gguf-reuse-v1.0.0) · [How we checked](https://github.com/paul-cch/which-gguf/tree/main/tools/table_reuse)
-
-**[What fits on a 16, 24 or 32 GiB Mac?](https://paul-cch.github.io/which-gguf/mac/)** At 32K with an F16 cache, **59 model names fit the 16 GiB budget, 85 fit 24 GiB and 95 fit 32 GiB**. These Apple M3 plans leave 4 GiB free and use files labelled 4-bit or higher. At 16 GiB, [switching to Q8_0](https://paul-cch.github.io/which-gguf/mac/#memory=16&reserve=4&ctx=32768&kv=f16&bits=4&tab=cache) brings four more models within budget, including Qwen3-14B. [Method and commands](tools/metal/) · [Offline comparison](https://github.com/paul-cch/which-gguf/releases/download/v1.8.0/mac.html)
-
-**[How much VRAM does `-ncmoe` save?](https://paul-cch.github.io/which-gguf/moe/layers/)** In 33 of 55 Qwen4 builds, every routed expert was already on the host with our software Vulkan driver. Select a block to see where each tensor starts. [Compare your GPU](tools/moe/experts.md) · [47,355 plans](data/qwen4_expert_layers.parquet)
-
 Browse 2,185 GGUF builds, paste a Hugging Face file link or open a local GGUF. The picker downloads a small index. Your files stay on your machine.
 
 | What are you trying to do? | Where to start |
 | --- | --- |
 | Find a model for your computer | [CPU and RAM](#find-a-file) · [Mac memory](https://paul-cch.github.io/which-gguf/mac/) · [GPU offload](#device-check) · [Split RAM and VRAM](https://paul-cch.github.io/which-gguf/moe/) · [Coding scores](https://paul-cch.github.io/which-gguf/coding-models/) |
 | Check a big download | [Compare two files](https://paul-cch.github.io/which-gguf/gguf-diff/) · [Find duplicates](https://github.com/paul-cch/hf-gguf#do-i-have-the-same-gguf-twice) · [Reuse shards](https://paul-cch.github.io/which-gguf/identify/#reuse) · [Reuse a lookup table](https://paul-cch.github.io/which-gguf/reuse/) |
-| Fit more tokens | [Context length calculator](https://paul-cch.github.io/which-gguf/context-length/) · [Cache or weights](#why-check-the-context-window) · [Q8 keys or Q8 values](https://paul-cch.github.io/which-gguf/kv-cache/) |
+| Fit more tokens | [Context length calculator](https://paul-cch.github.io/which-gguf/context-length/) · [Cache or weights](#why-check-the-context-window) · [Q8 keys or Q8 values](https://paul-cch.github.io/which-gguf/kv-cache/) · [Try it live](https://huggingface.co/spaces/paulccg/kv-cache-lab) |
 | Try an image or a draft model | [Vision](#add-image-input) · [Multi-token prediction](#add-multi-token-prediction) · [Measure speed](https://paul-cch.github.io/which-gguf/mtp-speed/) |
 | Use the plans in another tool | [Python CLI](#command-line) · [MCP](#offline-mcp-server) · [Agent skill](#agent-skill) · [Data files](#use-the-data) |
+
+**[Try a smaller KV cache in your browser](https://huggingface.co/spaces/paulccg/kv-cache-lab)**. What did the goalkeeper watch rise into the air? With SmolLM2 and Q4_K_M weights, F16 and Q8 favor “ball”. Q4 favors “crowd”. [Try the sentence](https://paulccg-kv-cache-lab.static.hf.space/index.html#n=30&w=q4), browse 64 saved examples or score your own text locally.
+
+**[Can I reuse my GGUF table?](https://paul-cch.github.io/which-gguf/reuse/)** Switch Unsloth’s DeepSeek Flash 1214 from `UD-IQ2_XXS` to `UD-Q2_K_XL` and **skip 135.17 GB**. Part 6 of the first build contains the same table as part 7 of the second. Check 1,054 ways to switch DeepSeek or Qwen4 builds, verify a local file and copy the `--ple` command. [Same size, different tensor](https://paul-cch.github.io/which-gguf/reuse/#from=qwen4/unsloth/UD-IQ2_XXS&to=qwen4/AtomicChat/AD-Q4-Quality) · [Offline tools](https://github.com/paul-cch/which-gguf/releases/tag/gguf-reuse-v1.0.0) · [How we checked](https://github.com/paul-cch/which-gguf/tree/main/tools/table_reuse)
+
+**[What fits on a 16, 24 or 32 GiB Mac?](https://paul-cch.github.io/which-gguf/mac/)** At 32K with an F16 cache, **59 model names fit the 16 GiB budget, 85 fit 24 GiB and 95 fit 32 GiB**. These Apple M3 plans leave 4 GiB free and use files labelled 4-bit or higher. At 16 GiB, [switching to Q8_0](https://paul-cch.github.io/which-gguf/mac/#memory=16&reserve=4&ctx=32768&kv=f16&bits=4&tab=cache) brings four more models within budget, including Qwen3-14B. [Method and commands](tools/metal/) · [Offline comparison](https://github.com/paul-cch/which-gguf/releases/download/v1.8.0/mac.html)
+
+**[How much VRAM does `-ncmoe` save?](https://paul-cch.github.io/which-gguf/moe/layers/)** In 33 of 55 Qwen4 builds, every routed expert was already on the host with our software Vulkan driver. Select a block to see where each tensor starts. [Compare your GPU](tools/moe/experts.md) · [47,355 plans](data/qwen4_expert_layers.parquet)
 
 With the [Hugging Face CLI](https://huggingface.co/docs/huggingface_hub/guides/cli), install the [community extension](https://github.com/paul-cch/hf-gguf) and check your machine in two commands.
 
@@ -30,6 +32,8 @@ hf gguf
 ```
 
 It reads your RAM locally and downloads a small index. Use `hf gguf --cached` to see which complete models you already have. Use `hf gguf --keep-free 20` to check which downloads would leave at least 20 GiB free on the Hugging Face cache drive. The check never downloads weights.
+
+Changing Qwen4 or DeepSeek 1214 builds? Run `hf gguf switch --cached` to look for reusable tables. To check a standalone file, run `hf gguf switch --file ./table.gguf --prove`. Both checks work offline with [extension 1.8.0](https://github.com/paul-cch/hf-gguf/releases/tag/v1.8.0).
 
 ## Can I split a model between GPU and RAM?
 
@@ -163,13 +167,15 @@ hf gguf diff unsloth/DeepSeek-V4.1-Flash-1214-GGUF:UD-IQ1_S UD-IQ1_M
 
 **[Qwen4-35B-A3B in 15.23 GiB on disk](https://paul-cch.github.io/which-gguf/qwen4-engram/)** with a smaller lookup table. Compare 4,096 predictions per version, check CPU memory and get the command for [the smaller files](https://huggingface.co/paulccg/Qwen4-35B-A3B-Engram-GGUF). You can reuse Unsloth’s UD-IQ2_XXS or UD-Q3_K_XL first file.
 
-**[Run Puli 1.5 on an AVX2 Linux CPU](https://paul-cch.github.io/which-gguf/loyal-puli-1-5/)** using the original 6.98 GB download. Compact mode reads the packed weights in place. [Try the notebook](puli-cpu/quickstart-1.5.ipynb) or use the [19.25 GB llama.cpp conversion](https://huggingface.co/paulccg/Loyal-Puli-1.5-30B-GGUF). The [eight-prompt check](data/puli-1.5-batch.json) matched seven targets and missed the copying instruction.
+**[Run Puli 1.5 on an AVX2 Linux CPU](https://paul-cch.github.io/which-gguf/loyal-puli-1-5/)**. Keep your 6.98 GB download, including [Loyal’s Mac update](puli-cpu/). Compact mode reads the packed weights in place. [Try the notebook](puli-cpu/quickstart-1.5.ipynb) or [compare the two Q4_K_M files](tools/puli/#puli-15). Loyal’s 16.94 GB release and our 19.25 GB conversion have the same filename. We tested [eight short prompts](data/puli-1.5-batch.json) on our conversion. It got seven right and missed a copying instruction.
 
 **[Why does Puli 1.5 say 131K when Glimmer says 1M?](tools/puli/context/)** The configuration files match byte for byte. On a 157-token prompt, `--max-tokens 512` reduces the packed CUDA runner’s full-attention cache from 13 GiB to 8.49 MiB. [Try your own token counts](https://paul-cch.github.io/which-gguf/loyal-puli-1-5/#cuda). We checked tensor shapes on CPU. Peak VRAM remains untested.
 
+**[Try 500K or 1M input tokens with Puli 1.5](https://paul-cch.github.io/which-gguf/loyal-puli-1-5/#long)**. The Mac runner caps the prompt and answer at 131,072. The packed CUDA code uses a larger limit. [Generate six reproducible prompts and score an answer](tools/puli/context/long.md). The long runs checked shapes on CPU. They don’t establish retrieval accuracy.
+
 Powered by Loyal Puli 1.5 by [Loyal](https://loyal.ai) with the original weights. The mixed Q4_K_M conversion is based on Loyal Puli 1.5 by [Loyal](https://loyal.ai).
 
-**[Run Loyal Puli 30B on a Linux CPU](puli-cpu/)** with the original 7.00 GB checkpoint or the [8.51 GB memory-mapped download](https://huggingface.co/paulccg/Loyal-Puli-30B-AVX2). The mapped layout peaked at 7.73 GiB on eight short prompts. The [standard llama.cpp GGUF](https://huggingface.co/paulccg/Loyal-Puli-30B-GGUF) peaked at 18.16 GiB. [Compare all three layouts on your machine’s memory budget](https://paul-cch.github.io/which-gguf/loyal-puli-30b/). [Open the CPU notebook](https://colab.research.google.com/github/paul-cch/which-gguf/blob/puli-cpu-v0.3.0/puli-cpu/quickstart.ipynb).
+**[Run Loyal Puli 30B on a Linux CPU](puli-cpu/)** with the original 7.00 GB checkpoint or the [8.51 GB memory-mapped download](https://huggingface.co/paulccg/Loyal-Puli-30B-AVX2). The mapped layout peaked at 7.73 GiB on eight short prompts. The [standard llama.cpp GGUF](https://huggingface.co/paulccg/Loyal-Puli-30B-GGUF) peaked at 18.16 GiB. [Compare all three layouts on your machine’s memory budget](https://paul-cch.github.io/which-gguf/loyal-puli-30b/). [Open the CPU notebook](https://colab.research.google.com/github/paul-cch/which-gguf/blob/puli-cpu-v0.3.1/puli-cpu/quickstart.ipynb).
 
 **[Serve Puli without vLLM](tools/puli/server/)** using the files you have. The 64 KB local server supports text Chat Completions, streaming and history. Reuse a packed folder or a mixed Q4_K_M GGUF. [Puli 1.5 command](https://paul-cch.github.io/which-gguf/loyal-puli-1-5/#layout=packed&run=api&files=folder) · [Puli 1.0 command](https://paul-cch.github.io/which-gguf/loyal-puli-30b/#layout=original&run=api&files=folder&packing=compact) · [Twelve requests](data/puli-api-v0.2.0.json) · [Convert your own files](tools/puli/#reuse-a-local-checkpoint)
 

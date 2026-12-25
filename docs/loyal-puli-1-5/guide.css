@@ -4,7 +4,7 @@
 .intro{margin:40px 0 32px}
 .eyebrow{font:500 14px var(--mono);letter-spacing:.055em;text-transform:uppercase;color:#086250}
 h1{font-size:clamp(36px,5.2vw,56px);font-weight:725;letter-spacing:-.059em;line-height:1.04;margin:14px 0 16px}
-.intro p:last-child{max-width:754px;font-size:20px;letter-spacing:-.48px;line-height:1.52;color:#3a514c}
+.intro p:nth-of-type(2){max-width:754px;font-size:20px;letter-spacing:-.48px;line-height:1.52;color:#3a514c}
 h2{font-size:23px;letter-spacing:-.8px}
 .identify{display:grid;grid-template-columns:27px 1fr auto;align-items:center;gap:14px;padding:20px 24px;background:#e6efe9;border:1px solid #d5e4d9;border-radius:15px;margin-bottom:18px}
 .identify svg{width:26px;height:26px;color:#0b705c}
@@ -61,9 +61,11 @@ a:not(.outline,.primary,.brand,.quiet){text-decoration:underline;text-underline-
 #cuda{margin-top:24px;scroll-margin-top:16px}
 #cuda p:not(:empty){margin-top:13px;line-height:1.55}
 #cuda .controls{margin-top:20px}
-#cuda .controls input{margin-top:auto}
+#cuda .controls :is(input,select){margin-top:auto}
+@media(min-width:740px){#cuda .controls{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:739px){#cuda .controls label:last-child{grid-column:1/-1}}
 #cuda p code{white-space:nowrap}
-#cuda-command{line-break:auto}
+#command,#request,#cuda-command{line-break:auto}
 #cuda .buttons{margin-top:14px}
 #cuda .outline[aria-pressed=true]{background:var(--dark);color:white}
 #cuda input:disabled{background:#edf1ef;color:#788982}
@@ -154,3 +156,46 @@ footer p{max-width:630px}
 #client{margin-top:20px;padding-top:18px;border-top:1px solid #d5e0dc}
 #client h3{margin:0 0 7px;font-size:19px}
 #client p{font-size:14px;line-height:1.55}
+
+.jumps{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:15px;margin-top:15px;font-weight:600}
+#pick-gguf{grid-template-columns: minmax(240px,1fr) 1.24fr;align-items:end;margin:18px 0 3px}
+#pick-gguf p,#compare p{font-size:14px;line-height:1.55;color:#354b44}
+#compare{border-top:1px solid #143a3329;margin-top:16px;padding-top:13px}
+#compare summary{font-size:15px;font-weight:600}
+#compare table,#long table{width:100%;border-collapse:collapse;line-height:1.35;table-layout:fixed;margin:9px 0 12px}
+#long table{margin-top:0}
+:is(#compare,#long) :is(td,th){border:0;border-bottom:1px solid #12302822;padding:11px 6px;font-size:15px;text-align:right;font-weight:450;font-variant-numeric:tabular-nums;letter-spacing:-.25px}
+:is(#compare,#long) :is(th,td):first-child{text-align:left}
+:is(#compare,#long) thead th{color:#31473e;font-weight:600;font-size:13px}
+#compare tr.current th,#compare tr.current td{font-weight:725}
+#compare .current{background:rgba(255,255,255,.52)}
+#long{margin-top:24px;scroll-margin-top:16px}
+#long .eyebrow{font-size:12px;margin:0 0 9px}
+#long h2{font-size:clamp(23px,3vw,31px);letter-spacing:-1.1px;line-height:1.13}
+#long h3{margin:23px 0 2px;font-size:19px;letter-spacing:-.45px}
+#long p:not(:empty),#sample-command{margin-top:12px;line-height:1.57}
+#long .trace{margin:18px 0;background:#f1f6f2;border-radius:12px;padding:8px 20px 15px}
+#long .terms{color:#3f5750;font-size:14px}
+#long .buttons{margin-top:15px}
+#long .buttons a.primary{margin-left:0}
+#long #sample-tools{margin-top:18px;border-top:1px solid #d5e0dc;padding-top:18px}
+#sample-tools label{font-size:14px;font-weight:600;color:#25453c;display:inline}
+#sample-tools select{border:1px solid #c7d4cd;color:var(--ink);height:40px;padding:0 12px;border-radius:9px;font-weight:540;background-color:#fff;margin-left:12px}
+#sample-command{background:#102f2c;color:#edfaf2;white-space:pre-wrap;overflow-wrap:anywhere;line-break:auto;font:500 14px/1.53 var(--mono);padding:17px 19px;border-radius:12px}
+#sample-status,#cuda-replay{font-size:14px;color:#0b5749}
+#long code,.terms code{overflow-wrap:anywhere}
+@media(max-width:680px){
+  #pick-gguf{grid-template-columns:1fr;gap:9px}
+  #long .trace{padding:9px 12px 13px}
+  #sample-tools select{margin:7px 0 0;width:100%;font-size:16px}
+  #sample-command{padding:13px;font-size:13px}
+  :is(#compare,#long) :is(th,td){font-size:14px;padding:9px 3px}
+  #long .buttons a.primary{width:auto;margin:0}
+}
+@media(max-width:470px){
+  #long .trace{margin-inline:-6px;padding:7px 9px 12px}
+  :is(#compare,#long) :is(td,th),:is(#compare,#long) thead th{font-size:12px;padding:9px 2px;overflow-wrap:anywhere}
+  #long thead th:last-child{width:35%}
+  #compare th:first-child{width:33%}
+  #gguf-name{overflow-wrap:anywhere}
+}

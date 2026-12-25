@@ -2,6 +2,27 @@
 
 ## Puli 1.5
 
+**Check which Q4_K_M you have.** [Loyal’s release](https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B-GGUF) and the Which GGUF? conversion have the same filename. Loyal’s file is 16.94 GB. Ours is 19.25 GB. They have different weights and checksums. The [file picker](https://paul-cch.github.io/which-gguf/loyal-puli-1-5/) checks the length and first 64 KiB on your device. It keeps downloads in separate folders and generates the right whole-file check.
+
+| GGUF | Download | 2K with F16 | 128K with F16 |
+| --- | ---: | ---: | ---: |
+| Loyal Q4_K_M | 16.94 GB | 15.97 GiB | 17.61 GiB |
+| Which GGUF? Q4_K_M | 19.25 GB | 18.13 GiB | 19.77 GiB |
+| Loyal Q5_K_M | 19.81 GB | 18.65 GiB | 20.29 GiB |
+| Loyal Q6_K | 22.87 GB | 21.50 GiB | 23.14 GiB |
+| Loyal Q8_0 | 29.61 GB | 27.78 GiB | 29.42 GiB |
+
+These figures cover model, cache and compute buffers on CPU. Keep extra RAM for the runtime and OS. We checked [all 84 Loyal plans](../../data/puli-1.5-loyal-memory.csv) with b13638’s `llama-fit-params` using sparse files built from headers. We haven’t run those four models. The 7.60 GB TQ1_G needs [Loyal’s llama.cpp patch](https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B-GGUF#run-the-ternary-file). It has no stock plan.
+
+To reproduce the table for Loyal’s four standard files, [build the planner](../build-planner.sh) and run the following from the root of this repo. Use a sparse-file filesystem and put llama.cpp b13638 on your path. This fetches bounded prefixes from the [pinned release](../../data/puli-1.5-loyal.json). Full-file SHA-256 values come from the Hub. Q5_K_M, Q6_K and Q8_0 have identical first 64 KiB, so file length matters.
+
+```sh
+python3 -IB tools/puli/official_plans.py --out loyal.csv --fit-params "$(command -v llama-fit-params)"
+diff -u data/puli-1.5-loyal-memory.csv loyal.csv
+```
+
+[Check the 500K and 1M input traces](context/long.md) or generate the same retrieval challenge offline. All five official GGUFs declare 131,072 positions. These longer checks cover the packed CUDA runner’s input handling and tensor shapes on CPU.
+
 Already have the packed files? [Serve a local chat API](server/) with the original 6.98 GB, or [convert those files to GGUF](#reuse-a-local-checkpoint). For the API you can also use the published GGUF with llama-server b13638.
 
 **Using the packed CUDA runner?** [Why Puli 1.5 says 131K and how a reply cap changes cache memory](context/). The original runner can reserve 13 GiB for full attention alone on a short question.
@@ -116,13 +137,25 @@ python3 tools/puli/batch.py --files "$p" --gguf "$model" --batch "$p/puli-batch"
 
 All eight outputs were nonempty and stopped. Seven matched after normalization. The model missed the copying target `K7Q9`. This is a smoke test. Batch size can change rounding and generated text. The 1.0 tests used independent llama-completion processes. These numbers cannot rank the two releases.
 
+## Short retrieval test
+
+**Powered by Loyal Puli 1.5 by [Loyal](https://loyal.ai)** with quantized activations. On one [512-token prompt](context/long.md), the compact CPU runner returned **none of the three requested codes**. It used the whole allowance of 96 output tokens, including any thinking. [See the score and run settings](../../data/puli-1.5-retrieval-512.json). This test used greedy decoding, two threads, a 1,776 MiB memory limit and a 64 MiB swap limit. The answer may depend on the prompt, decoding mode and token budget. We didn’t run the 500K or 1M prompts on this model.
+
+Install [CPU runner 0.3.1](../../puli-cpu/), review the [terms](../../puli-cpu/#start-with-the-698-gb-puli-15-download) and [verify the prompt kit](context/long.md). Run from the folder containing `Puli1.5` and `puli-context.pyz`. The CPU runner inserts the current date into the template. We ran this on 25 December 2026.
+
+```sh
+python3 -I puli-context.pyz 512 --save puli-512.txt
+puli-cpu --model-dir Puli1.5 --compact --threads 2 --think low --max-tokens 96 - < puli-512.txt > answer.txt
+python3 -I puli-context.pyz 512 --score answer.txt
+```
+
 ## Compare the packed and repacked CPU paths
 
-**Powered by Loyal Puli 1.5 by [Loyal](https://loyal.ai).** The [CPU runner](../../puli-cpu/) quantizes activations. With `--compact`, it maps the unmodified checkpoint and decodes each ternary row as needed. This trades compute time for lower memory use. [Open the notebook](https://colab.research.google.com/github/paul-cch/which-gguf/blob/puli-cpu-v0.3.0/puli-cpu/quickstart-1.5.ipynb) or [read its code](../../puli-cpu/quickstart-1.5.ipynb). The notebook checks for 8 GiB of available RAM and 9 GiB of free disk.
+**Powered by Loyal Puli 1.5 by [Loyal](https://loyal.ai).** The [CPU runner](../../puli-cpu/) quantizes activations. With `--compact`, it maps the unmodified checkpoint and decodes each ternary row as needed. This trades compute time for lower memory use. [Open the notebook](https://colab.research.google.com/github/paul-cch/which-gguf/blob/puli-cpu-v0.3.1/puli-cpu/quickstart-1.5.ipynb) or [read its code](../../puli-cpu/quickstart-1.5.ipynb). The notebook checks for 8 GiB of available RAM and 9 GiB of free disk.
 
-[Our Puli 1.5 test with CPU runner 0.3.0](../../data/puli-1.5-compact-v0.3.0.json) used 2 CPU threads with a 2,100 MiB memory limit and a 64 MiB swap limit. Both answers matched. Peak process RSS was 2.05 GiB. It took **352.5 seconds** to check the files, prepare the model, process two questions and stop. A tight memory limit forces repeated disk reads. For everyday use, leave enough RAM for the 6.95 GB of weights, runtime and cache. This test shows that paging works. It gives no speed estimate for a machine with more RAM.
+[Our Puli 1.5 test with CPU runner 0.3.1](../../data/puli-1.5-compact-v0.3.1.json) used 2 CPU threads with a 2,100 MiB memory limit and a 64 MiB swap limit. Both answers matched. Peak process RSS was 2.04 GiB. It took **598.9 seconds** to check the files, prepare the model, process two questions and stop. A tight memory limit forces repeated disk reads. For everyday use, leave enough RAM for the 6.95 GB of weights, runtime and cache. This test shows that paging works. It gives no speed estimate for a machine with more RAM.
 
-To reproduce the arithmetic check, install the 0.3.0 CPU runner and point [check_compact.py](check_compact.py) at the verified original files. The check compares eight embedding rows and feeds five synthetic vectors into each projection in two layers. We tested layers 0 and 51 for [1.5](../../data/puli-1.5-kernels.json), and 0 and 49 for [1.0](../../data/puli-1.0-kernels.json), including a signed 8-bit path in layer 49. Each comparison covered 1,239,040 outputs across two activation modes. All matched between compact and repacked layouts. This covers selected layers. Whole-model outputs can differ between implementations.
+To reproduce the arithmetic check, install the 0.3.1 CPU runner and point [check_compact.py](check_compact.py) at the verified original files. The check compares eight embedding rows and feeds five synthetic vectors into each projection in two layers. We tested layers 0 and 51 for [1.5](../../data/puli-1.5-kernels.json), and 0 and 49 for [1.0](../../data/puli-1.0-kernels.json), including a signed 8-bit path in layer 49. Each comparison covered 1,239,040 outputs across two activation modes. All matched between compact and repacked layouts. This covers selected layers. Whole-model outputs can differ between implementations.
 
 ```sh
 python3 tools/puli/check_compact.py ./Puli1.5
