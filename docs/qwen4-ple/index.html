@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Qwen4 PLE calculator · What does a smaller table save?</title>
+  <meta name="description" content="Compare four Qwen4 35B A3B GGUF lookup tables at 2K–256K. See disk, host and device allocations. Check your own llama.cpp build without downloading the model.">
+  <meta name="theme-color" content="#113c36">
+  <link rel="canonical" href="https://paul-cch.github.io/which-gguf/qwen4-ple/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Qwen4 · 8.05 GiB less on disk. What about VRAM?">
+  <meta property="og:description" content="One UD-IQ2_XXS file and four lookup tables. Compare 300 llama.cpp estimates, or test your own machine without the weights.">
+  <meta property="og:image" content="https://paul-cch.github.io/which-gguf/qwen4-ple/cover.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="ple.css">
+  <script defer src="plans.js"></script>
+  <script defer src="ple.js"></script>
+</head>
+<body>
+<header class="wrap masthead">
+  <a class="brand" href="../index.html"><img src="../icon.svg" width="38" height="38" alt="">Which GGUF?</a>
+  <nav aria-label="Project">
+    <a class="quiet" href="https://paul-cch.github.io/which-gguf/qwen4-engram/">Quality tests</a>
+    <a class="outline" href="https://github.com/paul-cch/which-gguf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.5 2.9 6.1 6.7.9-4.9 4.7 1.2 6.8-5.9-3.2-6 3.2 1.2-6.8-4.9-4.7 6.8-.9z"/></svg>Star on GitHub</a>
+  </nav>
+</header>
+<main class="wrap">
+  <div class="intro">
+    <div>
+      <p class="eyebrow">Qwen4 35B A3B · UD-IQ2_XXS</p>
+      <h1>What does a smaller table save?</h1>
+      <p>Keep the same 11.06 GiB first file. Swap the second file with <code>--ple</code>.</p>
+    </div>
+    <a id="offline" class="outline" href="https://github.com/paul-cch/which-gguf/releases/download/qwen4-ple-fit-v1.0.0/qwen4-ple.html" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Save offline</a>
+  </div>
+  <noscript><p class="callout">Switching from IQ4_NL to Q1_0 takes the pair from 21.79 to 13.74 GiB. At 16K with Q8 cache the Metal weight estimate stayed at 10,578 MiB. Both allocations draw on the Mac’s unified memory. Enable JavaScript for the other plans or <a href="https://github.com/paul-cch/which-gguf/releases/download/qwen4-ple-fit-v1.0.0/plans.csv">get all 308 rows</a>.</p></noscript>
+  <div id="calculator" hidden>
+    <section class="panel card" aria-label="Memory calculator">
+      <div class="inputs">
+        <div class="knob">
+          <label for="device">Backend</label>
+          <select id="device">
+            <option value="MTL0">Apple M3 · Metal</option>
+            <option value="cpu">Linux · CPU</option>
+            <option value="Vulkan0">Software Vulkan</option>
+          </select>
+        </div>
+        <div class="knob">
+          <label for="ctx">Context</label>
+          <select id="ctx">
+            <option value="2048">2K</option>
+            <option value="8192">8K</option>
+            <option value="16384" selected>16K</option>
+            <option value="32768">32K</option>
+            <option value="65536">64K</option>
+            <option value="131072">128K</option>
+            <option value="262144">256K</option>
+          </select>
+        </div>
+        <div class="knob">
+          <label for="kv">KV cache</label>
+          <select id="kv">
+            <option value="f16">F16</option>
+            <option value="q8_0" selected>Q8_0</option>
+            <option value="q4_0">Q4_0</option>
+          </select>
+        </div>
+        <div class="knob placement">
+          <label for="mode">Placement &amp; loading</label>
+          <select id="mode" aria-describedby="testHint">
+            <option value="auto">Default</option>
+            <option value="moe">Experts on CPU</option>
+            <option value="host">Cache on CPU</option>
+            <option value="on">Lazy reads on</option>
+            <option value="off">Lazy reads off</option>
+          </select>
+        </div>
+        <div class="knob money">
+          <label for="budget" id="budgetLabel">Available GiB</label>
+          <input type="number" id="budget" min="0.01" max="4096" step="any" placeholder="Optional" inputmode="decimal" aria-describedby="testHint">
+        </div>
+      </div>
+      <div class="content">
+        <div class="hrow">
+          <h2 id="chartTitle">Estimated allocations</h2>
+          <div class="keys" id="keys"></div>
+        </div>
+        <div id="summary" class="sr" role="status"></div>
+        <div id="invalid" hidden></div>
+        <div id="plot">
+          <div class="hgrid axis" aria-hidden="true">
+            <span>Table</span><span>Pair on disk</span><span>Memory by location</span><span id="amount">Unified</span>
+          </div>
+          <div id="bars"></div>
+        </div>
+        <div class="callout" id="insight"></div>
+        <p id="testHint"></p>
+        <div class="actions">
+          <button type="button" class="outline" id="share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 15 6-6M6.5 12.5l-2 2a4 4 0 0 0 5.7 5.7l3-3M17.5 11.5l2-2a4 4 0 0 0-5.7-5.7l-3 3"/></svg>Copy link</button>
+          <button type="button" class="outline" id="csv">All 308 rows ↓</button>
+          <button type="button" class="plain" id="reset">Reset</button>
+          <div id="saved" role="status"></div>
+        </div>
+        <details id="breakdown">
+          <summary>Weights, context and compute in MiB</summary>
+          <div id="raw"></div>
+        </details>
+      </div>
+    </section>
+    <section id="check" class="guide card" aria-labelledby="checkTitle">
+      <div class="hrow">
+        <h2 id="checkTitle">Check your machine</h2>
+        <div class="pick" role="group" aria-label="Command type">
+          <button type="button" id="local" aria-pressed="true">Without weights</button>
+          <button type="button" id="files" aria-pressed="false">With weights</button>
+        </div>
+      </div>
+      <div id="choose" hidden>
+        <label for="table">Second file</label>
+        <select id="table">
+          <option value="IQ4_NL">IQ4_NL · Unsloth</option>
+          <option value="Q2_0-opt">Q2_0-opt · Qmint</option>
+          <option value="PTQ1_0">PTQ1_0 · Which GGUF?</option>
+          <option value="Q1_0" selected>Q1_0 · Qmint</option>
+        </select>
+      </div>
+      <p id="instruction"></p>
+      <div class="shell">
+        <code id="command"></code>
+        <button type="button" id="copy">Copy command</button>
+      </div>
+      <div id="copied" role="status"></div>
+      <div id="provenance"></div>
+    </section>
+  </div>
+  <section id="method" aria-labelledby="methodTitle">
+    <h2 id="methodTitle">What changes when the table shrinks?</h2>
+    <p>Qwen4 looks up recent token sequences in a table of 160,003,584 rows. Unsloth’s IQ4_NL uses 72 bytes per row. Qmint’s Q1_0 uses 18. Across the whole table, that saves <strong>8.05 GiB on disk</strong>. The table sits in host memory in the Metal and software Vulkan plans here, even with all layers requested on the device.</p>
+    <div class="notes">
+      <article class="card">
+        <h3>Why peak RAM can differ</h3>
+        <p>llama.cpp counts the mapped buffers in the plan. Some pages may stay on disk. In b13638 automatic lazy loading starts at <a href="https://github.com/ggml-org/llama.cpp/blob/cbe12fcefd4a7380bc3fafce8b91f6309e0f79f4/src/llama-model-loader.cpp#L1192-L1217">4 GiB</a>. Only Q1_0 falls below that threshold. To test it with on-demand reads, set <code>--lazy-mode on</code> and keep memory mapping enabled.</p>
+      </article>
+      <article class="card">
+        <h3>What else to check</h3>
+        <p>These are <code>llama-fit-params</code> estimates. We used one slot, flash attention, 512/128 batches and no repacking. We haven’t measured a discrete GPU. Smaller tables can change the answers. <a href="https://paul-cch.github.io/which-gguf/qwen4-engram/">See our paired prediction tests</a> for IQ4_NL and PTQ1_0.</p>
+      </article>
+    </div>
+    <p><a href="https://github.com/paul-cch/which-gguf/blob/main/tools/engram/ple.md">How to reproduce the measurements</a> · <a href="https://github.com/paul-cch/which-gguf/blob/main/tools/engram/ple-files.json">File paths and hashes</a> · <a href="https://github.com/paul-cch/which-gguf/releases/tag/qwen4-ple-fit-v1.0.0">Offline files</a></p>
+  </section>
+</main>
+<footer class="wrap">
+  <span>Which GGUF? · No model downloads on this page.</span>
+  <a href="https://huggingface.co/spaces/paulccg/which-gguf">Open the main picker on Hugging Face ↗</a>
+</footer>
+</body>
+</html>

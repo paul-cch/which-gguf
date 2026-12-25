@@ -78,6 +78,7 @@ models:
   - magnitudedev/Qwen4-35B-A3B-GGUF
   - ggml-org/Qwen4-35B-A3B-GGUF
   - paulccg/Qwen4-35B-A3B-Engram-GGUF
+  - qmint-ai/Qwen4-35B-A3B-GGUF
   - paulccg/Qwen4-35B-A3B-mmproj-GGUF
   - lmstudio-community/Qwen4-35B-A3B-GGUF
   - bartowski/Qwen4-35B-A3B-GGUF
@@ -197,6 +198,8 @@ For another example, open [gpt-oss-120b Q8_0](https://paulccg-which-gguf.static.
 **[Can a 16 GiB computer run Pack of Pups?](https://paulccg-which-gguf.static.hf.space/pack-of-pups/index.html)** On six short requests at 2K context, the [16.00 GB IQ2_XS Mix](https://huggingface.co/paulccg/Pack-of-Pups-IQ2_XS-GGUF) peaked at 11.48 GiB and Q2_K at 13.63 GiB. Longer chats can use more RAM. Compare 144 CPU plans and see where the two files disagreed on 4,096 predictions.
 
 **[Run Loyal 6GB without patching llama.cpp](https://paulccg-which-gguf.static.hf.space/loyal-6gb/index.html)**. Download the [6.16 GB TQ1_0 GGUF](https://huggingface.co/paulccg/Loyal-6GB-TQ1_0-GGUF) or convert the original locally in your browser. A short chat used 6.30 GiB of RAM on a Linux CPU. The [experimental MTP version](https://huggingface.co/paulccg/Loyal-6GB-MTP-GGUF) shares vocabulary weights. [Add it with a 239 MB download](https://paul-cch.github.io/which-gguf/loyal-6gb/#mtp).
+
+**[How much RAM does a smaller Qwen4 table save?](https://paulccg-which-gguf.static.hf.space/qwen4-ple/index.html)** With the same UD-IQ2_XXS first file, swapping IQ4_NL for Q1_0 cut 8.05 GiB from the download. At 16K with Q8 cache the Metal weight estimate stayed at 10,578 MiB. Compare four tables on CPU, Apple M3 and software Vulkan, or [check your own machine](https://github.com/paul-cch/which-gguf/releases/tag/qwen4-ple-fit-v1.0.0) without downloading the model.
 
 **[Qwen4-35B-A3B in 15.23 GiB on disk](https://paulccg-which-gguf.static.hf.space/qwen4-engram/index.html)** with a smaller lookup table. Compare 4,096 predictions per version, check CPU memory and get the command for [the smaller files](https://huggingface.co/paulccg/Qwen4-35B-A3B-Engram-GGUF). You can reuse Unsloth’s UD-IQ2_XXS or UD-Q3_K_XL first file.
 

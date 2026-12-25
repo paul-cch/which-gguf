@@ -12,6 +12,8 @@ Can we keep the first file unchanged and fit the second in half the space? This 
 
 All sizes include the headers. The 18.03 GiB first file is common to all three. These are storage sizes. With memory mapping, llama.cpp can read the table on demand. A smaller file saves disk space and transfer time. The change in peak RAM depends on the pages accessed, the backend and the rest of the system.
 
+For the smaller UD-IQ2_XXS first file, [compare four tables in the browser](https://paul-cch.github.io/which-gguf/qwen4-ple/) or [check memory with your own llama.cpp build](ple.md) without downloading any weights.
+
 ## Results on 4,096 paired predictions
 
 [Choose a table and get a command](https://paul-cch.github.io/which-gguf/qwen4-engram/) · [Get the GGUFs](https://huggingface.co/paulccg/Qwen4-35B-A3B-Engram-GGUF)

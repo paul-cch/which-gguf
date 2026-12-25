@@ -25,6 +25,10 @@ At 262,144 tokens the software Vulkan driver refused `SET_ROWS` for the key cach
 
 ## Check the memory plan
 
+[Compare the four tables online](https://paul-cch.github.io/which-gguf/qwen4-ple/) · [Save the standalone HTML calculator](https://github.com/paul-cch/which-gguf/releases/download/qwen4-ple-fit-v1.0.0/qwen4-ple.html) · [Download ple-fit.pyz](https://github.com/paul-cch/which-gguf/releases/download/qwen4-ple-fit-v1.0.0/ple-fit.pyz)
+
+The page shows the plans above for a range of contexts. To compare with your own backend, download `ple-fit.pyz` (13,792 bytes, SHA-256 `bdc05b64d9da4e71975cf34c1a5cef0f876299cd72fc0bb77ad73e5b232fd91f`). Run these commands in the same folder.
+
 Use Python 3.10+ and a recent llama.cpp build with `llama-fit-params`. The planner uses sizing metadata and sparse files, so it can run offline without any weights. See [the build steps](#rebuild-the-offline-planner).
 
 ```sh
@@ -95,3 +99,5 @@ LD_LIBRARY_PATH="$LLAMA_BIN" python3 tools/engram/ple_bundle.py \
 ```
 
 The archive contains sizing information and code. It cannot generate text.
+
+To rebuild the standalone page from a checkout, use `python3 tools/engram/ple_page.py --offline qwen4-ple.html`. The builder checks all 308 CSV rows and the file manifest. Use `node --test tests/qwen4-ple.test.js` to check every allocation, link and pair of commands.

@@ -100,11 +100,13 @@ The same table swap cost 27 correct choices with IQ2 and 10 with Q3. Perplexity 
 
 ## Memory and compatibility
 
+**[Compare four lookup tables](https://paul-cch.github.io/which-gguf/qwen4-ple/#device=MTL0&ctx=16384&kv=q8_0&mode=auto&table=PTQ1_0)** on the same UD-IQ2_XXS first file. At 16K with Q8 cache, the Apple M3 estimate went from 21.74 GiB with Unsloth’s IQ4_NL to 15.18 GiB with PTQ1_0. The saving came from the host allocation. Both use the Mac’s unified memory. The [13.5 KiB offline planner](https://github.com/paul-cch/which-gguf/releases/tag/qwen4-ple-fit-v1.0.0) checks your own llama.cpp build without weights.
+
 With lazy loading, llama.cpp reads rows as it needs them. In one short 2K-context chat check per layout, peak process memory was 11.45 GiB for IQ2 with PTQ1_0, 18.42 GiB for Q3 with Q2_0 and 18.45 GiB for Q3 with PTQ1_0. All three answered the arithmetic check correctly.
 
 **Will it fit in 16 GiB?** The IQ2 pair ran on a 24 GiB machine. The 2K F16 allocation estimate was 15.01 GiB. Longer prompts can bring more rows into memory, and the OS and other apps also need space. We haven’t tested a 16 GiB device.
 
-We tested Linux x86-64 CPU inference on llama.cpp b13638 with four threads and an F16 cache. The [18 IQ2 plans](./iq2-plans.csv) and [36 Q3 plans](./plans.csv) cover 2K–256K context and F16, Q8_0 and Q4_0 caches. We have not verified GPU use, other inference engines, vision or long-context quality with these files.
+We tested Linux x86-64 CPU inference on llama.cpp b13638 with four threads and an F16 cache. The [18 IQ2 plans](./iq2-plans.csv) and [36 Q3 plans](./plans.csv) cover 2K–256K context and F16, Q8_0 and Q4_0 caches. GPU estimates cover allocation only. We haven’t tested GPU inference, other inference engines, vision or long-context quality with these files.
 
 ## How we made it
 
