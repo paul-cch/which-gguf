@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; connect-src https://raw.githubusercontent.com/paul-cch/which-gguf/; style-src 'self'; font-src 'self'; img-src 'self' data:; base-uri 'none'; object-src 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>GGUF data browser · 50 Parquet tables for llama.cpp</title>
+  <meta name="description" content="Filter GGUF memory plans, file hashes, tensor layouts, tool calls and model tests. Copy the DuckDB query or download all 50 tables for offline use.">
+  <link rel="canonical" href="https://paul-cch.github.io/which-gguf/data/">
+  <meta property="og:title" content="Which GGUF? · Browse 2.7 million rows from 50 tables">
+  <meta property="og:description" content="Find a memory plan, inspect a tensor, or reproduce a model test. Filter the Parquet files on your own machine.">
+  <meta property="og:image" content="https://paul-cch.github.io/which-gguf/data/preview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="catalog.js"></script>
+  <script defer src="filters.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <a class="skip" id="skip" href="#results">Skip to table</a>
+  <svg aria-hidden="true" class="icons" width="0" height="0">
+    <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><path d="M7 16H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v2"/><rect x="8" y="8" width="13" height="13" rx="2"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="sql" viewBox="0 0 24 24"><path d="m7 6-5 6 5 6m10-12 5 6-5 6M14 4l-4 16"/></symbol>
+    <symbol id="link" viewBox="0 0 24 24"><path d="m10 14 4-4M7 12l-2 2a4 4 0 0 0 5 6l4-4m-4-8 4-4a4 4 0 0 1 6 5l-3 3"/></symbol>
+    <symbol id="star" viewBox="0 0 24 24"><path d="m12 2.5 3 6.1 6.8 1-4.9 4.8 1.1 6.8-6-3.2-6 3.2 1.1-6.8-4.9-4.8 6.8-1z"/></symbol>
+  </svg>
+  <header class="wrap">
+    <a class="brand" href="../index.html"><img src="../icon.svg" width="34" height="34" alt="">Which GGUF?</a>
+    <nav aria-label="Project">
+      <a href="https://huggingface.co/datasets/paulccg/which-gguf">Hugging Face ↗</a>
+      <a href="https://github.com/paul-cch/which-gguf"><svg aria-hidden="true"><use href="#star"/></svg>GitHub</a>
+      <a id="offline" class="primary" href="https://github.com/paul-cch/which-gguf/releases/download/gguf-data-v1.0.0/gguf-data.html"><svg aria-hidden="true"><use href="#down"/></svg>Offline browser</a>
+    </nav>
+  </header>
+  <main class="wrap">
+    <div class="intro">
+      <div>
+        <h1>GGUF data browser</h1>
+        <p>Filter the original Parquet files on your device. Save matching rows or copy the DuckDB query.</p>
+      </div>
+      <a class="bundle" href="https://github.com/paul-cch/which-gguf/releases/download/gguf-data-v1.0.0/which-gguf-data.zip">
+        <svg aria-hidden="true"><use href="#down"/></svg><span><strong>All 50 tables</strong><small>2,702,267 rows · ZIP</small></span>
+      </a>
+    </div>
+    <noscript>Enable JavaScript to filter rows or <a href="https://github.com/paul-cch/which-gguf/releases/tag/gguf-data-v1.0.0">download the Parquet files</a>.</noscript>
+    <p id="startup" role="status">Opening the catalog…</p>
+    <div id="view" hidden>
+      <section id="examples" aria-label="Saved filters"><span class="over">Examples</span></section>
+      <div class="workspace">
+        <aside aria-label="Table list">
+          <div class="aside-top">
+            <h2>Tables <span id="tableCount">50</span></h2>
+            <button type="button" class="plain mobile" id="toggle" aria-expanded="false" aria-controls="catalog">Find a table</button>
+          </div>
+          <div id="catalog">
+            <label class="search"><svg aria-hidden="true"><use href="#magnifier"/></svg>
+              <input type="search" id="search" placeholder="Search tables or columns" autocomplete="off" aria-label="Search tables or columns">
+            </label>
+            <div id="choices" tabindex="0" role="region" aria-label="Available tables"></div>
+            <p id="none" role="status" hidden>No matches. Try “cache” or “vision”.</p>
+          </div>
+        </aside>
+        <section id="results" tabindex="-1" aria-labelledby="name">
+          <div class="meta">
+            <div>
+              <p class="over" id="group"></p>
+              <h2 id="name"></h2>
+            </div>
+            <div class="buttons">
+              <button type="button" id="share"><svg aria-hidden="true"><use href="#link"/></svg>Copy link</button>
+              <button type="button" id="query"><svg aria-hidden="true"><use href="#sql"/></svg>DuckDB SQL</button>
+            </div>
+          </div>
+          <p id="description"></p>
+          <div id="chips" aria-label="Current filters" role="group"></div>
+          <form id="filters" hidden>
+            <label>Column<select id="field"></select></label>
+            <label>Condition<select id="op"></select></label>
+            <label id="textField">Value<input id="value" maxlength="200" autocomplete="off"></label>
+            <label id="boolField">Value<select id="bool"><option>true</option><option>false</option></select></label>
+            <button type="submit" class="primary">Apply filter</button>
+            <button type="button" class="plain" id="cancel">Cancel</button>
+            <p id="units" hidden></p>
+            <p id="validation" role="alert" hidden></p>
+          </form>
+          <div class="bar">
+            <p id="count" role="status"></p>
+            <div class="buttons">
+              <button id="columns" type="button">Columns</button>
+              <button id="export" type="button"><svg aria-hidden="true"><use href="#down"/></svg><span>JSONL</span></button>
+              <button id="save" type="button"><svg aria-hidden="true"><use href="#down"/></svg>Parquet</button>
+            </div>
+          </div>
+          <div id="problem" role="alert" hidden></div>
+          <div id="grid" tabindex="0" role="region" aria-label="Data rows. Select a row number to see all fields.">
+            <table><caption class="sr" id="caption"></caption><thead id="head"></thead><tbody id="body"></tbody></table>
+            <div id="empty" hidden><h3>No matching rows</h3><p>Remove a filter or <button class="plain" type="button" id="clearEmpty">show all rows</button>.</p></div>
+          </div>
+          <div id="paging">
+            <p id="hint">Select a row number for the full record.</p>
+            <div>
+              <button type="button" id="previous" aria-label="Previous page">←</button>
+              <label>Page <input type="text" inputmode="numeric" id="page" maxlength="7" autocomplete="off"></label>
+              <span id="pages"></span>
+              <button type="button" id="next" aria-label="Next page">→</button>
+            </div>
+          </div>
+          <details id="source">
+            <summary>Source file and checksum</summary>
+            <p id="provenance"></p>
+            <p><a id="hubFile">Hugging Face file ↗</a> · <a id="hubTable">Hub viewer ↗</a> · <a id="githubFile">GitHub mirror ↗</a></p>
+            <code id="digest"></code>
+          </details>
+        </section>
+      </div>
+    </div>
+  </main>
+  <footer class="wrap">
+    <span id="stamp">25 Dec 2026 · Original measurements <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a></span>
+    <a href="https://github.com/paul-cch/which-gguf/tree/gguf-data-v1.0.0/tools/tables">Methods and SQL examples ↗</a>
+    <a href="notices.txt" id="licenses">Library licenses</a>
+  </footer>
+  <dialog id="record" aria-labelledby="recordTitle">
+    <form method="dialog" class="dialogTop"><h2 id="recordTitle">Full row</h2><button aria-label="Close record">×</button></form>
+    <div class="dialogBody">
+      <div class="buttons"><button type="button" id="copyRecord"><svg aria-hidden="true"><use href="#copy"/></svg>Copy JSON</button>
+      <button type="button" id="saveRecord">Save row</button></div>
+      <dl id="values"></dl>
+    </div>
+  </dialog>
+  <dialog id="sqlBox" aria-labelledby="sqlTitle">
+    <form method="dialog" class="dialogTop"><h2 id="sqlTitle">Run this filter in DuckDB</h2><button aria-label="Close SQL">×</button></form>
+    <div class="dialogBody">
+      <p>The query returns all matching rows and columns in the same order, across all pages.</p>
+      <label id="localLabel"><input type="checkbox" id="local">Use the files in the ZIP</label>
+      <pre id="statement" tabindex="0"></pre>
+      <p id="sqlHint"></p>
+      <button id="copySQL" type="button" class="primary"><svg aria-hidden="true"><use href="#copy"/></svg>Copy SQL</button>
+    </div>
+  </dialog>
+  <dialog id="fieldsBox" aria-labelledby="fieldsTitle">
+    <form method="dialog" class="dialogTop"><h2 id="fieldsTitle">Visible columns</h2><button aria-label="Close column picker">×</button></form>
+    <div class="dialogBody">
+      <p>These choices only change the grid. Downloads include all fields.</p>
+      <div class="buttons"><button id="defaults" type="button">Suggested</button><button type="button" id="all">All</button><button id="one" type="button">First only</button></div>
+      <div id="checks"></div>
+      <button type="button" id="applyColumns" class="primary">Show columns</button>
+    </div>
+  </dialog>
+  <dialog id="manual" aria-labelledby="copyTitle">
+    <form method="dialog" class="dialogTop"><h2 id="copyTitle">Copy this text</h2><button aria-label="Close text">×</button></form>
+    <div class="dialogBody"><textarea rows="7" readonly aria-label="Text to copy" id="manualText"></textarea></div>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>

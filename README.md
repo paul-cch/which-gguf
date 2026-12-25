@@ -15,7 +15,7 @@ Browse 2,185 GGUF builds, paste a Hugging Face file link or open a local GGUF. T
 | Fit more tokens | [Context length calculator](https://paul-cch.github.io/which-gguf/context-length/) · [Cache or weights](#why-check-the-context-window) · [Q8 keys or Q8 values](https://paul-cch.github.io/which-gguf/kv-cache/) · [2K vs 16K](https://paul-cch.github.io/which-gguf/kv-precision/) · [Try it live](https://huggingface.co/spaces/paulccg/kv-cache-lab) · [Test retrieval](https://paul-cch.github.io/which-gguf/recall/) |
 | Try an image or a draft model | [Vision](#add-image-input) · [Multi-token prediction](#add-multi-token-prediction) · [Measure speed](https://paul-cch.github.io/which-gguf/mtp-speed/) |
 | Check tool calls | [Replay a call in llama.cpp](https://paul-cch.github.io/which-gguf/tool-calls/) · [Inspect a local template](https://paul-cch.github.io/which-gguf/tool-calls/#model=dory&case=null) · [Test a running server](tools/tool_history#check-the-running-server) |
-| Use the plans in another tool | [Python CLI](#command-line) · [MCP](#offline-mcp-server) · [Agent skill](#agent-skill) · [Data files](#use-the-data) |
+| Use the plans in another tool | [Python CLI](#command-line) · [MCP](#offline-mcp-server) · [Agent skill](#agent-skill) · [Data browser](https://paul-cch.github.io/which-gguf/data/) · [Parquet and SQL](#use-the-data) |
 
 **[Which coding model fits my GPU?](https://paul-cch.github.io/which-gguf/coding-models/split/)** Set separate limits for RAM and VRAM. Compare 67 GGUF builds by OpenEvals score, move layers between CPU and GPU and see which combinations fit. The 55,080 plans use software Vulkan. [Check your own GPU](https://github.com/paul-cch/which-gguf/releases/tag/coding-fit-v1.0.0) without downloading the weights.
 
@@ -473,6 +473,10 @@ For six small models the pinned planner’s three estimates matched the loaded l
 [Raw measurements](data/runtime-checks.json) show why a reserve matters. These six small CPU runs cannot establish a safe margin for every model or backend.
 
 ## Use the data
+
+**[Browse 50 tables](https://paul-cch.github.io/which-gguf/data/)** without installing anything. Start with [64 CPU plans for a 16 GiB laptop](https://paul-cch.github.io/which-gguf/data/#example=laptop), [look up a tensor](https://paul-cch.github.io/which-gguf/data/#table=tensor_layouts) or [compare 1,440 GPU and RAM plans across 296 builds](https://paul-cch.github.io/which-gguf/data/#example=split). Change a filter to get the matching rows and DuckDB query.
+
+The 25 December snapshot includes 2,702,267 rows. [Open all 50 files offline](https://github.com/paul-cch/which-gguf/releases/download/gguf-data-v1.0.0/gguf-data.html) in one HTML download or [get the Parquet files and SQL](https://github.com/paul-cch/which-gguf/releases/download/gguf-data-v1.0.0/which-gguf-data.zip) in a 15.25 MB ZIP. [Examples and checksums](tools/tables/)
 
 For GPU offload, [`moe_plans.parquet`](data/moe_plans.parquet) contains 102,789 build-specific rows. [Reproduce the software Vulkan plans](tools/moe/#reproduce-the-plans-on-linux) with the pinned b13638 runtime. For CPU plans, start with the default table below.
 

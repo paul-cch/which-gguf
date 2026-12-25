@@ -242,7 +242,9 @@ configs:
 
 [Try the interactive picker](https://huggingface.co/spaces/paulccg/which-gguf) · [Check a GGUF outside this dataset](https://paulccg-which-gguf.static.hf.space/inspect.html) · [Download Parquet](https://huggingface.co/datasets/paulccg/which-gguf/resolve/main/data/gguf.parquet) · [Source and reproduction](https://github.com/paul-cch/which-gguf)
 
-**[Can I reuse my GGUF table?](https://paul-cch.github.io/which-gguf/reuse/)** Check a Qwen4 or DeepSeek 1214 file against [1,054 verified switches](https://huggingface.co/datasets/paulccg/which-gguf/viewer/gguf_switches/train). The full dataset has 40 tables and 2,626,749 rows across all tasks.
+**[Browse 50 tables locally](https://paul-cch.github.io/which-gguf/data/)**. The 25 December 2026 snapshot contains 2,702,267 rows. Filter by column, inspect a full record or copy the matching DuckDB query. [Offline browser](https://github.com/paul-cch/which-gguf/releases/download/gguf-data-v1.0.0/gguf-data.html) · [Parquet and SQL, 15.25 MB ZIP](https://github.com/paul-cch/which-gguf/releases/download/gguf-data-v1.0.0/which-gguf-data.zip) · [Table directory](https://github.com/paul-cch/which-gguf/releases/download/gguf-data-v1.0.0/tables.csv)
+
+**[Can I reuse my GGUF table?](https://paul-cch.github.io/which-gguf/reuse/)** Check a Qwen4 or DeepSeek 1214 file against [1,054 verified switches](https://huggingface.co/datasets/paulccg/which-gguf/viewer/gguf_switches/train).
 
 Query the index from your terminal with the [hf gguf community extension](https://github.com/paul-cch/hf-gguf). It downloads the small, checksum-verified indexes and keeps the query local. Add `--cached` to filter for complete model downloads on your own machine.
 
@@ -253,7 +255,9 @@ hf gguf unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M -m 16 -c 128K --kv q8_0 --jso
 
 ## Choose a table
 
-If a preview is still being prepared, open the [data folder](https://huggingface.co/datasets/paulccg/which-gguf/tree/main/data) for the Parquet files. You can query them directly with DuckDB or PyArrow.
+For a 16 GiB laptop, [these 64 CPU plans](https://paul-cch.github.io/which-gguf/data/#example=laptop) leave 3 GiB free with 32K context, F16 KV and Q4_K_M weights. For separate memory pools, [these 1,440 plans](https://paul-cch.github.io/which-gguf/data/#example=split) fit 7 GiB of VRAM and 20 GiB of system RAM across 296 builds. The split uses software Vulkan. It estimates allocations only.
+
+If a Hub preview is still being prepared, use the [browser](https://paul-cch.github.io/which-gguf/data/) or [open the Parquet files](https://huggingface.co/datasets/paulccg/which-gguf/tree/main/data). The browser checks the selected file against its SHA-256 digest and works without the Hub preview.
 
 **[Which coding models fit my GPU?](https://paul-cch.github.io/which-gguf/coding-models/split/)** Start with [55,080 layer placements](https://huggingface.co/datasets/paulccg/which-gguf/viewer/coding_offload/train). To see the key and value formats that llama.cpp reported, open [536 CPU cache checks](https://huggingface.co/datasets/paulccg/which-gguf/viewer/coding_cache/train) or [read your own log locally](https://paul-cch.github.io/which-gguf/coding-models/cache/#read).
 

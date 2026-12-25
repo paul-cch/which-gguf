@@ -1,0 +1,16 @@
+{
+  "name": "which-gguf-data-reader",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "fzstd": "0.1.1",
+    "hyparquet": "1.35.3"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

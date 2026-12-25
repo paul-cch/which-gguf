@@ -1,0 +1,80 @@
+# Which GGUF? Data browser
+
+[Try a 16 GiB laptop](https://paul-cch.github.io/which-gguf/data/#example=laptop) · [Check a 16 GiB Mac](https://paul-cch.github.io/which-gguf/data/#example=mac) · [Find a split between RAM and VRAM](https://paul-cch.github.io/which-gguf/data/#example=split) · [Browse the source data](https://huggingface.co/datasets/paulccg/which-gguf/tree/2676818990c71e0cb366e7d9400ab33899a439a3/data)
+
+All 50 tables in the 25 December 2026 snapshot fit in a 16.83 MB folder. The 2,702,267 rows include CPU and Apple M3 memory plans, file hashes, individual tensor layouts and tests of model outputs. No model weights are required.
+
+## Choose a download
+
+- **[gguf-data.html](https://github.com/paul-cch/which-gguf/releases/download/gguf-data-v1.0.0/gguf-data.html)** contains the browser, all 50 files and the reader. Open the saved file in a recent browser with Web Workers and Web Crypto. It works offline.
+- **[which-gguf-data.zip](https://github.com/paul-cch/which-gguf/releases/download/gguf-data-v1.0.0/which-gguf-data.zip)** contains the original Parquet files, SHA-256 checksums, a machine-readable manifest, a table guide and the SQL. Unzip it and work from the folder that contains `data/`.
+- **[tables.csv](https://github.com/paul-cch/which-gguf/releases/download/gguf-data-v1.0.0/tables.csv)** is a short directory. Search this file if you only need one table.
+
+You can check the downloads against [SHA256SUMS](https://github.com/paul-cch/which-gguf/releases/download/gguf-data-v1.0.0/SHA256SUMS). To check the files inside the ZIP, run `sha256sum -c SHA256SUMS` in the extracted folder on Linux or `shasum -a 256 -c SHA256SUMS` on macOS.
+
+## Use the browser
+
+1. Choose an example or search for a table by name, topic or column. The online reader fetches one selected file at a time from [this GitHub revision](https://github.com/paul-cch/which-gguf/tree/e890996cc38b01e46f31c166614efe4b3eae14ae/data). It checks the SHA-256 before decoding it locally.
+2. Select a filter to edit it. Try `32K` for 32,768 tokens or `12 GiB` for 12,884,901,888 bytes. A plain number uses the column’s own unit. All filters must match. Text contains ignores case. Text equality is exact. Use **is null** for missing values.
+3. Select a column heading to sort, reverse the order or return to file order. Nulls sort last. Ties use the original zero-based row number. Select that number to see or save a full record. **Columns** changes the display only.
+4. **JSONL** saves up to 5,000 matching rows, including hidden fields, in the selected order. For larger results, **Page JSONL** saves the current page. **Parquet** always saves the whole original file. **DuckDB SQL** gives the query for every match.
+5. **Copy link** includes the selected table, filters, order and page. The filter values appear in that link. Leave out private text. The offline browser shares a link to the public page.
+
+## Query the files directly
+
+Run `duckdb` from the extracted folder. The next query lists 64 Q4_K_M builds whose CPU plans fit a 16 GiB laptop with 3 GiB kept free. It assumes a 32K context and F16 keys and values.
+
+```sql
+SELECT model, quant, total_gib, repo_id, filename
+FROM read_parquet('data/gguf.parquet')
+WHERE quant = 'Q4_K_M' AND context_tokens = 32768
+  AND kv_type = 'f16' AND total_bytes <= 13958643712
+ORDER BY total_bytes DESC;
+```
+
+To use short table names, enter `.read views.sql` in the DuckDB CLI. The views last for the current session. Quote `"default"` when referring to the CPU table. This second example counts distinct builds across 1,440 qualifying plans. A build may fit with several expert cache sizes.
+
+```sql
+SELECT count(*) AS plans, count(DISTINCT (repo_id, revision, quant)) AS builds
+FROM moe_plans
+WHERE context_tokens = 32768 AND kv = 'f16'
+  AND device_bytes <= 7516192768 AND host_bytes <= 21474836480;
+```
+
+`queries.sql` reproduces the six browser examples. To save more than 5,000 rows as a new file, wrap the copied query in DuckDB’s `COPY` command. Remove its final semicolon inside the parentheses.
+
+```sql
+COPY (
+  SELECT * FROM read_parquet('data/tensor_layouts.parquet')
+  WHERE storage_type = 'Q4_K'
+) TO 'q4-tensors.parquet' (FORMAT PARQUET);
+```
+
+The browser builds the SQL from named columns, supported comparisons and escaped values. It never executes SQL. The online query uses the same pinned GitHub file. DuckDB may download its `httpfs` extension on first use. Check **Use the files in the ZIP** for an offline query.
+
+## What the rows mean
+
+See [the dataset card at this revision](https://huggingface.co/datasets/paulccg/which-gguf/blob/2676818990c71e0cb366e7d9400ab33899a439a3/README.md) for collection methods, units, matching keys and limits. The manifest lists the actual totals for this snapshot. Each table counts a different thing, such as a tensor, a prompt or a memory plan. The same builds and test questions appear more than once.
+
+- CPU, Apple M3 and software Vulkan results estimate allocations. Leave room for other applications. A plan alone cannot predict throughput, maximum process memory or whether a model answers correctly.
+- [Reused tables](https://paul-cch.github.io/which-gguf/data/#example=reuse) assume you already have the matching source file. Check the target’s other parts before skipping a download.
+- [Puli recall](https://paul-cch.github.io/which-gguf/data/#example=recall) covers one synthetic lookup at each length on one A100. [Tool call replay](https://paul-cch.github.io/which-gguf/data/#example=dory) tests rendering and parsing. The Dory replay did not use model generation.
+
+Powered by Loyal Puli 1.5 by [Loyal](https://loyal.ai).
+
+Original measurements and the compiled index are [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Each model retains its own terms. Code is MIT licensed. The offline browser includes the license texts for Hyparquet, fzstd, Inter and IBM Plex Mono.
+
+## Rebuild from source
+
+Use the [gguf-data-v1.0.0 tag](https://github.com/paul-cch/which-gguf/tree/gguf-data-v1.0.0) with Node 22 or later, Python 3.10 or later and the versions in [tools/requirements.txt](https://github.com/paul-cch/which-gguf/blob/gguf-data-v1.0.0/tools/requirements.txt). From the repository root run
+
+```sh
+npm ci --prefix tools/tables --ignore-scripts
+npm run --prefix tools/tables build
+python3 -I tools/tables/catalog.py --check
+node --test tests/data.test.js
+node tools/tables/test-reader.mjs
+python3 -I tools/tables/bundle.py output
+```
+
+The reader uses Hyparquet and fzstd in a worker. It keeps matching row positions, reads the requested columns for filtering and materializes each page in file order before applying the selected display order. It only opens the listed snapshot files. The packaged HTML blocks network requests and includes every Parquet file as base64.
