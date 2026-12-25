@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+# Neutrino-2 by Fermion Research, packed GGUF for the included Linux binaries.
+set -euo pipefail
+export PATH=/usr/bin:/bin
+root="$(cd -- "$(dirname -- "$0")" && pwd -P)"
+bin="$root/bin"
+printf '%s\n' 'Powered by Neutrino, Fermion Research' >&2
+usage() {
+ cat <<'HELP'
+Use a local Neutrino-2-Trellis.gguf with the bundled CPU build.
+  ./neutrino                interactive chat
+  ./neutrino 'question'     one short greedy reply
+  ./neutrino --server       local API at http://127.0.0.1:8080
+  ./neutrino --version      print the engine version
+  ./neutrino --verify       check the bundle and the full GGUF
+
+Set MODEL to your GGUF path. Defaults to ./Neutrino-2-Trellis.gguf
+Set THREADS (default 4), CTX (2048) and LIMIT (128) for chat.
+The server uses THREADS and CTX. Set max_tokens in your request.
+HELP
+}
+if [[ $# -gt 1 ]]; then usage >&2; exit 2; fi
+if [[ "${1:-}" = --help || "${1:-}" = -h ]]; then usage; exit 0; fi
+if [[ ! -r "$root/SHA256SUMS" ]] || ! (cd "$root" && sha256sum --quiet --strict --check SHA256SUMS); then
+ echo 'Bundle checksum failed. Extract the archive into a fresh directory.' >&2
+ exit 1
+fi
+model="${MODEL:-./Neutrino-2-Trellis.gguf}"
+model_hash='5fcc2171c2c6ac803b92b3c230434cf41f069fe214894e3435fcc9ada38f795f'
+header_hash='613f7e4cc0ed801e044d4799d017439f74841296e6ed5dbe185fcf580b03b409'
+if [[ "${1:-}" != --version ]]; then
+ if [[ ! -f "$model" || $(stat -Lc '%s' -- "$model") != 5230688960 ]]; then
+  echo 'Set MODEL to the local 5,230,688,960-byte Neutrino-2-Trellis.gguf.' >&2
+  exit 2
+ fi
+ if [[ "${1:-}" = --verify ]]; then
+  if [[ $(sha256sum < "$model" | cut -d' ' -f1) != "$model_hash" ]]; then
+   echo 'GGUF checksum failed.' >&2
+   exit 1
+  fi
+  echo 'Bundle and GGUF checksums matched.'
+  exit 0
+ fi
+ if [[ $(head -c 12023168 -- "$model" | sha256sum | cut -d' ' -f1) != "$header_hash" ]]; then
+  echo 'Check the GGUF header. Run ./neutrino --verify.' >&2
+  exit 1
+ fi
+ model="$(realpath -e -- "$model")"
+fi
+if [[ $(uname -sm) != 'Linux x86_64' ]]; then
+ echo 'This build needs x86-64 Linux.' >&2
+ exit 2
+fi
+for feature in sse4_2 avx avx2 fma f16c; do
+ if ! grep -qw "$feature" /proc/cpuinfo; then
+  echo "This build needs $feature." >&2
+  exit 2
+ fi
+done
+threads="${THREADS:-4}"
+ctx="${CTX:-2048}"
+limit="${LIMIT:-128}"
+for n in "$threads" "$ctx" "$limit"; do
+ if [[ ! "$n" =~ ^[1-9][0-9]{0,5}$ ]]; then echo 'Use positive integers.' >&2; exit 2; fi
+done
+if ((threads > 128 || ctx < 512 || ctx > 131072 || limit >= ctx));then
+ echo 'Use 1–128 threads, 512–131072 positions and a reply limit below CTX.' >&2
+ exit 2
+fi
+cd -- "$bin"
+clean=(env -i "HOME=${HOME:-/nonexistent}" "TERM=${TERM:-dumb}" PATH=/usr/bin:/bin LC_ALL=C.UTF-8
+       HF_HUB_OFFLINE=1 HF_HUB_DISABLE_TELEMETRY=1 "OMP_NUM_THREADS=$threads" OMP_WAIT_POLICY=PASSIVE)
+if [[ "${1:-}" = --version ]];then exec "${clean[@]}" ./llama-cli --version; fi
+args=(--offline -m "$model" -ngl 0 --device none --fit off --no-warmup
+      --no-repack --load-mode mmap -np 1 -c "$ctx" -b 512 -ub 128 -fa on
+      -ctk f16 -ctv f16 -t "$threads" -tb "$threads" --reasoning off
+      --chat-template-kwargs '{"add_generation_prompt":false}')
+if [[ "${1:-}" = --server ]]; then
+ exec "${clean[@]}" ./llama-server "${args[@]}" --host 127.0.0.1 --port 8080 --cache-ram 0 --no-webui
+fi
+if [[ $# = 1 ]]; then
+ exec "${clean[@]}" ./llama-cli "${args[@]}" --simple-io --single-turn --temp 0 --seed 42 -n "$limit" -p "$1"
+fi
+exec "${clean[@]}" ./llama-cli "${args[@]}" -n "$limit"

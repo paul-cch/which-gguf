@@ -6,6 +6,8 @@
 
 Powered by Neutrino, Fermion Research
 
+For Linux x86-64 with AVX2, the [5.23 GB Trellis file](https://huggingface.co/paulccg/Neutrino-2-Trellis) and [custom CPU runtime](packed/) offer a smaller option. [Compare both files at the same context length](https://paul-cch.github.io/which-gguf/neutrino-cpu/) before downloading.
+
 ## Check your machine first
 
 Use [neutrino-fit.pyz](https://github.com/paul-cch/which-gguf/releases/download/neutrino-fit-v1.0.0/neutrino-fit.pyz) with Python 3.10+ and a trusted `llama-fit-params` on your path. Check its [SHA-256](https://github.com/paul-cch/which-gguf/releases/download/neutrino-fit-v1.0.0/SHA256SUMS). The 125 KB archive carries tensor dimensions and types, numbered token placeholders and the original notices. It needs no weights or Python packages.

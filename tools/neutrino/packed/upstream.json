@@ -1,0 +1,27 @@
+{
+  "repo": "danslo/neutrino2-vulkan",
+  "revision": "b2f73316b31148bb974b6c102c0ff1600ea58b9e",
+  "base": "1579b02545274244eb159d204218d8dfab37baf0",
+  "patches": [
+    {
+      "path": "patches/llama.cpp-neutrino2.patch",
+      "blob": "805421839839b922ebeca39f23c8af2594d54c4e",
+      "sha256": "bd3705311ff3a8a4d1f365e0ef5cda9101e1332f7db6939e154a0b8ca9b3ef01"
+    },
+    {
+      "path": "patches/opt-1-merged-ops.patch",
+      "blob": "27236f12403cad4f9ed4f73b02b60b78094fd1c6",
+      "sha256": "fb94e9b51c779c054266c8b73acc56dd03ef35f2f2143d27802c0ebef4c1066f"
+    },
+    {
+      "path": "patches/opt-2-expert-shader.patch",
+      "blob": "6cd49cee01df2b16b535ffaf0cd75c3083ac70b9",
+      "sha256": "51ddb1e5abd9705108dcc6d59cccbd3df4b65918ded680c9270ced9b3038e8bc"
+    },
+    {
+      "path": "patches/opt-3-native-bits.patch",
+      "blob": "352fcae75b3d286ea43bf612ef9dabd915b4c6a7",
+      "sha256": "b0915ba846d119df0ae187a7ebd28300f6d053ad7a05a9215feb70cc66bd0008"
+    }
+  ]
+}

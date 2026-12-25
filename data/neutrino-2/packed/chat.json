@@ -1,0 +1,109 @@
+{
+  "credit": "Powered by Neutrino, Fermion Research",
+  "model": "Neutrino-2 by Fermion Research",
+  "format": "Trellis",
+  "model_sha256": "5fcc2171c2c6ac803b92b3c230434cf41f069fe214894e3435fcc9ada38f795f",
+  "archive_sha256": "e312ec58e9b497160d05183deb51bad8f2deb74790af8ab40c334791da787f8b",
+  "template_and_ids_match": true,
+  "references_sha256": "4f414925dab12dfb1e998a414a3e5fcfb455187eaa13bfff71dbfa6e32168539",
+  "settings": {
+    "threads": 2,
+    "context": 2048,
+    "cache": "f16/f16",
+    "max_tokens": 12,
+    "temperature": 0,
+    "seed": 42,
+    "thinking": false
+  },
+  "results": [
+    {
+      "case": "add",
+      "stream": false,
+      "prompt_tokens": 49,
+      "output_tokens": 3,
+      "finish": "stop",
+      "nonempty": true,
+      "exact": true,
+      "trimmed_answer_sha256": "73475cb40a568e8da8a045ced110137e159f890ac4da883b6b17dc651b3a8049"
+    },
+    {
+      "case": "city",
+      "stream": false,
+      "prompt_tokens": 47,
+      "output_tokens": 3,
+      "finish": "stop",
+      "nonempty": true,
+      "exact": true,
+      "trimmed_answer_sha256": "ec2d191680171ca9603105aa2be38a46228a8e1c75e3ef0383c7ebbd1287110a"
+    },
+    {
+      "case": "copy",
+      "stream": false,
+      "prompt_tokens": 48,
+      "output_tokens": 12,
+      "finish": "length",
+      "nonempty": true,
+      "exact": false,
+      "trimmed_answer_sha256": "e5ec3cfe7ad3e8dc73d0058b51eccee103d53535aeb88f2ad7def36dd05622d5"
+    },
+    {
+      "case": "field",
+      "stream": false,
+      "prompt_tokens": 65,
+      "output_tokens": 3,
+      "finish": "stop",
+      "nonempty": true,
+      "exact": true,
+      "trimmed_answer_sha256": "77d1eefaf7e6e91b0f4d16b77fad6b483e7ba5f66f03ad5a08e64abc783fbc14"
+    },
+    {
+      "case": "history",
+      "stream": false,
+      "prompt_tokens": 58,
+      "output_tokens": 3,
+      "finish": "stop",
+      "nonempty": true,
+      "exact": true,
+      "trimmed_answer_sha256": "5dd272b4f316b776a7b8e3d0894b37e1e42be3d5d3b204b8a5836cc50597a6b1"
+    },
+    {
+      "case": "spanish",
+      "stream": false,
+      "prompt_tokens": 50,
+      "output_tokens": 3,
+      "finish": "stop",
+      "nonempty": true,
+      "exact": true,
+      "trimmed_answer_sha256": "4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce"
+    },
+    {
+      "case": "order",
+      "stream": false,
+      "prompt_tokens": 56,
+      "output_tokens": 3,
+      "finish": "stop",
+      "nonempty": true,
+      "exact": true,
+      "trimmed_answer_sha256": "4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce"
+    },
+    {
+      "case": "stream",
+      "stream": true,
+      "prompt_tokens": 49,
+      "output_tokens": 3,
+      "finish": "stop",
+      "nonempty": true,
+      "exact": true,
+      "trimmed_answer_sha256": "73475cb40a568e8da8a045ced110137e159f890ac4da883b6b17dc651b3a8049"
+    }
+  ],
+  "summary": {
+    "checked": 8,
+    "exact": 7,
+    "reached_limit": [
+      "copy"
+    ],
+    "stream_matches_direct": true
+  },
+  "notes": "Eight requests finished and the server exited cleanly. The original test failed its requirement that every answer stop before the limit. These are the saved results, including the failure."
+}

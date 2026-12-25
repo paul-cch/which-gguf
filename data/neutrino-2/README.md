@@ -6,6 +6,8 @@ These checks cover an independent 18.65 GB conversion of [Neutrino-2 by Fermion 
 
 Powered by Neutrino, Fermion Research
 
+For the [5.23 GB Trellis conversion](https://huggingface.co/paulccg/Neutrino-2-Trellis), see [the separate packed measurements](packed/), [build instructions](../../tools/neutrino/packed/) and [CPU comparison](https://paul-cch.github.io/which-gguf/neutrino-cpu/).
+
 ## What the chat server returned
 
 With `--reasoning off`, the first answer was `42<|end_message|>`. Streaming the same question returned an empty string. Adding `--chat-template-kwargs '{"add_generation_prompt":false}'` gave eight exact matches, including the stream.

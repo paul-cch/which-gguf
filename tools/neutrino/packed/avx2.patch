@@ -1,0 +1,113 @@
+--- a/ggml/src/ggml-cpu/ops.cpp
++++ b/ggml/src/ggml-cpu/ops.cpp
+@@ -1,4 +1,10 @@
+ #include "ops.h"
++
++#if defined(__AVX2__) && defined(__FMA__) && !defined(__AVX512F__)
++#define N2_AVX2
++#include "trellis.h"
++#include "nf.h"
++#endif
+
+ #include "ggml-cpu.h"
+ #include "ggml-impl.h"
+@@ -10179,6 +10185,10 @@
+     }
+
+     float w[576];
++#ifdef N2_AVX2
++    GGML_ASSERT(ggml_nbytes(codebook) == 4096);
++    const int * book = n2::lookup((const int8_t *) codebook->data, n_as == 1);
++#endif
+
+     for (int64_t a = 0; a < n_as; ++a) {
+         if (uses[a].empty()) {
+@@ -10190,12 +10200,39 @@
+         const uint32_t * words   = (const uint32_t *) data->data + first;
+         const float    * scales  = (const float *) scale->data + a*n_rows;
+         GGML_ASSERT(rate >= 4 && rate <= 8);
++        GGML_ASSERT(n_rows % 32 == 0 && n_cols % 576 == 0);
++        GGML_ASSERT(first >= 0 && first + n_rows*n_tiles*n_words <= ggml_nelements(data));
++#ifdef N2_AVX2
++        if (book && uses[a].size() == 1) {
++            const auto [t, u] = uses[a][0];
++            const float * x = rotated + (t*n_b + (n_b == 1 ? 0 : u))*n_cols;
++            float * y = (float *) ((char *) dst->data + t*dst->nb[2] + u*dst->nb[1]);
++            const auto dot = n2::multiply[rate - 4];
++            for (int64_t r = r0; r < r1; ++r) {
++                float sum = 0.0f;
++                for (int64_t j = 0; j < n_tiles; ++j) {
++                    const uint32_t * tile = words + (r/32*n_tiles + j)*n_words*32 + r%32;
++                    sum += dot(tile, book, x + 576*j);
++                }
++                y[r] = sum*scales[r];
++            }
++            continue;
++        }
++#endif
+
+         std::vector<float> sums(uses[a].size());
+         for (int64_t r = r0; r < r1; ++r) {
+             std::fill(sums.begin(), sums.end(), 0.0f);
+             for (int64_t j = 0; j < n_tiles; ++j) {
+-                ggml_tb_decode_tile(words + (r/32*n_tiles + j)*n_words*32 + r%32, rate, (const int8_t *) codebook->data, w);
++                const uint32_t * tile = words + (r/32*n_tiles + j)*n_words*32 + r%32;
++#ifdef N2_AVX2
++                if (book) {
++                    n2::unpack[rate - 4](tile, book, w);
++                } else
++#endif
++                {
++                    ggml_tb_decode_tile(tile, rate, (const int8_t *) codebook->data, w);
++                }
+                 for (size_t i = 0; i < uses[a].size(); ++i) {
+                     const auto [t, u] = uses[a][i];
+                     const float * x = rotated + (t*n_b + (n_b == 1 ? 0 : u))*n_cols;
+@@ -12534,6 +12571,10 @@
+
+     const uint32_t * table = (const uint32_t *) dst->src[1]->data + (bits == 3 ? 0 : bits == 4 ? 64 : 320);
+     const float      norm  = ((const float *) dst->src[1]->data)[1344 + bits - 3];
++    GGML_ASSERT((group == 64 || group == 128) && n_words == 16 + bits*group);
++#ifdef N2_AVX2
++    const n2::centroids centers(table, bits);
++#endif
+
+     for (int64_t r = n_rows*params->ith/params->nth; r < n_rows*(params->ith + 1)/params->nth; ++r) {
+         for (int64_t t = 0; t < dst->ne[1]; ++t) {
+@@ -12543,6 +12584,17 @@
+             const uint32_t * words = (const uint32_t *) data->data + (r/32*n_groups + g)*n_words;
+             const float      scale = GGML_CPU_FP16_TO_FP32(((const ggml_fp16_t *) words)[r%32]);
+
++#ifdef N2_AVX2
++            n2::nf_group nf;
++            const auto * codes = words + 16 + r%32;
++            if (bits == 3) {
++                nf.decode<3>(codes, group, centers);
++            } else if (bits == 4) {
++                nf.decode<4>(codes, group, centers);
++            } else {
++                nf.decode<5>(codes, group, centers);
++            }
++#else
+             int8_t w[128];
+             for (int64_t i = 0; i < group; i += 2) {
+                 const int64_t pos = i*bits;
+@@ -12554,13 +12606,18 @@
+                 w[i]     = (int8_t) (pair & 0xFF);
+                 w[i + 1] = (int8_t) (pair >> 8);
+             }
++#endif
+             for (int64_t t = 0; t < dst->ne[1]; ++t) {
+                 const float  * scales = (const float *) y->data + t*y->ne[0];
+                 const int8_t * values = (const int8_t *) (scales + n_cols/128) + g*group;
++#ifdef N2_AVX2
++                const int32_t sum = nf.dot(values);
++#else
+                 int32_t sum = 0;
+                 for (int64_t i = 0; i < group; ++i) {
+                     sum += w[i]*values[i];
+                 }
++#endif
+                 ((float *) dst->data)[t*n_rows + r] += sum*scale*scales[g*group/128]*norm;
+             }
+         }

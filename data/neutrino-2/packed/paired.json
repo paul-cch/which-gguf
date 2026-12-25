@@ -1,0 +1,355 @@
+{
+  "credit": "Powered by Neutrino, Fermion Research",
+  "model": "Neutrino-2 by Fermion Research",
+  "format": "Trellis",
+  "model_sha256": "5fcc2171c2c6ac803b92b3c230434cf41f069fe214894e3435fcc9ada38f795f",
+  "threads": 2,
+  "vocabulary": 200058,
+  "method": "SHA-256 of every little-endian float32 next-token vector, checked for finite values and argmax. The add run preceded relinking with $ORIGIN. The 32-token copy run uses the extracted package. CPU library file digests differ after relinking.",
+  "cases": {
+    "add": {
+      "prompt_tokens": 49,
+      "equal_steps": 3,
+      "equal_values": 600174,
+      "programs": {
+        "reference": {
+          "cpu_library_sha256": "5966e12586f330c35c26ded10a301cc7f885a32b654640ca857e6d981233dbe8",
+          "profile_sha256": "5848527af64862ec8d253dcceea25674f0f492dd35fd239d2e7839d0ccfadfa0",
+          "input_sha256": "e862fbbc4d9d9d122085a94b87a550156b274d5ae5643dc2ba42ac379852b1b8",
+          "steps": [
+            {
+              "index": 0,
+              "greedy": 68872,
+              "logits_sha256": "a31b25f2fbe0d011d2455c155c9ad84f492a775fd77aad2254547891aaa60138",
+              "stop": false
+            },
+            {
+              "index": 1,
+              "greedy": 200010,
+              "logits_sha256": "cbc8768bfe9c4b70197fc21fbf30872bffa947ae0d0edb5975d33926e14ad1c0",
+              "stop": false
+            },
+            {
+              "index": 2,
+              "greedy": 200006,
+              "logits_sha256": "ac7fc8d9365fd399c9b8b4359f4d336ce9b1135bec918033f60fa153b7dc3816",
+              "stop": true
+            }
+          ]
+        },
+        "avx2": {
+          "cpu_library_sha256": "ca7f07dd65cfa251ffb6c007553a52d79802c7a5ecef426918e9c4db192d7480",
+          "profile_sha256": "5848527af64862ec8d253dcceea25674f0f492dd35fd239d2e7839d0ccfadfa0",
+          "input_sha256": "e862fbbc4d9d9d122085a94b87a550156b274d5ae5643dc2ba42ac379852b1b8",
+          "steps": [
+            {
+              "index": 0,
+              "greedy": 68872,
+              "logits_sha256": "a31b25f2fbe0d011d2455c155c9ad84f492a775fd77aad2254547891aaa60138",
+              "stop": false
+            },
+            {
+              "index": 1,
+              "greedy": 200010,
+              "logits_sha256": "cbc8768bfe9c4b70197fc21fbf30872bffa947ae0d0edb5975d33926e14ad1c0",
+              "stop": false
+            },
+            {
+              "index": 2,
+              "greedy": 200006,
+              "logits_sha256": "ac7fc8d9365fd399c9b8b4359f4d336ce9b1135bec918033f60fa153b7dc3816",
+              "stop": true
+            }
+          ]
+        }
+      }
+    },
+    "copy": {
+      "prompt_tokens": 48,
+      "equal_steps": 12,
+      "equal_values": 2400696,
+      "programs": {
+        "reference": {
+          "cpu_library_sha256": "5966e12586f330c35c26ded10a301cc7f885a32b654640ca857e6d981233dbe8",
+          "profile_sha256": "5848527af64862ec8d253dcceea25674f0f492dd35fd239d2e7839d0ccfadfa0",
+          "input_sha256": "b00cc4039c887e4b742de9fae4562e1de75a702ece495319c3036eb8a28cbf72",
+          "steps": [
+            {
+              "index": 0,
+              "greedy": 40,
+              "logits_sha256": "1fdb1f4ddd65b558155ee22fc29d78ca8529038c586e69e958fe82e3287c8cd3",
+              "stop": false
+            },
+            {
+              "index": 1,
+              "greedy": 149951,
+              "logits_sha256": "3b2d695f20fadb740b882ac9d499d08965c1944fee3794651c3e5a3b83700a69",
+              "stop": false
+            },
+            {
+              "index": 2,
+              "greedy": 23064,
+              "logits_sha256": "4eb113784a9c25c6ebaecce284c96f7fc72f251c0056c77b6ed08cb71aac9fd8",
+              "stop": false
+            },
+            {
+              "index": 3,
+              "greedy": 83,
+              "logits_sha256": "c8c2ab7a6da3dc98568f365a8703dc91b3d42a54058668d3f10b2fa75f3e91a2",
+              "stop": false
+            },
+            {
+              "index": 4,
+              "greedy": 183590,
+              "logits_sha256": "750311cec15c598202ed0ed103cd471205ac5c8d739cfce1afa7035c6c3ea750",
+              "stop": false
+            },
+            {
+              "index": 5,
+              "greedy": 152145,
+              "logits_sha256": "a3f9d5b9b7a09125f8b4d4f2a051c0e0b3c1e16b4769d2d919d3b9e11d429529",
+              "stop": false
+            },
+            {
+              "index": 6,
+              "greedy": 43708,
+              "logits_sha256": "42662dfbc4a33a12986f0e0686281fe15e81ede281b8c95ecf49c6ac615a4159",
+              "stop": false
+            },
+            {
+              "index": 7,
+              "greedy": 3791,
+              "logits_sha256": "3c9d38f7ae00335acf74919c3a3330373469dc1435edec7f1b1db5e2ecfa3584",
+              "stop": false
+            },
+            {
+              "index": 8,
+              "greedy": 150406,
+              "logits_sha256": "f2c938a233b1f209ac25c27931834483c3169a8999e66d4c9cb1f0f8dfcb0775",
+              "stop": false
+            },
+            {
+              "index": 9,
+              "greedy": 149986,
+              "logits_sha256": "48c951458510f490b33d8955b0910458ccd0659b4f9d2b655f4410672ecc519a",
+              "stop": false
+            },
+            {
+              "index": 10,
+              "greedy": 2921,
+              "logits_sha256": "1b7939629bfbfbd8510c214eb3c02226afa9f9c13cae51aa417df7adfd3a98da",
+              "stop": false
+            },
+            {
+              "index": 11,
+              "greedy": 315,
+              "logits_sha256": "e01c1e19a211c300811754566bdbbeefd25ef4f63a8369e23c08690ddf2f156a",
+              "stop": false
+            }
+          ]
+        },
+        "avx2": {
+          "cpu_library_sha256": "8416754eaab4e57d6cef8ae516be08215d316a7eae9b58ca340e1edd60fa5f35",
+          "profile_sha256": "5848527af64862ec8d253dcceea25674f0f492dd35fd239d2e7839d0ccfadfa0",
+          "input_sha256": "6b5f0203bab8e608e1b26ee04be30ab3dbd26632bdef89fceaa124284cc295e2",
+          "steps": [
+            {
+              "index": 0,
+              "greedy": 40,
+              "logits_sha256": "1fdb1f4ddd65b558155ee22fc29d78ca8529038c586e69e958fe82e3287c8cd3",
+              "stop": false
+            },
+            {
+              "index": 1,
+              "greedy": 149951,
+              "logits_sha256": "3b2d695f20fadb740b882ac9d499d08965c1944fee3794651c3e5a3b83700a69",
+              "stop": false
+            },
+            {
+              "index": 2,
+              "greedy": 23064,
+              "logits_sha256": "4eb113784a9c25c6ebaecce284c96f7fc72f251c0056c77b6ed08cb71aac9fd8",
+              "stop": false
+            },
+            {
+              "index": 3,
+              "greedy": 83,
+              "logits_sha256": "c8c2ab7a6da3dc98568f365a8703dc91b3d42a54058668d3f10b2fa75f3e91a2",
+              "stop": false
+            },
+            {
+              "index": 4,
+              "greedy": 183590,
+              "logits_sha256": "750311cec15c598202ed0ed103cd471205ac5c8d739cfce1afa7035c6c3ea750",
+              "stop": false
+            },
+            {
+              "index": 5,
+              "greedy": 152145,
+              "logits_sha256": "a3f9d5b9b7a09125f8b4d4f2a051c0e0b3c1e16b4769d2d919d3b9e11d429529",
+              "stop": false
+            },
+            {
+              "index": 6,
+              "greedy": 43708,
+              "logits_sha256": "42662dfbc4a33a12986f0e0686281fe15e81ede281b8c95ecf49c6ac615a4159",
+              "stop": false
+            },
+            {
+              "index": 7,
+              "greedy": 3791,
+              "logits_sha256": "3c9d38f7ae00335acf74919c3a3330373469dc1435edec7f1b1db5e2ecfa3584",
+              "stop": false
+            },
+            {
+              "index": 8,
+              "greedy": 150406,
+              "logits_sha256": "f2c938a233b1f209ac25c27931834483c3169a8999e66d4c9cb1f0f8dfcb0775",
+              "stop": false
+            },
+            {
+              "index": 9,
+              "greedy": 149986,
+              "logits_sha256": "48c951458510f490b33d8955b0910458ccd0659b4f9d2b655f4410672ecc519a",
+              "stop": false
+            },
+            {
+              "index": 10,
+              "greedy": 2921,
+              "logits_sha256": "1b7939629bfbfbd8510c214eb3c02226afa9f9c13cae51aa417df7adfd3a98da",
+              "stop": false
+            },
+            {
+              "index": 11,
+              "greedy": 315,
+              "logits_sha256": "e01c1e19a211c300811754566bdbbeefd25ef4f63a8369e23c08690ddf2f156a",
+              "stop": false
+            },
+            {
+              "index": 12,
+              "greedy": 11,
+              "logits_sha256": "ed318ff25198248dd5c801dee2652e3561f5a62147bf66702fd32797d725c9f0",
+              "stop": false
+            },
+            {
+              "index": 13,
+              "greedy": 150022,
+              "logits_sha256": "a09c64cf35a1ae1b345538fed5270bca24a49b34a1d60fe97c8f0824d922243a",
+              "stop": false
+            },
+            {
+              "index": 14,
+              "greedy": 149904,
+              "logits_sha256": "b036c15a91fb0ac947360bdad202a66975d52df4c9d5fc568b3229e7d3fb8d52",
+              "stop": false
+            },
+            {
+              "index": 15,
+              "greedy": 149951,
+              "logits_sha256": "ef6fcdfe6d7892ffe79111d1d3af09e6c4b48a514498666414745cfd8a7c80d2",
+              "stop": false
+            },
+            {
+              "index": 16,
+              "greedy": 195539,
+              "logits_sha256": "cf8d2b8f8b4091abbb05e702bfcb491f23a836b7fa4f34b8c8a53243f88ecec6",
+              "stop": false
+            },
+            {
+              "index": 17,
+              "greedy": 149876,
+              "logits_sha256": "21d1232ee4094e9f08bd3b6e75e6838c84e7d3ac73aebe78b0a9223b0f2611ba",
+              "stop": false
+            },
+            {
+              "index": 18,
+              "greedy": 151500,
+              "logits_sha256": "ed2f780e444c409067e8007b5d9e9a845641f111a1b298121d33ea97df73d486",
+              "stop": false
+            },
+            {
+              "index": 19,
+              "greedy": 25,
+              "logits_sha256": "83c0431da897559677537f5772357f2a0245b507d9028ce26cdac848e0ff0508",
+              "stop": false
+            },
+            {
+              "index": 20,
+              "greedy": 149921,
+              "logits_sha256": "27dbe783d555f9cd2beca97144a34781089d7c2fc0caabdd7434322e964eb905",
+              "stop": false
+            },
+            {
+              "index": 21,
+              "greedy": 156090,
+              "logits_sha256": "089c42fd6618372ab4ada820b439bc7f2e42bad9e92ce12ccb523d4d1b948b5f",
+              "stop": false
+            },
+            {
+              "index": 22,
+              "greedy": 149882,
+              "logits_sha256": "4aa086442d50eea75e05763a4ffc0ac798433a04d2719d89c804636858d0e93d",
+              "stop": false
+            },
+            {
+              "index": 23,
+              "greedy": 149895,
+              "logits_sha256": "e44eb77daa4c2da753b973dc407910d94c2fdb2343f420b207ca0f0fc31bb9ca",
+              "stop": false
+            },
+            {
+              "index": 24,
+              "greedy": 149878,
+              "logits_sha256": "10af6dc78fd62c222f7f7914367abd46b4f180d66c54f88a123655d614f7abf8",
+              "stop": false
+            },
+            {
+              "index": 25,
+              "greedy": 150921,
+              "logits_sha256": "8b69e02f18a1fe377b76c09474b93b8e4a1831008beb7c1f1128e372939d6bdb",
+              "stop": false
+            },
+            {
+              "index": 26,
+              "greedy": 11,
+              "logits_sha256": "060d08956aa49f26b535dc4eac470c5c2a099b35db32221ac68b113758ae11a7",
+              "stop": false
+            },
+            {
+              "index": 27,
+              "greedy": 150146,
+              "logits_sha256": "145dcdd067ef1fb90a5f49fcd334a8c9585c0354151bf75eaf207f9b3e710771",
+              "stop": false
+            },
+            {
+              "index": 28,
+              "greedy": 3626,
+              "logits_sha256": "42c75c2b1cda7b2638ba6fa5ad39faa8556495ece5456c9f9b00fce81ac7344e",
+              "stop": false
+            },
+            {
+              "index": 29,
+              "greedy": 84812,
+              "logits_sha256": "7e69597e58a954b840133509eea5c2b4ecbd1adea260a018a8d17d03d83bb6ff",
+              "stop": false
+            },
+            {
+              "index": 30,
+              "greedy": 149918,
+              "logits_sha256": "8c9a34f0d75670905056d068baa3352fdd28f0d448dfa9594fc3f5c102ac1878",
+              "stop": false
+            },
+            {
+              "index": 31,
+              "greedy": 173720,
+              "logits_sha256": "d11f3903785a41b2b3c5f85ea2db02f074008a5ab7b4db98b203b03e77246e2e",
+              "stop": false
+            }
+          ]
+        }
+      }
+    }
+  },
+  "paired_steps": 15,
+  "compared_logits": 3000870
+}

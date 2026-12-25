@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Neutrino-2 on CPU · 5.23 GB Trellis or 18.65 GB Q5_0?</title>
+  <meta name="description" content="Check both Neutrino-2 downloads against your Linux PC’s available RAM. Compare 126 llama.cpp plans from 2K to 128K, get the right runtime and copy a command.">
+  <meta name="theme-color" content="#113c36">
+  <link rel="canonical" href="https://paul-cch.github.io/which-gguf/neutrino-cpu/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Which Neutrino-2 fits on a Linux CPU?">
+  <meta property="og:description" content="5.23 GB with a custom build or 18.65 GB with stock llama.cpp. Check your RAM before downloading either one.">
+  <meta property="og:image" content="https://paul-cch.github.io/which-gguf/neutrino-cpu/cover.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="cpu.css">
+  <script defer src="rows.js"></script>
+  <script defer src="cpu.js"></script>
+</head>
+<body>
+<header class="wrap masthead">
+  <a class="brand" href="../index.html"><img src="../icon.svg" width="38" height="38" alt="">Which GGUF?</a>
+  <nav aria-label="Project">
+    <a class="quiet" href="https://paul-cch.github.io/which-gguf/neutrino-2/">GPU planner</a>
+    <a class="outline" href="https://github.com/paul-cch/which-gguf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.5 2.9 6.1 6.7.9-4.9 4.7 1.2 6.8-5.9-3.2-6 3.2 1.2-6.8-4.9-4.7 6.8-.9z"/></svg>Star on GitHub</a>
+  </nav>
+</header>
+<main class="wrap">
+  <div class="top">
+    <div>
+      <p class="eyebrow">Linux · x86-64 · CPU</p>
+      <h1>Which Neutrino-2 fits?</h1>
+      <p>Two GGUFs of <a href="https://huggingface.co/FermionResearch/Neutrino-2">Neutrino-2 by Fermion Research</a>. The smaller file needs a custom build.</p>
+    </div>
+    <a id="offline" class="outline" href="https://github.com/paul-cch/which-gguf/releases/download/neutrino-cpu-v1.0.0/neutrino-cpu.html" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Save offline</a>
+  </div>
+  <noscript><p class="note">Enable JavaScript to change settings. At 8K with F16, the Trellis estimate is 5,639 MiB and the Q5_0 estimate is 18,430 MiB. <a href="#files">Get the right runtime</a>.</p></noscript>
+  <div id="calculator" hidden>
+    <section class="layout" aria-label="Compare CPU memory">
+      <div class="settings">
+        <h2>Your settings</h2>
+        <label for="ram">Available RAM in GiB</label>
+        <input id="ram" type="number" min="0.01" max="4096" value="6" step="any" inputmode="decimal" aria-describedby="hint">
+        <p id="hint">Leave room for your OS, apps and the runtime first.</p>
+        <label for="ctx">Context tokens</label>
+        <select id="ctx">
+          <option value="2048">2K · 2,048</option>
+          <option value="4096">4K · 4,096</option>
+          <option value="8192" selected>8K · 8,192</option>
+          <option value="16384">16K · 16,384</option>
+          <option value="32768">32K · 32,768</option>
+          <option value="65536">64K · 65,536</option>
+          <option value="131072">128K · 131,072</option>
+        </select>
+        <div class="pair">
+          <label>KV keys<select id="key"><option value="f16">F16</option><option value="q8_0">Q8_0</option><option value="q4_0">Q4_0</option></select></label>
+          <label>KV values<select id="val"><option value="f16">F16</option><option value="q8_0">Q8_0</option><option value="q4_0">Q4_0</option></select></label>
+        </div>
+        <button id="reset" type="button">Reset settings</button>
+      </div>
+      <div class="plot">
+        <div class="plot-title"><h2>Estimated RAM</h2><a href="#method">How I checked</a></div>
+        <div id="bars"></div>
+        <div class="keys" aria-hidden="true">
+          <span><i></i>Weights</span><span><i></i>KV cache</span><span><i></i>Compute</span><span><i></i>Available</span>
+        </div>
+        <p id="finding" role="status"></p>
+        <div class="actions">
+          <button type="button" class="outline" id="share">Copy settings link</button>
+          <button type="button" class="outline" id="csv">Save all 126 plans</button>
+          <span role="status" id="saved"></span>
+        </div>
+      </div>
+    </section>
+    <section class="guide" id="commands" aria-labelledby="cmd-title">
+      <div class="cmd-heading">
+        <h2 id="cmd-title">Run a local file</h2>
+        <div class="pick" role="group" aria-label="Choose a command">
+          <button type="button" id="pick-packed" aria-pressed="true">Trellis</button>
+          <button type="button" id="pick-stock" aria-pressed="false">Q5_0</button>
+        </div>
+      </div>
+      <p id="instruction"></p>
+      <div class="shell"><code id="command"></code><button type="button" id="copy">Copy command</button></div>
+      <div class="below"><a id="download" href="#files">Get the model</a><span role="status" id="copied"></span></div>
+    </section>
+  </div>
+  <section id="files">
+    <h2>Get the right runtime</h2>
+    <p>Read the <a href="https://huggingface.co/FermionResearch/Neutrino-2/blob/8b242b071c7ff77d34a57c42deb4450d36ce7c27/LICENSE.md">Fermion Community License 1.1</a> first. These are independent conversions.</p>
+    <div class="versions">
+      <article>
+        <h3><span>Trellis</span>5.23 GB</h3>
+        <p><strong>Custom build only.</strong> The Linux package needs AVX2, FMA, F16C and SSE4.2. Verify the archive checksum before extracting, then run <code>./neutrino --version</code> before downloading the weights.</p>
+        <p><a href="https://huggingface.co/paulccg/Neutrino-2-Trellis">Trellis model</a> · <a href="https://github.com/paul-cch/which-gguf/releases/tag/neutrino-cpu-v1.0.0">Linux build and checksums</a></p>
+      </article>
+      <article>
+        <h3><span>Q5_0</span>18.65 GB</h3>
+        <p><strong>Stock llama.cpp b13638.</strong> This file expands the packed weights to standard types. It also works with the <a href="https://paul-cch.github.io/which-gguf/neutrino-2/#local">GPU offload planner</a>. I haven’t tested CUDA inference.</p>
+        <p><a href="https://huggingface.co/paulccg/Neutrino-2-GGUF">Q5_0 model</a> · <a href="https://github.com/ggml-org/llama.cpp/releases/tag/b13638">Stock build</a></p>
+      </article>
+    </div>
+  </section>
+  <section id="method" class="details">
+    <h2>How I checked</h2>
+    <p>I ran <code>llama-fit-params</code> on both full files with two threads, flash attention, one slot and a 512-token batch with 128-token microbatches. I checked the weight and cache columns against byte counts from the llama.cpp C API. The CLI planner can reserve more output space than a single chat needs.</p>
+    <p>Both files use the same number of context bytes in all 63 matched settings. The planner rounds each column down to whole MiB. A total can be up to 2 MiB above the sum of the displayed parts. I reserve 1 MiB per plan for rounding. Here 1K means 1,024 tokens. Allow extra room for loading, tokenizer data and other allocations.</p>
+    <p>In eight short Linux CPU chat checks at 2K with F16, Q5_0 returned all eight expected strings. Trellis returned seven. It refused to copy a four-character string and reached the 12-token limit. I confirmed the refusal with a 32-token limit. The custom AVX2 and reference builds produced identical scores for every possible next token at all 12 original steps. One of the eight checks repeated the addition question with streaming. I haven’t tested long-context accuracy or how the other cache formats affect these answers.</p>
+    <p><a href="https://github.com/paul-cch/which-gguf/tree/neutrino-cpu-v1.0.0/data/neutrino-2/packed">Measurements</a> · <a href="https://github.com/paul-cch/which-gguf/tree/neutrino-cpu-v1.0.0/tools/neutrino/packed">Reproduce the tests</a> · <a href="https://github.com/danslo/neutrino2-vulkan/tree/b2f73316b31148bb974b6c102c0ff1600ea58b9e">Daniel Oliveira’s original patches</a></p>
+  </section>
+  <footer><span>Powered by Neutrino, Fermion Research</span><a href="https://huggingface.co/spaces/paulccg/which-gguf">Which GGUF? on Hugging Face</a></footer>
+</main>
+</body>
+</html>
