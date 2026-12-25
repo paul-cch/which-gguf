@@ -110,6 +110,8 @@ Send the model ID returned by `/v1/models`. Supply any history with each request
 
 [Version 0.2.0 results](../../../data/puli-api-v0.2.0.json) record direct and streamed requests against the compact 1.5, GGUF 1.5, compact 1.0 and in-memory 1.0 layouts. The test asks for 17 + 25 twice and then supplies a short history about Italy before asking “And Japan?” It checks usage counts, credits, missing-key rejection and unsupported tools. These two questions test the interface. They cannot establish general model quality.
 
+I repeated [the three compact 1.5 requests](../../../data/puli-1.5-api-compact-v0.3.1.json) with CPU runner 0.3.1 and [Loyal’s updated download](https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B/tree/0a1513241ed08e53fcc3e6695f7bb0b69249c4a4). The API returned 42 with and without streaming, then Tokyo on the question with history. Authentication checks passed. The server opens the answer channel directly, as in the [short retrieval test](../#short-retrieval-test).
+
 For both releases we compared native and llama.cpp token IDs on ten inputs including Unicode and conversation history. The 1.0 API now supplies the same date to both engines. For 1.0 GGUF and the mapped layout, the [earlier nine requests](../../../data/puli-api.json) used version 0.1.0. We did not repeat generation on those two layouts with 0.2.0.
 
 Run the same checks against a running server. Inspect `matched`, `stream_matches_direct` and `checked_auth` in the printed JSON. The checker tests authentication only when you set a key.

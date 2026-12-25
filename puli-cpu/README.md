@@ -26,7 +26,7 @@ uvx --python 3.12 --from "$wheel" puli-cpu --release 1.5 --model-dir ./Puli1.5 -
 2. **Leave off `--compact` for repeated use with more RAM.** The runner unpacks the same codes once into an AVX2 layout in memory. Both paths use the same tokenizer and arithmetic. Use `--precise` to reduce activation rounding error.
 3. **Select the version for downloads and cached runs.** Use `--release 1.5` for Puli 1.5. The default is 1.0. With an existing `--model-dir`, the runner can identify either release from its checksum list. An explicit choice must match. Each release has its own pinned files and cache. The older `--mapped` download only works with Puli 1.0.
 
-Puli 1.5 uses `reasoning_effort` in its chat template. The runner requests low effort and opens the answer channel directly. Use `--think low` to allow a separate reasoning step. Interactive mode caches only the fixed prompt prefix. Each input starts a new conversation. The limit is 8,192 tokens including the template and reply.
+Puli 1.5 uses `reasoning_effort` in its chat template. The runner requests low effort and opens the answer channel directly. Use `--think low` to allow a separate reasoning step. Thinking counts toward `--max-tokens`. In [one short copying test](../tools/puli/#short-retrieval-test) the default returned all three codes in nine tokens. With `--think low` the model used all 96 allowed tokens and returned none. Interactive mode caches only the fixed prompt prefix. Each input starts a new conversation. The limit is 8,192 tokens including the template and reply.
 
 [Rebuild the GGUF](../tools/puli/) · [Star Which GGUF?](https://github.com/paul-cch/which-gguf) to find the runner, test scripts and hardware guides again.
 

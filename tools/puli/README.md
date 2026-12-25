@@ -139,14 +139,25 @@ All eight outputs were nonempty and stopped. Seven matched after normalization. 
 
 ## Short retrieval test
 
-**Powered by Loyal Puli 1.5 by [Loyal](https://loyal.ai)** with quantized activations. On one [512-token prompt](context/long.md), the compact CPU runner returned **none of the three requested codes**. It used the whole allowance of 96 output tokens, including any thinking. [See the score and run settings](../../data/puli-1.5-retrieval-512.json). This test used greedy decoding, two threads, a 1,776 MiB memory limit and a 64 MiB swap limit. The answer may depend on the prompt, decoding mode and token budget. We didn’t run the 500K or 1M prompts on this model.
+**Powered by Loyal Puli 1.5 by [Loyal](https://loyal.ai)** with quantized activations. I asked the compact CPU runner to copy three six-digit codes from a [31-row register](context/long.md#try-a-prompt). With a 96-token reply limit, the default command got all three right in order. With `--think low`, the model used the entire budget and returned none of them.
 
-Install [CPU runner 0.3.1](../../puli-cpu/), review the [terms](../../puli-cpu/#start-with-the-698-gb-puli-15-download) and [verify the prompt kit](context/long.md). Run from the folder containing `Puli1.5` and `puli-context.pyz`. The CPU runner inserts the current date into the template. We ran this on 25 December 2026.
+| CPU runner 0.3.1 | Input tokens | Generated tokens | Codes found | Exact answer |
+|---|---:|---:|---:|---|
+| [Default](../../data/puli-1.5-retrieval-direct.json) | 515 | 9 | 3 of 3 | Yes |
+| [`--think low`](../../data/puli-1.5-retrieval-512.json) | 512 | 96 | 0 of 3 | No |
+
+Both runs used the same question, weights, greedy decoding and low effort. I checked the input token IDs. The default [appends three tokens](../../puli-cpu/puli_cpu/cli.py#L88-L89) that start the visible answer. With `--think low`, the model can spend some of its reply budget thinking first.
+
+This is one short question with two templates. It tells us nothing about retrieval at 500K or 1M tokens. Both runs used two CPU threads, a 1,776 MiB memory limit and a 64 MiB swap limit. Including startup, the default took 25 minutes 44 seconds and the other run took 99 minutes 14 seconds. These timings include other work on the same host.
+
+Install [CPU runner 0.3.1](../../puli-cpu/), review the [terms](../../puli-cpu/#start-with-the-698-gb-puli-15-download) and [verify the prompt kit](context/long.md). Run from the folder containing `Puli1.5` and `puli-context.pyz`. The CPU runner inserts the current date into the template. We ran this on 25 December 2026. Use `512` when scoring both files. It identifies the question before the runner adds the three tokens.
 
 ```sh
 python3 -I puli-context.pyz 512 --save puli-512.txt
-puli-cpu --model-dir Puli1.5 --compact --threads 2 --think low --max-tokens 96 - < puli-512.txt > answer.txt
-python3 -I puli-context.pyz 512 --score answer.txt
+puli-cpu --model-dir Puli1.5 --compact --threads 2 --max-tokens 96 - < puli-512.txt > direct.txt
+python3 -I puli-context.pyz 512 --score direct.txt
+puli-cpu --model-dir Puli1.5 --compact --threads 2 --think low --max-tokens 96 - < puli-512.txt > low.txt
+python3 -I puli-context.pyz 512 --score low.txt
 ```
 
 ## Compare the packed and repacked CPU paths

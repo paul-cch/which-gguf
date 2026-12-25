@@ -1,0 +1,45 @@
+{
+  "check_sha256": "f93dc72ac9b9f37598e8aeb40b0f98941616646ee7fdb103dcbc0366b5b90e23",
+  "checked_auth": true,
+  "context": 8192,
+  "cpu_version": "0.3.1",
+  "credit": "Powered by Loyal Puli 1.5 by Loyal (https://loyal.ai). Which GGUF? CPU runner, with AVX2 packing and activation quantization.",
+  "elapsed_seconds": 1101.902,
+  "layout": "compact",
+  "memory_limit": 2202009600,
+  "memory_peak": null,
+  "model": "loyal-puli-1.5-30b",
+  "peak_process_kib": 2112280,
+  "results": [
+    {
+      "case": "addition",
+      "completion": 2,
+      "matched": true,
+      "prompt": 169,
+      "reason": "stop",
+      "stream": false
+    },
+    {
+      "case": "addition",
+      "completion": 2,
+      "matched": true,
+      "prompt": 169,
+      "reason": "stop",
+      "stream": true
+    },
+    {
+      "case": "history",
+      "completion": 2,
+      "matched": true,
+      "prompt": 182,
+      "reason": "stop",
+      "stream": true
+    }
+  ],
+  "revision": "0a1513241ed08e53fcc3e6695f7bb0b69249c4a4",
+  "sha256": "b27d7733580cb7452b165b67a8d9902bf60a702de79f28b87f89689cefdcba9f",
+  "startup_seconds": 486.465,
+  "stream_matches_direct": true,
+  "swap_limit": 67108864,
+  "threads": 2
+}

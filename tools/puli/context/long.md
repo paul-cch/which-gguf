@@ -45,6 +45,8 @@ python3 -I puli-context.pyz 500000 --save puli-500000.txt
 
 Choose `512`, `2048`, `130560`, `500000`, `1000000` or `1048064`. At 1M the register has 99,980 rows. The target lines start at token offsets 50,156, 500,064 and 949,963. The counts include Loyal’s low-effort template. A different tokenizer, template, date or application wrapper can change the input length. Check the actual count and make sure the application has not shortened the prompt.
 
+[Try the 512-token case on CPU](../#short-retrieval-test). With a 96-token reply limit the default command found all three codes in nine tokens. The same question with `--think low` used all 96 and found none. The default adds three tokens to start the answer. We haven’t run the long prompts through the model.
+
 Put just the final answer in `answer.txt` and match the length you used.
 
 ```sh

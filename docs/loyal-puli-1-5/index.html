@@ -175,7 +175,7 @@
     </div>
     <p>With the default <code>--prefill 1024</code>, the runner processes the first half of each 2,048-token block again. <strong>Use <code>--prefill 2048</code> if memory permits.</strong> It removed that extra work in every trace. I counted the extra positions. I didn’t measure speed.</p>
     <h3>Can it find three codes?</h3>
-    <p>Test the beginning, middle and end of a synthetic register. The kit makes six fixed prompts and scores a plain answer locally. Saving a prompt needs Python 3.11+ and no model. Running the packed test needs the full checkpoint and a compatible NVIDIA GPU.</p>
+    <p>Test the beginning, middle and end of a synthetic register. The kit makes six fixed prompts and scores a plain answer locally. Saving a prompt needs Python 3.11+ and no model. The long test needs the full checkpoint and a compatible NVIDIA GPU. You can <a href="#retrieval">try the shortest case on CPU</a>.</p>
     <div class="buttons"><a class="primary" href="https://github.com/paul-cch/which-gguf/releases/download/puli-cuda-v0.3.0/puli-context.pyz">Download test kit · 17 KB</a><a href="https://github.com/paul-cch/which-gguf/blob/puli-cuda-v0.3.0/tools/puli/context/long.md">Instructions, checksum and results ↗</a></div>
     <div id="sample-tools" hidden>
       <label for="sample">Save one test prompt</label>
@@ -192,9 +192,9 @@
   <section class="evidence" aria-labelledby="proof">
     <h2 id="proof">What ran on a CPU?</h2>
     <p><strong>Packed weights.</strong> I asked the model to add 17 and 25 and name Japan’s capital. It got both right. Under a 2,100 MiB memory limit, checking files, loading and answering took <strong>598.9 seconds</strong>. Compact mode can keep working by rereading weights from disk. Leave enough RAM for the weights if you want to chat.</p>
-    <p><strong>Three codes in a register.</strong> On one 512-token input, the packed CPU runner used all 96 allowed output tokens and returned none of the requested codes. I used <code>--think low</code>. <a href="https://github.com/paul-cch/which-gguf/tree/puli-cpu-v0.3.1/tools/puli#short-retrieval-test">Reproduce this short test</a>.</p>
+    <p id="retrieval"><strong>Three codes in a register.</strong> The default CPU command found all three codes in order in <strong>9 tokens</strong>. With <code>--think low</code>, it used all 96 allowed tokens and found none. I used the same question both times. The default adds three tokens to the 512-token input to start the answer. <a href="https://github.com/paul-cch/which-gguf/tree/main/tools/puli#short-retrieval-test">Run both versions</a>.</p>
     <p><strong>Which GGUF? Q4_K_M.</strong> All eight short prompts produced answers in llama.cpp b13638. The model got seven right and missed a request to copy <code>K7Q9</code>. I used a 2K context, a shared prefix, greedy decoding and the direct answer channel. Those checks cover short answers on a Linux CPU. I haven’t tested a Mac or GPU.</p>
-    <p><strong>Local API.</strong> I tested the original weights and GGUF with the <a href="https://github.com/paul-cch/which-gguf/releases/tag/puli-api-v0.2.0">same server</a>. Both returned 42 directly and by stream, then Tokyo in a conversation with history. <a href="https://github.com/paul-cch/which-gguf/blob/puli-api-v0.2.0/data/puli-api-v0.2.0.json">See the request results</a>.</p>
+    <p><strong>Local API.</strong> I tested the original weights and GGUF with the <a href="https://github.com/paul-cch/which-gguf/releases/tag/puli-api-v0.2.0">same server</a>. Both returned 42 directly and by stream, then Tokyo in a conversation with history. <a href="https://github.com/paul-cch/which-gguf/blob/puli-api-v0.2.0/data/puli-api-v0.2.0.json">See the request results</a> and the <a href="https://github.com/paul-cch/which-gguf/blob/main/data/puli-1.5-api-compact-v0.3.1.json">retest with CPU runner 0.3.1</a>.</p>
     <ul class="checks" id="checks" aria-label="Eight GGUF prompt results" hidden></ul>
     <details>
       <summary>Why is the GGUF larger?</summary>
