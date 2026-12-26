@@ -7,12 +7,13 @@
   <meta name="theme-color" content="#103c37">
   <meta name="referrer" content="no-referrer">
   <title>KV Choices · Which answers change with a smaller KV cache?</title>
-  <meta name="description" content="See how many answers changed on 13 GGUF files across 1,267 WinoGrande questions. Compare F16, Q8 and Q4 or open a mixed KV cache result locally.">
+  <meta name="description" content="Try Q8 keys with Q4 values, then swap them. See which answers changed on 1,267 WinoGrande questions with identical GGUF weights. Open local results offline.">
   <link rel="canonical" href="https://paul-cch.github.io/which-gguf/kv-choices/">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Qwen4 changed 111 answers. Its score fell by 17.">
-  <meta property="og:description" content="Explore 1,267 paired choices and compare F16, Q8 and Q4 KV caches. Open your own results offline.">
+  <meta property="og:title" content="Q8 keys or Q8 values? Qwen4 changed 99 answers.">
+  <meta property="og:description" content="Changing which side of the cache got Q8 cost Qwen4 19 correct answers. Compare 14 GGUF builds on the same 1,267 questions.">
   <meta property="og:image" content="https://paul-cch.github.io/which-gguf/kv-choices/preview.png">
+  <meta property="og:image:alt" content="Qwen4 went from 921 to 902 right on 1,267 questions as KV memory fell from 21.56 to 19.06 MiB. It gained 40 correct answers and lost 59.">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/svg+xml" href="../icon.svg">
   <link rel="stylesheet" href="style.css">
@@ -41,12 +42,20 @@
     <noscript>
       <section class="panel">
         <h2>Qwen4 35B A3B · UD-IQ2_XXS</h2>
-        <p>On 1,267 WinoGrande questions, F16 got 910 right. Q8 got 898 right and changed 100 answers, gaining 44 and losing 56. Q4 got 893 right and changed 111 answers, gaining 47 and losing 64.</p>
+        <p>On 1,267 WinoGrande questions, Q8 keys and Q4 values got 921 right. Q4 keys and Q8 values got 902 right. Moving Q8 to the values changed 99 answers, gaining 40 and losing 59. The reported KV buffers fell from 21.56 to 19.06 MiB.</p>
+        <p>With the same precision on both sides, F16 got 910 right. Q8 got 898 right and changed 100 answers, gaining 44 and losing 56. Q4 got 893 right and changed 111 answers, gaining 47 and losing 64.</p>
         <p>Running F16 one sentence at a time changed 2 of the first 24 answers. These results depend on how the CPU processes a batch. Turn on JavaScript to inspect individual rows or <a href="summary.csv" download="kv-choices.csv">download the results</a>.</p>
       </section>
     </noscript>
     <p id="error" class="notice" hidden role="alert"></p>
     <div id="start" hidden>
+      <div id="regime" hidden>
+        <div class="tabs" role="group" aria-label="Cache test with the same weights">
+          <button type="button" id="uniform" aria-pressed="true">Same precision</button>
+          <button type="button" id="mixed" aria-pressed="false">Mix Q8 and Q4</button>
+        </div>
+        <p id="switch-note"></p>
+      </div>
       <div class="bar">
         <div class="model-select">
           <label for="model">Model and weights</label>
@@ -97,7 +106,7 @@
         </div>
       </section>
       <div id="copied" role="status"></div>
-      <div class="context"><p id="control"></p><a href="#method">How we scored this</a></div>
+      <div class="context"><p id="control"></p><button type="button" class="plain" id="save-map" hidden>Save map as PNG ↓</button><a href="#method">How we scored this</a></div>
       <details class="panel" id="overview">
         <summary>Compare full runs <span id="all-label"></span></summary>
         <div class="section-top">
@@ -114,7 +123,7 @@
         </div>
         <p class="note">Each bar spans 1,267 questions. Select a file to see its answers.</p>
         <div id="models"></div>
-        <p class="note">Each row compares caches on one GGUF. The same questions recur in every row. The smaller models often score near chance. Qwen4 uses four CPU threads and the others use two.</p>
+        <p class="note">Each row compares caches on one GGUF. The same questions recur in every row. The smaller models often score near chance. We used four CPU threads for Qwen4 and Muse Glimmer, and two for the smaller models.</p>
       </details>
       <section class="panel" id="detail" aria-labelledby="question-title">
         <div class="section-top">
@@ -180,7 +189,7 @@
       </section>
       <section class="panel" aria-labelledby="score-title">
         <div class="section-top">
-          <h2 id="score-title">All three caches</h2>
+          <h2 id="score-title">Scores in this test</h2>
           <a id="report" href="https://github.com/paul-cch/which-gguf/tree/main/data">Original report <span aria-hidden="true">↗</span></a>
         </div>
         <div class="table-wrap" role="region" aria-label="Score table" tabindex="0">
@@ -199,13 +208,17 @@
       <h2 id="method-title">How to read this test</h2>
       <p><strong>One blank, two choices.</strong> The scorer fills the blank both ways and asks which makes the ending more likely. It scores the same ending tokens in both sentences. The first option wins an exact tie. The answer key stays out of the model.</p>
       <p><strong>A lost answer</strong> went from correct to wrong when we changed the cache. A gain went the other way. The weights stay fixed within each run. Q4 and Q8 mean Q4_0 and Q8_0 for both keys and values. With <a href="https://github.com/paul-cch/which-gguf/blob/main/tools/cache_study/choices-mixed.md">mixed precision</a>, K8 V4 means Q8 keys and Q4 values. K4 V8 reverses them.</p>
+      <p><strong>Same memory, different answers.</strong> On <a href="#model=mixed-qwen25-05-q3&amp;cache=pair">Qwen2.5 0.5B Q3_K_M</a>, both mixed caches took 9.75 MiB. Switching from Q8 keys to Q8 values changed 510 choices. The model gained 221 correct answers and lost 289. On Qwen3.5 0.8B the <a href="#model=mixed-qwen35-08-q3&amp;cache=pair&amp;with=mixed-qwen35-08-q4">two weight files favored different settings</a>. Each test includes a separate F16 run.</p>
+      <p><strong>What about larger models?</strong> Moving Q8 from keys to values cost <a href="#model=mixed-qwen4&amp;cache=pair">Qwen4</a> 19 correct answers. Its KV buffers fell from 21.56 to 19.06 MiB. <a href="#model=mixed-glimmer&amp;cache=pair">Muse Glimmer</a> gained eight at the same KV size. We <a href="https://github.com/paul-cch/which-gguf/blob/main/tools/cache_study/choices-mixed.md#controls-and-restarts">resumed both Glimmer runs</a> after timeouts.</p>
       <p><strong>Batching matters.</strong> The full run splits 1,267 rows into six groups, one for each order of the three caches. It uses up to eight 256-token sequences and repeats the first 24 rows one sentence at a time with F16. On Qwen4 we also <a href="https://paul-cch.github.io/which-gguf/kv-choices/batch/">scored all 1,267 one at a time</a>. With one slot, F16 and Q4 both got 903 right. The quick check groups the first 48 differently. Use it to test the setup.</p>
       <p><strong>Scope.</strong> These are short English questions on a Linux CPU with llama.cpp b13638. The results can change on a different build or GPU. They tell us little about long chats, coding or NVFP4. Models may have seen these questions in training.</p>
       <p id="privacy"><strong>Open your results locally.</strong> Save a report with <code>--out result.json</code> in <a href="https://github.com/paul-cch/which-gguf/releases/tag/kv-choices-v1.1.0">KV Choices 1.1</a>. Add <code>--mixed</code> to compare Q8 keys with Q8 values on the same file. Open the JSON here. Results from 1.0 still work. Your files stay in this tab. The reader checks the format and the arithmetic. It can’t verify how you ran the model.</p>
       <div class="actions">
         <a href="summary.csv" download="kv-choices.csv">All example scores</a>
-        <a href="https://huggingface.co/datasets/paulccg/which-gguf/viewer/kv_choices/test">Small models by question</a>
-        <a id="offline" href="https://github.com/paul-cch/which-gguf/releases/tag/kv-choices-viewer-v1.1.0">Offline reader</a>
+        <a href="https://huggingface.co/datasets/paulccg/which-gguf/viewer/kv_choices/test">Uniform caches by question</a>
+        <a href="https://paul-cch.github.io/which-gguf/data/#example=keys">Filter the 510 changes</a>
+        <a href="https://huggingface.co/datasets/paulccg/which-gguf/viewer/kv_choices_mixed/test">Mixed caches by question</a>
+        <a id="offline" href="https://github.com/paul-cch/which-gguf/releases/tag/kv-choices-viewer-v1.2.0">Offline reader</a>
         <a href="https://paul-cch.github.io/which-gguf/kv-lab/">Try your own sentence</a>
         <a href="https://paul-cch.github.io/which-gguf/kv-precision/">Compare 2K and 16K</a>
       </div>
@@ -214,6 +227,7 @@
   </main>
   <footer class="wrap">
     <a href="https://huggingface.co/spaces/paulccg/which-gguf">Which GGUF?</a>
+    <a href="https://github.com/paul-cch/which-gguf">GitHub ↗</a>
     <a href="https://github.com/paul-cch/which-gguf/tree/main/tools/cache_study">Study files <span aria-hidden="true">↗</span></a>
   </footer>
 </body>

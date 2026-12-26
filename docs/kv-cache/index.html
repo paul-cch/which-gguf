@@ -39,6 +39,7 @@
       <div class="kicker">llama.cpp &nbsp; / &nbsp; KV cache test</div>
       <h1>Q8 keys or Q8 values?</h1>
       <p class="lead">On Qwen2.5 0.5B Instruct, swapping two flags raised perplexity from <strong>12.53 to 114.87</strong>. Both runs used exactly <strong>10.50 MiB</strong> for context. On Gemma 3 270M IT the difference was just 0.01 perplexity points.</p>
+      <p><a href="../kv-choices/index.html#model=mixed-qwen4&amp;cache=pair">Which answers changed?</a> We also tried both settings on 1,267 short questions. Qwen4 changed 99 choices and Muse Glimmer changed 72.</p>
       <p>On <a href="#large">Glimmer 30B and Qwen4 35B</a>, the two readings differed by less than 0.1%. Each model uses the same weights across all nine settings. Lower perplexity means the model gave the actual next tokens higher probability on average.</p>
     </header>
     <noscript><p>Enable JavaScript for the interactive comparison or <a href="mixed-cache.csv">get the first 54 results</a> and the <a href="large-cache.csv">18 larger runs</a>.</p></noscript>

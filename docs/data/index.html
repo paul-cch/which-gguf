@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; connect-src https://raw.githubusercontent.com/paul-cch/which-gguf/; style-src 'self'; font-src 'self'; img-src 'self' data:; base-uri 'none'; object-src 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
-  <title>GGUF data browser · 50 Parquet tables for llama.cpp</title>
-  <meta name="description" content="Filter GGUF memory plans, file hashes, tensor layouts, tool calls and model tests. Copy the DuckDB query or download all 50 tables for offline use.">
+  <title>GGUF data browser · 51 Parquet tables for llama.cpp</title>
+  <meta name="description" content="Filter GGUF memory plans, file hashes, tensor layouts, tool calls and model tests. Copy the DuckDB query or download all 51 tables for offline use.">
   <link rel="canonical" href="https://paul-cch.github.io/which-gguf/data/">
-  <meta property="og:title" content="Which GGUF? · Browse 2.7 million rows from 50 tables">
+  <meta property="og:title" content="Which GGUF? · Browse 2.7 million rows from 51 tables">
   <meta property="og:description" content="Find a memory plan, inspect a tensor, or reproduce a model test. Filter the Parquet files on your own machine.">
   <meta property="og:image" content="https://paul-cch.github.io/which-gguf/data/preview.png">
   <meta name="twitter:card" content="summary_large_image">
@@ -33,7 +33,7 @@
     <nav aria-label="Project">
       <a href="https://huggingface.co/datasets/paulccg/which-gguf">Hugging Face ↗</a>
       <a href="https://github.com/paul-cch/which-gguf"><svg aria-hidden="true"><use href="#star"/></svg>GitHub</a>
-      <a id="offline" class="primary" href="https://github.com/paul-cch/which-gguf/releases/download/coding-fit-v1.1.0/gguf-data.html"><svg aria-hidden="true"><use href="#down"/></svg>Offline browser</a>
+      <a id="offline" class="primary" href="https://github.com/paul-cch/which-gguf/releases/download/kv-choices-viewer-v1.2.0/gguf-data.html"><svg aria-hidden="true"><use href="#down"/></svg>Offline browser</a>
     </nav>
   </header>
   <main class="wrap">
@@ -42,18 +42,18 @@
         <h1>GGUF data browser</h1>
         <p>Filter the original Parquet files on your device. Save matching rows or copy the DuckDB query.</p>
       </div>
-      <a class="bundle" href="https://github.com/paul-cch/which-gguf/releases/download/coding-fit-v1.1.0/which-gguf-data.zip">
-        <svg aria-hidden="true"><use href="#down"/></svg><span><strong>All 50 tables</strong><small>2,705,153 rows · ZIP</small></span>
+      <a class="bundle" href="https://github.com/paul-cch/which-gguf/releases/download/kv-choices-viewer-v1.2.0/which-gguf-data.zip">
+        <svg aria-hidden="true"><use href="#down"/></svg><span><strong>All 51 tables</strong><small>2,722,891 rows · ZIP</small></span>
       </a>
     </div>
-    <noscript>Enable JavaScript to filter rows or <a href="https://github.com/paul-cch/which-gguf/releases/tag/coding-fit-v1.1.0">download the Parquet files</a>.</noscript>
+    <noscript>Enable JavaScript to filter rows or <a href="https://github.com/paul-cch/which-gguf/releases/tag/kv-choices-viewer-v1.2.0">download the Parquet files</a>.</noscript>
     <p id="startup" role="status">Opening the catalog…</p>
     <div id="view" hidden>
       <section id="examples" aria-label="Saved filters"><span class="over">Examples</span></section>
       <div class="workspace">
         <aside aria-label="Table list">
           <div class="aside-top">
-            <h2>Tables <span id="tableCount">50</span></h2>
+            <h2>Tables <span id="tableCount">51</span></h2>
             <button type="button" class="plain mobile" id="toggle" aria-expanded="false" aria-controls="catalog">Find a table</button>
           </div>
           <div id="catalog">
@@ -121,7 +121,7 @@
   </main>
   <footer class="wrap">
     <span id="stamp">25 Dec 2026 · Original measurements <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a></span>
-    <a href="https://github.com/paul-cch/which-gguf/tree/coding-fit-v1.1.0/tools/tables">Methods and SQL examples ↗</a>
+    <a href="https://github.com/paul-cch/which-gguf/tree/kv-choices-viewer-v1.2.0/tools/tables">Methods and SQL examples ↗</a>
     <a href="notices.txt" id="licenses">Library licenses</a>
   </footer>
   <dialog id="record" aria-labelledby="recordTitle">

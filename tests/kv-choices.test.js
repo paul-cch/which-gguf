@@ -60,6 +60,56 @@ test('examples preserve original reports, digests and every comparison',()=>{
   }
 });
 
+test('the mixed test keeps the same model files, questions and CPU threads',()=>{
+  const mixed=samples.filter(t=>t.report.schema===2&&t.report.mode==='full');
+  assert.equal(mixed.length,14);
+  for (const entry of mixed) {
+    const peer=sample(entry.id.slice('mixed-'.length));
+    assert.deepEqual(entry.report.model_sha256,peer.model_sha256);
+    assert.deepEqual(entry.report.counts,peer.counts);
+    assert.equal(entry.report.threads,peer.threads);
+    assert.equal(entry.report.input_sha256,peer.input_sha256);
+    const diff=load(entry.id).compare('pair');
+    assert.equal(diff.to,'K4 V8');
+    assert.equal(diff.from,'K8 V4');
+    assert.equal(diff.item.correct,entry.report.overall[2].correct);
+    assert.equal(diff.ref.correct,entry.report.overall[1].correct);
+  }
+  const larger=load('mixed-qwen4').compare('pair');
+  assert.deepEqual([larger.fromMiB,larger.toMiB,larger.net],[21.56,19.06,-19]);
+  const glimmer=load('mixed-glimmer').compare('pair');
+  assert.deepEqual([glimmer.fromMiB,glimmer.toMiB,glimmer.net],[42.25,42.25,8]);
+  const qwen=load('mixed-qwen25-05-q3').compare('pair');
+  assert.deepEqual([qwen.ref.correct,qwen.item.correct,qwen.item.changed,qwen.net],[707,639,510,-68]);
+  assert.deepEqual([qwen.fromMiB,qwen.toMiB],[9.75,9.75]);
+  assert.equal(load('mixed-qwen35-08-q3').compare('pair').net,16);
+  assert.equal(load('mixed-qwen35-08-q4').compare('pair').net,-20);
+});
+
+test('the two full studies agree where the original F16 choice is known in both',()=>{
+  let small=0;
+  const large={};
+  for (const {id,report} of samples) {
+    if(report.mode!=='full'||report.schema!==2)continue;
+    const source=id.slice('mixed-'.length),original=sample(source);
+    assert.deepEqual(report.overall[0],original.overall[0]);
+    assert.deepEqual(report.blocks.map(b=>b[0]),original.blocks.map(b=>b[0]));
+    assert.deepEqual(report.serial_f16,original.serial_f16);
+    const a=load(source),b=load(id);
+    let known=0;
+    for(let i=0;i<a.n;i++){
+      const left=a.question(i)[0].hit,right=b.question(i)[0].hit;
+      if(left===null||right===null)continue;
+      assert.equal(left,right);
+      known++;
+    }
+    if(report.threads===4)large[source]=known;
+    else small+=known;
+  }
+  assert.equal(small,2906);
+  assert.deepEqual(large,{qwen4:96,glimmer:68});
+});
+
 test('serial check and paired changes reveal some answers, never assume agreement means correct',()=>{
   const d=load('qwen4');
   assert.deepEqual(d.question(0).map(v=>v.hit),[null,null,null]);
@@ -106,9 +156,9 @@ test('quick reports support optional hashes and custom scorers, including a run 
   assert(d.question(2).every(v=>v.hit===null&&v.tie));
 });
 
-test('all twelve weight files have a complete paired comparison',()=>{
+test('all twelve small weight files have a complete paired comparison',()=>{
   const models=JSON.parse(read('tools/cache_study/choices-models.json')).models;
-  const reports=samples.filter(e=>e.id!=='qwen4'&&e.report.mode==='full'&&e.report.schema===1);
+  const reports=samples.filter(e=>e.report.threads===2&&e.report.mode==='full'&&e.report.schema===1);
   assert.equal(reports.length,12);
   for(const model of models) {
     const found=reports.filter(e=>e.repo===model.repo&&e.quant===model.quant);

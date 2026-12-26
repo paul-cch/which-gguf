@@ -128,7 +128,7 @@ A 16 GiB laptop with 3 GiB kept free has **13 GiB** for the model. These two fou
 | Qwen3-4B-Instruct-2507 | 2.33 | 3.53 | 20.43 | 12.00 |
 | Qwen3.5-4B | 2.55 | 2.97 | 6.75 | 4.87 |
 
-All sizes are in GiB. [Compare both builds](https://paulccg-which-gguf.static.hf.space/#repo=unsloth/Qwen3-4B-Instruct-2507-GGUF&quant=Q4_K_M&ctx=131072&memory=16&reserve=3&kv=f16&device=cpu&pin=unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M&pin=unsloth/Qwen3.5-4B-GGUF:Q4_K_M) and change the cache. Q8 brings both CPU plans within budget. A smaller cache can change the output. [Try one sentence locally](https://huggingface.co/spaces/paulccg/kv-cache-lab) or [compare individual answers](https://paulccg-which-gguf.static.hf.space/kv-choices/index.html).
+All sizes are in GiB. [Compare both builds](https://paulccg-which-gguf.static.hf.space/#repo=unsloth/Qwen3-4B-Instruct-2507-GGUF&quant=Q4_K_M&ctx=131072&memory=16&reserve=3&kv=f16&device=cpu&pin=unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M&pin=unsloth/Qwen3.5-4B-GGUF:Q4_K_M) and change the cache. Q8 brings both CPU plans within budget. A smaller cache can change the output. [Try one sentence locally](https://huggingface.co/spaces/paulccg/kv-cache-lab) or [compare Q8 keys with Q8 values on 14 GGUF builds](https://paulccg-which-gguf.static.hf.space/kv-choices/index.html#model=mixed-qwen4&cache=pair).
 
 ## Before downloading
 
@@ -191,7 +191,7 @@ hf gguf unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M -m 16 --reserve 3 -c 128K --k
 
 Powered by Neutrino, Fermion Research. Powered by Loyal Puli 1.5 by [Loyal](https://loyal.ai).
 
-[Find more tools](https://paul-cch.github.io/which-gguf/#guides) · [Browse 50 tables](https://paulccg-which-gguf.static.hf.space/data/index.html) · [Get the dataset](https://huggingface.co/datasets/paulccg/which-gguf) · [Read the full guide](https://github.com/paul-cch/which-gguf/blob/main/GUIDE.md) · [Source and issues](https://github.com/paul-cch/which-gguf)
+[Find more tools](https://paul-cch.github.io/which-gguf/#guides) · [Browse 51 tables](https://paulccg-which-gguf.static.hf.space/data/index.html) · [Get the dataset](https://huggingface.co/datasets/paulccg/which-gguf) · [Read the full guide](https://github.com/paul-cch/which-gguf/blob/main/GUIDE.md) · [Source and issues](https://github.com/paul-cch/which-gguf)
 
 The picker reads a public index. Your searches and settings stay in your tab unless you share them. The 23 December snapshot contains 46,032 CPU plans and 46,032 Apple M3 plans. [See the method and six CPU checks](https://github.com/paul-cch/which-gguf/blob/main/GUIDE.md#method).
 

@@ -45,6 +45,7 @@
   function clearLink() {
     write('copied','');
     hide('share',!link());
+    hide('save-map',!example.data.full||example.private||Boolean(second));
   }
   async function share() {
     const url=link();
@@ -60,34 +61,83 @@
     const params=new URLSearchParams(location.hash.slice(1));
     ++selection;
     if (!initial&&!params.has('model')&&!params.has('cache')) return;
-    const first=samples.get(params.get('model'))||samples.get('qwen4');
+    const id=params.get('model')||(params.has('cache')?'qwen4':'mixed-qwen4');
+    const first=samples.get(id)||samples.get('qwen4');
     const other=samples.get(params.get('with'));
     const cache=params.get('cache');
     const row=/^\d{1,4}$/.test(params.get('row'))?Number(params.get('row')):null;
     render(first,pairs.includes(cache)?cache:defaultPair(first.data),other,params.get('show'),row);
+  }
+  // Only link two public runs from the same file, question set and thread count.
+  function counterpart(entry) {
+    if (!entry || entry.private || !entry.data.full) return null;
+    const peer=samples.get(entry.data.isMixed?entry.id.replace(/^mixed-/,''):'mixed-'+entry.id);
+    if (!peer || peer.data.isMixed===entry.data.isMixed || !peer.data.full ||
+        entry.repo!==peer.repo || entry.revision!==peer.revision || entry.quant!==peer.quant ||
+        entry.data.threads!==peer.data.threads || !entry.data.hashes.length ||
+        entry.data.hashes.length!==peer.data.hashes.length ||
+        entry.data.hashes.some((v,i)=>v!==peer.data.hashes[i])) return null;
+    return peer;
+  }
+  function showRegime(entry) {
+    const peer=counterpart(entry);
+    hide('regime',!peer);
+    if (!peer) return;
+    const active=entry.data.isMixed;
+    $('uniform').setAttribute('aria-pressed',String(!active));
+    $('mixed').setAttribute('aria-pressed',String(active));
+    const swap=(active?entry:peer).data.compare('pair');
+    const same=mib(swap.fromMiB)===mib(swap.toMiB);
+    const space=same?' at '+mib(swap.toMiB):'';
+    const note=active?'K8 V4 uses Q8 keys and Q4 values. K4 V8 swaps them.':
+      'Swapping Q8 between keys and values changed '+fmt(swap.item.changed)+' answers'+space+'.';
+    write('switch-note',note);
+  }
+  function switchRegime(mixed) {
+    const peer=counterpart(example);
+    if (!peer || peer.data.isMixed!==mixed) return;
+    ++selection;
+    render(peer,defaultPair(peer.data),counterpart(second));
   }
   function render(first,cache,other=null,show=null,row=null) {
     example=first;
     pair=cache;
     const data=example.data;
     const pool=[...local.values(),...samples.values()];
-    options($('model'),pool.map(e=>[e.id,title(e)]),example.id);
+    const groups=[];
+    for (const [label,entries] of [
+      ['Your results',pool.filter(e=>e.private)],
+      ['Same precision for keys and values',pool.filter(e=>!e.private&&!e.data.isMixed)],
+      ['Mix Q8 and Q4',pool.filter(e=>!e.private&&e.data.isMixed)]
+    ]) {
+      if (!entries.length) continue;
+      const group=el('optgroup');
+      group.label=label;
+      group.append(...entries.map(e=>new Option(title(e),e.id)));
+      groups.push(group);
+    }
+    $('model').replaceChildren(...groups);
+    $('model').value=example.id;
+    showRegime(example);
     for(const k of pairs) {
       const choice=data.compare(k);
       write(k,choice.to+' vs '+choice.from);
       $(k).setAttribute('aria-pressed',String(k===pair));
     }
-    write('pair-label',data.isMixed?'Keys and values · K8 V4 means Q8 keys, Q4 values':'KV cache');
+    write('pair-label',data.isMixed?(first.private||!data.full?'K8 V4 means Q8 keys and Q4 values':'Keys first, values second'):'KV cache');
     $('start').classList.toggle('mixed',data.isMixed);
     hide('private',!local.size);
     write('local-info',local.size===2?'Two local reports are open in this tab.':'One local report is open in this tab.');
     diff=data.compare(pair);
     const {item,ref,to,from,net,missed,retained}=diff;
-    write('change-label',from+' → '+to+' cache');
+    const swap=data.isMixed&&pair==='pair';
+    write('change-label',swap?'Q8 keys → Q8 values':from+' → '+to+' cache');
     write('changed',fmt(item.changed));
     write('change-unit',item.changed===1?'answer changed':'answers changed');
+    const change=fmt(Math.abs(net))+(net>0?' more':' fewer');
     const shift=net===0?'Both got '+fmt(ref.correct)+' right.':
-      to+' got '+fmt(item.correct)+' right, '+fmt(Math.abs(net))+(net>0?' more':' fewer')+' than '+from+' ('+fmt(ref.correct)+').';
+      swap?'Q8 keys got '+fmt(ref.correct)+' right. Q8 values got '+fmt(item.correct)+' right, '+change+'.':
+      to+' got '+fmt(item.correct)+' right, '+change+' than '+from+' ('+fmt(ref.correct)+').';
     write('net',shift);
     hide('space',!data.isMixed);
     if(data.isMixed) {
@@ -155,8 +205,8 @@
   }
   function overview() {
     const full=[...samples.values()].filter(e=>e.data.full&&e.data.isMixed===example.data.isMixed);
-    hide('overview',!full.length);
-    if(!full.length) return;
+    hide('overview',!full.length||!example.data.full);
+    if(!full.length||!example.data.full) return;
     const rows=full.map(e=>({e,...e.data.compare(pair)}));
     write('all-label',diff.from+' → '+diff.to+' · '+full.length+' files');
     if($('sort').value==='changed') rows.sort((a,b)=>b.item.changed-a.item.changed);
@@ -206,6 +256,7 @@
       weight.href='https://huggingface.co/'+example.repo+'/tree/'+example.revision;
       p.append(weight,'. ',example.id==='qwen4'?
         'We used the same scorer in a separate research run. The viewer reads its original gain and loss lists.':
+        example.data.threads===4?'We used the KV Choices runner on four CPU threads. Only text went into the model.':
         'We used the KV Choices CPU runner. These small models often score close to a coin toss here.');
     }
     const {decoded,scored,longest}=data.counts;
@@ -415,11 +466,95 @@
       aborter=null;
     }
   }
+  // Export one published comparison. Never read a local report or question text.
+  function drawMap(entry,key) {
+    const {item,ref,from,to,turns,fromMiB,toMiB,net}=entry.data.compare(key);
+    const canvas=el('canvas');
+    canvas.width=2400;
+    canvas.height=1260;
+    const g=canvas.getContext('2d',{alpha:false});
+    g.scale(2,2);
+    const ink='#103c37',green='#006451',muted='#4e625d',lime='#d2f98b',peach='#ffb298';
+    function text(str,x,y,size,weight=550,color=ink,align='left',family='Inter') {
+      g.font=weight+' '+size+'px '+family+',sans-serif';
+      g.fillStyle=color;
+      g.textAlign=align;
+      g.fillText(str,x,y);
+    }
+    function box(x,y,w,h,r,c) {
+      g.fillStyle=c;
+      g.beginPath();
+      g.roundRect(x,y,w,h,r);
+      g.fill();
+    }
+    function mark(x,y,state) {
+      g.fillStyle=state===1?lime:peach;
+      g.fillRect(x-4.5,y-1.5,9,3);
+      if(state===1)g.fillRect(x-1.5,y-4.5,3,9);
+    }
+    const label=c=>c==='K8 V4'?'Q8 keys, Q4 values':c==='K4 V8'?'Q4 keys, Q8 values':c;
+    g.fillStyle='#f4f6f1';
+    g.fillRect(0,0,1200,630);
+    text('Which GGUF?',44,58,27,740);
+    text('WinoGrande   /   '+fmt(entry.data.n)+' questions',1156,57,21,500,muted,'right','Plex');
+    text(entry.name+'  ·  '+entry.quant,42,128,45,710);
+    text(label(from)+'  →  '+label(to),43,175,29,610,green);
+    text('KV cache',1156,174,22,540,muted,'right');
+
+    text(fmt(item.changed),38,310,112,660,green);
+    text('answers changed',45,355,36,630);
+    text(fmt(ref.correct)+' → '+fmt(item.correct)+' correct',45,412,31,640);
+    const delta=net===0?'Same total score':fmt(Math.abs(net))+(net>0?' more correct':' fewer correct');
+    text(delta,46,449,23,520,muted);
+    const note=entry.data.isMixed?'KV buffers   '+(mib(fromMiB)===mib(toMiB)?mib(toMiB)+' each':mib(fromMiB)+' → '+mib(toMiB)):
+      'Same weights and questions';
+    text(note,46,506,21,560,green);
+
+    box(537,208,619,322,22,ink);
+    for(let i=0;i<entry.data.n;i++) {
+      const x=561+(i%53)*11, y=231+Math.floor(i/53)*10.25;
+      const state=turns.get(i);
+      if(state)mark(x,y,state);
+      else {
+        g.fillStyle='#72948c';
+        g.beginPath();
+        g.arc(x,y,2,0,Math.PI*2);
+        g.fill();
+      }
+    }
+    mark(565,498,1);
+    text(fmt(item.gained.length)+' gained',581,505,20,590,lime);
+    mark(751,498,-1);
+    text(fmt(item.lost.length)+' lost',767,505,20,590,peach);
+    text(fmt(entry.data.n-item.changed)+' unchanged',1132,505,20,540,'#daebe6','right');
+    box(44,555,1112,1,0,'#bfcec4');
+    text('llama.cpp b13638 · CPU · '+entry.data.threads+' threads',44,596,20,570,muted);
+    text('paul-cch.github.io/which-gguf/kv-choices/',1156,596,20,500,green,'right','Plex');
+    return canvas;
+  }
+  async function saveMap() {
+    const entry=example,key=pair;
+    if(!entry.data.full||samples.get(entry.id)!==entry||second) return;
+    try {
+      await document.fonts.ready;
+      if(entry!==example||key!==pair||second) return;
+      drawMap(entry,key).toBlob(blob=>{
+        if(entry!==example||key!==pair||second) return;
+        if(blob) download(blob,'kv-choices-'+entry.id+'-'+key+'.png');
+        else write('copied','Could not save an image. Try the CSV download.');
+      },'image/png');
+    } catch {
+      write('copied','Could not save an image. Try the CSV download.');
+    }
+  }
   function save() {
     const blob=new Blob([ChoiceReport.csv(example.data)],{type:'text/csv;charset=utf-8'});
+    download(blob,'kv-choices-'+(example.private?'local':example.id)+'-rows.csv');
+  }
+  function download(blob,name) {
     const url=URL.createObjectURL(blob),a=el('a');
     a.href=url;
-    a.download='kv-choices-'+(example.private?'local':example.id)+'-rows.csv';
+    a.download=name;
     document.body.append(a);
     a.click();
     a.remove();
@@ -444,6 +579,8 @@
       const key=example.data.isMixed===next.data.isMixed?pair:defaultPair(next.data);
       render(next,key,next===second?example:second);
     };
+    $('uniform').onclick=()=>switchRegime(false);
+    $('mixed').onclick=()=>switchRegime(true);
     $('sort').onchange=overview;
     $('match').onchange=()=>{
       ++selection;
@@ -457,6 +594,7 @@
     for(const key of pairs) $(key).onclick=()=>render(example,key,second);
     for(const key of ['lost','gained','same','opposite']) $(key).onclick=()=>detail(key);
     $('share').onclick=share;
+    $('save-map').onclick=saveMap;
     $('clear').onclick=clearPrivate;
     $('export').onclick=save;
     fileButton('open','input',file=>readFile(file,false));
@@ -471,7 +609,19 @@
     canvas.onclick=mapJump;
     canvas.onpointermove=e=>hint(at(e));
     canvas.onpointerleave=()=>hint(ids[index]);
-    window.addEventListener('hashchange',()=>choose(false));
+    function followExample() {
+      choose(false);
+      if (!location.hash.startsWith('#model=')) return;
+      $('model').focus({preventScroll:true});
+      $('start').scrollIntoView({block:'start'});
+    }
+    window.addEventListener('hashchange',followExample);
+    // A selected example may already be in the address bar even after a manual switch.
+    for(const a of document.querySelectorAll('a[href^="#model="]')) {
+      a.addEventListener('click',event=>{
+        if (!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey&&a.hash===location.hash) followExample();
+      });
+    }
     window.addEventListener('resize',draw);
     if(typeof ResizeObserver!=='undefined') new ResizeObserver(draw).observe(canvas);
     hide('start',false);

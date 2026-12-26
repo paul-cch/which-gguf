@@ -29,6 +29,10 @@
     note:'Reuse a compatible table you already have to save at least 100 GB of downloads.'},
     {id:'recall',label:'1M token lookup',table:'three_codes',filters:[], sort:'prompt_tokens', desc:true,
     note:'Puli 1.5 on an A100. We used the same three codes once at each length.'},
+    {id:'keys',label:'Swap Q8 keys for Q8 values',table:'kv_choices_mixed',filters:[
+      ['file_id','eq','mixed-qwen25-05-q3'], ['q4k_q8v_vs_q8k_q4v','ne','same']
+    ], sort:'row_id', desc:false,
+    note:'Qwen2.5 0.5B Q3_K_M. Both caches used 9.75 MiB. Moving Q8 from keys to values changed 510 answers, gaining 221 and losing 289.'},
     {id:'dory',label:'Dory tool calls',table:'tool_history',filters:[
       ['runtime','eq','shan18 Dory'], ['thinking','eq','false'], ['outcome','ne','same']
     ], note:'Calls that the parser lost or changed with thinking off. These are text replays.'},

@@ -10,7 +10,7 @@
 
 Say you have **16 GiB of RAM** and leave 3 GiB for the OS and other apps. Both files above fit at 8K. At 128K, Qwen3 needs 18 GiB just to store the chat state. Qwen3.5 needs 4.05 GiB for that state.
 
-[Open both files at 128K](https://paulccg-which-gguf.static.hf.space/#repo=unsloth/Qwen3-4B-Instruct-2507-GGUF&quant=Q4_K_M&ctx=131072&memory=16&reserve=3&kv=f16&device=cpu&pin=unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M&pin=unsloth/Qwen3.5-4B-GGUF:Q4_K_M) and switch the KV cache from **F16** to **Q8**. The plans drop to **12.00 and 4.87 GiB**. Both now fit the 13 GiB budget. These are llama.cpp buffer estimates. Leave room for runtime overhead. A smaller cache [can change an answer](https://paul-cch.github.io/which-gguf/kv-choices/).
+[Open both files at 128K](https://paulccg-which-gguf.static.hf.space/#repo=unsloth/Qwen3-4B-Instruct-2507-GGUF&quant=Q4_K_M&ctx=131072&memory=16&reserve=3&kv=f16&device=cpu&pin=unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M&pin=unsloth/Qwen3.5-4B-GGUF:Q4_K_M) and switch the KV cache from **F16** to **Q8**. The plans drop to **12.00 and 4.87 GiB**. Both now fit the 13 GiB budget. These are llama.cpp buffer estimates. Leave room for runtime overhead. [Compare Q8 keys with Q8 values](https://paul-cch.github.io/which-gguf/kv-choices/#model=mixed-qwen4&cache=pair) to see how a cache change affected individual answers on 14 GGUF builds.
 
 ## Find a file
 
@@ -90,7 +90,7 @@ Local GGUFs stay on your machine. For a public URL the [inspector](https://paul-
 
 ### Use the data
 
-[Browse 50 tables](https://paul-cch.github.io/which-gguf/data/) and copy a DuckDB query, or [get the Parquet files on Hugging Face](https://huggingface.co/datasets/paulccg/which-gguf). Start with [64 CPU plans for a 16 GiB laptop](https://paul-cch.github.io/which-gguf/data/#example=laptop).
+[Browse 51 tables](https://paul-cch.github.io/which-gguf/data/) and copy a DuckDB query, or [get the Parquet files on Hugging Face](https://huggingface.co/datasets/paulccg/which-gguf). Start with [64 CPU plans for a 16 GiB laptop](https://paul-cch.github.io/which-gguf/data/#example=laptop).
 
 ### Reproduce
 

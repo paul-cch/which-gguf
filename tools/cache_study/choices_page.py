@@ -96,6 +96,30 @@ def samples():
     result = [research()]
     spec = read(HERE / "choices-models.json")
     files = set((DATA / "kv-choices").glob("*.json"))
+    glimmer = read(HERE / "large_inputs.json")["models"]["glimmer"]
+    glimmer_path = DATA / "kv-choices/glimmer.json"
+    files.remove(glimmer_path)
+    glimmer_report = read(glimmer_path)
+    require(
+        glimmer_report["schema"] == 1
+        and glimmer_report["mode"] == "full"
+        and glimmer_report["threads"] == 4
+        and glimmer_report["counts"]["items"] == 1267
+        and glimmer_report["model_sha256"] == [x["sha256"] for x in glimmer["files"]],
+        "Check the Glimmer weight and run",
+    )
+    result.append(
+        dict(
+            id="glimmer",
+            name="Muse Glimmer 1.5 30B",
+            quant=glimmer["quant"],
+            repo=glimmer["repo_id"],
+            revision=glimmer["revision"],
+            file="kv-choices/glimmer.json",
+            digest=sha(glimmer_path),
+            report=glimmer_report,
+        )
+    )
     for repo, (key, name) in NAMES.items():
         for quant in ("Q4_K_M", "Q3_K_M"):
             (model,) = [
@@ -126,6 +150,32 @@ def samples():
                     "digest": sha(path),
                 }
             )
+    # Each mixed report has its own F16 pass on exactly the same weight file.
+    # Group totals are useful controls, but cannot prove identical choices.
+    for original in tuple(result):
+        slug = "mixed-" + original["id"]
+        path = DATA / "kv-choices" / (slug + ".json")
+        require(path in files, f"Missing mixed report for {slug}")
+        files.remove(path)
+        doc = read(path)
+        prior = original["report"]
+        require(
+            doc["schema"] == 2
+            and doc["mode"] == "full"
+            and doc["model_sha256"] == prior["model_sha256"]
+            and doc["counts"] == prior["counts"]
+            and doc["threads"] == prior["threads"],
+            f"Different run settings for {slug}",
+        )
+        result.append(
+            dict(
+                original,
+                id=slug,
+                report=doc,
+                file=path.relative_to(DATA).as_posix(),
+                digest=sha(path),
+            )
+        )
     mixed = DATA / "kv-choices/quick-mixed.json"
     files.remove(mixed)
     (quick,) = files

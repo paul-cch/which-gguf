@@ -24,6 +24,39 @@ class ChoiceRows(unittest.TestCase):
             if row["q4_vs_f16"] == "same":
                 self.assertEqual(row["q4_0_correct"], row["f16_correct"])
 
+    def test_mixed_direction_and_unknown_answers(self):
+        item = next(e for e in choices.samples() if e["id"] == "mixed-qwen25-05-q3")
+        rows = list(choices.file_rows(item))
+        edge = "q4k_q8v_vs_q8k_q4v"
+        self.assertEqual(sum(r[edge] == "gained" for r in rows), 221)
+        self.assertEqual(sum(r[edge] == "lost" for r in rows), 289)
+        for row in rows:
+            self.assertEqual(row["q4k_q8v_mib"], 9.75)
+            self.assertEqual(row["q8k_q4v_mib"], 9.75)
+            self.assertEqual(row["cohort"], "small")
+            self.assertEqual(row["threads"], 2)
+            self.assertEqual(row["weight_hashes"], item["report"]["model_sha256"])
+            self.assertEqual(row["serial_f16_vs_batch"] is None, row["row_id"] >= 24)
+            if row[edge] == "lost":
+                self.assertIs(row["q8k_q4v_correct"], True)
+                self.assertIs(row["q4k_q8v_correct"], False)
+            if not row["changed_any"]:
+                self.assertIsNone(row["f16_correct"])
+
+    def test_repeated_f16_check(self):
+        trial = {"items": 24, "correct": 12, "changed": 2, "lost": [2], "gained": [3]}
+        report = {"serial_f16": trial}
+        patterns = dict.fromkeys(range(24))
+        self.assertEqual(
+            choices.serial_control(report, patterns), {2: "lost", 3: "gained"}
+        )
+        patterns[2] = (0, 1, 0)
+        with self.assertRaisesRegex(ValueError, "Conflicting F16 verdict"):
+            choices.serial_control(report, patterns)
+        trial["lost"] = [24]
+        with self.assertRaisesRegex(ValueError, "control rows"):
+            choices.serial_control(report, patterns)
+
     def test_swapping_one_gain_for_an_unchanged_row(self):
         results = self.example["report"]["overall"]
         changed = {

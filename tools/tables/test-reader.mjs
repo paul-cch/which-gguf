@@ -34,6 +34,16 @@ for (const meta of tables) {
   if(meta.id==='kv_choices'){
     cases.push({...state, filters:[['f16_correct','empty',''],['q8_vs_f16','ne','lost']], sort:'q4_0_correct', desc:true});
   }
+  if(meta.id==='kv_choices_mixed'){
+    cases.push({...state, filters:[['q8k_q4v_correct','empty',''],['q4k_q8v_vs_q8k_q4v','eq','same']], sort:'q4k_q8v_mib', desc:true});
+    const swap=clean(presets.find(p=>p.id==='keys'));
+    const result=await select(db,swap,true);
+    assert.equal(result.total,510);
+    const rows=(await result.blob.text()).trim().split('\n').map(s=>JSON.parse(s));
+    assert.equal(rows.filter(r=>r.q4k_q8v_vs_q8k_q4v==='gained').length,221);
+    assert.equal(rows.filter(r=>r.q4k_q8v_vs_q8k_q4v==='lost').length,289);
+    assert(rows.every(r=>r.q8k_q4v_mib===9.75&&r.q4k_q8v_mib===9.75&&r.q8k_q4v_correct!==r.q4k_q8v_correct));
+  }
   if(meta.id==='coding_cache') cases.push({...state,filters:[['repo_id','contains','inkling']]});
   if(meta.id==='gguf_files') cases.push({...state,filters:[['trending_rank','filled','']],sort:'trending_rank'});
   for(const sample of cases){

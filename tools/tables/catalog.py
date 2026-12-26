@@ -15,8 +15,8 @@ import pyarrow.parquet as pq
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 OUT = ROOT / "docs/data/catalog.js"
-DATE = "2026-12-25"
-RELEASE = "coding-fit-v1.1.0"
+DATE = "2026-12-26"
+RELEASE = "kv-choices-viewer-v1.2.0"
 GIT = RELEASE  # The browser also verifies each file against the manifest.
 HUB = "main"  # Navigation only. The reader never gets data from this mutable ref.
 

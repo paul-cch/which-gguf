@@ -1,4 +1,4 @@
-"""Reconstruct paired choices for the small GGUFs. Leave unobserved verdicts null."""
+"""Reconstruct paired cache choices. Leave unobserved verdicts null."""
 
 import argparse
 import sys
@@ -11,17 +11,21 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from choices_page import DATA, require, samples
 
 KEYS = ("f16", "q8_0", "q4_0")
+MIXED = ("f16", "q8_0:q4_0", "q4_0:q8_0")
+UNIFORM_EDGES = ("q8_vs_f16", "q4_vs_f16", "q4_vs_q8")
+MIXED_EDGES = ("q8k_q4v_vs_f16", "q4k_q8v_vs_f16", "q4k_q8v_vs_q8k_q4v")
 PAIRS = ((0, 1), (0, 2), (1, 2))
 OUT = DATA / "kv_choices.parquet"
+MIXED_OUT = DATA / "kv_choices_mixed.parquet"
 
 
-def expand(group, indices):
+def expand(group, indices, keys=KEYS):
     """For a binary task, every gain fixes both the old and new verdicts."""
     require(len(group) == 4, "Expected F16 and three paired comparisons")
     scores = [item["correct"] for item in group[:3]]
     require(
-        [r["cache"] for r in group[:3]] == list(KEYS)
-        and group[0]["reference"] == KEYS[0]
+        [r["cache"] for r in group[:3]] == list(keys)
+        and group[0]["reference"] == keys[0]
         and group[0]["changed"] == 0
         and not group[0]["lost"]
         and not group[0]["gained"]
@@ -33,8 +37,8 @@ def expand(group, indices):
         plus, minus = item["gained"], item["lost"]
         require(
             item["items"] == len(indices)
-            and item["cache"] == KEYS[b]
-            and item["reference"] == KEYS[a]
+            and item["cache"] == keys[b]
+            and item["reference"] == keys[a]
             and item["correct"] == scores[b]
             and item["changed"] == len(plus) + len(minus) == len(set(plus + minus))
             and set(plus + minus).issubset(indices)
@@ -62,21 +66,58 @@ def expand(group, indices):
     return patterns
 
 
+def serial_control(report, patterns):
+    """The first 24 checks compare a single sequence with the main F16 batches."""
+    trial = report["serial_f16"]
+    up, down = trial["gained"], trial["lost"]
+    require(
+        trial["items"] == 24
+        and len(set(up + down)) == len(up) + len(down) == trial["changed"]
+        and set(up + down).issubset(range(24)),
+        "Check serial control rows",
+    )
+    changes = {i: "gained" for i in up} | {i: "lost" for i in down}
+    baseline = trial["correct"] - len(up) + len(down)
+    known = []
+    for i in range(24):
+        pattern = patterns[i]
+        if i in changes:
+            original = int(changes[i] == "lost")
+            require(
+                pattern is None or pattern[0] == original, "Conflicting F16 verdict"
+            )
+            known.append(original)
+        elif pattern is not None:
+            known.append(pattern[0])
+    require(
+        sum(known) <= baseline <= sum(known) + 24 - len(known),
+        "Invalid serial score",
+    )
+    return changes
+
+
 def file_rows(entry):
     doc = entry["report"]
+    mixed = doc["schema"] == 2
+    keys = MIXED if mixed else KEYS
+    names = ("f16", "q8k_q4v", "q4k_q8v") if mixed else KEYS
+    edges = MIXED_EDGES if mixed else UNIFORM_EDGES
     n = doc["counts"]["items"]
     require(n == 1267 and len(doc["blocks"]) == 6, "Expected six complete groups")
-    require(
-        all(
-            not row["ties"]
-            for group in [doc["overall"], *doc["blocks"]]
-            for row in group
+    patterns = expand(doc["overall"], range(n), keys)
+    serial = serial_control(doc, patterns)
+    if doc["threads"] == 2:
+        require(
+            not serial and not any(row["ties"] for row in doc["overall"]),
+            "Unexpected control change or tie on a small model",
         )
-        and doc["serial_f16"]["items"] == 24
-        and not doc["serial_f16"]["changed"],
-        "These twelve runs have no main ties or changes in the 24-question control",
-    )
-    patterns = expand(doc["overall"], range(n))
+    if mixed:
+        require(set(doc["kv_mib"]) == set(keys), "Wrong KV buffer types")
+        buffers = [round(sum(doc["kv_mib"][k]), 2) for k in keys]
+        require(
+            all(0 < size < buffers[0] for size in buffers[1:]),
+            "Check reported KV sizes",
+        )
     for j in range(3):
         require(
             sum(group[j]["correct"] for group in doc["blocks"])
@@ -84,7 +125,7 @@ def file_rows(entry):
             "Unexpected group totals",
         )
     for k, block in enumerate(doc["blocks"]):
-        for i, pattern in expand(block, range(k, n, 6)).items():
+        for i, pattern in expand(block, range(k, n, 6), keys).items():
             require(patterns[i] == pattern, "Group and overall results do not agree")
 
     for i, pattern in patterns.items():
@@ -96,14 +137,26 @@ def file_rows(entry):
             "group_id": i % 6,
             "changed_any": pattern is not None,
         }
-        for (a, b), key in zip(
-            PAIRS, ("q8_vs_f16", "q4_vs_f16", "q4_vs_q8"), strict=True
-        ):
+        if mixed:
+            row["cohort"] = "small" if doc["threads"] == 2 else "large"
+            row["threads"] = doc["threads"]
+            row["serial_f16_vs_batch"] = serial.get(i, "same") if i < 24 else None
+            if pattern is None and i in serial:
+                # The serial change identifies batched F16. All three agreed in batch.
+                pattern = (int(serial[i] == "lost"),) * 3
+        for (a, b), key in zip(PAIRS, edges, strict=True):
             diff = (pattern[b] - pattern[a]) if pattern is not None else 0
             row[key] = {0: "same", 1: "gained", -1: "lost"}[diff]
-        for j, key in enumerate(KEYS):
+        for j, key in enumerate(names):
             row[key + "_correct"] = bool(pattern[j]) if pattern is not None else None
-        row.update(model_sha256=doc["model_sha256"][0], report_sha256=entry["digest"])
+            if mixed:
+                row[key + "_mib"] = buffers[j]
+                row[key + "_tie"] = i in doc["overall"][j]["ties"]
+        if mixed:
+            row["weight_hashes"] = doc["model_sha256"]
+        else:
+            row["model_sha256"] = doc["model_sha256"][0]
+        row["report_sha256"] = entry["digest"]
         yield row
 
 
@@ -111,22 +164,25 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--write", action="store_true")
     args = parser.parse_args()
-    small = [
-        e
-        for e in samples()
-        if e["id"] != "qwen4"
-        and e["report"]["mode"] == "full"
-        and e["report"]["schema"] == 1
-    ]
-    require(len(small) == 12, "Expected two files for each of six small models")
-    rows = [row for entry in small for row in file_rows(entry)]
-    table = pa.Table.from_pylist(rows)
-    if args.write:
-        pq.write_table(table, OUT, compression="zstd", row_group_size=1267)
-    require(table.equals(pq.read_table(OUT)), "Stale Parquet table")
-    print(
-        f"{len(small)} builds, {table.num_rows:,} rows, {sum(x['changed_any'] for x in rows):,} known verdicts per cache"
-    )
+    full = [e for e in samples() if e["report"]["mode"] == "full"]
+    for schema, target in ((1, OUT), (2, MIXED_OUT)):
+        selected = [
+            e
+            for e in full
+            if e["report"]["schema"] == schema
+            and (schema == 2 or e["report"]["threads"] == 2)
+        ]
+        require(len(selected) == (14 if schema == 2 else 12), "Check the study cohorts")
+        rows = [row for entry in selected for row in file_rows(entry)]
+        table = pa.Table.from_pylist(rows)
+        if args.write:
+            pq.write_table(table, target, compression="zstd", row_group_size=1267)
+        require(table.equals(pq.read_table(target)), f"Stale table {target.name}")
+        known = sum(x["f16_correct"] is not None for x in rows)
+        print(
+            f"{target.name}: {len(selected)} builds, {table.num_rows:,} rows, "
+            f"{known:,} known verdicts per cache"
+        )
 
 
 if __name__ == "__main__":

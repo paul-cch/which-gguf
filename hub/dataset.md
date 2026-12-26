@@ -146,6 +146,10 @@ configs:
     data_files:
       - split: test
         path: data/kv_choices.parquet
+  - config_name: kv_choices_mixed
+    data_files:
+      - split: test
+        path: data/kv_choices_mixed.parquet
   - config_name: qwen4_ple_answers
     data_files:
       - split: test
@@ -242,7 +246,7 @@ configs:
 
 [Try the interactive picker](https://huggingface.co/spaces/paulccg/which-gguf) · [Check a GGUF outside this dataset](https://paulccg-which-gguf.static.hf.space/inspect.html) · [Download Parquet](https://huggingface.co/datasets/paulccg/which-gguf/resolve/main/data/gguf.parquet) · [Source and reproduction](https://github.com/paul-cch/which-gguf)
 
-**[Browse 50 tables locally](https://paul-cch.github.io/which-gguf/data/)**. The 25 December 2026 snapshot contains 2,705,153 rows. Filter by column, inspect a full record or copy the matching DuckDB query. [Offline browser](https://github.com/paul-cch/which-gguf/releases/download/coding-fit-v1.1.0/gguf-data.html) · [Parquet and SQL, 15.27 MB ZIP](https://github.com/paul-cch/which-gguf/releases/download/coding-fit-v1.1.0/which-gguf-data.zip) · [Table directory](https://github.com/paul-cch/which-gguf/releases/download/coding-fit-v1.1.0/tables.csv)
+**[Browse 51 tables locally](https://paul-cch.github.io/which-gguf/data/)**. The 26 December 2026 snapshot contains 2,722,891 rows. Filter by column, inspect a full record or copy the matching DuckDB query. [Offline browser](https://github.com/paul-cch/which-gguf/releases/download/kv-choices-viewer-v1.2.0/gguf-data.html) · [Parquet and SQL, 15.31 MB ZIP](https://github.com/paul-cch/which-gguf/releases/download/kv-choices-viewer-v1.2.0/which-gguf-data.zip) · [Table directory](https://github.com/paul-cch/which-gguf/releases/download/kv-choices-viewer-v1.2.0/tables.csv)
 
 **[Can I reuse my GGUF table?](https://paul-cch.github.io/which-gguf/reuse/)** Check a Qwen4 or DeepSeek 1214 file against [1,054 verified switches](https://huggingface.co/datasets/paulccg/which-gguf/viewer/gguf_switches/train).
 
@@ -537,6 +541,12 @@ Match rows on `model`, `context_tokens` and `passage` before comparing formats. 
 [winogrande_cache](https://huggingface.co/datasets/paulccg/which-gguf/viewer/winogrande_cache/test) has 28 rows. Filter to `group == "all"` for the 1,267 validation questions. The six other groups partition those questions by row number modulo six. Select a single `cache` and `reference` pair. Each changed answer is a gain or a loss because there are two options. The F16 row compares the reference to itself. Serial checks are separate. [Open each change by question](https://paul-cch.github.io/which-gguf/kv-precision/#answers=q4) · [Scoring method](https://github.com/paul-cch/which-gguf/blob/main/tools/cache_study/wino.md)
 
 [kv_choices](https://huggingface.co/datasets/paulccg/which-gguf/viewer/kv_choices/test) has 15,204 rows. Six small models each use two weight files and the same 1,267 WinoGrande questions. Filter to one `file_id`. In `q4_vs_f16`, `lost` means F16 got the answer right and Q4 got it wrong. On `qwen3-06-q4` that happened 301 times. Another 245 went the other way. On 10,613 rows all three caches agreed and the reports omit their choice. The three correctness fields are null on these rows. Use the [file totals](https://paul-cch.github.io/which-gguf/kv-choices/summary.csv) for scores. [Explore changes](https://paul-cch.github.io/which-gguf/kv-choices/#model=qwen3-06-q4&cache=q4) · [Study design and limits](https://github.com/paul-cch/which-gguf/blob/main/tools/cache_study/choices-viewer.md)
+
+[kv_choices_mixed](https://huggingface.co/datasets/paulccg/which-gguf/viewer/kv_choices_mixed/test) has 17,738 rows. We tested the same 1,267 questions with 12 small GGUF builds on two CPU threads and two larger builds on four. Each file has its own F16 run. Use `file_id` to select a build and `row_id` for the question number, starting at zero. Keep the results for each build separate.
+
+`q8k_q4v` means Q8_0 keys and Q4_0 values. Read `q4k_q8v_vs_q8k_q4v` as the effect of moving Q8 from keys to values. On [Qwen2.5 0.5B Q3_K_M](https://paul-cch.github.io/which-gguf/kv-choices/#model=mixed-qwen25-05-q3&cache=pair), 221 answers became correct and 289 became wrong. Both caches used 9.75 MiB. The `_mib` fields include only the reported key and value buffers. [Filter those 510 answers](https://paul-cch.github.io/which-gguf/data/#example=keys).
+
+The runner records which answers changed. A change tells us which cache got a two-choice question right. `changed_any` covers the three batched runs. `serial_f16_vs_batch` compares a separate single-sequence F16 run on the first 24 questions with batched F16. On 12,780 rows we cannot tell which answer the model chose, so all three correctness fields are null. Averaging the known rows alone gives a biased score. Use the [full totals](https://paul-cch.github.io/which-gguf/kv-choices/summary.csv) and check the `_tie` flags for tied scores.
 
 [qwen4_ple_answers](https://huggingface.co/datasets/paulccg/which-gguf/viewer/qwen4_ple_answers/test) has one row per WinoGrande validation question, numbered from zero. The first four correctness flags cover IQ4_NL, Q2_0-opt, PTQ1_0 and Q1_0 with the same Qwen4 UD-IQ2_XXS first file and F16 cache. Filter `table_disagreement` for the 234 questions where the four tables differed. The last two correctness flags keep PTQ1_0 and use Q8_0 or Q4_0 cache. All six columns cover all 1,267 questions. Loading Q1_0 on demand gave identical scores. [Compare answers and peak RAM](https://paul-cch.github.io/which-gguf/qwen4-ple/answers/) · [Measurements and methods](https://github.com/paul-cch/which-gguf/blob/main/tools/engram/answers.md)
 

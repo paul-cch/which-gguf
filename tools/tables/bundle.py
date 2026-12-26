@@ -121,7 +121,7 @@ def offline(meta, raw):
 
 
 def examples():
-    # Build exactly the same six queries that the copy button presents.
+    # Use the same queries as the copy button.
     return subprocess.check_output(
         [
             "node",

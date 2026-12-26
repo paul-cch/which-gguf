@@ -2,6 +2,8 @@
 
 ## Results
 
+**[What changes in the answers?](choices-mixed.md)** Swapping Q8 between keys and values changed 99 of 1,267 choices on Qwen4 and 72 on Muse Glimmer. The passage test below measures perplexity.
+
 [Explore the measurements](https://paul-cch.github.io/which-gguf/kv-cache/) · [All 54 runs](../../data/mixed-cache.csv) · [Test your own model](#test-a-local-file) · [Plan memory for larger models](https://paul-cch.github.io/which-gguf/kv-cache/#budget)
 
 **Q8 keys and Q4 values gave lower perplexity than the reverse on five of the six models.** On Qwen2.5 0.5B Instruct, the two readings were 12.53 and 114.87. On Qwen3 0.6B, they were 15.87 and 62.48. Both comparisons went the same way on all eight passages. The difference on Gemma 3 270M IT was 0.0098, and Qwen3.5 0.8B had a slightly lower reading with Q4 keys.

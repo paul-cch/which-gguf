@@ -20,7 +20,8 @@ test('one catalog entry per pinned Parquet table',()=>{
     assert.equal(createHash('sha256').update(file).digest('hex'),meta.sha256);
     assert(meta.rows>0 && meta.visible>0 && meta.visible<=Object.keys(meta.fields).length);
   }
-  assert.equal(keys.size,50);
+  assert.equal(keys.size,51);
+  assert.equal(data.rows,2722891);
   assert.equal(data.tables.reduce((n,t)=>n+t.rows,0),data.rows);
   assert.equal(data.tables.reduce((n,t)=>n+t.size,0),data.size);
 });
