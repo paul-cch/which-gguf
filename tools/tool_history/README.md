@@ -4,6 +4,8 @@ We gave Qwen3.5-0.8B a chat history with a saved tool call and asked it to call 
 
 [Check your file](https://paul-cch.github.io/which-gguf/tool-calls/) · [Open the Dory example](https://paul-cch.github.io/which-gguf/tool-calls/#model=dory&case=null) · [Get the offline kit](https://github.com/paul-cch/which-gguf/releases/tag/tool-calls-v1.0.0)
 
+If the arguments stayed the same and your agent keeps calling the tool, [check your saved history](https://paul-cch.github.io/which-gguf/tool-calls/loops/) or [pause repeated calls in Pi](https://paul-cch.github.io/which-gguf/tool-calls/loops/#guard).
+
 ## Try it locally
 
 1. Open a GGUF first shard or the `.jinja` file you pass to llama.cpp. Publishers sometimes change the template when they convert a model. Use your actual file.

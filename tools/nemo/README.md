@@ -4,6 +4,10 @@
 
 If tools disappear from a NemoChonk Nano 95B A7B Preview prompt, check the chat template first. In one [Xylolabs revision](https://huggingface.co/Xylolabs/NemoChonk-Nano-95B-A7B-Preview-GGUF/tree/34620bd5bb17acf74fd73ffdcd99f38c95f44867), all seven GGUF builds lacked a template. On llama.cpp b13638 the fallback left out the supplied tool descriptions in all 224 tool-menu cases. The question about the weather in Lisbon took 27 tokens. With the weather function and reasoning setting in place it took 114.
 
+## Repeated calls
+
+Unsloth’s UD-IQ2_XXS and UD-Q4_K_XL have the same template digest in this sample. That template [kept three earlier reasoning labels](https://paul-cch.github.io/which-gguf/tool-calls/loops/#template=nemo) even with `--no-reasoning-preserve` in b13638. We checked prompt formatting only. You can [find repeated calls locally](https://paul-cch.github.io/which-gguf/tool-calls/loops/) or [pause a run in Pi](https://paul-cch.github.io/which-gguf/tool-calls/loops/#guard).
+
 ## Fix a missing template
 
 1. [Check your build](https://paul-cch.github.io/which-gguf/mistral-5-nano/#check) or use the local checker below. If the default already matches, keep it.

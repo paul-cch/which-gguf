@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; worker-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Stop repeated tool calls in Pi · Local loop checker · Which GGUF?</title>
+  <meta name="description" content="Find repeated calls in a Pi session or Chat Completions history on your device. Pause the next repeat in Pi. See which histories 20 llama.cpp templates keep.">
+  <link rel="canonical" href="https://paul-cch.github.io/which-gguf/tool-calls/loops/">
+  <meta property="og:title" content="Is your agent repeating the same tool call?">
+  <meta property="og:description" content="Find where the loop starts, try a cutoff and check which earlier reasoning reaches the next prompt. Your file stays on your device.">
+  <meta property="og:image" content="https://paul-cch.github.io/which-gguf/tool-calls/loops/preview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="../../icon.svg">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#check">Skip to checker</a>
+  <header class="wrap">
+    <a class="brand" href="../../index.html"><img src="../../icon.svg" width="36" height="36" alt="">Which GGUF?</a>
+    <nav aria-label="On this page">
+      <a href="#guard">Stop a repeat</a>
+      <a href="#templates">Chat templates</a>
+      <a href="https://github.com/paul-cch/which-gguf/releases/download/tool-loops-v1.0.0/tool-loops.html">Offline version ↓</a>
+    </nav>
+  </header>
+  <main class="wrap">
+    <section class="intro" id="check" aria-labelledby="headline">
+      <div>
+        <p class="eyebrow">Tool calls &nbsp; / &nbsp; Pi &amp; Chat Completions</p>
+        <h1 id="headline">Is your agent stuck in a loop?</h1>
+        <p>Find consecutive turns with the same tools and arguments. See where a limit would have paused the run.</p>
+      </div>
+      <div id="drop">
+        <svg aria-hidden="true" width="44" height="46" viewBox="0 0 44 46" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M37 18v-3a7 7 0 0 0-7-7H8m6-6L8 8l6 6M7 28v3a7 7 0 0 0 7 7h22m-6 6 6-6-6-6"/><path d="M14 20v6m8-6v6m8-6v6"/></svg>
+        <div>
+          <button type="button" id="browse" disabled>Choose a session file</button>
+          <input type="file" id="file" accept=".json,.jsonl,application/json" aria-label="Local session" hidden>
+          <p>Or drop a Pi v3 JSONL or Chat Completions JSON file here. Up to 32 MiB. It stays on this device.</p>
+        </div>
+      </div>
+    </section>
+    <noscript><p>Enable JavaScript to check a local file or <a href="https://github.com/paul-cch/which-gguf/releases/tag/tool-loops-v1.0.0">use the terminal tools</a>.</p></noscript>
+    <p id="notice" role="status"></p>
+    <p id="error" role="alert" hidden></p>
+    <section id="analysis" class="panel" aria-labelledby="source" hidden>
+      <div class="top">
+        <h2 id="source">Synthetic example</h2>
+        <div class="actions">
+          <label for="limit">Allow consecutive turns</label>
+          <select id="limit">
+            <option>1</option><option>2</option><option selected>3</option><option>4</option>
+            <option>5</option><option>10</option><option>20</option><option>50</option><option>99</option>
+          </select>
+          <button type="button" id="reset" class="secondary" hidden>Clear file</button>
+        </div>
+      </div>
+      <p class="sub" id="provenance"></p>
+      <div class="stats">
+        <div><strong id="longest"></strong>Longest run <small>in turns</small></div>
+        <div><strong id="over"></strong>Runs over limit</div>
+        <div><strong id="turns"></strong>Turns with calls</div>
+        <div><strong id="calls"></strong>Total calls</div>
+      </div>
+      <div class="toolbar">
+        <h3 id="runs-title">Repeated batches</h3>
+        <div class="legend"><span>Within limit</span><span>Past limit</span></div>
+      </div>
+      <div id="runs" aria-labelledby="runs-title" role="list"></div>
+      <p class="sub" id="empty" hidden>No consecutive tool batches matched. Alternating calls or small argument changes can still repeat the same work.</p>
+      <div class="bottom">
+        <p class="sub" id="coverage"></p>
+        <button type="button" id="save" class="secondary">Save counts ↓</button>
+      </div>
+      <details>
+        <summary>What counts as a repeat?</summary>
+        <p>One batch is every top-level tool call proposed in a single assistant turn, in order. Tool names, arguments, value types and array order must match. Object key order, call IDs, results and reasoning can change. Matching reasoning counts only adjacent pairs that both include a nonempty reasoning field.</p>
+        <p>New user instructions, different calls and assistant messages without calls break the run. A Pi compaction entry alone does not. We follow the parents of the last saved Pi entry and compare original proposals, including blocked calls. A proposal does not prove a tool ran. An intentional poll can look like a loop.</p>
+        <p>For Chat Completions, choose a JSON object with a <code>messages</code> array or the array itself. Each call needs a function name and JSON object arguments. For Pi, use the saved session file, not the live event stream. Partial histories can undercount repeats.</p>
+      </details>
+    </section>
+    <section id="guard" aria-labelledby="guard-title" class="pair">
+      <div>
+        <p class="eyebrow">Pi extension</p>
+        <h2 id="guard-title">Pause before the next repeat</h2>
+        <p>Download <a href="https://github.com/paul-cch/which-gguf/releases/download/tool-loops-v1.0.0/stop-repeats.js">stop-repeats.js</a>. <a href="https://github.com/paul-cch/which-gguf/blob/tool-loops-v1.0.0/tools/turns/stop-repeats.js">Review the file</a> before loading it. Extensions run with your permissions.</p>
+        <div class="command"><code id="command">pi -e ./stop-repeats.js --tool-repeat-limit 3</code><button type="button" id="copy" class="secondary">Copy</button></div>
+        <p id="rule"></p>
+        <p>Leave out the extension to run normally. Allow extra turns for intentional polling. The extension leaves the model’s reasoning history alone.</p>
+      </div>
+      <div class="proof">
+        <p class="eyebrow">Pi 1.10.0 &nbsp; / &nbsp; Scripted provider</p>
+        <h3>Same file, different contents</h3>
+        <p>We asked Pi to read a changing file six times in a row. It did all six reads without the extension. With a limit of three, it read the file three times, blocked the fourth and stopped.</p>
+        <p>It also blocked both reads in a fourth identical pair and let six alternating reads run. We used the real Pi CLI and a scripted local server. We didn’t reproduce a model failure.</p>
+        <a href="https://github.com/paul-cch/which-gguf/tree/tool-loops-v1.0.0/tools/turns#pi-test">Repeat the Pi checks ↗</a>
+      </div>
+    </section>
+    <section class="panel" id="templates" aria-labelledby="template-title">
+      <p class="eyebrow">llama.cpp b13638 &nbsp; / &nbsp; 20 chat templates</p>
+      <h2 id="template-title">Which earlier reasoning reaches the next prompt?</h2>
+      <p>We put three short labels in <code>reasoning_content</code>. One went in an earlier answer and one in each of two tool calls. We checked the prompt with <code>/apply-template</code> before and after the next user message.</p>
+      <div id="compare" hidden>
+        <div class="controls">
+          <label>Template<select id="template"></select></label>
+          <label>Prompt ends with<select id="boundary"><option value="after_tool">Second tool result</option><option value="next_user">Next user message</option></select></label>
+          <label>Client sends<select id="history"><option value="full">All three labels</option><option value="omit_last">All except the last</option><option value="omit_all">No labels</option></select></label>
+        </div>
+        <p id="method"></p>
+        <table>
+          <caption class="sr">Labels in the rendered prompt</caption>
+          <thead><tr><th scope="col">Setting</th><th scope="col">Earlier answer</th><th scope="col">First call</th><th scope="col">Last call</th></tr></thead>
+          <tbody id="matrix"></tbody>
+        </table>
+        <p id="finding" role="status"></p>
+        <div class="toolbar links"><a id="direct" href="#templates">Link to this comparison</a><a id="original" href="#templates">Template source ↗</a></div>
+      </div>
+      <details>
+        <summary>Check your running llama.cpp server</summary>
+        <p>Save <a href="https://github.com/paul-cch/which-gguf/releases/download/tool-loops-v1.0.0/replay_probe.py">replay_probe.py</a>. Run it against a local llama-server on the port you use. It sends fixed test messages to <code>127.0.0.1</code> and prints counts and prompt digests. It never requests generation.</p>
+        <pre>python3 -I replay_probe.py --port 8080</pre>
+        <p>The three numbers in <code>notes</code> refer to the earlier answer, first call and last call. A one means the marker appeared once. Repeat with your server flags or template override.</p>
+      </details>
+      <p class="sub">We measured prompt formatting. The check cannot say why a model repeats a call or whether removing its reasoning helps. Some models rely on that history. <a href="https://github.com/paul-cch/which-gguf/tree/tool-loops-v1.0.0/tools/turns#template-test">See the inputs, settings and limits</a>.</p>
+    </section>
+    <section class="notes" aria-labelledby="background">
+      <h2 id="background">About the example</h2>
+      <p>A <a href="https://huggingface.co/FermionResearch/Neutrino-2/discussions/18">Neutrino 2 user reported</a> two runs of 164 and 15 identical calls. Our example uses those counts with invented lookups and changing results. The original session wasn’t available. <a href="https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview/discussions/68">NemoChonk users</a> also reported repeated reasoning with tool calls.</p>
+      <p>This checker reads files locally. The saved report contains counts and positions. It leaves out file names, tool names, arguments, responses, reasoning and session IDs. For sensitive logs, use the offline file in a disconnected browser.</p>
+    </section>
+  </main>
+  <footer class="wrap">
+    <span>Powered by Neutrino, Fermion Research.</span>
+    <a href="../index.html">Check tool arguments</a>
+    <a href="https://github.com/paul-cch/which-gguf/releases/tag/tool-loops-v1.0.0">Code &amp; offline tools ↗</a>
+  </footer>
+</body>
+</html>

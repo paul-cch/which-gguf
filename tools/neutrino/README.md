@@ -48,6 +48,10 @@ bash run.sh 'What is 17 + 25? Reply with just the number.'
 
 For an interactive session, omit the question. Set `MODEL` if the GGUF is elsewhere. The one-shot command uses `--simple-io` so you can redirect the answer to a file. `bash run.sh --server` serves a local API on `127.0.0.1:8080`. Keep it on a trusted machine. The checks below use a private Unix socket.
 
+## Repeated calls
+
+If your agent repeats the same tool call, [check the saved session](https://paul-cch.github.io/which-gguf/tool-calls/loops/) or [pause the next repeat in Pi](https://paul-cch.github.io/which-gguf/tool-calls/loops/#guard). On b13638 this GGUF’s template [kept all three earlier reasoning labels](https://paul-cch.github.io/which-gguf/tool-calls/loops/#template=neutrino) even with `--no-reasoning-preserve`. This checks prompt formatting only.
+
 ## Empty replies
 
 On b13638, turning thinking off can produce a blank reply even when the model generated text. Use **both** of these flags.

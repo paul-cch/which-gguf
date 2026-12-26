@@ -182,7 +182,11 @@
   </url>
   <url>
     <loc>https://paul-cch.github.io/which-gguf/tool-calls/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
+  </url>
+  <url>
+    <loc>https://paul-cch.github.io/which-gguf/tool-calls/loops/</loc>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://paul-cch.github.io/which-gguf/data/</loc>
