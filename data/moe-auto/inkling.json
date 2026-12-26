@@ -1,0 +1,174 @@
+{
+  "schema": "which-gguf-moe-fit/1",
+  "engine": "b13638",
+  "package": "vulkan",
+  "build": "unsloth/Inkling-2-Mini-GGUF:UD-IQ4_XS",
+  "revision": "8078d149286eec7193795413b9e0643da6d11fa1",
+  "device": "Vulkan0",
+  "kv_type": "q8_0",
+  "reserve_mib": 256,
+  "threads": 2,
+  "cpu_moe": true,
+  "fixed_ubatch": null,
+  "probes": [
+    {
+      "context_tokens": 8192,
+      "software": true,
+      "integrated": false,
+      "before": {
+        "batch": 2048,
+        "ubatch": 512,
+        "cache_bytes": 0,
+        "load_mode": "auto",
+        "cpu_moe": true,
+        "rows": [
+          {
+            "kind": "device",
+            "model": 814262016,
+            "context": 284065792,
+            "compute": 182069504,
+            "total_mib": 4353,
+            "free_mib": 2975
+          },
+          {
+            "kind": "host",
+            "model": 14907514496,
+            "context": 0,
+            "compute": 830855168
+          }
+        ]
+      },
+      "train_tokens": 1048576,
+      "after": {
+        "batch": 2048,
+        "ubatch": 1024,
+        "cache_bytes": 1257271296,
+        "load_mode": "auto",
+        "cpu_moe": true,
+        "rows": [
+          {
+            "kind": "device",
+            "model": 814262016,
+            "context": 1575114752,
+            "compute": 367204608,
+            "total_mib": 4353,
+            "free_mib": 2964
+          },
+          {
+            "kind": "host",
+            "model": 14907514496,
+            "context": 12288,
+            "compute": 1661710336
+          }
+        ]
+      },
+      "status": "picked"
+    },
+    {
+      "context_tokens": 32768,
+      "software": true,
+      "integrated": false,
+      "before": {
+        "batch": 2048,
+        "ubatch": 512,
+        "cache_bytes": 0,
+        "load_mode": "auto",
+        "cpu_moe": true,
+        "rows": [
+          {
+            "kind": "device",
+            "model": 814262016,
+            "context": 711884800,
+            "compute": 257566976,
+            "total_mib": 4353,
+            "free_mib": 2971
+          },
+          {
+            "kind": "host",
+            "model": 14907514496,
+            "context": 0,
+            "compute": 830855168
+          }
+        ]
+      },
+      "train_tokens": 1048576,
+      "after": {
+        "batch": 2048,
+        "ubatch": 512,
+        "cache_bytes": 978092032,
+        "load_mode": "auto",
+        "cpu_moe": true,
+        "rows": [
+          {
+            "kind": "device",
+            "model": 814262016,
+            "context": 1602207232,
+            "compute": 257566976,
+            "total_mib": 4353,
+            "free_mib": 2961
+          },
+          {
+            "kind": "host",
+            "model": 14907514496,
+            "context": 11264,
+            "compute": 830855168
+          }
+        ]
+      },
+      "status": "picked"
+    },
+    {
+      "context_tokens": 65536,
+      "software": true,
+      "integrated": false,
+      "before": {
+        "batch": 2048,
+        "ubatch": 512,
+        "cache_bytes": 0,
+        "load_mode": "auto",
+        "cpu_moe": true,
+        "rows": [
+          {
+            "kind": "device",
+            "model": 814262016,
+            "context": 1282310144,
+            "compute": 358230272,
+            "total_mib": 4353,
+            "free_mib": 2972
+          },
+          {
+            "kind": "host",
+            "model": 14907514496,
+            "context": 0,
+            "compute": 830855168
+          }
+        ]
+      },
+      "train_tokens": 1048576,
+      "after": {
+        "batch": 2048,
+        "ubatch": 1024,
+        "cache_bytes": 397914112,
+        "load_mode": "auto",
+        "cpu_moe": true,
+        "rows": [
+          {
+            "kind": "device",
+            "model": 814262016,
+            "context": 1649361664,
+            "compute": 330504448,
+            "total_mib": 4453,
+            "free_mib": 3053
+          },
+          {
+            "kind": "host",
+            "model": 14907514496,
+            "context": 10240,
+            "compute": 1661710336
+          }
+        ]
+      },
+      "status": "picked"
+    }
+  ]
+}

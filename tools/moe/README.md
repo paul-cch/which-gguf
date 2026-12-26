@@ -2,6 +2,8 @@
 
 **Yes, on paper, if you also have enough free system RAM.** For [Inkling 2 Mini UD-IQ4_XS](inkling.md) with a 32K F16 context, a 4 GiB expert cache request gave **6.01 GiB of VRAM and 14.08 GiB of system RAM**. The next request we tested, 5 GiB, missed a 7 GiB VRAM budget by 5.23 MiB.
 
+Using `--moe-cache-fit`? [Read your server log or preview 614 builds without the weights](https://paul-cch.github.io/which-gguf/moe/auto/). The fitter can change the microbatch as well as the cache. [See how the printed MiB compare with the actual request](auto/#rounding).
+
 [Replay expert traffic](replay/). With a 4 GiB cache, Inkling’s CPU route gave an estimated 43.11 GiB of expert uploads on 256 story tokens and 60.15 GiB on 256 tokens of Python. Compare the same route at other sizes or [open your own trace](https://paul-cch.github.io/which-gguf/moe/replay/).
 
 Moving some expert layers to the CPU instead? [Compare `-ncmoe` on 55 Qwen4 builds](https://paul-cch.github.io/which-gguf/moe/layers/) or [run the check on your own GPU](experts.md). On Qwen4 35B, the same two layers shifted 832 MiB on Metal and zero on software Vulkan.

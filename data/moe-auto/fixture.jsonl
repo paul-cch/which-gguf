@@ -1,0 +1,12 @@
+{"type":"fit_memory_breakdown","data":{"unit":"MiB","rows":[{"kind":"device","name":"Vulkan0","description":"llvmpipe","total":4715,"free":3201,"self":27,"model":1,"context":6,"compute":20,"unaccounted":1486},{"kind":"host","name":"Host","self":46,"model":36,"context":0,"compute":10}]}}
+{"type":"fit_memory_breakdown","data":{"unit":"MiB","rows":[{"kind":"device","name":"Vulkan0","description":"llvmpipe","total":4715,"free":3200,"self":75,"model":1,"context":6,"compute":68,"unaccounted":1439},{"kind":"host","name":"Host","self":76,"model":36,"context":0,"compute":40}]}}
+{"type":"fit_memory_breakdown","data":{"unit":"MiB","rows":[{"kind":"device","name":"Vulkan0","description":"llvmpipe","total":4715,"free":3199,"self":111,"model":1,"context":42,"compute":68,"unaccounted":1403},{"kind":"host","name":"Host","self":76,"model":36,"context":0,"compute":40}]}}
+{"type":"log","level":"info","msg":"common_moe_cache_fit: MoE cache arguments, 36 MiB of weights in the CPU:\n"}
+{"type":"log","level":"info","msg":"common_moe_cache_fit:   experts in the CPU     : kept as given\n"}
+{"type":"log","level":"info","msg":"common_moe_cache_fit:   --ubatch-size          : 2048 (68 MiB of compute buffers on the devices)\n"}
+{"type":"log","level":"info","msg":"common_moe_cache_fit:   --load-mode            : auto (pinned host experts only help the CUDA backend)\n"}
+{"type":"log","level":"info","msg":"common_moe_cache_fit:   --moe-cache-cpu-share  : 0.00 (not measured on this machine)\n"}
+{"type":"log","level":"info","msg":"common_moe_cache_fit:   --threads              : 2, batch 2 (not changed)\n"}
+{"type":"log","level":"info","msg":"common_moe_cache_fit:   --moe-cache-mib        : 36 (3200 free - 1 model - 6 context - 68 compute - 256 margin - 72, at most the 36 MiB of host weights)\n"}
+{"type":"log","level":"info","msg":"common_moe_cache_fit: same as: --moe-cache-mib 36 --moe-cache-cpu-share 0.00 -lm auto -t 2 -tb 2 -ub 2048\n"}
+{"type":"fit_memory_breakdown","data":{"unit":"MiB","rows":[{"kind":"device","name":"Vulkan0","description":"llvmpipe","total":4632,"free":3125,"self":108,"model":1,"context":42,"compute":64,"unaccounted":1398},{"kind":"host","name":"Host","self":78,"model":36,"context":0,"compute":42}]}}

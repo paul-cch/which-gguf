@@ -1,0 +1,146 @@
+[
+  {
+    "id": "t4",
+    "model": "Qwen4 35B",
+    "card": "NVIDIA T4",
+    "hardware": "Limited to 12 GB · 26 GB of RAM free",
+    "settings": "UD-Q4_K_M · llama.cpp b13604 · 16K window · thinking off",
+    "a": [
+      "Default",
+      "22"
+    ],
+    "b": [
+      "Automatic cache",
+      "31"
+    ],
+    "note": "Five prompts over three rounds. These are the middle results. For a 5,500-token prompt the reported wait for the first word fell from 31 to 9 seconds. Only 4 GB of RAM remained with the cache.",
+    "source": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/discussions/101#6b2eed342f355bb0d889be78",
+    "posted": "2026-12-25"
+  },
+  {
+    "id": "5070",
+    "model": "Qwen4 35B",
+    "card": "RTX 5070 Laptop",
+    "hardware": "8 GB VRAM · 32 GB RAM · Windows 11",
+    "settings": "UD-Q4_K_M · llama.cpp CUDA · 32K window · Q8 keys",
+    "a": [
+      "Q8 values",
+      "52.57"
+    ],
+    "b": [
+      "Q4 values",
+      "53.27"
+    ],
+    "note": "The two rows use 36 CPU expert layers and a microbatch of 256. Peak VRAM went from 7,024 to 6,944 MiB. A separate manual expert cache run dropped to 21.93 tokens/s. The report gives no matching automatic cache test.",
+    "source": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/discussions/52#6b14d0a5cc76f9923702977a",
+    "posted": "2026-12-06"
+  },
+  {
+    "id": "4080",
+    "model": "Qwen4 35B",
+    "card": "RTX 4080 Super",
+    "hardware": "16 GB VRAM · 32 GB RAM · Windows 11",
+    "settings": "UD-Q4_K_M · llama.cpp b13043 · 16K window · Q8 KV",
+    "a": [
+      "Built-in MTP",
+      "81.6"
+    ],
+    "b": [
+      "MTP + manual split",
+      "104.7"
+    ],
+    "note": "Same coding prompt with two guesses. The second row also moved 32 layers’ experts to CPU and requested a 4,608 MiB cache. Both settings changed. The author later updated the weights, so newer results in the thread use a different file.",
+    "source": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/discussions/98#6b2a6193640183f78163cde3",
+    "posted": "2026-12-22"
+  },
+  {
+    "id": "2000",
+    "model": "Qwen4 35B",
+    "card": "RTX 2000 Ada Laptop",
+    "hardware": "8 GB VRAM · 32 GB RAM · Windows 11",
+    "settings": "UD-IQ4_XS · Strata 0.1.78 · 192K window · INT8 KV",
+    "a": [
+      "MTP off",
+      "≈40"
+    ],
+    "b": [
+      "MTP on",
+      "52–57"
+    ],
+    "note": "The prompts ranged from 3K to 133K tokens with 600 generated. Prompt processing was about 9% faster with MTP off. Strata handles expert placement differently from llama.cpp.",
+    "source": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/discussions/91#6b2549898d0aa24bbefc6a86",
+    "posted": "2026-12-18"
+  },
+  {
+    "id": "890m",
+    "model": "Qwen4 35B",
+    "card": "Radeon 890M",
+    "hardware": "Integrated GPU · 64 GB shared RAM",
+    "settings": "UD-Q4_K_XL · Vulkan · Q4 KV · built-in MTP",
+    "a": [
+      "Predictable text",
+      "≈55.7"
+    ],
+    "b": [
+      "55 tasks, median",
+      "28.62"
+    ],
+    "note": "The first result used three draft tokens and repetitive text. The median covers a different mix of requests. The same post reports seven lookups with 247K–254K input tokens in a 262,144-token window.",
+    "source": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/discussions/48#6b14702dc1d64aaf877e1aae",
+    "posted": "2026-12-05"
+  },
+  {
+    "id": "xtx",
+    "model": "Qwen4 35B",
+    "card": "RX 7900 XTX",
+    "hardware": "24 GB VRAM · 32 GB RAM · Ubuntu",
+    "settings": "UD-IQ4_XS · ROCm · llama.cpp b12992 · two MTP guesses",
+    "a": [
+      "Interactive chat",
+      "106–147"
+    ],
+    "b": [
+      "Long-form writing",
+      "86–88"
+    ],
+    "note": "The longer generations ran to 3K–4K tokens. The author kept the 11 GiB per-layer embedding table in system RAM. The draft acceptance rate was lower on long-form text.",
+    "source": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/discussions/47#6b1455fdcc76f99237fa0422",
+    "posted": "2026-12-05"
+  },
+  {
+    "id": "glimmer-xtx",
+    "model": "Muse Glimmer 1.5 30B",
+    "card": "RX 7900 XTX",
+    "hardware": "24 GB VRAM · about 30 GB RAM · Linux",
+    "settings": "UD-Q4_K_XL · ROCm · llama.cpp b13555 · DFlash · 128K window",
+    "a": [
+      "Short context",
+      "86–103"
+    ],
+    "b": [
+      "30K–47K context",
+      "46–77"
+    ],
+    "note": "Reply lengths also differed. The first group generated 200–550 tokens, the second 900–2,400. The reported draft acceptance rate varied widely. All 53 layers ran on GPU.",
+    "source": "https://huggingface.co/unsloth/Muse-Glimmer-1.5-30B-GGUF/discussions/15#6b283b382c72f7bb72d42fdd",
+    "posted": "2026-12-20"
+  },
+  {
+    "id": "3050",
+    "model": "Muse Glimmer 1.5 30B",
+    "card": "RTX 3050",
+    "hardware": "8 GB VRAM · 32 GB RAM · Windows 10",
+    "settings": "UD-Q4_K_XL · llama.cpp b13494 · 8K window · Q8 KV",
+    "a": [
+      "21 GPU layers",
+      "2.38"
+    ],
+    "b": [
+      "22 GPU layers",
+      "2.42"
+    ],
+    "note": "Four runs in reverse order on the second pair. Both settings used a 1,024-token input and a 32-token reply. Minimum free VRAM fell from 996 to 753 MiB. The author kept 21 layers for the extra headroom.",
+    "source": "https://huggingface.co/unsloth/Muse-Glimmer-1.5-30B-GGUF/discussions/10#6b2695cf6f47bace234e9927",
+    "posted": "2026-12-19"
+  }
+]

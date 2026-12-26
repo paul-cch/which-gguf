@@ -1,0 +1,248 @@
+{
+  "cuda-12.8": {
+    "archive": "llama-b13638-bin-ubuntu-cuda-12.8-x64.tar.gz",
+    "files": {
+      "libggml-base.so.1.3.0": {
+        "bytes": 1006200,
+        "sha256": "593c57668f4bec05fb572ddd4c4e83dae2181a916fec06b68540af5a0e7e7b42"
+      },
+      "libggml-cpu-alderlake.so": {
+        "bytes": 1513864,
+        "sha256": "28e14e98174897b22a41e4cd9ab812ff2df66354cd5b8395429625bea0f6d404"
+      },
+      "libggml-cpu-cannonlake.so": {
+        "bytes": 1709440,
+        "sha256": "1d23d6675f25337614a53b0e1a1bedf3234ccd76daf43009254b52bdda11f546"
+      },
+      "libggml-cpu-cascadelake.so": {
+        "bytes": 1717336,
+        "sha256": "e6c8a01fde1d5c0f1e06b6c1bca6597bb5a004cfe492dd467e8f563da3fb058f"
+      },
+      "libggml-cpu-cooperlake.so": {
+        "bytes": 1717504,
+        "sha256": "ebdcb9ef683b1a67bb0165db3322e4038d48206fe351766e4155a977fc4ed89f"
+      },
+      "libggml-cpu-haswell.so": {
+        "bytes": 1521848,
+        "sha256": "dfcf628bb36637dabfb6513a480230646b5ddfdbc26587e17bf9a4999465fe72"
+      },
+      "libggml-cpu-icelake.so": {
+        "bytes": 1717336,
+        "sha256": "b8218f6fba4033dbb1efa8e7381b2e16dabb5f39e9a537fb8b3ce7c999567b8b"
+      },
+      "libggml-cpu-ivybridge.so": {
+        "bytes": 1436880,
+        "sha256": "1bbbf6d77f462f3903237c1b1789c5453a0d8bb129dfc9b6a1d3ba699b8613de"
+      },
+      "libggml-cpu-piledriver.so": {
+        "bytes": 1437024,
+        "sha256": "54d5fb8645d67e2d68c6361f5d3c95bd3f8ff936bf2e2910bccf5f4ca70ae4f4"
+      },
+      "libggml-cpu-sandybridge.so": {
+        "bytes": 1414352,
+        "sha256": "7bfa23c0f45642935c03eca558e2d6679f35a2212dc4795009178a18b766895c"
+      },
+      "libggml-cpu-sapphirerapids.so": {
+        "bytes": 1959224,
+        "sha256": "0c95075100953de6d820525dbf3e271aff95ab2c7ef5561284266012f81b03b1"
+      },
+      "libggml-cpu-skylakex.so": {
+        "bytes": 1709440,
+        "sha256": "3718399667672e05d0caa0d755ddca402b7c475dd952e591d8208ca15a2555a3"
+      },
+      "libggml-cpu-sse42.so": {
+        "bytes": 1091624,
+        "sha256": "2e9a5e4a5b8d6584ef26f15c9a6f8b056216bd421c2b8a494ef3920f8452d089"
+      },
+      "libggml-cpu-x64.so": {
+        "bytes": 1083432,
+        "sha256": "539a9a3890e359f53b8041886a8bf654664b424263d760a9160139f8401f438f"
+      },
+      "libggml-cpu-zen4.so": {
+        "bytes": 1717504,
+        "sha256": "46c3c533becd0bd4cc1e646762e33b35980a01424dbccd4d8973e372fd75da0b"
+      },
+      "libggml-cuda.so": {
+        "bytes": 256102792,
+        "sha256": "897cc0d33c28d4b8c72015651666c83c772b028fae46adb5b6588926fd8aa3dd"
+      },
+      "libggml.so.1.3.0": {
+        "bytes": 55960,
+        "sha256": "9793733fafb658222f073e551128f2f5b5862070f063fcb401f4c2e5421cf108"
+      },
+      "libllama-common.so.1.2.0": {
+        "bytes": 7547808,
+        "sha256": "1bca9ae203d22b3fe2ed9621beecc897ee9376d80f3a8e9cf16a02d378404c6d"
+      },
+      "libllama.so.1.2.0": {
+        "bytes": 6594704,
+        "sha256": "0f0dc2c29fa0d4a3b9a9111fbdaed9cc827b65d736b66d1de799d4737eb7ec9a"
+      }
+    },
+    "sha256": "731fc12e9d2a0ec4e093776199873b2fab71f63f67a8da2c449eb01be0be9d3f"
+  },
+  "cuda-13.5": {
+    "archive": "llama-b13638-bin-ubuntu-cuda-13.5-x64.tar.gz",
+    "files": {
+      "libggml-base.so.1.3.0": {
+        "bytes": 1006200,
+        "sha256": "593c57668f4bec05fb572ddd4c4e83dae2181a916fec06b68540af5a0e7e7b42"
+      },
+      "libggml-cpu-alderlake.so": {
+        "bytes": 1513864,
+        "sha256": "28e14e98174897b22a41e4cd9ab812ff2df66354cd5b8395429625bea0f6d404"
+      },
+      "libggml-cpu-cannonlake.so": {
+        "bytes": 1709440,
+        "sha256": "1d23d6675f25337614a53b0e1a1bedf3234ccd76daf43009254b52bdda11f546"
+      },
+      "libggml-cpu-cascadelake.so": {
+        "bytes": 1717336,
+        "sha256": "e6c8a01fde1d5c0f1e06b6c1bca6597bb5a004cfe492dd467e8f563da3fb058f"
+      },
+      "libggml-cpu-cooperlake.so": {
+        "bytes": 1717504,
+        "sha256": "ebdcb9ef683b1a67bb0165db3322e4038d48206fe351766e4155a977fc4ed89f"
+      },
+      "libggml-cpu-haswell.so": {
+        "bytes": 1521848,
+        "sha256": "dfcf628bb36637dabfb6513a480230646b5ddfdbc26587e17bf9a4999465fe72"
+      },
+      "libggml-cpu-icelake.so": {
+        "bytes": 1717336,
+        "sha256": "b8218f6fba4033dbb1efa8e7381b2e16dabb5f39e9a537fb8b3ce7c999567b8b"
+      },
+      "libggml-cpu-ivybridge.so": {
+        "bytes": 1436880,
+        "sha256": "1bbbf6d77f462f3903237c1b1789c5453a0d8bb129dfc9b6a1d3ba699b8613de"
+      },
+      "libggml-cpu-piledriver.so": {
+        "bytes": 1437024,
+        "sha256": "54d5fb8645d67e2d68c6361f5d3c95bd3f8ff936bf2e2910bccf5f4ca70ae4f4"
+      },
+      "libggml-cpu-sandybridge.so": {
+        "bytes": 1414352,
+        "sha256": "7bfa23c0f45642935c03eca558e2d6679f35a2212dc4795009178a18b766895c"
+      },
+      "libggml-cpu-sapphirerapids.so": {
+        "bytes": 1959224,
+        "sha256": "0c95075100953de6d820525dbf3e271aff95ab2c7ef5561284266012f81b03b1"
+      },
+      "libggml-cpu-skylakex.so": {
+        "bytes": 1709440,
+        "sha256": "3718399667672e05d0caa0d755ddca402b7c475dd952e591d8208ca15a2555a3"
+      },
+      "libggml-cpu-sse42.so": {
+        "bytes": 1091624,
+        "sha256": "2e9a5e4a5b8d6584ef26f15c9a6f8b056216bd421c2b8a494ef3920f8452d089"
+      },
+      "libggml-cpu-x64.so": {
+        "bytes": 1083432,
+        "sha256": "539a9a3890e359f53b8041886a8bf654664b424263d760a9160139f8401f438f"
+      },
+      "libggml-cpu-zen4.so": {
+        "bytes": 1717504,
+        "sha256": "46c3c533becd0bd4cc1e646762e33b35980a01424dbccd4d8973e372fd75da0b"
+      },
+      "libggml-cuda.so": {
+        "bytes": 247303880,
+        "sha256": "1b7d3e7c1a202a514bac5f45d9d46f23307f008eda040f896457e3eed75fe86d"
+      },
+      "libggml.so.1.3.0": {
+        "bytes": 55960,
+        "sha256": "9793733fafb658222f073e551128f2f5b5862070f063fcb401f4c2e5421cf108"
+      },
+      "libllama-common.so.1.2.0": {
+        "bytes": 7547808,
+        "sha256": "1bca9ae203d22b3fe2ed9621beecc897ee9376d80f3a8e9cf16a02d378404c6d"
+      },
+      "libllama.so.1.2.0": {
+        "bytes": 6594704,
+        "sha256": "0f0dc2c29fa0d4a3b9a9111fbdaed9cc827b65d736b66d1de799d4737eb7ec9a"
+      }
+    },
+    "sha256": "bbb91d03620b3ebf75b773f80f3560d4d67707fba476d811e0eac8d68ce5d8f5"
+  },
+  "vulkan": {
+    "archive": "llama-b13638-bin-ubuntu-vulkan-x64.tar.gz",
+    "files": {
+      "libggml-base.so.1.3.0": {
+        "bytes": 969736,
+        "sha256": "f13ad3bc7c8a72c680c201ad41fd1dabf9fb5f3524dad4a3217905858bee3902"
+      },
+      "libggml-cpu-alderlake.so": {
+        "bytes": 1511264,
+        "sha256": "9e8a71604dfcb97b175411511a073d300c68b33113b56afe593529abf61c2207"
+      },
+      "libggml-cpu-cannonlake.so": {
+        "bytes": 1682256,
+        "sha256": "4a84196dcba4140e1ef542e0bd4bbbdff56aac51be2cd386b8d5c53bd9261a3d"
+      },
+      "libggml-cpu-cascadelake.so": {
+        "bytes": 1698344,
+        "sha256": "f9b7fab7fc5ddce1d694dbd14bf9450dc2570c6631c2d1b4fb5340ffb5bf25ef"
+      },
+      "libggml-cpu-cooperlake.so": {
+        "bytes": 1698416,
+        "sha256": "01b435c38f158176f2c3a06dcb1c35c9daa89f319aeb1973790bd9c55afdb2cf"
+      },
+      "libggml-cpu-haswell.so": {
+        "bytes": 1519248,
+        "sha256": "88af35e5682bad35af8e39fbba22ac25e156f634c6a7ca848bdf27c1557689af"
+      },
+      "libggml-cpu-icelake.so": {
+        "bytes": 1698344,
+        "sha256": "edd87ba079b7f374258d2edf0ba357402774fe6ea98b79a69751d8ded91030af"
+      },
+      "libggml-cpu-ivybridge.so": {
+        "bytes": 1455040,
+        "sha256": "0c92c36e291ec0d4a0d3dd5499e4a8054c0a12a05ad863dcbb7a376684ff1594"
+      },
+      "libggml-cpu-piledriver.so": {
+        "bytes": 1450800,
+        "sha256": "c9845adde76e7b167181820b07edeab8823a7aa4518bda76fd849ce7e05069c8"
+      },
+      "libggml-cpu-sandybridge.so": {
+        "bytes": 1428272,
+        "sha256": "880b31a94d1cf4c5bdcc811251ee24048f20e172a09c8030a1c7bc8947ed4aff"
+      },
+      "libggml-cpu-sapphirerapids.so": {
+        "bytes": 1960656,
+        "sha256": "e1feb794317de3debdf2a15e06cc66304d4f2e8bab4819319044d510458bc7ba"
+      },
+      "libggml-cpu-skylakex.so": {
+        "bytes": 1682256,
+        "sha256": "005cbf43a328bd4856e122bf910711c1628fbbc9273f8a70df7bc716d9d3f4fc"
+      },
+      "libggml-cpu-sse42.so": {
+        "bytes": 1035912,
+        "sha256": "7d89fed7c255ea65fbd48207f0305fbde010b8ad10c39afc84bf7d23a79f5660"
+      },
+      "libggml-cpu-x64.so": {
+        "bytes": 1031896,
+        "sha256": "541589dde59e0846eaedf6f61696d8994b5fb0adb925b52eaf2773272e2a5642"
+      },
+      "libggml-cpu-zen4.so": {
+        "bytes": 1698416,
+        "sha256": "31f735b11643d9ec9e57f7485cb9d6965ecb5c5c8053ed3958b66afd6405800d"
+      },
+      "libggml-vulkan.so": {
+        "bytes": 14490408,
+        "sha256": "30f7eaf3cf7e94ac55ec767e8c8e930a2b0db2ac43b10c086c0b4fa777a76b8f"
+      },
+      "libggml.so.1.3.0": {
+        "bytes": 51040,
+        "sha256": "82d16a3d9bb1e29b6d909d70741651369dc0b14d9663e5c4365b2d46387a3972"
+      },
+      "libllama-common.so.1.2.0": {
+        "bytes": 7569888,
+        "sha256": "264c2e02f172d9564b8819268f168eec82e045177e8de0d8a249b58ff3452b26"
+      },
+      "libllama.so.1.2.0": {
+        "bytes": 6403800,
+        "sha256": "416ae1dd1c3fe31d4f9860a3c5507fefd4d8127c57793b331ac6ee3b1add552b"
+      }
+    },
+    "sha256": "e5cccb60b9e434a8a45cd838684c584ea2aa761d6d855e194241283645d9095d"
+  }
+}

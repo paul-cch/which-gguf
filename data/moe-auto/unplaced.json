@@ -1,0 +1,68 @@
+{
+  "schema": "which-gguf-moe-fit/1",
+  "engine": "b13638",
+  "package": "vulkan",
+  "build": "unsloth/Inkling-2-Mini-GGUF:UD-IQ4_XS",
+  "revision": "8078d149286eec7193795413b9e0643da6d11fa1",
+  "device": "Vulkan0",
+  "kv_type": "q8_0",
+  "reserve_mib": 256,
+  "threads": 2,
+  "cpu_moe": false,
+  "fixed_ubatch": null,
+  "probes": [
+    {
+      "context_tokens": 8192,
+      "software": true,
+      "integrated": false,
+      "before": {
+        "batch": 2048,
+        "ubatch": 512,
+        "cache_bytes": 0,
+        "load_mode": "auto",
+        "cpu_moe": false,
+        "rows": [
+          {
+            "kind": "device",
+            "model": 814262016,
+            "context": 284065792,
+            "compute": 182069504,
+            "total_mib": 4453,
+            "free_mib": 3077
+          },
+          {
+            "kind": "host",
+            "model": 14907514496,
+            "context": 0,
+            "compute": 830855168
+          }
+        ]
+      },
+      "train_tokens": 1048576,
+      "after": {
+        "batch": 2048,
+        "ubatch": 512,
+        "cache_bytes": 0,
+        "load_mode": "auto",
+        "cpu_moe": false,
+        "rows": [
+          {
+            "kind": "device",
+            "model": 814262016,
+            "context": 284065792,
+            "compute": 182069504,
+            "total_mib": 4453,
+            "free_mib": 3069
+          },
+          {
+            "kind": "host",
+            "model": 14907514496,
+            "context": 0,
+            "compute": 830855168
+          }
+        ]
+      },
+      "status": "fits"
+    }
+  ]
+}

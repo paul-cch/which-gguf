@@ -1,0 +1,68 @@
+{
+  "schema": "which-gguf-moe-fit/1",
+  "engine": "b13638",
+  "package": "vulkan",
+  "build": "ggml-org/NemoChonk-Nano-95B-A7B-Preview-GGUF:MXFP4",
+  "revision": "f3fb9c7ea5b4f026692ac12c81666e7692a6ed2b",
+  "device": "Vulkan0",
+  "kv_type": "q8_0",
+  "reserve_mib": 256,
+  "threads": 2,
+  "cpu_moe": true,
+  "fixed_ubatch": 512,
+  "probes": [
+    {
+      "context_tokens": 8192,
+      "software": true,
+      "integrated": false,
+      "before": {
+        "batch": 2048,
+        "ubatch": 512,
+        "cache_bytes": 0,
+        "load_mode": "auto",
+        "cpu_moe": true,
+        "rows": [
+          {
+            "kind": "device",
+            "model": 3736394368,
+            "context": 104136704,
+            "compute": 176900224,
+            "total_mib": 4353,
+            "free_mib": 3020
+          },
+          {
+            "kind": "host",
+            "model": 49627004928,
+            "context": 0,
+            "compute": 549457920
+          }
+        ]
+      },
+      "train_tokens": 1048576,
+      "after": {
+        "batch": 2048,
+        "ubatch": 512,
+        "cache_bytes": 0,
+        "load_mode": "auto",
+        "cpu_moe": true,
+        "rows": [
+          {
+            "kind": "device",
+            "model": 3736394368,
+            "context": 104136704,
+            "compute": 176900224,
+            "total_mib": 4353,
+            "free_mib": 3016
+          },
+          {
+            "kind": "host",
+            "model": 49627004928,
+            "context": 0,
+            "compute": 549457920
+          }
+        ]
+      },
+      "status": "no_room"
+    }
+  ]
+}

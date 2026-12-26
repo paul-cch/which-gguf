@@ -17,7 +17,7 @@ Say you have **16 GiB of RAM** and leave 3 GiB for the OS and other apps. Both f
 | What do you have? | What to open |
 | --- | --- |
 | A laptop or desktop | [CPU and RAM](https://paul-cch.github.io/which-gguf/) · [Apple silicon](https://paul-cch.github.io/which-gguf/mac/) · [Longest context](https://paul-cch.github.io/which-gguf/context-length/) |
-| A graphics card | [Split a model between GPU and RAM](https://paul-cch.github.io/which-gguf/moe/) · [Compare coding models](https://paul-cch.github.io/which-gguf/coding-models/split/) · [Check your own GPU](#device-check) |
+| A graphics card | [Split a model between GPU and RAM](https://paul-cch.github.io/which-gguf/moe/) · [Compare coding models](https://paul-cch.github.io/which-gguf/coding-models/split/) · [Check your own GPU](#device-check) · [Preview the automatic expert cache](https://paul-cch.github.io/which-gguf/moe/auto/) |
 | A file or a link | [Inspect a GGUF](https://paul-cch.github.io/which-gguf/inspect.html) · [Compare two builds](https://paul-cch.github.io/which-gguf/gguf-diff/) · [Find reusable shards](https://paul-cch.github.io/which-gguf/identify/#reuse) |
 | A model that already runs | [Read a speed test](https://paul-cch.github.io/which-gguf/llama-bench/) · [Check the actual cache type](https://paul-cch.github.io/which-gguf/coding-models/cache/) · [Test tool calls](https://paul-cch.github.io/which-gguf/tool-calls/) |
 

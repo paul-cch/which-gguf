@@ -1,0 +1,121 @@
+{
+  "schema": "which-gguf-moe-fit/1",
+  "engine": "b13638",
+  "package": "vulkan",
+  "build": "unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XXS",
+  "revision": "3260a77d6f04ad2a5b227b1915b6a1d148140fad",
+  "device": "Vulkan0",
+  "kv_type": "q8_0",
+  "reserve_mib": 256,
+  "threads": 2,
+  "cpu_moe": true,
+  "fixed_ubatch": null,
+  "probes": [
+    {
+      "context_tokens": 4096,
+      "software": true,
+      "integrated": false,
+      "before": {
+        "batch": 2048,
+        "ubatch": 512,
+        "cache_bytes": 0,
+        "load_mode": "auto",
+        "cpu_moe": true,
+        "rows": [
+          {
+            "kind": "device",
+            "model": 1431671296,
+            "context": 127270912,
+            "compute": 250171520,
+            "total_mib": 4453,
+            "free_mib": 3092
+          },
+          {
+            "kind": "host",
+            "model": 21467312128,
+            "context": 0,
+            "compute": 516984832
+          }
+        ]
+      },
+      "train_tokens": 1048576,
+      "after": {
+        "batch": 2048,
+        "ubatch": 1024,
+        "cache_bytes": 1024753024,
+        "load_mode": "auto",
+        "cpu_moe": true,
+        "rows": [
+          {
+            "kind": "device",
+            "model": 1431671296,
+            "context": 1151090688,
+            "compute": 311599232,
+            "total_mib": 4453,
+            "free_mib": 3062
+          },
+          {
+            "kind": "host",
+            "model": 21467312128,
+            "context": 40960,
+            "compute": 1033969664
+          }
+        ]
+      },
+      "status": "picked"
+    },
+    {
+      "context_tokens": 16384,
+      "software": true,
+      "integrated": false,
+      "before": {
+        "batch": 2048,
+        "ubatch": 512,
+        "cache_bytes": 0,
+        "load_mode": "auto",
+        "cpu_moe": true,
+        "rows": [
+          {
+            "kind": "device",
+            "model": 1431671296,
+            "context": 294387712,
+            "compute": 250171520,
+            "total_mib": 4453,
+            "free_mib": 3091
+          },
+          {
+            "kind": "host",
+            "model": 21467312128,
+            "context": 0,
+            "compute": 516984832
+          }
+        ]
+      },
+      "train_tokens": 1048576,
+      "after": {
+        "batch": 2048,
+        "ubatch": 1024,
+        "cache_bytes": 834338176,
+        "load_mode": "auto",
+        "cpu_moe": true,
+        "rows": [
+          {
+            "kind": "device",
+            "model": 1431671296,
+            "context": 1127251968,
+            "compute": 311599232,
+            "total_mib": 4453,
+            "free_mib": 3063
+          },
+          {
+            "kind": "host",
+            "model": 21467312128,
+            "context": 40960,
+            "compute": 1033969664
+          }
+        ]
+      },
+      "status": "picked"
+    }
+  ]
+}

@@ -155,6 +155,7 @@
       <section id="capture" class="card" aria-labelledby="capture-title">
         <p class="kicker">Linux · llama.cpp b13638</p>
         <h2 id="capture-title">Record a private trace</h2>
+        <p>Using <code>--moe-cache-fit</code>? <a href="https://paul-cch.github.io/which-gguf/moe/auto/">Read the cache request from a server log</a> or preview it without the model weights.</p>
         <p>Choose an MoE GGUF and a cache size that fits. This example starts empty and keeps the prompt small. Run it from a shell with <code>llama-completion</code> on your path.</p>
         <pre tabindex="0" role="region" aria-label="Trace capture command"><code id="shell">umask 077
 dir=$(mktemp -d) &amp;&amp;

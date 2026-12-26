@@ -155,7 +155,7 @@
     </div>
     <div><h2>What did we check?</h2>
       <p id="study">We used pinned GGUF metadata and llama.cpp’s memory planner with one software Vulkan device. The budgets here assume separate RAM and VRAM. A Mac or integrated GPU may share one pool.</p>
-      <p>These are fixed requests. Automatic cache fitting at model load can produce different settings. The plans exclude extra vision and draft models.</p>
+      <p>These are fixed requests. Using <code>--moe-cache-fit</code>? <a href="https://paul-cch.github.io/which-gguf/moe/auto/">Check the automatic choice</a> in a server log or preview it before downloading. The plans exclude extra vision and draft models.</p>
       <p><a href="https://github.com/paul-cch/which-gguf/tree/main/tools/moe">Method and checks ↗</a> · <a href="https://huggingface.co/datasets/paulccg/which-gguf">Data ↗</a></p>
     </div>
   </section>

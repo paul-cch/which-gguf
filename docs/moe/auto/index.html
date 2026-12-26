@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#103c37">
+  <title>What did --moe-cache-fit choose? · llama.cpp expert cache reader</title>
+  <meta name="description" content="Read a llama-server log or preview expert placement for 614 GGUF builds. Compare GPU and host buffers before and after automatic cache fitting. Works offline.">
+  <link rel="canonical" href="https://paul-cch.github.io/which-gguf/moe/auto/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="What did llama.cpp put in VRAM?">
+  <meta property="og:description" content="See what --moe-cache-fit chose and how much stayed in RAM. Try the Inkling example or open a local log.">
+  <meta property="og:image" content="https://paul-cch.github.io/which-gguf/moe/auto/preview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../../icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="../../device/report.js"></script>
+  <script defer src="reader.js"></script>
+  <script defer src="samples.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#start">Skip to reader</a>
+  <header class="wrap top">
+    <a class="brand" href="../../"><img src="../../icon.svg" width="32" height="32" alt="">Which GGUF?</a>
+    <nav aria-label="Project">
+      <a href="../">RAM &amp; VRAM</a>
+      <a href="../replay/">Replay a trace</a>
+      <a id="offline" href="https://github.com/paul-cch/which-gguf/releases/download/moe-auto-v1.0.0/expert-cache.html">Use offline</a>
+      <a href="https://github.com/paul-cch/which-gguf">GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
+  </header>
+  <main class="wrap">
+    <div class="intro">
+      <p class="eyebrow">llama.cpp <span> / </span> Mixture of experts</p>
+      <h1>What did <code>--moe-cache-fit</code> choose?</h1>
+      <p>Check how much of the model stayed in RAM and what else changed when llama.cpp picked a GPU cache.</p>
+    </div>
+    <noscript>Enable JavaScript to read a file. You can also <a href="https://github.com/paul-cch/which-gguf/tree/moe-auto-v1.0.0/tools/moe/auto">read the results and try the command line</a>.</noscript>
+    <div id="start" class="lab">
+      <section class="input box" aria-labelledby="input-title">
+        <h2 id="input-title">Read a run</h2>
+        <label for="example">Example</label>
+        <select id="example">
+          <option value="inkling">Inkling 2 Mini · CPU experts</option>
+          <option value="unplaced">Inkling · default placement</option>
+          <option value="qwen">Qwen4 35B · two windows</option>
+          <option value="nemo">NemoChonk · no room</option>
+          <option value="fixture">Small test server · JSONL</option>
+        </select>
+        <p id="method" class="hint"></p>
+        <div class="divider">or use your own</div>
+        <button id="open" class="primary" type="button">Open log or preview JSON</button>
+        <input type="file" id="file" accept=".txt,.log,.jsonl,.json,text/plain,application/json" hidden>
+        <details id="paste">
+          <summary>Paste startup lines</summary>
+          <label for="text">Include the <code>common_moe_cache_fit</code> lines through “same as” or the reason it skipped the cache.</label>
+          <textarea id="text" rows="5" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" maxlength="5242880"></textarea>
+          <button type="button" class="plain" id="read">Read text</button>
+        </details>
+        <p class="hint">Up to 5 MiB. The reader runs in this tab. It never uploads your file or saves your log.</p>
+        <p id="error" role="alert"></p>
+        <button type="button" class="plain" id="clear" hidden>Clear my run</button>
+        <a href="#preview" class="shortcut">Preview without the weights <span aria-hidden="true">↓</span></a>
+      </section>
+      <section id="result" class="result" aria-label="Expert cache result">
+        <div class="panel">
+          <div class="row cap">
+            <h2 id="model">Inkling 2 Mini · UD-IQ4_XS</h2>
+            <span class="tag" id="source">Software Vulkan</span>
+          </div>
+          <div id="tabs" role="group" aria-label="Context in tokens"></div>
+          <div class="summary" aria-live="polite" aria-atomic="true">
+            <div class="main-stat">
+              <p id="headline">Expert cache request</p>
+              <p class="value"><strong id="number">1,199</strong><span id="unit"> MiB</span></p>
+            </div>
+            <div class="secondary" id="aux"></div>
+          </div>
+          <p id="explain">The server can change its microbatch as well as its cache.</p>
+          <div id="chart" hidden>
+            <div class="legend"><span>Weights</span><span>Context &amp; cache</span><span>Compute</span></div>
+            <div id="bars"></div>
+          </div>
+        </div>
+        <div class="evidence">
+          <div id="notes"></div>
+          <details id="numbers">
+            <summary>See buffer sizes and settings</summary>
+            <div id="visible-data"></div>
+          </details>
+          <div class="actions">
+            <button type="button" class="plain" id="export">Export CSV</button>
+            <button type="button" class="plain" id="share">Copy example link</button>
+            <span id="feedback" role="status"></span>
+          </div>
+        </div>
+      </section>
+    </div>
+    <section class="block" id="preview">
+      <p class="eyebrow">Before the download</p>
+      <h2>Preview your GPU’s choice</h2>
+      <p>Use a local Linux tool to run the automatic fitter from llama.cpp b13638 on your own hardware. Choose from 614 builds. The tool uses tensor shapes and sparse files, so you don’t need any model weights.</p>
+      <div class="builder box">
+        <div class="fields">
+          <label class="wide">Repository<select id="repo"></select></label>
+          <label>Build<select id="quant"></select></label>
+          <label>Device<input type="text" id="device" value="Vulkan0" spellcheck="false" maxlength="9" aria-describedby="device-help"></label>
+          <p id="device-help" class="wide hint">One GPU from <code>llama-server --list-devices</code>, such as <code>CUDA0</code> or <code>Vulkan1</code>.</p>
+          <label class="wide">Context lengths<input type="text" id="ctx" value="8K,32K,64K" maxlength="72" autocomplete="off" spellcheck="false"></label>
+          <label>Keys<select id="keys"><option value="f16">F16</option><option value="q8_0" selected>Q8_0</option><option value="q4_0">Q4_0</option></select></label>
+          <label>Values<select id="values"><option value="f16">F16</option><option value="q8_0" selected>Q8_0</option><option value="q4_0">Q4_0</option></select></label>
+          <label>Reserve · MiB<input id="reserve" type="number" min="0" max="1048576" step="1" value="1024"></label>
+          <label>Microbatch<select id="ubatch"><option value="">Automatic</option><option>512</option><option>256</option><option>128</option></select></label>
+          <label class="tick wide"><input type="checkbox" id="cpu" checked>Keep all experts in RAM</label>
+        </div>
+        <div class="recipe">
+          <h3>Run on Linux x86-64</h3>
+          <ol>
+            <li>Put the <a href="https://github.com/paul-cch/which-gguf/releases/tag/moe-auto-v1.0.0">preview kit</a> and the official <a href="https://github.com/ggml-org/llama.cpp/releases/tag/b13638">b13638 Linux archive</a> in a new directory. Use Vulkan or CUDA 12.8 or 13.5. <a href="https://github.com/paul-cch/which-gguf/tree/moe-auto-v1.0.0/tools/moe/auto#install">Check both downloads</a> and extract them side by side.</li>
+            <li>From inside <code>expert-cache</code> run the command below. It checks the b13638 libraries and writes a new report. It needs Python 3.10+ and your GPU driver.</li>
+          </ol>
+          <pre tabindex="0" id="cmd"></pre>
+          <p role="alert" id="invalid"></p>
+          <div class="actions"><button type="button" id="copy" class="plain">Copy command</button><span id="copied" role="status"></span></div>
+          <p id="override" class="hint"></p>
+          <p>Open <code>fit.json</code> in the <a href="#start">reader above</a>. It includes the public build ID, settings, buffer sizes and free and total device memory. It omits paths, prompts and device descriptions.</p>
+          <p class="hint">I tested on Linux with Mesa software Vulkan. I haven’t tested a physical GPU or CUDA inference. Other systems can use the reader with an existing server log.</p>
+        </div>
+      </div>
+    </section>
+    <section class="block" id="rounding">
+      <p class="eyebrow">A check on 614 GGUF builds</p>
+      <h2>Does the printed setting match?</h2>
+      <p>I replayed the same plan twice with just one change. I rounded the cache budget down to whole MiB, as llama.cpp does when it prints “same as”. The device context buffer changed in <strong>73 of 482</strong> cases with a cache. Three differences disappeared in whole-MiB reports.</p>
+      <div class="field box">
+        <div class="selector">
+          <label for="round-repo">Repository<select id="round-repo"></select></label>
+          <label for="round-quant">Build<select id="round-quant"></select></label>
+          <div class="actions">
+            <button type="button" class="link" id="largest">Largest change</button>
+            <button type="button" class="link" id="find">Use my choice above</button>
+          </div>
+          <p class="hint">One 8K run per build with Q8 KV and experts on CPU. The 132 other builds had no room for a cache in this test. All runs used software Vulkan. Your GPU will have a different budget.</p>
+        </div>
+        <div class="pair">
+          <p class="eyebrow">Device context buffer</p>
+          <div id="round-stats"></div>
+          <p id="difference" aria-live="polite"></p>
+          <p class="hint" id="round-hint"></p>
+          <div class="actions">
+            <a href="https://github.com/paul-cch/which-gguf/releases/download/moe-auto-v1.0.0/expert-cache-plans.csv">Download CSV</a>
+            <button type="button" class="link" id="share-plan">Copy link</button>
+            <span id="copied-plan" role="status"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="block" id="reports">
+      <p class="eyebrow">Community measurements</p>
+      <h2>How fast was it on real hardware?</h2>
+      <p>Eight reports from people running Qwen4 and Muse Glimmer. Each pair comes from one setup. Hardware, software, prompts and reply lengths differ across reports. I haven’t independently repeated these speed tests.</p>
+      <div class="field box">
+        <div class="selector">
+          <label for="card">Choose a report</label>
+          <select id="card"></select>
+          <h3 id="machine">NVIDIA T4</h3>
+          <p id="memory"></p>
+          <p class="hint" id="setup"></p>
+        </div>
+        <div class="pair">
+          <p class="eyebrow">Generated tokens per second</p>
+          <div id="pair-stats"></div>
+          <p id="lesson"></p>
+          <div class="actions">
+            <a id="citation" href="https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/discussions/101">Original report</a>
+            <button class="link" id="share-card" type="button">Copy link</button>
+            <span id="copied-card" role="status"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="block last" id="methodology">
+      <p class="eyebrow">What to check</p>
+      <h2>Read the host row too</h2>
+      <div class="guides">
+        <div>
+          <h3>“Fits” can still use RAM</h3>
+          <p>On <a href="#example=unplaced">Inkling with default placement</a>, the fitter decided the device plan fit and skipped the cache. The host still held 14,216 MiB of planned weights. <code>--cpu-moe</code> explicitly keeps expert weights on CPU and lets the fitter choose how much to cache.</p>
+        </div>
+        <div>
+          <h3>The printed number is rounded down</h3>
+          <p>llama.cpp chooses a budget in bytes. Its “same as” line prints whole MiB. A small difference can change how many experts fit. On <a href="https://github.com/paul-cch/which-gguf/tree/moe-auto-v1.0.0/tools/moe/auto#rounding">one Qwen3-VL build</a>, replaying 1,090 MiB changed the planned context buffer by 4.78 MiB.</p>
+        </div>
+        <div>
+          <h3>The cache is already counted</h3>
+          <p>The context column includes the expert cache and can also include KV and other state. Adding the cache to the total again double counts it. A larger <code>-ub</code> can raise the compute buffer even when the weights stay put.</p>
+        </div>
+        <div>
+          <h3>Check the actual server</h3>
+          <p>In b13638, <code>llama-fit-params</code> accepts <code>--moe-cache-fit</code> but skips the automatic selection. The preview calls <a href="https://github.com/ggml-org/llama.cpp/blob/cbe12fcefd4a7380bc3fafce8b91f6309e0f79f4/common/common.cpp#L1277-L1750">the server’s fitter</a> with one slot and <code>--fit off</code>. It measures buffers before model loading. It can’t predict peak memory or speed.</p>
+        </div>
+      </div>
+      <p>Already running a model? Add <code>--moe-cache-fit --log-jsonl</code> to your own <code>llama-server</code> command. Keep one startup in the log. The plain text reader also works without JSONL, though it may have fewer memory figures.</p>
+    </section>
+  </main>
+  <footer class="wrap">
+    <a href="https://github.com/paul-cch/which-gguf/tree/moe-auto-v1.0.0/tools/moe/auto">How I checked</a>
+    <a href="https://github.com/paul-cch/which-gguf/tree/moe-auto-v1.0.0/data/moe-auto">Test data</a>
+    <a href="../replay/">Replay expert choices</a>
+    <a href="../../llama-bench/">Read a speed test</a>
+    <a href="https://github.com/paul-cch/which-gguf">Star on GitHub</a>
+  </footer>
+</body>
+</html>
