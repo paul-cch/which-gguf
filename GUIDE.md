@@ -131,7 +131,9 @@ Sizes are in GiB. Context columns show planned CPU buffers. [Compare these files
 
 For Qwen3 4B Instruct 2507 Q4_K_M with 13 GiB available, the largest listed CPU plans that fit are 64K, 128K and 256K respectively. Click any cell to see the remaining memory or overrun. **Details** lists the files and shows how much memory goes to each buffer. This checks memory only. [A smaller cache may change the output](https://paul-cch.github.io/which-gguf/kv-choices/).
 
-[Download a standalone HTML copy](https://github.com/paul-cch/which-gguf/releases/download/gguf-quick-v1.0.0/gguf-quick.html) · [Install the Chromium popup](tools/quick/#browser-popup) · [Embed the table](tools/quick/#share-a-plan)
+To share [that 128K Q8 estimate](https://paul-cch.github.io/which-gguf/quick/#repo=unsloth/Qwen3-4B-Instruct-2507-GGUF&quant=Q4_K_M&ctx=131072&memory=16&reserve=3&kv=q8_0&device=cpu&rev=a06e946bb6b655725eafa393f4a9745d460374c9), choose **Share → Copy Markdown** for a model card or **Save PNG** for a picture. The shared link and the picture disclose your RAM and reserve. [Compare the two Neutrino-2 files](tools/quick/#compare-the-two-neutrino-2-files) to see how the runtime affects your choice.
+
+[Download a standalone HTML copy](https://github.com/paul-cch/which-gguf/releases/download/gguf-quick-v1.1.0/gguf-quick.html) · [Install the Chromium popup](tools/quick/#browser-popup) · [Embed the table](tools/quick/#share-a-plan)
 
 ## Check a file before you download it
 

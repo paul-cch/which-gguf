@@ -14,7 +14,7 @@ const Quick = ((fit, hub, input) => {
   const gap = bytes => Math.abs(bytes) < .005 * fit.GiB && bytes ? '<0.01' : gib(Math.abs(bytes));
 
   // The smaller catalog has CPU plans only. Keep the two profile namespaces
-  // separate. In particular, never attach the core Metal rows to a Loyal file.
+  // separate. In particular, never attach the core Metal rows to a CPU-only entry.
   function catalog(primary, extra) {
     const core = fit.catalog(primary);
     const loyal = fit.catalog(extra);
@@ -97,6 +97,10 @@ const Quick = ((fit, hub, input) => {
   function guide(source, build, s) {
     const home = 'https://paul-cch.github.io/which-gguf/';
     const {ctx,kv,memory:ram,reserve} = s;
+    if (['trellis','neutrino'].includes(source.guide)) {
+      const file = source.guide === 'trellis' ? 'packed' : 'stock';
+      return home + 'neutrino-cpu/#' + new URLSearchParams({ram:ram-reserve,ctx,key:kv,val:kv,file});
+    }
     if (source.guide === 'loyal') return home + 'loyal-6gb/?' + new URLSearchParams({ctx,kv});
     if (['puli10','puli15'].includes(source.guide)) {
       const prefix = source.guide === 'puli10' ? 'loyal-puli-30b/' : 'loyal-puli-1-5/';

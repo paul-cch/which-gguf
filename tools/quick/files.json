@@ -98,5 +98,25 @@
         "bytes": 4568180992
       }
     ]
+  },
+  "paulccg/Neutrino-2-GGUF": {
+    "files": [
+      {
+        "bytes": 18648080320,
+        "path": "Neutrino-2-Q5_0.gguf",
+        "sha256": "0b1dd56710478edb17abbafb4f6910cdfe23bdd2dc6a54c7a827ae4d5416ff88"
+      }
+    ],
+    "revision": "8aaeaf1a9100830f8331da4108bc4924cbe7ecd7"
+  },
+  "paulccg/Neutrino-2-Trellis": {
+    "files": [
+      {
+        "bytes": 5230688960,
+        "path": "Neutrino-2-Trellis.gguf",
+        "sha256": "5fcc2171c2c6ac803b92b3c230434cf41f069fe214894e3435fcc9ada38f795f"
+      }
+    ],
+    "revision": "1ffaf9b3d2eb8e69c1c874052a2a0835ea418215"
   }
 }

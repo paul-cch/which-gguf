@@ -109,7 +109,9 @@
     const target = 'https://huggingface.co/' + source.repo + '/tree/' + source.revision;
     link($('disk'),target,Quick.gib(Fit.size(build)) + ' GiB · ' + parts + (parts === 1 ? ' file ↗' : ' parts ↗'));
     $('disk').title = file.path + ' · ' + source.revision;
-    message('credit',source.credit);
+    const runtime = source.guide === 'trellis' ? 'Custom Linux AVX2 build required. ' :
+      source.guide === 'neutrino' ? 'Stock llama.cpp. ' : '';
+    message('credit',runtime + (source.credit || ''));
   }
   function redraw(hardwareChanged = false) {
     if (!choice) return;
@@ -194,7 +196,9 @@
     const item = card.selected;
     const msg = item ? Quick.gap(item.spare) + (item.fits ? ' GiB left' : ' GiB over') : 'no plan here. Select a cell';
     $('selected').textContent = cacheLabel() + ' · ' + msg;
-    if (card.detail) link($('full'),card.detail,choice.source.guide ? 'Open model guide ↗' : 'Files & command ↗');
+    const paired = ['trellis','neutrino'].includes(choice.source.guide);
+    if (card.detail) link($('full'),card.detail,paired ? 'Compare both files ↗' :
+      choice.source.guide ? 'Open model guide ↗' : 'Files & command ↗');
     $('full').hidden = !card.detail;
     $('link').disabled = !item;
     enableShare(Boolean(item));
@@ -255,6 +259,11 @@
     let note = source.guide ? 'CPU allocation estimates for llama.cpp. The Puli examples stop at 128K. See the model guide for the build and launch settings.' :
       setup.device === 'mac' ? 'Apple M3. The estimate adds 2 MiB to the reported Metal and host totals for rounding.' :
       'CPU with Flash Attention, 512 batch and 128 microbatch. The estimates use the unrounded byte totals.';
+    if (['trellis','neutrino'].includes(source.guide)) {
+      note = (source.guide === 'trellis' ? 'Trellis needs a custom x86-64 Linux AVX2 build.' :
+        'Q5_0 runs on stock llama.cpp b13638.') +
+        ' The CPU planner truncates MiB. Work buffers include rounding and a 1 MiB allowance above the total. Plans stop at 128K.';
+    }
     if (build.lazy_bytes) note += ' Includes the full lookup table. Only part of it may be resident.';
     $('method').textContent = note + ' Saved ' + (source.guide ? '26' : '23') +
       ' December 2026. A file on main may have changed.';
@@ -263,6 +272,8 @@
     $('summary').textContent = choice.source.repo + ' · ' + choice.build.quant + ' · ' + cacheLabel();
     $('value').value = card.url;
     $('code').value = Quick.embed(card);
+    $('markdown').value = QuickShare.markdown(QuickShare.describe(index,choice,setup));
+    $('show-table').open = false;
     message('copy-note','');
   }
   function panel(mode) {
@@ -282,17 +293,34 @@
     $(mode === 'find' ? 'search' : 'modal-title').focus();
   }
   async function copy(id) {
-    const value = id === 'code' ? Quick.embed(card) : card.url;
+    const value = id === 'markdown' ? $('markdown').value : id === 'code' ? Quick.embed(card) : card.url;
     try {
       await navigator.clipboard.writeText(value);
-      if ($('dialog').open) message('copy-note',id === 'code' ? 'Embed copied.' : 'Link copied.');
+      if ($('dialog').open) message('copy-note',id === 'markdown' ? 'Markdown copied.' :
+        id === 'code' ? 'Embed copied.' : 'Link copied.');
       else announce('Link copied');
     } catch {
       if (!$('dialog').open) panel('share');
+      if (id === 'markdown') $('show-table').open = true;
       $(id).focus();
       $(id).select();
       message('copy-note','Copy the selected text with your browser’s Copy command.');
     }
+  }
+  async function picture() {
+    try {
+      const data = QuickShare.describe(index,choice,setup);
+      await Promise.all([document.fonts.load('720 34px Inter'),document.fonts.load('500 29px Plex')]);
+      const canvas = QuickShare.picture(data);
+      const blob = await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+      if (!blob) throw Error('Image export unavailable');
+      const anchor = element('a');
+      anchor.href = URL.createObjectURL(blob);
+      anchor.download = data.filename;
+      anchor.click();
+      setTimeout(()=>URL.revokeObjectURL(anchor.href),30000);
+      message('copy-note','PNG prepared. Check your browser’s downloads.');
+    } catch { message('copy-note','Could not save an image. Try copying the Markdown table.'); }
   }
   function address() {
     if ($('dialog').open) $('dialog').close();
@@ -358,6 +386,8 @@
   $('go').onclick = check;
   $('copy-url').onclick = $('link').onclick = ()=>copy('value');
   $('copy-html').onclick = ()=>copy('code');
+  $('copy-table').onclick = ()=>copy('markdown');
+  $('image').onclick = picture;
   document.addEventListener('dragover',e=>{
     e.preventDefault();
     if (!index || $('dialog').open || e.dataTransfer.types.includes('Files')) return;

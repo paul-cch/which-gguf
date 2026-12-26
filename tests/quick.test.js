@@ -47,7 +47,7 @@ test('both main and pinned links to every indexed file, including later shards, 
       }
     }
   }
-  assert.deepEqual([index.repos.size,index.keys.size,files,multi,artifacts],[163,2194,2654,201,5308]);
+  assert.deepEqual([index.repos.size,index.keys.size,files,multi,artifacts],[165,2196,2656,201,5312]);
 });
 
 test('private, foreign and unmatched links neither pick a build nor fall back to another revision', () => {
@@ -100,7 +100,7 @@ test('saved links keep the settings and immutable public revision for every buil
     }
     if (device==='mac') mac++; else cpu++;
   }
-  assert.deepEqual([cpu,mac],[2194,2185]);
+  assert.deepEqual([cpu,mac],[2196,2185]);
 });
 
 test('unknown, repeated and out-of-range settings do not turn into a plausible chart', () => {
@@ -143,8 +143,69 @@ test('the highest listed context comes from integer totals, even near a rounded 
       assert.equal(plan.max[j],Math.max(0,...cells.filter(x=>x.bytes<=13*fit.GiB).map(x=>x.ctx)));
     }
   }
-  assert.equal(count,92262);
+  assert.equal(count,92304);
   assert.ok(tight>0 && rounded>0);
   assert.equal(quick.gap(1),'<0.01');
   assert.equal(quick.gap(-1),'<0.01');
+});
+
+const share = require('../docs/quick/share.js');
+const cpuGuide = require('../docs/neutrino-cpu/cpu.js');
+const neutrinoRows = require('../docs/neutrino-cpu/rows.js');
+
+test('both Neutrino files keep the exact settings, allowance and build in their paired guide', () => {
+  for (const [file,build,label] of [['packed','Trellis','Custom AVX2'],['stock','Q5_0','Stock llama.cpp']]) {
+    const target = cpuGuide.versions[file];
+    const hit = fromTab('https://huggingface.co/paulccg/'+target.repo+'/blob/main/'+target.file+'?token=omit');
+    assert.equal(hit.build.quant,build);
+    assert.equal(hit.build.files[0].path,target.file);
+    assert.equal(quick.plan(index,hit,{...quick.base,device:'mac'}).detail,null);
+    const rows = neutrinoRows[file].filter(row=>row.key===row.value);
+    assert.equal(rows.length,21);
+    for (const row of rows) {
+      const setup = {...quick.base,memory:8,reserve:2,ctx:row.tokens,kv:row.key};
+      const card = quick.plan(index,hit,setup);
+      const data = share.describe(index,hit,setup);
+      assert.equal(card.selected.bytes,(row.self+1)*2**20);
+      assert.equal(card.selected.state,row.context*2**20);
+      assert.equal(card.selected.model,row.model*2**20);
+      assert.equal(data.rows.length,7);
+      assert.equal(data.budget,6);
+      assert.ok(data.runtime.startsWith(label));
+      assert.ok(share.markdown(data).includes('Powered by Neutrino, Fermion Research'));
+      assert.ok(!JSON.stringify(data).includes('omit'));
+      const args = cpuGuide.parse(new URL(card.detail).hash);
+      assert.deepEqual(args,{ram:'6',ctx:String(row.tokens),key:row.key,val:row.key,file});
+      assert.equal(cpuGuide.share(args),card.detail);
+    }
+  }
+});
+
+test('each exported Markdown table reflects the exact device and revision, with no imported query', () => {
+  let total=0,cellCount=0;
+  for (const hit of index.keys.values()) for (const device of ['cpu','mac']) {
+    const setup = {...quick.base,device,ctx:2048};
+    const card = quick.plan(index,hit,setup);
+    if (!card.selected) {
+      assert.throws(()=>share.describe(index,hit,setup),/Select a context/);
+      continue;
+    }
+    const data = share.describe(index,hit,setup);
+    const md = share.markdown(data);
+    assert.ok(md.includes('/tree/'+hit.source.revision+')') && md.includes('('+card.url+')'));
+    assert.equal(data.device,device==='mac'?'Apple M3':'CPU');
+    assert.equal(data.rows.flatMap(row=>row.cells).filter(c=>c?.selected).length,1);
+    assert.ok(/^[A-Za-z0-9._-]+\.png$/.test(data.filename));
+    assert.equal(data.rows.length,card.grid.filter(row=>row.some(Boolean)).length);
+    const lines=md.split('\n').filter(line=>/^\| \d+K \|/.test(line));
+    assert.equal(lines.length,data.rows.length);
+    for (const [i,row] of data.rows.entries()) {
+      const grid=card.grid[fit.contexts.indexOf(parseInt(row.label,10)*1024)];
+      const expected=grid.map(c=>c?(c.bytes/2**30).toFixed(2):'—');
+      assert.equal(lines[i],'| '+[row.label,...expected].join(' | ')+' |');
+      cellCount+=grid.filter(Boolean).length;
+    }
+    total++;
+  }
+  assert.deepEqual([total,cellCount],[4381,92304]);
 });

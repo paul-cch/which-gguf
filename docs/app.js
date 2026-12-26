@@ -732,7 +732,7 @@
       </div>
       <p>Change the settings on the main page before saving the bookmark. It keeps those settings and leaves out your search and comparisons.</p>
       <p><a id="bookmark-demo" href="#${esc(target.split('#')[1]+encodeURIComponent(sample))}">Try it on the Glimmer model card</a></p>
-      <p>Want to stay on the model page? ${link(github + '/tree/gguf-quick-v1.0.0/tools/quick#browser-popup','Install the offline Chromium popup')}.</p>
+      <p>Want to stay on the model page? ${link(github + '/tree/gguf-quick-v1.1.0/tools/quick#browser-popup','Install the offline Chromium popup')}.</p>
       <details class="bookmark-help"><summary>How it works and what it shares</summary>
         <p>This short bookmark runs only on Hugging Face. It puts the page address after the # in a Which GGUF link. It drops the query and fragment. It reads no page content or local files. Use public model links only.</p>
         <p>The picker checks its saved index. A link to a specific GGUF opens that build, even if it is too large. A model card can suggest a conversion. If the file or revision is missing, you can choose to look it up.</p>

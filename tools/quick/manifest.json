@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Which GGUF? Quick check",
   "description": "Check a Hugging Face model link against saved CPU and Apple M3 memory plans. Works offline.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "permissions": ["activeTab"],
   "action": {
     "default_title": "Check this model’s RAM",

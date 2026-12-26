@@ -117,7 +117,7 @@ models:
 
 [Check one GGUF at up to eight context sizes](https://paulccg-which-gguf.static.hf.space/quick/index.html). With 13 GiB available, the Qwen3 4B Q4_K_M example fits 64K with an F16 cache, 128K with Q8 and 256K with Q4. Those are the largest listed CPU plans within budget. They do not measure how well the model uses that context.
 
-Paste a public link or filename to check another build. [Download the offline HTML file](https://github.com/paul-cch/which-gguf/releases/download/gguf-quick-v1.0.0/gguf-quick.html) or [add the Chromium popup](https://github.com/paul-cch/which-gguf/tree/gguf-quick-v1.0.0/tools/quick#browser-popup) to check links on a model page. Select **Share** to copy a link or embed the table on your site.
+Paste a public link or filename to check another build. [Download the offline HTML file](https://github.com/paul-cch/which-gguf/releases/download/gguf-quick-v1.1.0/gguf-quick.html) or [add the Chromium popup](https://github.com/paul-cch/which-gguf/tree/gguf-quick-v1.1.0/tools/quick#browser-popup) to check links on a model page. Select **Share** to save a PNG, copy Markdown for a model card or embed the calculator on your site.
 
 ## Compare CPU memory and answers
 

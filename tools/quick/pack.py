@@ -15,7 +15,7 @@ import loyal
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 DOCS = ROOT / "docs"
-SCRIPTS = ["engine.js", "hub-link.js", "inspect-core.js", "quick/loyal.js", "quick/matrix.js", "quick/app.js"]
+SCRIPTS = ["engine.js", "hub-link.js", "inspect-core.js", "quick/loyal.js", "quick/matrix.js", "quick/share.js", "quick/app.js"]
 NOTICES = ["LICENSE", "data/LICENSE.md", "docs/fonts/INTER-LICENSE.txt", "docs/fonts/PLEX-LICENSE.txt"]
 INPUTS = [
     "catalog.json", "apple-metal.json.gz", "icon.svg", "fonts/inter.woff2", "fonts/plex.woff2",

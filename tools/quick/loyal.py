@@ -1,4 +1,4 @@
-"""Rebuild the nine CPU-only entries from the project's published allocation reports."""
+"""Rebuild the CPU-only entries from the project's published allocation reports."""
 
 import csv
 import json
@@ -73,7 +73,29 @@ def build():
                   if r["variant"] == key and r["key_type"] == r["value_type"]]
         add(entry["repo"], "Pack of Pups", pups["base"]["repo"], key, entry["quant"], entry["files"],
             "Pack of Pups by Loyal. One server slot.", values, 8, pups["lazy_bytes"])
-    assert set(inventory) == set(catalog) and len(profiles) == 9
+    for packed in (True, False):
+        folder = "neutrino-2/" + ("packed/" if packed else "")
+        meta = load("data/" + folder + "conversion.json")
+        repo = "paulccg/Neutrino-2-" + ("Trellis" if packed else "GGUF")
+        files = [dict(path=meta["name"], bytes=meta["size"], sha256=meta["sha256"])]
+        values = []
+        for row in rows(folder + "cpu-fit.csv"):
+            if row["key"] != row["value"]:
+                continue
+            # The CLI truncates the total and its components independently.
+            # Keep a 1 MiB allowance above its total, as in the paired guide.
+            model, state, work, total = [int(row[k + "_MiB"]) for k in ("model", "context", "compute", "self")]
+            assert 0 <= total - (model + state + work) <= 2 and work > 0
+            values.append(dict(
+                kv_type=row["key"], context_tokens=row["tokens"],
+                model_bytes=model << 20, context_bytes=state << 20,
+                compute_bytes=(total + 1 - model - state) << 20,
+                total_bytes=(total + 1) << 20,
+            ))
+        build = "Trellis" if packed else "Q5_0"
+        add(repo, "Neutrino-2", "FermionResearch/Neutrino-2", "trellis" if packed else "neutrino",
+            build, files, meta["credit"], values, 7)
+    assert set(inventory) == set(catalog) and len(profiles) == 11
     for repo, source in catalog.items():
         assert sorted((f for v in source["variants"] for f in v["files"]), key=lambda f: f["path"]) == sorted(
             inventory[repo]["files"], key=lambda f: f["path"])

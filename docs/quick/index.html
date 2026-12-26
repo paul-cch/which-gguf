@@ -24,6 +24,7 @@
   <script defer src="../inspect-core.js"></script>
   <script defer src="loyal.js"></script>
   <script defer src="matrix.js"></script>
+  <script defer src="share.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -36,9 +37,9 @@
     <button class="primary" data-open="find" id="start" disabled>Check a model link <span aria-hidden="true">→</span></button>
     <div class="uses">
       <h2>Take the calculator with you</h2>
-      <p><a id="offline" href="https://github.com/paul-cch/which-gguf/releases/download/gguf-quick-v1.0.0/gguf-quick.html" rel="noopener noreferrer" target="_blank">Download one HTML file ↗</a><br>Open it offline. You can paste a link or choose a saved build.</p>
-      <p><a id="install" href="https://github.com/paul-cch/which-gguf/tree/gguf-quick-v1.0.0/tools/quick#browser-popup" rel="noopener noreferrer" target="_blank">Add a Chromium popup ↗</a><br>Click the icon on a model page. It checks the address against its own copy of the index.</p>
-      <p><button class="text" data-open="share" id="embed" disabled>Embed this calculator</button><br>Choose a file and copy the HTML for your site or the link for a model card.</p>
+      <p><a id="offline" href="https://github.com/paul-cch/which-gguf/releases/download/gguf-quick-v1.1.0/gguf-quick.html" rel="noopener noreferrer" target="_blank">Download one HTML file ↗</a><br>Open it offline. You can paste a link or choose a saved build.</p>
+      <p><a id="install" href="https://github.com/paul-cch/which-gguf/tree/gguf-quick-v1.1.0/tools/quick#browser-popup" rel="noopener noreferrer" target="_blank">Add a Chromium popup ↗</a><br>Click the icon on a model page. It checks the address against its own copy of the index.</p>
+      <p><button class="text" data-open="share" id="embed" disabled>Share a memory table</button><br>Save a PNG, copy Markdown for a model card or embed the calculator on your site.</p>
     </div>
     <p class="byline"><a href="https://github.com/paul-cch/which-gguf" target="_blank" rel="noopener noreferrer">Source on GitHub ↗</a> · <a href="https://huggingface.co/spaces/paulccg/which-gguf" target="_blank" rel="noopener noreferrer">Hugging Face Space ↗</a></p>
   </section>
@@ -111,19 +112,29 @@
         <div id="files"></div>
         <p id="method"></p>
         <p class="muted">“Largest fit” checks the listed sizes only. A dash means no plan. 1K means 1,024 tokens. Totals include weight, context and work buffers. They exclude images and most runtime overhead. Allow extra room. A smaller cache <a href="https://paul-cch.github.io/which-gguf/kv-choices/" rel="noopener noreferrer" target="_blank">can change answers ↗</a>.</p>
-        <p class="muted"><a href="https://paul-cch.github.io/which-gguf/device/" target="_blank" rel="noopener noreferrer">Check a RAM and VRAM split ↗</a> · <a href="https://github.com/paul-cch/which-gguf/tree/gguf-quick-v1.0.0/tools/quick" target="_blank" rel="noopener noreferrer">Method and code ↗</a></p>
+        <p class="muted"><a href="https://paul-cch.github.io/which-gguf/device/" target="_blank" rel="noopener noreferrer">Check a RAM and VRAM split ↗</a> · <a href="https://github.com/paul-cch/which-gguf/tree/gguf-quick-v1.1.0/tools/quick" target="_blank" rel="noopener noreferrer">Method and code ↗</a></p>
         <p id="remember-row" hidden><label><input type="checkbox" id="remember"> Remember this hardware and reserve</label><span class="muted" id="save-status"></span></p>
       </div>
       <div id="share-panel" hidden>
         <p id="summary"></p>
+        <div class="exports">
+          <button class="primary" id="image">Save PNG</button>
+          <button class="small" id="copy-table">Copy Markdown</button>
+        </div>
+        <p class="muted">Both use the public file and revision. The picture shows your RAM budget. The links include your current settings.</p>
+        <p id="copy-note" role="status"></p>
+        <details id="show-table">
+          <summary>Preview the Markdown</summary>
+          <label for="markdown" class="sr">Memory table in Markdown</label>
+          <textarea id="markdown" rows="7" readonly spellcheck="false"></textarea>
+        </details>
         <label for="value">Public link for a model card or discussion</label>
         <textarea id="value" rows="3" readonly spellcheck="false"></textarea>
         <button class="small" id="copy-url">Copy link</button>
         <label for="code">HTML for sites that allow an iframe</label>
         <textarea id="code" rows="4" readonly spellcheck="false"></textarea>
         <button class="small" id="copy-html">Copy embed</button>
-        <p class="muted">Includes the indexed public revision, file label, device, memory, reserve, context and cache. Opening the link loads the calculator from GitHub Pages.</p>
-        <p id="copy-note" role="status"></p>
+        <p class="muted">The calculator runs on GitHub Pages. <a href="https://github.com/paul-cch/which-gguf" target="_blank" rel="noopener noreferrer">Star Which GGUF? on GitHub ↗</a></p>
       </div>
     </dialog>
   </section>

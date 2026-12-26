@@ -114,6 +114,13 @@ dialog input[type=search]{height:36px;font-weight:460}
 #share-panel label{margin-top:14px}
 textarea{resize:vertical;font:500 11.5px/1.45 var(--mono);background:#f6f8f6;padding:8px}
 #share-panel button{display:block}
+#share-panel .exports{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#share-panel .exports button{flex:1 0 auto}
+#show-table summary{cursor:pointer;color:var(--green);font-weight:620;padding:4px 0}
+#show-table summary:hover{text-decoration:underline}
+#copy-note:empty{display:none}
+#copy-note{background:#e8f3ec;color:#104e41;padding:6px 9px;border-radius:6px}
+#markdown{font:12px/1.45 var(--mono)}
 #copy-note{margin-bottom:0}
 @media(max-width:810px){
   main{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px 12px}
