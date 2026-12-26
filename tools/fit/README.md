@@ -5,16 +5,76 @@ Yes, if you have a recent `llama-fit-params` for your GPU. You can try it on an 
 ## Try it
 
 1. Install a [llama.cpp build](https://github.com/ggml-org/llama.cpp/releases/tag/b13638) with your backend and put `llama-fit-params` on your PATH. Check `llama-fit-params --list-devices`. A CPU build can only plan for CPU.
-2. Get [which-gguf-device.pyz](https://github.com/paul-cch/which-gguf/releases/download/v1.10.0/which-gguf-device.pyz). Check its [SHA-256](https://github.com/paul-cch/which-gguf/releases/download/v1.10.0/SHA256SUMS). Use Python 3.10 or later in a folder without a `fit.json`.
+2. Get [which-gguf-device.pyz](https://github.com/paul-cch/which-gguf/releases/download/v1.11.0/which-gguf-device.pyz). Check its [SHA-256](https://github.com/paul-cch/which-gguf/releases/download/v1.11.0/SHA256SUMS). Use Python 3.10 or later in a folder without a `fit.json`.
 3. Check that you trust the publisher. Run the command below for [Magnitude’s IQ3_XXS](https://huggingface.co/magnitudedev/Muse-Glimmer-1.5-30B-GGUF/blob/a0b873f58bfa56735dbf948ca50f84178e1c7754/IQ3_XXS/Muse-Glimmer-1.5-30B-IQ3_XXS.gguf). To check a different model, [open its link in the inspector](https://paul-cch.github.io/which-gguf/inspect.html), choose a context and cache, then **Check GPU split**.
 
 ```sh
 python3 -I which-gguf-device.pyz --hub https://huggingface.co/magnitudedev/Muse-Glimmer-1.5-30B-GGUF/blob/a0b873f58bfa56735dbf948ca50f84178e1c7754/IQ3_XXS/Muse-Glimmer-1.5-30B-IQ3_XXS.gguf -c 32768 --kv q8_0/q4_0 --gpu-layers 0,26,all --save fit.json
 ```
 
-[Open fit.json](https://paul-cch.github.io/which-gguf/device/) and enter the RAM and VRAM you can spare after the OS, other apps and runtime overhead. The file stays in your tab. The [offline viewer](https://github.com/paul-cch/which-gguf/releases/download/v1.10.0/llama-memory.html) works too. Want to see the result first? [Save this example](glimmer.json).
+[Open fit.json](https://paul-cch.github.io/which-gguf/device/) and enter the RAM and VRAM you can spare after the OS, other apps and runtime overhead. The file stays in your tab. The [offline viewer](https://github.com/paul-cch/which-gguf/releases/download/v1.11.0/llama-memory.html) works too. Want to see the result first? [Save this example](glimmer.json).
 
 For the [Hugging Face CLI extension](https://github.com/paul-cch/hf-gguf#install) 1.9 or later, substitute `hf gguf fit` for `python3 -I which-gguf-device.pyz`. You can also use `--hub OWNER/REPO:QUANT` when a single build matches. A full file URL can point to any numbered part. The report records the resolved revision, filenames, advertised hashes and header hashes. A full-file checksum still requires the whole download.
+
+## Pick a split
+
+For a graphics card with separate VRAM, enter the **usable** GiB in each pool. This example leaves 12 GiB of RAM and 6 GiB of VRAM for the model. We use Unsloth’s 13.12 GB Glimmer here. Magnitude’s file above has a different layout.
+
+```sh
+hf gguf fit unsloth/Muse-Glimmer-1.5-30B-GGUF --quant UD-IQ3_XXS -c 32k --kv q8_0/q4_0 --ram 12 --vram 6
+```
+
+With the standalone download, replace `hf gguf fit` with `python3 -I which-gguf-device.pyz`. The extension needs version 1.11 or later. Run `hf extensions update gguf` to update it.
+
+[Try the 6 GiB example](https://paul-cch.github.io/which-gguf/device/#pick). On our Linux software Vulkan build, the largest request within both budgets was **26 layers**. Stepping up to 27 would require 162 MiB more VRAM than we allowed. Even requesting all layers leaves some buffers in system RAM.
+
+| Layers requested | GPU MiB | System RAM MiB including repacked weights |
+| ---: | ---: | ---: |
+| 25 | 5,883 | 7,115 |
+| 26 | 6,100 | 6,897 |
+| 27 | 6,306 | 6,692 |
+
+The tool prints a pinned `hf download` command for the required shards and a text-only `llama-server` command for one slot. **Neither command runs automatically.** Add `--dry-run` to the download command to check the files first. Use a fresh directory, check free disk space and review the publisher’s terms. For `--file` the suggested server command uses `./model.gguf`. Substitute the quoted path to your actual file or first shard.
+
+### Choose a budget
+
+- **Automatic.** Add `--pick` without budgets. The local tool checks available RAM and the devices in `llama-fit-params --list-devices`. Each automatic budget sets aside 10% or 1 GiB, whichever is larger. With a GPU it requires room in device memory and room for both allocations combined in system memory. This can rule out a working split on a discrete GPU. For separate memory, set `--ram` and `--vram` yourself.
+- **Mac or integrated GPU.** Use `--unified 12` for a single usable budget of 12 GiB. Logical allocations can overlap in shared physical memory.
+- **CPU only.** Use `--device none --ram 12`. With multiple GPUs, name one for the search, for example `--device CUDA0`. To inspect multiple cards together, omit the budget and `--pick` and compare the rows in the viewer.
+- **Reserve first.** Entered budgets are the space left after the OS, other apps and runtime overhead. The check adds 1 MiB per allocation row to cover rounding. It counts separate CPU buffers such as `CPU_REPACK`. No fixed margin can guarantee a successful load.
+
+Linux automatic mode checks `MemAvailable` and visible cgroup memory limits. Other systems need [psutil](https://psutil.readthedocs.io/), included with the extension, or an explicit budget. Results change as other programs use memory. Paths to local models, free-memory readings and device descriptions stay out of JSON reports.
+
+### What gets tested?
+
+The search requests `-ngl all` first, then checks lower counts one at a time through zero until it finds a match. It includes the output slot, loops and known draft layers. It never assumes that each additional layer has the same cost. With an explicit list or range it checks every request in that list. You can compare expert settings separately.
+
+```sh
+# Largest expert cache request within both budgets
+hf gguf fit unsloth/Inkling-2-Mini-GGUF --quant UD-IQ4_XS -c 32k --ram 20 --vram 7 --moe-cache-mib 0,1024,2048,3072,4096,5120,6144
+
+# Fewest expert layers on the CPU within a shared budget
+hf gguf fit unsloth/Qwen4-35B-A3B-GGUF --quant UD-IQ4_XS -c 32k --kv q8_0 --unified 30 --n-cpu-moe 0..40
+
+# Check an existing model offline with automatic limits
+hf gguf fit --file ./model.gguf --offline --pick
+```
+
+On our Vulkan build the Inkling example picked a 4,096 MiB cache request, with 6,158 MiB on the device and 14,415 MiB of RAM. Increasing the request to 5,120 MiB took the device to 7,173 MiB. The model has 24 physical blocks and 48 cache slots. The CPU expert layer count uses the physical blocks.
+
+Add `--save fit.json` to write a new report or `--json` for machine-readable output. The zero-based `selection.index` points into `runs`. Exit code 0 with `selection.state` set to `fit` means a tested request passed. Exit code 3 with `over` means none passed. In that case the closest request minimizes the sum of the budget shortfalls, with no server or download command. An incomplete or unsupported plan stops the search. If Vulkan rejects a KV cache write, try `--no-kv-offload` or a shorter context. One 128K Qwen3 4B F16 check needed 18,432 MiB of KV cache alone with the cache in RAM.
+
+The largest request may be slower than another setting. Drivers can keep weights in RAM at `-ngl all`. Image inputs, draft models, extra slots and driver workspaces can change allocations. Keep the planner and server on the same build with the same backend and check the startup log before a long run.
+
+### Check the evidence
+
+We compared nine searches with [379 exhaustive settings](../../data/fit-picker.json) on software Vulkan. The searches checked 142 plans and made the same nine choices, including two over budget. We also verified the suggested filenames, revisions and lengths for all 2,185 archived builds, including 199 split builds, against the catalog. That checks the commands without running thousands of downloads.
+
+[Four server starts with real weights](server.md) show how the temporary buffers can differ. From the repository root, recheck both experiments with Python 3.10 or later. This reads the bundled numbers and runs the selection code offline.
+
+```sh
+python3 -I tools/fit/check_pick.py
+```
 
 ## What fits?
 

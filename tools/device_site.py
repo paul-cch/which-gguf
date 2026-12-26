@@ -59,6 +59,7 @@ def render():
         if m["report"]["repo"] == "Qwen/Qwen2.5-1.5B-Instruct-GGUF" and m["backend"] != "native"
     }
     assert set(examples) == {"release", "software"}
+    examples["glimmer"] = json.loads((ROOT / "data/glimmer-pick.json").read_text())
     examples["inkling"] = json.loads((ROOT / "data/inkling-moe.json").read_text())
     examples["metal"] = json.loads((ROOT / "data/qwen4-metal.json").read_text())
     with (ROOT / "data/moe-builds.csv").open(newline="", encoding="utf-8") as file:

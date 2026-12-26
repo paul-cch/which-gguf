@@ -81,7 +81,7 @@
     const text = answer.state==='invalid' ? 'Enter valid budgets in GiB.' :
       answer.state==='unknown' ? 'Check the buffer list. A device is missing or a buffer type is unknown.' :
       !best ? 'No tested setting fits. Try a shorter context or smaller weights.' :
-      runs.length===1 ? 'The tested setting fits both the allocation and rounding allowance.' :
+      runs.length===1 ? 'The tested setting fits, including the rounding allowance.' :
       answer.fits + ' of ' + runs.length + ' tested settings fit. ' + pick + flag + '.';
     $('best').textContent = text;
     $('use-best').hidden = !best || best===run;
@@ -177,11 +177,11 @@
       details.push('Apple M3 · Metal');
     } else {
       $('origin').textContent = 'Example · llama.cpp b13638';
-      $('heading').textContent = which === 'inkling' ? 'Inkling 2 Mini · UD-IQ4_XS' : 'Qwen2.5 1.5B · Q4_K_M';
+      $('heading').textContent = which === 'glimmer' ? 'Glimmer 1.5 30B · UD-IQ3_XXS' : which === 'inkling' ? 'Inkling 2 Mini · UD-IQ4_XS' : 'Qwen2.5 1.5B · Q4_K_M';
       details.push(which === 'release' ? 'Linux x86-64 CPU' : 'Software Vulkan, no physical GPU');
     }
     $('subtitle').textContent = details.join(' · ');
-    selected = which === 'software' ? 2 : which === 'inkling' ? 4 : which === 'metal' ? 14 : 0;
+    selected = which === 'glimmer' ? 26 : which === 'software' ? 2 : which === 'inkling' ? 4 : which === 'metal' ? 14 : 0;
     $('run-label').textContent = isCache ? 'Expert cache request (MiB)' : 'GPU layers (-ngl)';
     $('steps').setAttribute('aria-label', $('run-label').textContent);
     $('run').hidden = isLayers() || longSweep() || current.runs.length === 1;
@@ -192,7 +192,8 @@
       return btn;
     }));
     draw();
-    splitLink();
+    if ($('sweep').value === 'pick') build();
+    else splitLink();
   }
 
   function tab(plan) {
@@ -278,7 +279,11 @@
       $('split-link').href = splitRoot + '#' + params;
     }
   }
-  for (const id of ['ram','vram','unified']) $(id).oninput = () => { draw();splitLink(); };
+  for (const id of ['ram','vram','unified']) $(id).oninput = () => {
+    draw();
+    if ($('sweep').value === 'pick') build();
+    else splitLink();
+  };
   $('example').onchange = () => show($('example').value);
   $('cpu-example').onclick = () => { show('release');$('results').scrollIntoView({block:'start'});$('results').focus(); };
   $('paste-tab').onclick = () => tab(false);
@@ -319,7 +324,29 @@
     tab(true);
     $('repo').focus();
   };
-  const wheel = 'https://github.com/paul-cch/which-gguf/releases/download/v1.10.0/which_gguf-1.10.0-py3-none-any.whl';
+  function glimmerPlan() {
+    requested = null;
+    $('repo').value = 'unsloth/Muse-Glimmer-1.5-30B-GGUF';
+    $('kv').value = 'q8_0/q4_0';
+    $('sweep').value = 'pick';
+    $('pick-budget').value = 'manual';
+    $('ram').value = '12';
+    $('vram').value = '6';
+    $('moe').checked = $('nocache').checked = false;
+    show('glimmer');
+    weights('UD-IQ3_XXS',32768);
+    tab(true);
+  }
+  $('try-pick').onclick = $('glimmer-plan').onclick = () => {
+    glimmerPlan();
+    $('results').scrollIntoView({block:'start'});
+    $('results').focus();
+  };
+  $('edit-limits').onclick = () => {
+    $('ram').scrollIntoView({block:'center'});
+    $('ram').focus();
+  };
+  const wheel = 'https://github.com/paul-cch/which-gguf/releases/download/v1.11.0/which_gguf-1.11.0-py3-none-any.whl';
   const models = DeviceData.models;
   const windows = [2048,4096,8192,16384,32768,65536,131072,262144];
   function menu(id, items, wanted, label=String) {
@@ -329,6 +356,33 @@
   }
   const cacheOptions = [0,1024,2048,3072,4096,5120,6144,8192,12288,16384,24576];
   let requested = null;
+  function choiceFlags(args) {
+    const manual = $('pick-budget').value === 'manual';
+    const note = $('pick-note');
+    $('edit-limits').hidden = !manual;
+    note.classList.remove('invalid');
+    if (!manual) {
+      args.push('--pick');
+      note.textContent = 'The command checks available memory locally. It sets aside at least 1 GiB or 10%, whichever is larger. It assumes shared memory when it finds a GPU.';
+      if ($('pyz').checked) note.textContent += ' Outside Linux, install psutil or enter budgets.';
+      return true;
+    }
+    const ram=$('ram').value, vram=$('vram').value;
+    const gpu=current && hasDevice();
+    const shared=gpu && $('unified').checked;
+    const amounts=gpu && !shared ? [ram,vram] : [ram];
+    if (!amounts.every(v=>/^[0-9]{1,4}(?:\.[0-9]{1,6})?$/.test(v) && v>=1/1024 && v<=4096)) {
+      note.classList.add('invalid');
+      note.textContent='Enter each usable budget in GiB, from 0.001 to 4096 with up to six decimal places.';
+      return false;
+    }
+    if (shared) args.push('--unified',ram);
+    else if (gpu) args.push('--ram',ram,'--vram',vram);
+    else args.push('--device','none','--ram',ram);
+    const description=shared ? ram+' GiB shared' : gpu ? ram+' GiB RAM and '+vram+' GiB VRAM' : ram+' GiB RAM, CPU only';
+    note.textContent='Use '+description+'. Set aside space for the OS and runtime first.';
+    return true;
+  }
   function build() {
     const repo=$('repo').value, quant=$('quant').value;
     if (!/^[\w.-]+\/[\w.-]+$/.test(repo) || !/^[\w.-]+$/.test(quant) || !models[repo]?.[quant]) return;
@@ -340,7 +394,13 @@
     $('expert-setting').hidden = sweep !== 'expert';
     const split = sweep === 'layers';
     $('layer-setting').hidden = !split;
-    $('moe').disabled = $('moe').parentElement.hidden = split || sweep === 'expert';
+    $('moe').disabled = $('moe').parentElement.hidden = !expert || split || sweep === 'expert';
+    const pick=sweep === 'pick';
+    $('pick-mode').hidden=!pick;
+    $('next-step').textContent=pick ? ($('save-pick').checked ?
+      'The command saves fit.json and prints a suggestion if a setting fits. Open the file under' :
+      'The command prints a suggestion if a setting fits. To open a saved file, choose') :
+      'Paste the resulting JSON into';
     const end = Math.min(128,layers+1);
     $('sweep-note').hidden = sweep !== 'range';
     $('sweep-note').textContent = 'Check every request from 0 to ' + end + ' on your device. Each count runs one plan. ' +
@@ -349,9 +409,12 @@
       sweep === 'sample' ? [0,Math.floor(layers/4),Math.floor(layers/2),'all'].join(',') :
       (sweep==='all' || sweep==='expert' || split ? 'all' : '0');
     const prefix = $('pyz').checked ? 'python3 -I which-gguf-device.pyz' :
-      'uvx --from ' + wheel + ' which-gguf-device';
+      'uvx ' + (pick && $('pick-budget').value==='auto' ? '--with "psutil>=5.9,<8" ' : '') +
+      '--from ' + wheel + ' which-gguf-device';
     const args = [prefix, repo,'--quant',quant,'--context',tokens(Number($('ctx').value)).toLowerCase(),
-      '--kv',$('kv').value,'--gpu-layers',counts];
+      '--kv',$('kv').value];
+    if (!pick) args.push('--gpu-layers',counts);
+    const valid=!pick || choiceFlags(args);
     if (sweep==='none') args.push('--device','none');
     if (sweep==='expert') {
       const choices = cacheOptions.slice(0,7);
@@ -366,17 +429,19 @@
         (expert+1) + ' settings with repacking off. Paste the JSON to find the lowest count that fits.' +
         (expert < layers ? ' The last routed expert block is ' + (expert-1) + ' (counting from zero).' : '');
     }
-    else if ($('moe').checked) args.push('--cpu-moe');
+    else if (expert && $('moe').checked) args.push('--cpu-moe');
     if ($('nocache').checked) args.push('--no-kv-offload');
     if ($('pyz').checked) args.push('--offline');
-    args.push('--json');
-    $('command').value=args.join(' ');
+    if (!pick) args.push('--json');
+    else if ($('save-pick').checked) args.push('--save','fit.json');
+    $('copy').disabled=!valid;
+    $('command').value=valid ? args.join(' ') : '';
     splitLink();
     if (!$('plan').hidden) fitCommand();
     $('copy').textContent='Copy command';
     if ($('pyz').checked) {
       const link=el('a','Download the Python bundle');
-      link.href='https://github.com/paul-cch/which-gguf/releases/download/v1.10.0/which-gguf-device.pyz';
+      link.href='https://github.com/paul-cch/which-gguf/releases/download/v1.11.0/which-gguf-device.pyz';
       $('requirements').replaceChildren(link,' and run it with Python 3.10+ in the same folder.');
     } else {
       const link=el('a','uv');
@@ -407,6 +472,11 @@
     contexts(ctx);
   }
   function init() {
+    if (location.hash === '#pick') {
+      menu('repo',Object.keys(models),'unsloth/Muse-Glimmer-1.5-30B-GGUF');
+      glimmerPlan();
+      return;
+    }
     const p = new URLSearchParams(location.hash.slice(1));
     const preset=location.hash === '#inkling';
     const repo=preset ? inkling : p.get('repo');
@@ -415,7 +485,9 @@
     $('kv').value=[...$('kv').options].some(o=>o.value===p.get('kv')) ? p.get('kv') : 'f16';
     const ctx = windows.includes(Number(p.get('ctx'))) ? p.get('ctx') : 32768;
     const layers = !preset && p.get('ncmoe') === '1' && Object.hasOwn(models,repo);
-    $('sweep').value = layers ? 'layers' : preset || p.get('moe') === '1' ? 'expert' : 'sample';
+    $('sweep').value = layers ? 'layers' : preset || p.get('moe') === '1' ? 'expert' :
+      p.get('pick') === '1' && Object.hasOwn(models,repo) ? 'pick' : 'sample';
+    $('pick-budget').value = 'auto';
     $('nocache').checked = false;
     $('moe').checked = false;
     requested = !layers && p.get('moe') === '1' ? cacheOptions.find(n => String(n) === p.get('cache')) ?? null : null;
@@ -444,7 +516,7 @@
   $('repo').onchange = () => { requested=null;weights($('quant').value,$('ctx').value); };
   $('quant').onchange = () => { requested=null;contexts($('ctx').value); };
   $('ctx').onchange = () => { $('limit').hidden=true;build(); };
-  for (const id of ['kv','sweep','moe','nocache','pyz']) $(id).onchange = build;
+  for (const id of ['kv','sweep','moe','nocache','pyz','save-pick','pick-budget']) $(id).onchange = build;
   $('copy').onclick = async () => {
     try {
       await navigator.clipboard.writeText($('command').value);

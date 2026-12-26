@@ -1,0 +1,580 @@
+{
+  "schema": "which-gguf-output-reservations/1",
+  "llama_cpp": "cbe12fcefd4a7380bc3fafce8b91f6309e0f79f4",
+  "date": "2026-12-26",
+  "tool_sha256": "ad1fc88c3848e2f781a3954e52f3a1733fd8db846ccf1cbc6140b8d6dfabf43d",
+  "cpp_sha256": "9b92f193b485a5e5a29489a5ca45827846a6905b298e1b618e8f01cbb22ff5f1",
+  "planner_sha256": {
+    "cpu": "1d5db73cc64324b95fe58cbf09a8d4d7c33996ebe0b121179dd3004bbef6ffa0",
+    "lavapipe": "1d5db73cc64324b95fe58cbf09a8d4d7c33996ebe0b121179dd3004bbef6ffa0"
+  },
+  "repo": "unsloth/SmolLM2-135M-Instruct-GGUF",
+  "revision": "9e6855bc4be717fca1ef21360a1db4b29d5c559a",
+  "file": {
+    "path": "SmolLM2-135M-Instruct-Q4_K_M.gguf",
+    "bytes": 105454144,
+    "sha256": "ed5fa30c487b282ec156c29062f1222e5c20875a944ac98289dbd242e947f747"
+  },
+  "cases": [
+    {
+      "case": "cpu-f16-8192-0-local",
+      "kv": "f16",
+      "context": 8192,
+      "requested": "0",
+      "checks": 1,
+      "prompt_tokens": 5,
+      "generated_tokens": 8,
+      "server_sha256": "70ed81e32ded506c82d4a8681719333684382f4cc65d6d5c8a459663d8871357",
+      "server_flags": [
+        "--offline",
+        "--no-mmproj",
+        "--fit",
+        "off",
+        "-dev",
+        "none",
+        "-ngl",
+        "0",
+        "-c",
+        "8192",
+        "-np",
+        "1",
+        "-ctk",
+        "f16",
+        "-ctv",
+        "f16",
+        "-fa",
+        "on",
+        "-b",
+        "512",
+        "-ub",
+        "128",
+        "-t",
+        "2"
+      ],
+      "planner_mib": [
+        {
+          "compute": 27,
+          "context": 180,
+          "kind": "host",
+          "model": 91,
+          "name": "Host",
+          "self": 298
+        },
+        {
+          "compute": 0,
+          "context": 0,
+          "kind": "buffer_type",
+          "model": 7,
+          "name": "CPU_REPACK",
+          "self": 7
+        }
+      ],
+      "server_mib": [
+        {
+          "compute": 5,
+          "context": 180,
+          "kind": "host",
+          "model": 91,
+          "name": "Host",
+          "self": 276
+        },
+        {
+          "compute": 0,
+          "context": 0,
+          "kind": "buffer_type",
+          "model": 7,
+          "name": "CPU_REPACK",
+          "self": 7
+        }
+      ],
+      "no_alloc": [
+        {
+          "buffer": "Host",
+          "compute_bytes": 28742656,
+          "context_bytes": 188743680,
+          "max_outputs": 0,
+          "max_per_seq": 0,
+          "model_bytes": 95705856
+        },
+        {
+          "buffer": "CPU_REPACK",
+          "compute_bytes": 0,
+          "context_bytes": 0,
+          "max_outputs": 0,
+          "max_per_seq": 0,
+          "model_bytes": 7962624
+        },
+        {
+          "buffer": "Host",
+          "compute_bytes": 5935648,
+          "context_bytes": 188743680,
+          "max_outputs": 1,
+          "max_per_seq": 1,
+          "model_bytes": 95705856
+        },
+        {
+          "buffer": "CPU_REPACK",
+          "compute_bytes": 0,
+          "context_bytes": 0,
+          "max_outputs": 1,
+          "max_per_seq": 1,
+          "model_bytes": 7962624
+        }
+      ],
+      "with_weights": [
+        {
+          "buffer": "Host",
+          "compute_bytes": 28742656,
+          "context_bytes": 188743680,
+          "max_outputs": 0,
+          "max_per_seq": 0,
+          "model_bytes": 95705856
+        },
+        {
+          "buffer": "CPU_REPACK",
+          "compute_bytes": 0,
+          "context_bytes": 0,
+          "max_outputs": 0,
+          "max_per_seq": 0,
+          "model_bytes": 7962624
+        },
+        {
+          "buffer": "Host",
+          "compute_bytes": 5935648,
+          "context_bytes": 188743680,
+          "max_outputs": 1,
+          "max_per_seq": 1,
+          "model_bytes": 95705856
+        },
+        {
+          "buffer": "CPU_REPACK",
+          "compute_bytes": 0,
+          "context_bytes": 0,
+          "max_outputs": 1,
+          "max_per_seq": 1,
+          "model_bytes": 7962624
+        }
+      ]
+    },
+    {
+      "case": "cpu-q8_0-q4_0-4096-0-indexed",
+      "kv": "q8_0/q4_0",
+      "context": 4096,
+      "requested": "0",
+      "checks": 1,
+      "prompt_tokens": 5,
+      "generated_tokens": 8,
+      "server_sha256": "70ed81e32ded506c82d4a8681719333684382f4cc65d6d5c8a459663d8871357",
+      "server_flags": [
+        "--offline",
+        "--no-mmproj",
+        "--fit",
+        "off",
+        "-dev",
+        "none",
+        "-ngl",
+        "0",
+        "-c",
+        "4096",
+        "-np",
+        "1",
+        "-ctk",
+        "q8_0",
+        "-ctv",
+        "q4_0",
+        "-fa",
+        "on",
+        "-b",
+        "512",
+        "-ub",
+        "128",
+        "-t",
+        "2"
+      ],
+      "planner_mib": [
+        {
+          "compute": 26,
+          "context": 37,
+          "kind": "host",
+          "model": 91,
+          "name": "Host",
+          "self": 155
+        },
+        {
+          "compute": 0,
+          "context": 0,
+          "kind": "buffer_type",
+          "model": 7,
+          "name": "CPU_REPACK",
+          "self": 7
+        }
+      ],
+      "server_mib": [
+        {
+          "compute": 4,
+          "context": 37,
+          "kind": "host",
+          "model": 91,
+          "name": "Host",
+          "self": 133
+        },
+        {
+          "compute": 0,
+          "context": 0,
+          "kind": "buffer_type",
+          "model": 7,
+          "name": "CPU_REPACK",
+          "self": 7
+        }
+      ],
+      "no_alloc": [
+        {
+          "buffer": "Host",
+          "compute_bytes": 27988992,
+          "context_bytes": 39321600,
+          "max_outputs": 0,
+          "max_per_seq": 0,
+          "model_bytes": 95705856
+        },
+        {
+          "buffer": "CPU_REPACK",
+          "compute_bytes": 0,
+          "context_bytes": 0,
+          "max_outputs": 0,
+          "max_per_seq": 0,
+          "model_bytes": 7962624
+        },
+        {
+          "buffer": "Host",
+          "compute_bytes": 4887072,
+          "context_bytes": 39321600,
+          "max_outputs": 1,
+          "max_per_seq": 1,
+          "model_bytes": 95705856
+        },
+        {
+          "buffer": "CPU_REPACK",
+          "compute_bytes": 0,
+          "context_bytes": 0,
+          "max_outputs": 1,
+          "max_per_seq": 1,
+          "model_bytes": 7962624
+        }
+      ],
+      "with_weights": [
+        {
+          "buffer": "Host",
+          "compute_bytes": 27988992,
+          "context_bytes": 39321600,
+          "max_outputs": 0,
+          "max_per_seq": 0,
+          "model_bytes": 95705856
+        },
+        {
+          "buffer": "CPU_REPACK",
+          "compute_bytes": 0,
+          "context_bytes": 0,
+          "max_outputs": 0,
+          "max_per_seq": 0,
+          "model_bytes": 7962624
+        },
+        {
+          "buffer": "Host",
+          "compute_bytes": 4887072,
+          "context_bytes": 39321600,
+          "max_outputs": 1,
+          "max_per_seq": 1,
+          "model_bytes": 95705856
+        },
+        {
+          "buffer": "CPU_REPACK",
+          "compute_bytes": 0,
+          "context_bytes": 0,
+          "max_outputs": 1,
+          "max_per_seq": 1,
+          "model_bytes": 7962624
+        }
+      ]
+    },
+    {
+      "case": "lavapipe-f16-4096-0.08-local",
+      "kv": "f16",
+      "context": 4096,
+      "requested": "6",
+      "checks": 26,
+      "prompt_tokens": 5,
+      "generated_tokens": 8,
+      "server_sha256": "70ed81e32ded506c82d4a8681719333684382f4cc65d6d5c8a459663d8871357",
+      "server_flags": [
+        "--offline",
+        "--no-mmproj",
+        "--fit",
+        "off",
+        "-dev",
+        "Vulkan0",
+        "-ngl",
+        "6",
+        "-c",
+        "4096",
+        "-np",
+        "1",
+        "-ctk",
+        "f16",
+        "-ctv",
+        "f16",
+        "-fa",
+        "on",
+        "-b",
+        "512",
+        "-ub",
+        "128",
+        "-t",
+        "2"
+      ],
+      "planner_mib": [
+        {
+          "compute": 25,
+          "context": 15,
+          "kind": "device",
+          "model": 40,
+          "name": "Vulkan0",
+          "self": 80
+        },
+        {
+          "compute": 2,
+          "context": 75,
+          "kind": "host",
+          "model": 86,
+          "name": "Host",
+          "self": 163
+        }
+      ],
+      "server_mib": [
+        {
+          "compute": 6,
+          "context": 15,
+          "kind": "device",
+          "model": 40,
+          "name": "Vulkan0",
+          "self": 62
+        },
+        {
+          "compute": 2,
+          "context": 75,
+          "kind": "host",
+          "model": 86,
+          "name": "Host",
+          "self": 164
+        }
+      ],
+      "no_alloc": [
+        {
+          "buffer": "Vulkan0",
+          "compute_bytes": 26346496,
+          "context_bytes": 15728640,
+          "max_outputs": 0,
+          "max_per_seq": 0,
+          "model_bytes": 42796800
+        },
+        {
+          "buffer": "Host",
+          "compute_bytes": 2233344,
+          "context_bytes": 78643200,
+          "max_outputs": 0,
+          "max_per_seq": 0,
+          "model_bytes": 90952704
+        },
+        {
+          "buffer": "Vulkan0",
+          "compute_bytes": 5669888,
+          "context_bytes": 15728640,
+          "max_outputs": 1,
+          "max_per_seq": 1,
+          "model_bytes": 42796800
+        },
+        {
+          "buffer": "Host",
+          "compute_bytes": 2232896,
+          "context_bytes": 78643200,
+          "max_outputs": 1,
+          "max_per_seq": 1,
+          "model_bytes": 90952704
+        }
+      ],
+      "with_weights": [
+        {
+          "buffer": "Vulkan0",
+          "compute_bytes": 25755648,
+          "context_bytes": 15728640,
+          "max_outputs": 0,
+          "max_per_seq": 0,
+          "model_bytes": 42796800
+        },
+        {
+          "buffer": "Host",
+          "compute_bytes": 2528288,
+          "context_bytes": 78643200,
+          "max_outputs": 0,
+          "max_per_seq": 0,
+          "model_bytes": 90952736
+        },
+        {
+          "buffer": "Vulkan0",
+          "compute_bytes": 6880512,
+          "context_bytes": 15728640,
+          "max_outputs": 1,
+          "max_per_seq": 1,
+          "model_bytes": 42796800
+        },
+        {
+          "buffer": "Host",
+          "compute_bytes": 2527840,
+          "context_bytes": 78643200,
+          "max_outputs": 1,
+          "max_per_seq": 1,
+          "model_bytes": 90952736
+        }
+      ]
+    },
+    {
+      "case": "lavapipe-q8_0-q4_0-8192-0.125-indexed",
+      "kv": "q8_0/q4_0",
+      "context": 8192,
+      "requested": "16",
+      "checks": 16,
+      "prompt_tokens": 5,
+      "generated_tokens": 8,
+      "server_sha256": "70ed81e32ded506c82d4a8681719333684382f4cc65d6d5c8a459663d8871357",
+      "server_flags": [
+        "--offline",
+        "--no-mmproj",
+        "--fit",
+        "off",
+        "-dev",
+        "Vulkan0",
+        "-ngl",
+        "16",
+        "-c",
+        "8192",
+        "-np",
+        "1",
+        "-ctk",
+        "q8_0",
+        "-ctv",
+        "q4_0",
+        "-fa",
+        "on",
+        "-b",
+        "512",
+        "-ub",
+        "128",
+        "-t",
+        "2"
+      ],
+      "planner_mib": [
+        {
+          "compute": 25,
+          "context": 37,
+          "kind": "device",
+          "model": 63,
+          "name": "Vulkan0",
+          "self": 125
+        },
+        {
+          "compute": 3,
+          "context": 37,
+          "kind": "host",
+          "model": 63,
+          "name": "Host",
+          "self": 103
+        }
+      ],
+      "server_mib": [
+        {
+          "compute": 6,
+          "context": 37,
+          "kind": "device",
+          "model": 63,
+          "name": "Vulkan0",
+          "self": 107
+        },
+        {
+          "compute": 3,
+          "context": 37,
+          "kind": "host",
+          "model": 63,
+          "name": "Host",
+          "self": 104
+        }
+      ],
+      "no_alloc": [
+        {
+          "buffer": "Vulkan0",
+          "compute_bytes": 26346496,
+          "context_bytes": 38830080,
+          "max_outputs": 0,
+          "max_per_seq": 0,
+          "model_bytes": 66875904
+        },
+        {
+          "buffer": "Host",
+          "compute_bytes": 3281920,
+          "context_bytes": 38830080,
+          "max_outputs": 0,
+          "max_per_seq": 0,
+          "model_bytes": 66873600
+        },
+        {
+          "buffer": "Vulkan0",
+          "compute_bytes": 7209984,
+          "context_bytes": 38830080,
+          "max_outputs": 1,
+          "max_per_seq": 1,
+          "model_bytes": 66875904
+        },
+        {
+          "buffer": "Host",
+          "compute_bytes": 3281472,
+          "context_bytes": 38830080,
+          "max_outputs": 1,
+          "max_per_seq": 1,
+          "model_bytes": 66873600
+        }
+      ],
+      "with_weights": [
+        {
+          "buffer": "Vulkan0",
+          "compute_bytes": 25755648,
+          "context_bytes": 38830080,
+          "max_outputs": 0,
+          "max_per_seq": 0,
+          "model_bytes": 66875904
+        },
+        {
+          "buffer": "Host",
+          "compute_bytes": 3576864,
+          "context_bytes": 38830080,
+          "max_outputs": 0,
+          "max_per_seq": 0,
+          "model_bytes": 66873632
+        },
+        {
+          "buffer": "Vulkan0",
+          "compute_bytes": 6946048,
+          "context_bytes": 38830080,
+          "max_outputs": 1,
+          "max_per_seq": 1,
+          "model_bytes": 66875904
+        },
+        {
+          "buffer": "Host",
+          "compute_bytes": 3576416,
+          "context_bytes": 38830080,
+          "max_outputs": 1,
+          "max_per_seq": 1,
+          "model_bytes": 66873632
+        }
+      ]
+    }
+  ]
+}

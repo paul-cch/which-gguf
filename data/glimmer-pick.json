@@ -1,0 +1,1580 @@
+{
+  "schema": "which-gguf-device/1",
+  "unit": "MiB",
+  "context_tokens": 32768,
+  "kv_type": "q8_0/q4_0",
+  "cpu_moe": false,
+  "kv_offload": true,
+  "source": "template",
+  "repo": "unsloth/Muse-Glimmer-1.5-30B-GGUF",
+  "revision": "3fd47b689ebdc2e160b537717cae869a85e1811a",
+  "quant": "UD-IQ3_XXS",
+  "runs": [
+    {
+      "gpu_layers": "0",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 0,
+          "context": 0,
+          "compute": 181,
+          "self": 181
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 11782,
+          "context": 208,
+          "compute": 105,
+          "self": 12096
+        },
+        {
+          "kind": "buffer_type",
+          "name": "CPU_REPACK",
+          "model": 721,
+          "context": 0,
+          "compute": 0,
+          "self": 721
+        }
+      ]
+    },
+    {
+      "gpu_layers": "1",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 0,
+          "context": 0,
+          "compute": 181,
+          "self": 181
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 11782,
+          "context": 208,
+          "compute": 105,
+          "self": 12096
+        },
+        {
+          "kind": "buffer_type",
+          "name": "CPU_REPACK",
+          "model": 721,
+          "context": 0,
+          "compute": 0,
+          "self": 721
+        }
+      ]
+    },
+    {
+      "gpu_layers": "2",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 221,
+          "context": 13,
+          "compute": 181,
+          "self": 415
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 11561,
+          "context": 195,
+          "compute": 105,
+          "self": 11861
+        },
+        {
+          "kind": "buffer_type",
+          "name": "CPU_REPACK",
+          "model": 721,
+          "context": 0,
+          "compute": 0,
+          "self": 721
+        }
+      ]
+    },
+    {
+      "gpu_layers": "3",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 442,
+          "context": 14,
+          "compute": 181,
+          "self": 638
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 11339,
+          "context": 194,
+          "compute": 105,
+          "self": 11639
+        },
+        {
+          "kind": "buffer_type",
+          "name": "CPU_REPACK",
+          "model": 721,
+          "context": 0,
+          "compute": 0,
+          "self": 721
+        }
+      ]
+    },
+    {
+      "gpu_layers": "4",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 664,
+          "context": 15,
+          "compute": 181,
+          "self": 860
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 11118,
+          "context": 193,
+          "compute": 105,
+          "self": 11417
+        },
+        {
+          "kind": "buffer_type",
+          "name": "CPU_REPACK",
+          "model": 721,
+          "context": 0,
+          "compute": 0,
+          "self": 721
+        }
+      ]
+    },
+    {
+      "gpu_layers": "5",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 885,
+          "context": 16,
+          "compute": 181,
+          "self": 1082
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 10897,
+          "context": 192,
+          "compute": 105,
+          "self": 11194
+        },
+        {
+          "kind": "buffer_type",
+          "name": "CPU_REPACK",
+          "model": 721,
+          "context": 0,
+          "compute": 0,
+          "self": 721
+        }
+      ]
+    },
+    {
+      "gpu_layers": "6",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 1141,
+          "context": 29,
+          "compute": 181,
+          "self": 1352
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 10640,
+          "context": 179,
+          "compute": 105,
+          "self": 10925
+        },
+        {
+          "kind": "buffer_type",
+          "name": "CPU_REPACK",
+          "model": 721,
+          "context": 0,
+          "compute": 0,
+          "self": 721
+        }
+      ]
+    },
+    {
+      "gpu_layers": "7",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 1397,
+          "context": 30,
+          "compute": 181,
+          "self": 1609
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 10384,
+          "context": 178,
+          "compute": 105,
+          "self": 10668
+        },
+        {
+          "kind": "buffer_type",
+          "name": "CPU_REPACK",
+          "model": 721,
+          "context": 0,
+          "compute": 0,
+          "self": 721
+        }
+      ]
+    },
+    {
+      "gpu_layers": "8",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 1654,
+          "context": 31,
+          "compute": 181,
+          "self": 1866
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 10128,
+          "context": 177,
+          "compute": 105,
+          "self": 10411
+        },
+        {
+          "kind": "buffer_type",
+          "name": "CPU_REPACK",
+          "model": 721,
+          "context": 0,
+          "compute": 0,
+          "self": 721
+        }
+      ]
+    },
+    {
+      "gpu_layers": "9",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 1910,
+          "context": 32,
+          "compute": 181,
+          "self": 2123
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 9872,
+          "context": 176,
+          "compute": 105,
+          "self": 10153
+        },
+        {
+          "kind": "buffer_type",
+          "name": "CPU_REPACK",
+          "model": 721,
+          "context": 0,
+          "compute": 0,
+          "self": 721
+        }
+      ]
+    },
+    {
+      "gpu_layers": "10",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 2165,
+          "context": 45,
+          "compute": 181,
+          "self": 2391
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 9617,
+          "context": 163,
+          "compute": 105,
+          "self": 9885
+        },
+        {
+          "kind": "buffer_type",
+          "name": "CPU_REPACK",
+          "model": 721,
+          "context": 0,
+          "compute": 0,
+          "self": 721
+        }
+      ]
+    },
+    {
+      "gpu_layers": "11",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 2420,
+          "context": 46,
+          "compute": 181,
+          "self": 2647
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 9361,
+          "context": 162,
+          "compute": 105,
+          "self": 9629
+        },
+        {
+          "kind": "buffer_type",
+          "name": "CPU_REPACK",
+          "model": 721,
+          "context": 0,
+          "compute": 0,
+          "self": 721
+        }
+      ]
+    },
+    {
+      "gpu_layers": "12",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 2675,
+          "context": 47,
+          "compute": 181,
+          "self": 2903
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 9106,
+          "context": 161,
+          "compute": 105,
+          "self": 9373
+        },
+        {
+          "kind": "buffer_type",
+          "name": "CPU_REPACK",
+          "model": 721,
+          "context": 0,
+          "compute": 0,
+          "self": 721
+        }
+      ]
+    },
+    {
+      "gpu_layers": "13",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 2930,
+          "context": 48,
+          "compute": 181,
+          "self": 3159
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 8851,
+          "context": 160,
+          "compute": 105,
+          "self": 9117
+        },
+        {
+          "kind": "buffer_type",
+          "name": "CPU_REPACK",
+          "model": 721,
+          "context": 0,
+          "compute": 0,
+          "self": 721
+        }
+      ]
+    },
+    {
+      "gpu_layers": "14",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 3188,
+          "context": 61,
+          "compute": 181,
+          "self": 3431
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 8593,
+          "context": 147,
+          "compute": 105,
+          "self": 8846
+        },
+        {
+          "kind": "buffer_type",
+          "name": "CPU_REPACK",
+          "model": 721,
+          "context": 0,
+          "compute": 0,
+          "self": 721
+        }
+      ]
+    },
+    {
+      "gpu_layers": "15",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 3447,
+          "context": 62,
+          "compute": 181,
+          "self": 3690
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 8335,
+          "context": 146,
+          "compute": 105,
+          "self": 8587
+        },
+        {
+          "kind": "buffer_type",
+          "name": "CPU_REPACK",
+          "model": 721,
+          "context": 0,
+          "compute": 0,
+          "self": 721
+        }
+      ]
+    },
+    {
+      "gpu_layers": "16",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 3705,
+          "context": 63,
+          "compute": 181,
+          "self": 3949
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 8077,
+          "context": 145,
+          "compute": 105,
+          "self": 8327
+        },
+        {
+          "kind": "buffer_type",
+          "name": "CPU_REPACK",
+          "model": 721,
+          "context": 0,
+          "compute": 0,
+          "self": 721
+        }
+      ]
+    },
+    {
+      "gpu_layers": "17",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 3963,
+          "context": 64,
+          "compute": 181,
+          "self": 4209
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 7818,
+          "context": 144,
+          "compute": 105,
+          "self": 8068
+        },
+        {
+          "kind": "buffer_type",
+          "name": "CPU_REPACK",
+          "model": 721,
+          "context": 0,
+          "compute": 0,
+          "self": 721
+        }
+      ]
+    },
+    {
+      "gpu_layers": "18",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 4173,
+          "context": 77,
+          "compute": 181,
+          "self": 4431
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 7609,
+          "context": 131,
+          "compute": 105,
+          "self": 7846
+        },
+        {
+          "kind": "buffer_type",
+          "name": "CPU_REPACK",
+          "model": 721,
+          "context": 0,
+          "compute": 0,
+          "self": 721
+        }
+      ]
+    },
+    {
+      "gpu_layers": "19",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 4382,
+          "context": 78,
+          "compute": 181,
+          "self": 4641
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 7400,
+          "context": 130,
+          "compute": 105,
+          "self": 7635
+        },
+        {
+          "kind": "buffer_type",
+          "name": "CPU_REPACK",
+          "model": 721,
+          "context": 0,
+          "compute": 0,
+          "self": 721
+        }
+      ]
+    },
+    {
+      "gpu_layers": "20",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 4591,
+          "context": 79,
+          "compute": 181,
+          "self": 4852
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 7190,
+          "context": 129,
+          "compute": 105,
+          "self": 7425
+        },
+        {
+          "kind": "buffer_type",
+          "name": "CPU_REPACK",
+          "model": 721,
+          "context": 0,
+          "compute": 0,
+          "self": 721
+        }
+      ]
+    },
+    {
+      "gpu_layers": "21",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 4801,
+          "context": 80,
+          "compute": 181,
+          "self": 5062
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 6981,
+          "context": 128,
+          "compute": 105,
+          "self": 7214
+        },
+        {
+          "kind": "buffer_type",
+          "name": "CPU_REPACK",
+          "model": 721,
+          "context": 0,
+          "compute": 0,
+          "self": 721
+        }
+      ]
+    },
+    {
+      "gpu_layers": "22",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 5002,
+          "context": 93,
+          "compute": 181,
+          "self": 5276
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 6780,
+          "context": 115,
+          "compute": 105,
+          "self": 7000
+        },
+        {
+          "kind": "buffer_type",
+          "name": "CPU_REPACK",
+          "model": 721,
+          "context": 0,
+          "compute": 0,
+          "self": 721
+        }
+      ]
+    },
+    {
+      "gpu_layers": "23",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 5203,
+          "context": 94,
+          "compute": 181,
+          "self": 5478
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 6579,
+          "context": 114,
+          "compute": 105,
+          "self": 6798
+        },
+        {
+          "kind": "buffer_type",
+          "name": "CPU_REPACK",
+          "model": 721,
+          "context": 0,
+          "compute": 0,
+          "self": 721
+        }
+      ]
+    },
+    {
+      "gpu_layers": "24",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 5404,
+          "context": 95,
+          "compute": 181,
+          "self": 5681
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 6378,
+          "context": 113,
+          "compute": 105,
+          "self": 6596
+        },
+        {
+          "kind": "buffer_type",
+          "name": "CPU_REPACK",
+          "model": 721,
+          "context": 0,
+          "compute": 0,
+          "self": 721
+        }
+      ]
+    },
+    {
+      "gpu_layers": "25",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 5605,
+          "context": 96,
+          "compute": 181,
+          "self": 5883
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 6176,
+          "context": 112,
+          "compute": 105,
+          "self": 6394
+        },
+        {
+          "kind": "buffer_type",
+          "name": "CPU_REPACK",
+          "model": 721,
+          "context": 0,
+          "compute": 0,
+          "self": 721
+        }
+      ]
+    },
+    {
+      "gpu_layers": "26",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 5810,
+          "context": 109,
+          "compute": 181,
+          "self": 6100
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 5972,
+          "context": 99,
+          "compute": 105,
+          "self": 6176
+        },
+        {
+          "kind": "buffer_type",
+          "name": "CPU_REPACK",
+          "model": 721,
+          "context": 0,
+          "compute": 0,
+          "self": 721
+        }
+      ]
+    },
+    {
+      "gpu_layers": "27",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 6014,
+          "context": 110,
+          "compute": 181,
+          "self": 6306
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 5767,
+          "context": 98,
+          "compute": 105,
+          "self": 5971
+        },
+        {
+          "kind": "buffer_type",
+          "name": "CPU_REPACK",
+          "model": 721,
+          "context": 0,
+          "compute": 0,
+          "self": 721
+        }
+      ]
+    },
+    {
+      "gpu_layers": "28",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 6219,
+          "context": 111,
+          "compute": 181,
+          "self": 6511
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 5563,
+          "context": 97,
+          "compute": 105,
+          "self": 5765
+        },
+        {
+          "kind": "buffer_type",
+          "name": "CPU_REPACK",
+          "model": 721,
+          "context": 0,
+          "compute": 0,
+          "self": 721
+        }
+      ]
+    },
+    {
+      "gpu_layers": "29",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 6423,
+          "context": 112,
+          "compute": 181,
+          "self": 6717
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 5358,
+          "context": 96,
+          "compute": 105,
+          "self": 5560
+        },
+        {
+          "kind": "buffer_type",
+          "name": "CPU_REPACK",
+          "model": 721,
+          "context": 0,
+          "compute": 0,
+          "self": 721
+        }
+      ]
+    },
+    {
+      "gpu_layers": "30",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 6641,
+          "context": 125,
+          "compute": 181,
+          "self": 6948
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 5140,
+          "context": 83,
+          "compute": 105,
+          "self": 5329
+        },
+        {
+          "kind": "buffer_type",
+          "name": "CPU_REPACK",
+          "model": 721,
+          "context": 0,
+          "compute": 0,
+          "self": 721
+        }
+      ]
+    },
+    {
+      "gpu_layers": "31",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 6859,
+          "context": 126,
+          "compute": 181,
+          "self": 7167
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 4923,
+          "context": 82,
+          "compute": 105,
+          "self": 5110
+        },
+        {
+          "kind": "buffer_type",
+          "name": "CPU_REPACK",
+          "model": 721,
+          "context": 0,
+          "compute": 0,
+          "self": 721
+        }
+      ]
+    },
+    {
+      "gpu_layers": "32",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 7077,
+          "context": 127,
+          "compute": 181,
+          "self": 7385
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 4705,
+          "context": 81,
+          "compute": 105,
+          "self": 4891
+        },
+        {
+          "kind": "buffer_type",
+          "name": "CPU_REPACK",
+          "model": 721,
+          "context": 0,
+          "compute": 0,
+          "self": 721
+        }
+      ]
+    },
+    {
+      "gpu_layers": "33",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 7295,
+          "context": 128,
+          "compute": 150,
+          "self": 7574
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 4487,
+          "context": 80,
+          "compute": 105,
+          "self": 4672
+        },
+        {
+          "kind": "buffer_type",
+          "name": "CPU_REPACK",
+          "model": 721,
+          "context": 0,
+          "compute": 0,
+          "self": 721
+        }
+      ]
+    },
+    {
+      "gpu_layers": "34",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 7487,
+          "context": 141,
+          "compute": 150,
+          "self": 7779
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 4294,
+          "context": 67,
+          "compute": 105,
+          "self": 4466
+        },
+        {
+          "kind": "buffer_type",
+          "name": "CPU_REPACK",
+          "model": 721,
+          "context": 0,
+          "compute": 0,
+          "self": 721
+        }
+      ]
+    },
+    {
+      "gpu_layers": "35",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 7680,
+          "context": 142,
+          "compute": 150,
+          "self": 7973
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 4102,
+          "context": 66,
+          "compute": 105,
+          "self": 4273
+        },
+        {
+          "kind": "buffer_type",
+          "name": "CPU_REPACK",
+          "model": 721,
+          "context": 0,
+          "compute": 0,
+          "self": 721
+        }
+      ]
+    },
+    {
+      "gpu_layers": "36",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 7873,
+          "context": 143,
+          "compute": 150,
+          "self": 8167
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 3909,
+          "context": 65,
+          "compute": 105,
+          "self": 4079
+        },
+        {
+          "kind": "buffer_type",
+          "name": "CPU_REPACK",
+          "model": 721,
+          "context": 0,
+          "compute": 0,
+          "self": 721
+        }
+      ]
+    },
+    {
+      "gpu_layers": "37",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 8065,
+          "context": 144,
+          "compute": 150,
+          "self": 8360
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 3716,
+          "context": 64,
+          "compute": 105,
+          "self": 3886
+        },
+        {
+          "kind": "buffer_type",
+          "name": "CPU_REPACK",
+          "model": 721,
+          "context": 0,
+          "compute": 0,
+          "self": 721
+        }
+      ]
+    },
+    {
+      "gpu_layers": "38",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 8239,
+          "context": 157,
+          "compute": 150,
+          "self": 8547
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 3543,
+          "context": 51,
+          "compute": 105,
+          "self": 3699
+        },
+        {
+          "kind": "buffer_type",
+          "name": "CPU_REPACK",
+          "model": 721,
+          "context": 0,
+          "compute": 0,
+          "self": 721
+        }
+      ]
+    },
+    {
+      "gpu_layers": "39",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 8412,
+          "context": 158,
+          "compute": 150,
+          "self": 8721
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 3370,
+          "context": 50,
+          "compute": 105,
+          "self": 3525
+        },
+        {
+          "kind": "buffer_type",
+          "name": "CPU_REPACK",
+          "model": 721,
+          "context": 0,
+          "compute": 0,
+          "self": 721
+        }
+      ]
+    },
+    {
+      "gpu_layers": "40",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 8585,
+          "context": 159,
+          "compute": 150,
+          "self": 8895
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 3196,
+          "context": 49,
+          "compute": 105,
+          "self": 3351
+        },
+        {
+          "kind": "buffer_type",
+          "name": "CPU_REPACK",
+          "model": 721,
+          "context": 0,
+          "compute": 0,
+          "self": 721
+        }
+      ]
+    },
+    {
+      "gpu_layers": "41",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 8759,
+          "context": 160,
+          "compute": 150,
+          "self": 9070
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 3023,
+          "context": 48,
+          "compute": 105,
+          "self": 3176
+        },
+        {
+          "kind": "buffer_type",
+          "name": "CPU_REPACK",
+          "model": 721,
+          "context": 0,
+          "compute": 0,
+          "self": 721
+        }
+      ]
+    },
+    {
+      "gpu_layers": "42",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 8960,
+          "context": 173,
+          "compute": 150,
+          "self": 9284
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 2822,
+          "context": 35,
+          "compute": 105,
+          "self": 2962
+        },
+        {
+          "kind": "buffer_type",
+          "name": "CPU_REPACK",
+          "model": 721,
+          "context": 0,
+          "compute": 0,
+          "self": 721
+        }
+      ]
+    },
+    {
+      "gpu_layers": "43",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 9161,
+          "context": 174,
+          "compute": 150,
+          "self": 9486
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 2621,
+          "context": 34,
+          "compute": 105,
+          "self": 2760
+        },
+        {
+          "kind": "buffer_type",
+          "name": "CPU_REPACK",
+          "model": 721,
+          "context": 0,
+          "compute": 0,
+          "self": 721
+        }
+      ]
+    },
+    {
+      "gpu_layers": "44",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 9362,
+          "context": 175,
+          "compute": 150,
+          "self": 9688
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 2420,
+          "context": 33,
+          "compute": 105,
+          "self": 2558
+        },
+        {
+          "kind": "buffer_type",
+          "name": "CPU_REPACK",
+          "model": 721,
+          "context": 0,
+          "compute": 0,
+          "self": 721
+        }
+      ]
+    },
+    {
+      "gpu_layers": "45",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 9563,
+          "context": 176,
+          "compute": 150,
+          "self": 9890
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 2219,
+          "context": 32,
+          "compute": 105,
+          "self": 2356
+        },
+        {
+          "kind": "buffer_type",
+          "name": "CPU_REPACK",
+          "model": 721,
+          "context": 0,
+          "compute": 0,
+          "self": 721
+        }
+      ]
+    },
+    {
+      "gpu_layers": "46",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 9764,
+          "context": 189,
+          "compute": 150,
+          "self": 10104
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 2018,
+          "context": 19,
+          "compute": 105,
+          "self": 2142
+        },
+        {
+          "kind": "buffer_type",
+          "name": "CPU_REPACK",
+          "model": 721,
+          "context": 0,
+          "compute": 0,
+          "self": 721
+        }
+      ]
+    },
+    {
+      "gpu_layers": "47",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 9965,
+          "context": 190,
+          "compute": 150,
+          "self": 10306
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 1816,
+          "context": 18,
+          "compute": 105,
+          "self": 1940
+        },
+        {
+          "kind": "buffer_type",
+          "name": "CPU_REPACK",
+          "model": 721,
+          "context": 0,
+          "compute": 0,
+          "self": 721
+        }
+      ]
+    },
+    {
+      "gpu_layers": "48",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 10166,
+          "context": 191,
+          "compute": 150,
+          "self": 10508
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 1615,
+          "context": 17,
+          "compute": 105,
+          "self": 1738
+        },
+        {
+          "kind": "buffer_type",
+          "name": "CPU_REPACK",
+          "model": 721,
+          "context": 0,
+          "compute": 0,
+          "self": 721
+        }
+      ]
+    },
+    {
+      "gpu_layers": "49",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 10367,
+          "context": 192,
+          "compute": 150,
+          "self": 10710
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 1414,
+          "context": 16,
+          "compute": 105,
+          "self": 1536
+        },
+        {
+          "kind": "buffer_type",
+          "name": "CPU_REPACK",
+          "model": 721,
+          "context": 0,
+          "compute": 0,
+          "self": 721
+        }
+      ]
+    },
+    {
+      "gpu_layers": "50",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 10541,
+          "context": 205,
+          "compute": 86,
+          "self": 10832
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 1241,
+          "context": 2,
+          "compute": 105,
+          "self": 1349
+        },
+        {
+          "kind": "buffer_type",
+          "name": "CPU_REPACK",
+          "model": 721,
+          "context": 0,
+          "compute": 0,
+          "self": 721
+        }
+      ]
+    },
+    {
+      "gpu_layers": "51",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 10714,
+          "context": 206,
+          "compute": 86,
+          "self": 11007
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 1068,
+          "context": 1,
+          "compute": 105,
+          "self": 1175
+        },
+        {
+          "kind": "buffer_type",
+          "name": "CPU_REPACK",
+          "model": 721,
+          "context": 0,
+          "compute": 0,
+          "self": 721
+        }
+      ]
+    },
+    {
+      "gpu_layers": "52",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 10887,
+          "context": 207,
+          "compute": 86,
+          "self": 11181
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 894,
+          "context": 0,
+          "compute": 105,
+          "self": 1000
+        },
+        {
+          "kind": "buffer_type",
+          "name": "CPU_REPACK",
+          "model": 721,
+          "context": 0,
+          "compute": 0,
+          "self": 721
+        }
+      ]
+    },
+    {
+      "gpu_layers": "53",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 11061,
+          "context": 208,
+          "compute": 54,
+          "self": 11323
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 721,
+          "context": 0,
+          "compute": 105,
+          "self": 826
+        },
+        {
+          "kind": "buffer_type",
+          "name": "CPU_REPACK",
+          "model": 721,
+          "context": 0,
+          "compute": 0,
+          "self": 721
+        }
+      ]
+    }
+  ]
+}

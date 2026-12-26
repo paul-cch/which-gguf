@@ -52,6 +52,8 @@ For each group of 32 elements, Q8_0 takes 34 bytes and Q5_1 takes 24. With both 
 
 These are Linux x86-64 allocation plans in [llama.cpp b13638](https://github.com/ggml-org/llama.cpp/tree/cbe12fcefd4a7380bc3fafce8b91f6309e0f79f4). The settings were one sequence, Flash Attention on, batch 512, microbatch 128, two threads, CPU repacking off, with no draft or projector. We did not load the full weights or test inference. The CPU and Vulkan builds use the same source revision.
 
+The CLI digest in [checks.json](checks.json) identifies the [v1.10.0 reader](https://github.com/paul-cch/which-gguf/blob/v1.10.0/which_gguf_device.py) used for these tests.
+
 The [4,690 plans](../../docs/nanbeige/plans.js) include 90 CPU plans at nine context lengths and 4,600 software Vulkan plans at five lengths, two placements and all 46 layer requests. Both cover ten combinations of file and cache. We measured the same six byte counts with [plan.cpp](plan.cpp) and the [llama-server memory worker](https://github.com/ggml-org/llama.cpp/blob/cbe12fcefd4a7380bc3fafce8b91f6309e0f79f4/tools/server/server.cpp#L544-L576). They share the same underlying llama.cpp routines. All counts agreed. We also [checked five full ranges](checks.json) against `llama-fit-params` at whole-MiB precision.
 
 With CPU repacking on, the same planner can report a separate `CPU_REPACK` buffer. In a 128K test the plain Host summary missed 1,285 MiB. [See the logging trials and retry behavior](../fit/README.md#why-the-checker-retries).

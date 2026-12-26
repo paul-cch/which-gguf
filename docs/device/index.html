@@ -25,13 +25,13 @@
   <nav aria-label="Project">
     <a href="https://paulccg-which-gguf.static.hf.space/" target="_blank" rel="noopener">Model picker</a>
     <a href="https://github.com/paul-cch/which-gguf" target="_blank" rel="noopener">GitHub ↗</a>
-    <a class="button" id="offline" href="https://github.com/paul-cch/which-gguf/releases/download/v1.10.0/llama-memory.html">Offline version</a>
+    <a class="button" id="offline" href="https://github.com/paul-cch/which-gguf/releases/download/v1.11.0/llama-memory.html">Offline version</a>
   </nav>
 </header>
 <main class="wrap">
   <div class="intro">
     <h1>Where does the memory go?</h1>
-    <p>Read a llama.cpp memory report or check a model on your hardware before downloading its weights.</p>
+    <p>Read a llama.cpp memory report or find a GPU split before downloading the weights. <button class="link" id="try-pick">Try a 6 GiB example</button></p>
   </div>
   <noscript>Enable JavaScript to process a report in this tab.</noscript>
   <div class="workspace">
@@ -61,7 +61,17 @@
           <div><label for="quant">Weights</label><select id="quant"></select></div>
           <div><label for="ctx">Context</label><select id="ctx"></select></div>
           <div><label for="kv">KV cache</label><select id="kv"><option value="f16">F16</option><option value="q8_0">Q8_0</option><option value="q5_1">Q5_1</option><option value="q4_0">Q4_0</option><option value="f16/q8_0">F16 K / Q8 V</option><option value="f16/q4_0">F16 K / Q4 V</option><option value="q8_0/f16">Q8 K / F16 V</option><option value="q8_0/q4_0">Q8 K / Q4 V</option><option value="q4_0/f16">Q4 K / F16 V</option><option value="q4_0/q8_0">Q4 K / Q8 V</option><option value="q8_0/q5_1">Q8 K / Q5_1 V</option><option value="q5_1/q8_0">Q5_1 K / Q8 V</option><option value="f16/q5_1">F16 K / Q5_1 V</option><option value="q5_1/f16">Q5_1 K / F16 V</option><option value="q4_0/q5_1">Q4 K / Q5_1 V</option><option value="q5_1/q4_0">Q5_1 K / Q4 V</option></select></div>
-          <div><label for="sweep">Offload</label><select id="sweep"><option value="sample">Four settings</option><option value="range">GPU layer range</option><option id="expert-choice" value="expert" disabled hidden>Expert cache</option><option id="layers-choice" value="layers" disabled hidden>CPU expert layers</option><option value="all">All layers</option><option value="none">CPU only</option></select></div>
+          <div><label for="sweep">Offload</label><select id="sweep"><option value="sample">Four settings</option><option value="pick">Pick GPU layers</option><option value="range">GPU layer range</option><option id="expert-choice" value="expert" disabled hidden>Expert cache</option><option id="layers-choice" value="layers" disabled hidden>CPU expert layers</option><option value="all">All layers</option><option value="none">CPU only</option></select></div>
+        </div>
+        <div id="pick-mode" hidden>
+          <label for="pick-budget">Memory for the command</label>
+          <select id="pick-budget">
+            <option value="auto">Detect on this computer</option>
+            <option value="manual">Use the viewer budgets</option>
+          </select>
+          <p id="pick-note" class="note" role="status"></p>
+          <button type="button" class="link" id="edit-limits">Edit viewer budgets</button>
+          <label class="check"><input type="checkbox" id="save-pick"> Save a new fit.json for the viewer</label>
         </div>
         <p id="sweep-note" class="note" hidden></p>
         <p id="expert-setting" class="note" hidden>Keep expert weights in system RAM. Compare seven GPU cache requests from 0 to 6 GiB with repacking off. Paste the result to see which settings fit.</p>
@@ -78,7 +88,7 @@
         <textarea id="command" readonly spellcheck="false"></textarea>
         <button class="primary" id="copy">Copy command</button>
         <p id="requirements" class="note"></p>
-        <p class="note">Requires <a href="https://github.com/ggml-org/llama.cpp/releases/tag/b13638" target="_blank" rel="noopener">llama-fit-params</a> on your PATH. Paste the resulting JSON into <button class="link" id="back">Read a log</button>.</p>
+        <p class="note">Requires <a href="https://github.com/ggml-org/llama.cpp/releases/tag/b13638" target="_blank" rel="noopener">llama-fit-params</a> on your PATH. <span id="next-step">Paste the resulting JSON into</span> <button class="link" id="back">Read a log</button>.</p>
       </div>
     </section>
     <section class="card report" id="results" aria-labelledby="heading" tabindex="-1">
@@ -86,6 +96,7 @@
         <div><p class="eyebrow" id="origin"></p><h2 id="heading"></h2></div>
         <select id="example" aria-label="Choose an example">
           <option value="software">Offload example</option>
+          <option value="glimmer">Glimmer · 6 GiB</option>
           <option value="inkling">Inkling 2 Mini · MoE</option>
           <option value="metal">Qwen4 · Apple Metal</option>
           <option value="release">CPU example</option>
@@ -129,6 +140,13 @@
       <div class="row end"><p class="note">llama.cpp rounds down each value separately. Peak memory can differ.</p><button id="csv">Save CSV</button></div>
     </section>
   </div>
+  <section class="learn card">
+    <div><p class="eyebrow">GPU offload</p><h2>How many layers fit in 6 GiB?</h2></div>
+    <div>
+      <p>With 12 GiB of usable RAM and 6 GiB of usable VRAM, <button class="link" id="glimmer-plan">Glimmer 1.5 30B</button> fit at <code>-ngl 26</code> in our software Vulkan test. Device memory rose from 6,100 to 6,306 MiB at 27. We used UD-IQ3_XXS, 32K context, Q8 keys and Q4 values.</p>
+      <p>Choose <strong>Pick GPU layers</strong> under <strong>Plan a GGUF</strong> for a command that checks your machine. It suggests download and server commands when a setting fits. You decide whether to run them. <a href="https://github.com/paul-cch/which-gguf/tree/v1.11.0/tools/fit#pick-a-split">See the limits and checks</a>.</p>
+    </div>
+  </section>
   <section class="learn card">
     <div><p class="eyebrow">CPU expert layers</p><h2>Which <code>-ncmoe</code> setting fits?</h2></div>
     <div>

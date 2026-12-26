@@ -127,7 +127,7 @@ def layers(text):
                 return [str(n) for n in range(first, last + 1)]
         raise argparse.ArgumentTypeError("Use an inclusive range of up to 129 settings, e.g. 0..45.")
     parts = text.lower().split(",")
-    if len(parts) > 32 or any(not re.fullmatch(r"all|0|[1-9]\d{0,2}", n) for n in parts):
+    if len(parts) > 32 or any(not re.fullmatch(r"all|0|[1-9][0-9]{0,2}", n) for n in parts):
         raise argparse.ArgumentTypeError("Give up to 32 layer counts, for example 0,8,16,all")
     return list(dict.fromkeys(parts))
 
@@ -155,10 +155,15 @@ def expert_counts(text):
     raise argparse.ArgumentTypeError("Use expert layer counts from 0 to 128, e.g. 0,14,16,18 or 0..40.")
 
 
+def expert_end(data):
+    # -ncmoe operates on tensor numbers, not on the number of logical passes
+    # through a loop. The checksummed templates exclude the tokenizer text.
+    pattern = re.compile(rb"blk\.(\d{1,3})\.ffn_(?:up|down|gate|gate_up)_(?:ch|)exps")
+    return max((int(i) + 1 for prefix in data.values() for i in pattern.findall(prefix)), default=0)
+
+
 def has_experts(data):
-    # These are the checksummed sizing templates, with the tokenizer contents removed.
-    return any(re.search(rb"blk\.[0-9]+\.ffn_(up|down|gate|gate_up)_(ch|)exps", prefix)
-               for prefix in data.values())
+    return expert_end(data) > 0
 
 
 def context(text):
@@ -293,8 +298,15 @@ def probe(binary, model, args, ngl, expert_cache=None, *, n_cpu_moe=None, no_rep
         )
         if result.returncode:
             flag = "" if n_cpu_moe is None else f" -ncmoe {n_cpu_moe}"
-            raise ValueError(f"{BINARY} failed for -ngl {ngl}{flag} (exit {result.returncode}). "
-                             "Check device and cache support. " + USAGE)
+            message = f"{BINARY} failed for -ngl {ngl}{flag} (exit {result.returncode}). "
+            # Keep raw paths and device descriptions out of the user's error.
+            if re.search(rb"pre-allocated tensor \(cache_[kv]_l[0-9]+[^\n]{0,200}"
+                         rb"cannot run the operation \(SET_ROWS\)", result.stderr):
+                hint = "Try a shorter context or smaller KV cache."
+                if not args.no_kv_offload and ngl != "0":
+                    hint += " To keep the cache in system RAM, pass --no-kv-offload."
+                raise ValueError(message + "The backend rejected a KV cache write. " + hint)
+            raise ValueError(message + "Check device and cache support. " + USAGE)
         if (summary is not None or b"fit_memory_breakdown" in result.stdout
                 or not re.search(rb"(?m)^Host \d+ \d+ \d+ *$", result.stdout)):
             break
@@ -319,6 +331,15 @@ def run(args):
     binary = shutil.which(args.binary)
     if not binary:
         raise ValueError(USAGE + " Put it on PATH or pass --binary.")
+    if getattr(args, "pick", False):
+        import which_gguf_pick as picker
+        args.budget = picker.prepare(binary, args)
+        args.device = args.budget.device
+    else:
+        args.budget = None
+    scan = args.budget is not None and args.gpu_layers is None
+    if args.gpu_layers is None:
+        args.gpu_layers = ["all"]
     sizes = getattr(args, "moe_cache_mib", None)
     counts = getattr(args, "n_cpu_moe", None)
     if counts is not None:
@@ -336,11 +357,23 @@ def run(args):
         "kv_type": args.kv, "cpu_moe": args.cpu_moe, "kv_offload": not args.no_kv_offload,
         "source": "local" if args.file else "template",
     }
+    build = None
+    experts = sizes is not None or counts is not None or bool(args.budget and args.cpu_moe)
     with tempfile.TemporaryDirectory(prefix="which-gguf-") as tmp:
         if args.file:
             model = args.file.absolute()
             if model.suffix.lower() != ".gguf" or not model.is_file():
                 raise ValueError("Choose a local .gguf file or the first shard of a complete set.")
+            if args.budget:
+                n, limit = picker.slots(model)
+                if args.context > limit:
+                    raise ValueError("Context exceeds this model’s declared limit.")
+            if experts:
+                try:
+                    from which_gguf_pick import local_experts
+                except ImportError:
+                    raise ValueError("Use the device .pyz or installed package to check local experts.") from None
+                last = local_experts(model, expert_end)
         else:
             if hub:
                 try:
@@ -353,13 +386,15 @@ def run(args):
                 build, data = select(bundle(args.offline), args.repo, args.quant)
             if args.context > build["limit"]:
                 raise ValueError("Context exceeds this model’s declared limit.")
-            if counts is not None:
-                if not has_experts(data):
-                    raise ValueError("This build has no routed expert weights. Try --gpu-layers instead.")
-                if max(counts) > build["layers"]:
-                    raise ValueError(f"Choose at most {build['layers']} main layers for this build.")
+            if experts:
+                last = min(expert_end(data), build["layers"])
             out.update({k: build[k] for k in ("repo", "revision", "quant")})
             model = prepare(Path(tmp), build, data)
+        if experts:
+            if not last:
+                raise ValueError("This build has no routed expert weights. Try --gpu-layers instead.")
+            if counts is not None and max(counts) > last:
+                raise ValueError(f"Choose at most {last} main layers for this build.")
         if counts is not None:
             out["no_repack"] = True
             out["runs"] = [probe(binary, model, args, "all", n_cpu_moe=n) for n in counts]
@@ -367,10 +402,31 @@ def run(args):
             no_repack = getattr(args, "no_repack", False)
             if no_repack:
                 out["no_repack"] = True
-            out["runs"] = [probe(binary, model, args, n, no_repack=no_repack) for n in args.gpu_layers]
+            settings = args.gpu_layers
+            if scan:
+                if args.device == "none":
+                    settings = ["0"]
+                else:
+                    if build:
+                        n, _ = picker.slots(model)
+                    if n > 127:
+                        raise ValueError("For more than 127 slots, give the settings to test with --gpu-layers.")
+                    # Check in descending order. Allocations can plateau or even
+                    # shrink when more layers are requested. Never interpolate.
+                    settings = ["all", *map(str, range(n, -1, -1))]
+            out["runs"] = []
+            for n in settings:
+                item = probe(binary, model, args, n, no_repack=no_repack)
+                out["runs"].append(item)
+                if scan and not any(picker.allocation(item, args.budget)[1:]):
+                    break
+            if scan:
+                out["runs"].reverse()
         else:
             out.update(cpu_moe=True, no_repack=True)
             out["runs"] = [probe(binary, model, args, "all", size) for size in sizes]
+        if args.budget:
+            out["selection"] = picker.select(out, args.budget, build)
     return out
 
 
@@ -421,7 +477,7 @@ def main(argv=None, *, prog=None):
     mixed = [f"{k}/{v}" for k in formats for v in formats if k != v]
     cli.add_argument("--kv", choices=formats + mixed, default="f16",
                      help="Cache type or KEY/VALUE, e.g. q8_0/q4_0 for Q8 keys and Q4 values")
-    cli.add_argument("--gpu-layers", type=layers, default=["all"],
+    cli.add_argument("--gpu-layers", type=layers,
                      help="Compare -ngl values, e.g. 0,8,16,all or every count from 0..45 (one plan per count)")
     cli.add_argument("--no-repack", action="store_true", help="Disable CPU weight repacking in the plan")
     cli.add_argument("--cpu-moe", action="store_true", help="Keep expert weights on CPU")
@@ -437,7 +493,16 @@ def main(argv=None, *, prog=None):
     cli.add_argument("--offline", action="store_true", help="Use only local or cached templates")
     cli.add_argument("--json", action="store_true", help="Export results without local paths or hardware IDs")
     cli.add_argument("--save", type=Path, metavar="FILE.json", help="Save a new device report without overwriting a file")
+    try:
+        import which_gguf_pick as picker
+    except ModuleNotFoundError as e:
+        if e.name != "which_gguf_pick":
+            raise
+        picker = None  # Standalone tools can bundle just the low-level planner.
+    if picker is not None:
+        picker.options(cli)
     args = cli.parse_args(argv)
+    args.pick = picker is not None and (args.pick or any((args.ram, args.vram, args.unified)))
     if args.save and (args.save.suffix.lower() != ".json" or os.path.lexists(args.save)):
         cli.error("Choose a new .json filename. Existing reports will not be overwritten.")
     if args.repo and not args.hub and ("://" in args.repo or ":" in args.repo):
@@ -467,10 +532,13 @@ def main(argv=None, *, prog=None):
     if args.json:
         print(json.dumps(result, indent=2))
     else:
-        render(result)
+        if args.pick:
+            picker.render(result, args.budget)
+        else:
+            render(result)
         if args.save:
             print("Open the saved JSON locally at https://paul-cch.github.io/which-gguf/device/")
-    return 0
+    return 3 if args.pick and result["selection"]["state"] == "over" else 0
 
 
 if __name__ == "__main__":

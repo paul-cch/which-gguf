@@ -124,13 +124,17 @@ const DeviceReport = (() => {
   function chooseSetting(report,ram,vram,shared=false) {
     const experts = report.runs.every(r => count(r.cpuExperts));
     const cache = report.runs.every(r => count(r.expertMiB));
-    if (!experts && (report.runs.length < 2 || !report.runs.every(r => r.layers !== null) ||
+    // Even a single test can answer a budget question. Recompute from
+    // allocations only. Never read a saved command or trust its selection.
+    const hostOnly = report.runs.length === 1 && report.runs[0].layers === '0' &&
+      !report.runs[0].rows.some(v=>v.kind==='device');
+    if (!experts && !hostOnly && (!report.runs.every(r => r.layers !== null) ||
         !report.runs.some(r => r.rows.some(v=>v.kind==='device')))) return null;
     // Rank the request, never the expected speed. At -ngl all the backend
     // can still place specific weights or operations in system RAM.
     const rank = r => experts ? -r.cpuExperts : cache ? r.expertMiB :
       r.layers === 'all' ? Infinity : Number(r.layers);
-    if (!(shared ? [ram] : [ram,vram]).every(x=>Number.isFinite(x) && x>=0 && x<=4096))
+    if (!(shared || hostOnly ? [ram] : [ram,vram]).every(x=>Number.isFinite(x) && x>=0 && x<=4096))
       return {state:'invalid'};
     let best=null, fits=0;
     for (const r of report.runs) {

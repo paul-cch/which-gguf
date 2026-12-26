@@ -28,15 +28,19 @@ class Experts(unittest.TestCase):
         marked = {(r["repo"], r["quant"]) for r in rows("moe-builds.csv")}
         with tarfile.open(fileobj=io.BytesIO(planner.bundle(True)), mode="r:xz") as pack:
             index = json.load(pack.extractfile(pack.next()))
-            names = {
-                entry.name.removeprefix("templates/")
-                for entry in pack
-                if planner.has_experts({"template": pack.extractfile(entry).read()})
+            ends = {
+                entry.name.removeprefix("templates/"): planner.expert_end({"template": pack.extractfile(entry).read()})
+                for entry in pack if entry.name.startswith("templates/")
             }
-        routed = {(b["repo"], b["quant"]) for b in index["builds"]
-                  if any(p["template"] in names for p in b["parts"])}
+        from tools.device_site import expert_limits
+        routed = {}
+        for build in index["builds"]:
+            last = max(ends[p["template"]] for p in build["parts"])
+            if last:
+                routed[build["repo"], build["quant"]] = min(last, build["layers"])
         self.assertEqual(len(marked), 614)
-        self.assertEqual(routed, marked)
+        self.assertEqual(set(routed), marked)
+        self.assertEqual(routed, expert_limits())
 
     def test_expert_limits_use_physical_block_numbers(self):
         from tools.device_site import expert_limits

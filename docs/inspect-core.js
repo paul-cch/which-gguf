@@ -167,7 +167,7 @@ const GGUFInput = (() => {
   }
   const formats = ['f16','q8_0','q4_0'];
   const cachePairs = [...formats,'q5_1',...formats.flatMap(k => formats.filter(v => v !== k).map(v => k + ':' + v)),'q8_0:q5_1'];
-  function deviceCommand(model, selected, extension = false, range = false) {
+  function deviceCommand(model, selected, extension = false, range = false, pick = false) {
     const {ctx,kv} = selected;
     if (!Number.isInteger(model.layers) || model.layers < 1 || model.layers > 999 ||
         !Number.isInteger(ctx) || ctx < 512 || ctx > 1048576 || ctx%256 ||
@@ -192,7 +192,7 @@ const GGUFInput = (() => {
       file = '--file ./' + (placeholder ? 'model.gguf' : model.name) + ' --offline';
     }
     return {placeholder,command:start + ' ' + file + ' -c ' + ctx + ' --kv ' + kv.replace(':','/') +
-      ' --gpu-layers ' + sweep + ' --save fit.json'};
+      (pick ? ' --pick' : '') + (pick && !range ? '' : ' --gpu-layers ' + sweep) + ' --save fit.json'};
   }
   function decodePlan(lines) {
     const [meta,...rows] = lines;

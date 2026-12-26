@@ -228,6 +228,11 @@ test('GPU command pins a complete build and carries every cache pair into the de
       assert.equal(result.command,exe+' --hub https://huggingface.co/'+repo+'/blob/'+revision+'/'+first+
         ' -c 32768 --kv '+plan.kv.replace(':','/')+' --gpu-layers 0,20,all --save fit.json');
       assert.equal(result.placeholder,false);
+      for (const range of [false,true]) {
+        const picked=Input.deviceCommand(model,plan,extension,range,true);
+        const arg=range ? '--pick --gpu-layers 0..42' : '--pick';
+        assert.equal(picked.command,result.command.replace('--gpu-layers 0,20,all',arg));
+      }
     }
     for (const changed of [{repo:'file:///tmp/x'}, {revision:'main'}, {files:[{path:'bad;file.gguf'}]}]) {
       assert.throws(()=>Input.deviceCommand({...model,remote:{...remote,...changed}},plan));

@@ -2,7 +2,7 @@
 
 **Find a local LLM that fits your RAM or VRAM before you download it.** Pick your memory and context length, or paste a public Hugging Face link. Which GGUF? compares 2,185 builds and gives you the files and llama.cpp command for the one you choose.
 
-[Open the calculator](https://huggingface.co/spaces/paulccg/which-gguf) · [Check a GGUF file](https://paulccg-which-gguf.static.hf.space/inspect.html) · [Save a browser shortcut](https://paul-cch.github.io/which-gguf/#shortcut) · [Download the offline kit](https://github.com/paul-cch/which-gguf/releases/download/v1.10.0/which-gguf-offline.zip)
+[Open the calculator](https://huggingface.co/spaces/paulccg/which-gguf) · [Check a GGUF file](https://paulccg-which-gguf.static.hf.space/inspect.html) · [Save a browser shortcut](https://paul-cch.github.io/which-gguf/#shortcut) · [Download the offline kit](https://github.com/paul-cch/which-gguf/releases/download/v1.11.0/which-gguf-offline.zip)
 
 [![Qwen3-4B-Instruct-2507 is 2.33 GiB on disk and needs 20.43 GiB of planned CPU memory at 128K. Qwen3.5-4B is 2.55 GiB on disk and needs 6.75 GiB. Both use Q4_K_M weights and an F16 cache.](media/cover.png)](https://paulccg-which-gguf.static.hf.space/#repo=unsloth/Qwen3-4B-Instruct-2507-GGUF&quant=Q4_K_M&ctx=131072&memory=16&reserve=3&kv=f16&device=cpu&pin=unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M&pin=unsloth/Qwen3.5-4B-GGUF:Q4_K_M)
 
@@ -17,7 +17,7 @@ Say you have **16 GiB of RAM** and leave 3 GiB for the OS and other apps. Both f
 | What do you have? | What to open |
 | --- | --- |
 | A laptop or desktop | [CPU and RAM](https://paul-cch.github.io/which-gguf/) · [Apple silicon](https://paul-cch.github.io/which-gguf/mac/) · [Longest context](https://paul-cch.github.io/which-gguf/context-length/) |
-| A graphics card | [Split a model between GPU and RAM](https://paul-cch.github.io/which-gguf/moe/) · [Compare coding models](https://paul-cch.github.io/which-gguf/coding-models/split/) · [Check your own GPU](#device-check) · [Preview the automatic expert cache](https://paul-cch.github.io/which-gguf/moe/auto/) |
+| A graphics card | [Pick GPU layers for a 6 GiB budget](https://paul-cch.github.io/which-gguf/device/#pick) · [Split a model between GPU and RAM](https://paul-cch.github.io/which-gguf/moe/) · [Compare coding models](https://paul-cch.github.io/which-gguf/coding-models/split/) · [Check your own GPU](#device-check) · [Preview the automatic expert cache](https://paul-cch.github.io/which-gguf/moe/auto/) |
 | A file or a link | [Inspect a GGUF](https://paul-cch.github.io/which-gguf/inspect.html) · [Compare two builds](https://paul-cch.github.io/which-gguf/gguf-diff/) · [Find reusable shards](https://paul-cch.github.io/which-gguf/identify/#reuse) |
 | A llama.cpp server | [Context per chat](https://paul-cch.github.io/which-gguf/context-length/slots/) · [Check a startup log](https://paul-cch.github.io/which-gguf/context-length/slots/#log) · [See four requests share a cache](https://paul-cch.github.io/which-gguf/context-length/slots/#busy) |
 | A speed question | [Compare two runs on the same hardware](https://paul-cch.github.io/which-gguf/llama-bench/results/) · [Q8 vs F16 on M5 Ultra](https://paul-cch.github.io/which-gguf/llama-bench/results/#matrix) · [Download the data](https://huggingface.co/datasets/paulccg/llama-bench-pairs) |
@@ -40,11 +40,19 @@ hf gguf unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M -m 16 --reserve 3 -c 128K --k
 
 This prints **12.00 GiB** and a download command. It fetches a small index and leaves the weights on the Hub. Run `hf gguf` by itself to use your machine’s RAM, or add `--json` for individual buffers.
 
-[More CLI examples](GUIDE.md#command-line) · [Offline Python picker](https://github.com/paul-cch/which-gguf/releases/download/v1.10.0/which-gguf.pyz) · [MCP bundle](GUIDE.md#offline-mcp-server) · [Agent skill](GUIDE.md#agent-skill)
+[More CLI examples](GUIDE.md#command-line) · [Offline Python picker](https://github.com/paul-cch/which-gguf/releases/download/v1.11.0/which-gguf.pyz) · [MCP bundle](GUIDE.md#offline-mcp-server) · [Agent skill](GUIDE.md#agent-skill)
 
 ## Will this GGUF fit my GPU?
 
-With `llama-fit-params` on your PATH, check a public file even if it’s missing from the index. This example asks for zero, 26 and all GPU layers on your machine.
+Give the extension the **usable** GiB on each side. With [llama-fit-params](https://github.com/ggml-org/llama.cpp/releases/tag/b13638) on your PATH, this checks which split fits 12 GiB of RAM and 6 GiB of VRAM. It prints download and server commands. You choose whether to run them.
+
+```sh
+hf gguf fit unsloth/Muse-Glimmer-1.5-30B-GGUF --quant UD-IQ3_XXS -c 32k --kv q8_0/q4_0 --ram 12 --vram 6
+```
+
+[Move the slider from 26 to 27 layers](https://paul-cch.github.io/which-gguf/device/#pick). On software Vulkan, the device plan rose from **6,100 to 6,306 MiB** and crossed the budget. Your backend may put the weights elsewhere. For automatic limits, replace both budgets with `--pick`. For one shared memory pool, use `--unified 12`. [How the search works](tools/fit/#pick-a-split)
+
+**Outside the index?** Check a trusted public file by reading its header. This example uses a different Glimmer build and three layer settings.
 
 ```sh
 hf gguf fit --hub magnitudedev/Muse-Glimmer-1.5-30B-GGUF:IQ3_XXS -c 32k --kv q8_0/q4_0 --gpu-layers 0,26,all --save fit.json
@@ -52,7 +60,7 @@ hf gguf fit --hub magnitudedev/Muse-Glimmer-1.5-30B-GGUF:IQ3_XXS -c 32k --kv q8_
 
 [Open fit.json locally](https://paul-cch.github.io/which-gguf/device/) and enter the RAM and VRAM you can spare. The viewer picks the largest tested layer request within both budgets. Our software Vulkan check read 13.17 MB of GGUF data for this 11.29 GB file. It planned 4,687 MiB on the device and 6,479 MiB in RAM at 26 layers. Your backend can differ.
 
-[Choose another file](https://paulccg-which-gguf.static.hf.space/inspect.html#url=https://huggingface.co/magnitudedev/Muse-Glimmer-1.5-30B-GGUF/blob/a0b873f58bfa56735dbf948ca50f84178e1c7754/IQ3_XXS/Muse-Glimmer-1.5-30B-IQ3_XXS.gguf&ctx=32768&kv=q8_0%3Aq4_0) · [Use the standalone Python tool](https://github.com/paul-cch/which-gguf/releases/download/v1.10.0/which-gguf-device.pyz) · [Inspect all 432 full-file comparisons](tools/fit/)
+[Choose another file](https://paulccg-which-gguf.static.hf.space/inspect.html#url=https://huggingface.co/magnitudedev/Muse-Glimmer-1.5-30B-GGUF/blob/a0b873f58bfa56735dbf948ca50f84178e1c7754/IQ3_XXS/Muse-Glimmer-1.5-30B-IQ3_XXS.gguf&ctx=32768&kv=q8_0%3Aq4_0) · [Use the standalone Python tool](https://github.com/paul-cch/which-gguf/releases/download/v1.11.0/which-gguf-device.pyz) · [Inspect all 432 full-file comparisons](tools/fit/)
 
 **Working with 4 GiB of VRAM?** [Try Nanbeige 4.3 3B](https://paul-cch.github.io/which-gguf/nanbeige/) at 24K. The same Q4_K_M file needed 6,115 MiB of planned device memory with an F16 cache and 3,478 MiB with Q5_1. Our software Vulkan build left both large matrices in RAM. Check [all 46 settings on your own GPU](tools/nanbeige/) with `--gpu-layers 0..45`.
 

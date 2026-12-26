@@ -128,6 +128,7 @@
       <section id="device-box" aria-labelledby="device-title" hidden>
         <h2 id="device-title">Plan RAM and VRAM on your machine</h2>
         <p>Compare zero, half and all GPU layers. You need <code>llama-fit-params</code> from a recent llama.cpp build with your GPU backend.</p>
+        <label class="sweep"><input type="checkbox" id="gpu-pick"><span>Pick the largest layer count within available memory</span></label>
         <label class="sweep"><input type="checkbox" id="gpu-range"><span id="gpu-range-label">Check a range of GPU layers</span></label>
         <p id="ng-link" hidden><a href="https://paul-cch.github.io/which-gguf/nanbeige/">Compare Nanbeige’s 46 layer requests</a> at 4K to 32K with the cache on either device.</p>
         <div class="device-tools">
@@ -135,7 +136,7 @@
             <button type="button" id="standalone" aria-pressed="true">Python</button>
             <button type="button" id="extension" aria-pressed="false">hf gguf</button>
           </div>
-          <a id="device-download" href="https://github.com/paul-cch/which-gguf/releases/download/v1.10.0/which-gguf-device.pyz">Download the Python tool</a>
+          <a id="device-download" href="https://github.com/paul-cch/which-gguf/releases/download/v1.11.0/which-gguf-device.pyz">Download the Python tool</a>
         </div>
         <p id="device-note"></p>
         <textarea id="device-text" readonly aria-label="Local GPU check command"></textarea>

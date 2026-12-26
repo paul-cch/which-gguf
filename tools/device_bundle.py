@@ -18,7 +18,7 @@ def main():
     target = ROOT / "dist/which-gguf-device.pyz"
     target.parent.mkdir(exist_ok=True)
     members = [("__main__.py", source), (pack.name, raw)]
-    for name in ("LICENSE", "which_gguf.py", "which_gguf_hub.py"):
+    for name in ("LICENSE", "which_gguf.py", "which_gguf_hub.py", "which_gguf_pick.py"):
         members.append((name, (ROOT / name).read_bytes()))
     with zipfile.ZipFile(target, "w") as archive:
         for path, data in members:

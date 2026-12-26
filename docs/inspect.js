@@ -310,9 +310,10 @@
   }
   function gpuCommand() {
     const extension = $('extension').getAttribute('aria-pressed') === 'true';
+    const pick = $('gpu-pick').checked;
     let plan;
     try {
-      plan = GGUFInput.deviceCommand(result, selected, extension, $('gpu-range').checked);
+      plan = GGUFInput.deviceCommand(result, selected, extension, $('gpu-range').checked, pick);
       const end = Math.min(128,result.layers + 1);
       $('gpu-range-label').textContent = 'Check every request from 0 to ' + end + ' (' + (end + 1) + ' plans)';
       $('ng-link').hidden = result.architecture!=='nanbeige' || result.layers!==44;
@@ -329,13 +330,15 @@
     $('device-text').value = line;
     const link = $('device-download');
     link.href = extension ? 'https://github.com/paul-cch/hf-gguf#install' :
-      'https://github.com/paul-cch/which-gguf/releases/download/v1.10.0/which-gguf-device.pyz';
+      'https://github.com/paul-cch/which-gguf/releases/download/v1.11.0/which-gguf-device.pyz';
     link.textContent = extension ? 'Install or update hf gguf' : 'Download the Python tool';
-    const setup = extension ? 'Use hf gguf 1.10 or later. ' : 'Save the tool in your working folder. Use Python 3.10 or later. ';
+    const setup = extension ? 'Use hf gguf 1.11 or later. ' : 'Save the tool in your working folder. Use Python 3.10 or later. ';
     const file = result.remote ? 'The command reads up to 32 MiB from part one and 1 MiB from each other part on the Hub. Only check publishers you trust.' :
       placeholder ? 'Replace ./model.gguf with the quoted path to your first file. The check runs offline.' :
         'Run this in the folder containing your GGUF. The check runs offline.';
-    $('device-note').textContent = setup + file;
+    const note = pick ? ' The tool checks free memory and prints a command if a setting fits. It assumes shared memory. For a discrete GPU, add usable GiB with --ram and --vram.' +
+      (extension ? '' : ' Outside Linux, automatic detection needs psutil.') : '';
+    $('device-note').textContent = setup + file + note;
   }
   function command() {
     const s = settings();
@@ -469,7 +472,7 @@
       gpuCommand();
     };
   }
-  $('gpu-range').onchange = () => {
+  $('gpu-pick').onchange = $('gpu-range').onchange = () => {
     $('copy-status').replaceChildren();
     gpuCommand();
   };

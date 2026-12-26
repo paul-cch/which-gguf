@@ -79,6 +79,24 @@ test('Nanbeige ranges accept 46 layer requests, preserve Q5_1 and keep the input
   assert.throws(()=>Report.parse(JSON.stringify(request)));
 });
 
+test('single requests use a fresh budget and ignore every uploaded command', () => {
+  const request = {schema:'which-gguf-device/1',unit:'MiB',
+    selection:{state:'fit',index:0,server:['private-command'],download:['private-download']},
+    runs:[{gpu_layers:'all',rows:[device,host]}]};
+  const read=()=>Report.parse(JSON.stringify(request));
+  let report=read();
+  assert.ok(!JSON.stringify(report).includes('private'));
+  assert.equal(Report.chooseSetting(report,111/1024,133/1024).state,'none');
+  assert.equal(Report.chooseSetting(report,111/1024,134/1024).best.layers,'all');
+  assert.equal(Report.chooseSetting(report,244/1024,1,true).state,'none');
+  assert.equal(Report.chooseSetting(report,245/1024,1,true).fits,1);
+  request.runs[0]={gpu_layers:'0',rows:[host]};
+  report=read();
+  assert.equal(Report.chooseSetting(report,110/1024,NaN).state,'none');
+  assert.equal(Report.chooseSetting(report,111/1024,NaN).fits,1);
+  assert.equal(Report.chooseSetting(Report.parse([heading,a,b].join('\n')),2,1),null);
+});
+
 function split(choices) {
   const buffer = (r,model) => ({...r,model,context:0,compute:0,self:model});
   return {schema:'which-gguf-device/1',unit:'MiB',cpu_moe:false,no_repack:true,
