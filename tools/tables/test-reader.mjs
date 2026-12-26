@@ -44,6 +44,17 @@ for (const meta of tables) {
     assert.equal(rows.filter(r=>r.q4k_q8v_vs_q8k_q4v==='lost').length,289);
     assert(rows.every(r=>r.q8k_q4v_mib===9.75&&r.q4k_q8v_mib===9.75&&r.q8k_q4v_correct!==r.q4k_q8v_correct));
   }
+  if(meta.id==='coding_offload'){
+    const swap=clean(presets.find(p=>p.id==='kvram'));
+    const result=await select(db,swap,true);
+    assert.equal(result.total,2);
+    const rows=(await result.blob.text()).trim().split('\n').map(s=>JSON.parse(s));
+    assert.deepEqual(rows.map(r=>[r.no_kv_offload,r.gpu_bytes,r.host_bytes]),[
+      [false,9284583424,1172800512], [true,3501422080,7078380544]
+    ]);
+    assert.equal(rows[1].gpu_context_bytes,0);
+    assert.equal(rows[0].gpu_context_bytes,rows[1].host_context_bytes);
+  }
   if(meta.id==='coding_cache') cases.push({...state,filters:[['repo_id','contains','inkling']]});
   if(meta.id==='gguf_files') cases.push({...state,filters:[['trending_rank','filled','']],sort:'trending_rank'});
   for(const sample of cases){

@@ -22,8 +22,10 @@ const BenchTasks = (coding => {
           ['tb21','deepswe'].some(k=>!Number.isInteger(r[k+'_timeouts']) ||
             r[k+'_timeouts']<0 || r[k+'_timeouts']>r[k+'_trials']))
         throw Error('Unexpected first attempt for '+key);
+      // OpenEvals either omits the repository or uses JSON null when it has no value.
+      // Require an exact match when provided. Keep checking the Pi run in both cases.
       if (d && (d.engine!=='llama.cpp' || d.harness!=='Pi' || d.org!==t.org || d.quant!==t.quant ||
-          (d.repo!==undefined && d.repo!==t.repo) || d.total!==113 ||
+          (d.repo!=null && d.repo!==t.repo) || d.total!==113 ||
           d.pass_rate!==x.deepswe_attempt_scores[0] || d.graded_tasks!==x.deepswe_attempt_scored[0] ||
           ![d.output_tokens_per_task,d.answer_tokens_per_task,d.reasoning_tokens_per_task].every(
             n=>Number.isSafeInteger(n) && n>=0 && n<=1e9) || !d.output_tokens_per_task ||

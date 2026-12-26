@@ -7,8 +7,8 @@ const catalog = require('../docs/coding-models/plans.json');
 
 test('each GGUF and precision link opens its measured plan, including default F16',()=>{
   const keys=new Map(catalog.sources.flatMap(s=>s.variants.map(b=>[s.repo+':'+b.quant,[s,b]])));
-  assert.equal(keys.size,70);
-  assert.equal(data.checks,560);
+  assert.equal(keys.size,74);
+  assert.equal(data.checks,592);
   for (const row of data.files) {
     const [key,rev,i,old]=row;
     const [source,item]=keys.get(key);
@@ -16,7 +16,11 @@ test('each GGUF and precision link opens its measured plan, including default F1
     assert.equal(i,item.profile);
     assert.equal(old,item.architecture==='nemochonk'?'b13464':'b13119');
     const profile=data.profiles[i];
+    assert.equal(profile.architecture,item.architecture);
+    assert.equal(profile.layers,item.layers);
     assert.deepEqual(profile.default,profile.f16);
+    const family=c.family(profile);
+    assert(family.name && family.note);
     for(const mode of c.modes) {
       const kv=mode==='default'?'f16':mode;
       const [amount,cache,state,raw]=profile[mode];
@@ -34,13 +38,32 @@ test('each GGUF and precision link opens its measured plan, including default F1
 });
 
 test('Inkling keeps full and sliding caches separate and Qwen4 has a keys-only row',()=>{
-  const ink=c.parse(data.profiles[5].default[3]).found;
+  const profile=(arch,n)=>data.profiles.find(p=>p.architecture===arch&&p.layers===n);
+  const inkling=profile('inkling2_loop',48);
+  assert.equal(c.family(inkling).name,'Inkling 2 Mini');
+  const ink=c.parse(inkling.default[3]).found;
   assert.deepEqual(ink.map(t=>[t.layers,t.cells,t.amount]),[[8,262144,8192],[40,1280,200]]);
-  assert.equal(c.gb(data.profiles[5].f16[0]),'8.80 GB');
-  const qwen=c.parse(data.profiles[2].default[3]).found;
+  assert.equal(c.gb(inkling.f16[0]),'8.80 GB');
+  const qwen=c.parse(profile('qwen4exp',40).default[3]).found;
   assert.equal(qwen[1].vs,0);
   assert.equal(qwen[1].ks,1280);
-  assert.equal(c.parse(data.profiles[1].default[3]).ignored,2);
+  assert.equal(c.parse(profile('deepseek41',40).default[3]).ignored,2);
+});
+
+test('architecture and layer count select the explanation even when file order changes',()=>{
+  const shuffled=[...data.profiles].reverse();
+  const names=shuffled.map(p=>c.family(p).name);
+  assert.equal(new Set(names).size,10);
+  const small=shuffled.find(p=>p.architecture==='nanbeige');
+  assert.match(c.family(small).name,/Nanbeige/);
+  assert.equal(small.f16[0],44*1024**3);
+  assert.equal(small.q8_0[0],23939.4375*c.unit);
+  assert.equal(small.q4_0[0],12675.4375*c.unit);
+  const qwen=shuffled.filter(p=>p.architecture==='qwen4exp');
+  assert.equal(qwen.length,2);
+  assert.equal(c.family(qwen.find(p=>p.layers===40)).name,'Qwen4 35B A3B');
+  assert.equal(c.family(qwen.find(p=>p.layers===48)).name,'Qwen3.8 Flash Next');
+  assert.throws(()=>c.family({architecture:'qwen4exp',layers:1}));
 });
 
 test('a pasted log can contain mixed formats, timestamps, color and repeated starts',()=>{

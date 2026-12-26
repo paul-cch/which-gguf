@@ -2,16 +2,16 @@
 'use strict';
 
 const Coding = (fit => {
-  const snapshot = '6ca3737ca4a200ab81e12c73b8a3595c32f9812a';
+  const snapshot = '497784eade9e6d78981d7e984f1685b213d29513';
   const base = 'https://huggingface.co/spaces/OpenEvals/local-llm-leaderboard/raw/' + snapshot + '/';
   const hashes = {
-    'tb21.json': '02996361ea1f61ad78824ffd1b3a006e4a3ec4b1b00e4a039d00b3080b731bbf',
-    'index.json': '78998c11dfa91adc542cf4e6afdec23447d17f99f2bf0a4d2dd12343b4e7a75d',
-    'tb41.json': '283dadcb3062ef1c3c34416b66e3de7588511a500e30deee5f2688a860597837',
+    'tb21.json': 'fac87f8a16fc71549137bfa121da353094520f486f760e62498708b9a525db70',
+    'index.json': 'c02805af00b0202c05eef7edeac52488da96a31a862868162ca4f9ca7cc9ba83',
+    'tb41.json': '9d16c2e5e2051bd7d23b45d43b46d3b9065b1a0adfd81883f3a641d8c955f699',
     'ple.json': 'b9fd67a7e6770d4ce8c32943f30886004e44a08b138fa1fff9ce614548a894ee',
-    'speed.json': 'ed08cd3396a077fbf8332dc027ed228930d01e0de60fa13b7e572ed858fc1925',
-    'results.json': 'e7a6a856adc8634a896edd5e2554a921db2f34888e17015b8a87008b4ce565de',
-    'ties.json': '5a0b2bbf2ce074593139a229b87e950488027eabe9b6b7c306efaa9ec286594a',
+    'speed.json': '813377598cc13ae0fcd57d1bb5aa8774f7f4ad2710b3ac1d462acfdf71633e7a',
+    'results.json': '85aaaab7bf53a9762dd945f1c3c408ed460405d3bcaa784f3f477a4458f433fc',
+    'ties.json': '0579ad28c00cf687fff57ac5a6e23116cc2da726b146b85b433967228a0b8292',
   };
   const labels = {index:'Combined', deepswe:'DeepSWE', tb21:'Terminal-Bench 2.1', tb41:'Terminal-Bench 4.1', ple:'PLE'};
   const coverage = ['complete','official','all'];
@@ -62,10 +62,12 @@ const Coding = (fit => {
       if (!row && partial?.status === 'incomplete' && test.harness === 'Pi' &&
           partial.deepswe_harness === test.harness && partial.tb21_scored === test.tb21_scored &&
           partial.tb21_attempt_scores?.[0] === test.tb21_score) continue;
-      // The leaderboard includes the method in one quantization label.
+      // Two publishers include the method in the leaderboard's quantization label.
       const gsq = test.repo === 'AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF' &&
         test.quant === 'GSQ-RCO IQ2_XXS_S';
-      const key = test.repo + ':' + (gsq ? 'IQ2_XXS_S' : test.quant);
+      const nemo = test.repo === 'ISTA-DASLab/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-GGUF' &&
+        ['GSQ-RCO IQ3_S','GSQ-RCO IQ2_XXS'].includes(test.quant);
+      const key = test.repo + ':' + (gsq || nemo ? test.quant.slice(8) : test.quant);
       if (!catalog.keys.has(key) || scores.has(key) || !row ||
           test.harness !== 'Pi' || test.tb21_status !== 'done' ||
           name(row.deepswe_model) !== name(test.deepswe_model) ||

@@ -65,10 +65,11 @@ def collect(path=DATA):
         for source in raw["sources"]
         for item in source["variants"]
     }
-    if len(builds) != 70 or raw["snapshot"] != "2026-12-25":
+    if len(builds) != 74 or raw["snapshot"] != "2026-12-26":
         raise ValueError("Check snapshot")
     profiles, full, programs = {}, {}, {}
     checks = []
+    layouts = {}
     with path.open(encoding="utf-8", newline="") as stream:
         reader = csv.DictReader(stream)
         if reader.fieldnames != ["llama_cpp", *context.FIELDS]:
@@ -95,11 +96,14 @@ def collect(path=DATA):
             if row["cache_k"] in slots:
                 raise ValueError(f"{name} repeated a measurement")
             slots[row["cache_k"]] = [*values, row["host_model_mib"], row["compute_mib"]]
+            layout = {"architecture": item["architecture"], "layers": item["layers"]}
+            if layouts.setdefault(item["profile"], layout) != layout:
+                raise ValueError(f"{name} shares a profile with a different layout")
             shared = profiles.setdefault(item["profile"], {})
             if shared.setdefault(row["cache_k"], values) != values:
                 raise ValueError(f"{name} has different logged cache entries")
             checks.append(row)
-    if len(checks) != 560 or builds.keys() != full.keys() or len(profiles) != 9:
+    if len(checks) != 592 or builds.keys() != full.keys() or len(profiles) != 10:
         raise ValueError("Missing models or settings")
     public = []
     for name in sorted(full):
@@ -116,7 +120,7 @@ def collect(path=DATA):
         public.append([name, source["revision"], item["profile"], earlier])
     doc = {
         "files": public,
-        "profiles": [profiles[i] for i in range(len(profiles))],
+        "profiles": [{**layouts[i], **profiles[i]} for i in range(len(profiles))],
         "versions": REVISIONS,
         "planner": raw["llama_cpp"],
         "checks": len(checks),

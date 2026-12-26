@@ -269,7 +269,7 @@
     set('request','Checking the four public files and matching the Pi runs…');
     try {
       const rows=await BenchTasks.load(SpeedData.keys,controller.signal);
-      if(rows.size!==70 || [...rows.values()].filter(r=>r.total).length!==67) throw Error();
+      if(rows.size!==SpeedData.keys.length || [...rows.values()].some(r=>!r.total)) throw Error();
       workloads=rows;taskResult();
     } catch {
       set('request','Could not verify the OpenEvals snapshot. Check your connection and try again. Local charts still work.');

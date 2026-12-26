@@ -23,9 +23,9 @@ if not BUNDLED:
 import which_gguf_device as device
 
 PACK = "coding-templates.tar.xz"
-SHA256 = "18eae03a9ece29a593f950575b3854d8ac2db18b5a80b89e661bb5ce9fa13c8b"
-SNAPSHOT = "6ca3737ca4a200ab81e12c73b8a3595c32f9812a"
-CONTEXTS = tuple(2048 << i for i in range(6))
+SHA256 = "0e358a9e65794baccdcbae5adafbc0c7128349d6d62f59dcca73d468557c53a2"
+SNAPSHOT = "497784eade9e6d78981d7e984f1685b213d29513"
+CONTEXTS = tuple(2048 << i for i in range(8))
 CACHES = ("f16", "q8_0", "q4_0")
 # (extra prediction blocks counted by -ngl, experts per layer).
 # Verified against llama_model_n_layer_nextn and llama_model_n_expert for this fixed set.
@@ -35,6 +35,7 @@ LAYOUTS = {
     ("inkling2_loop", 48): (0, 128),
     ("lfm3", 24): (0, 0),
     ("muse-glimmer", 52): (0, 0),
+    ("nanbeige", 44): (0, 0),
     ("nemochonk", 40): (0, 512),
     ("qwen35", 64): (1, 0),
     ("qwen4exp", 40): (1, 256),
@@ -53,7 +54,7 @@ def catalog():
     with tarfile.open(fileobj=io.BytesIO(raw), mode="r:xz") as pack:
         manifest = json.load(pack.extractfile("manifest.json"))
         builds = {b["repo"] + ":" + b["quant"]: b for b in manifest["builds"]}
-        if len(builds) != 70 or manifest["snapshot"] != "2026-12-25":
+        if len(builds) != 74 or manifest["snapshot"] != "2026-12-26":
             raise ValueError("Check the coding snapshot")
     return builds, raw
 
@@ -62,7 +63,7 @@ def placements(build):
     layers = build["layers"]
     extra, experts = LAYOUTS[build["architecture"], layers]
     return (
-        [str(n) for n in range(1, layers + extra + 1)]
+        [str(n) for n in range(layers + extra + 1)]
         + ["all"]
         + (["experts"] if experts else [])
     )
@@ -102,7 +103,7 @@ def materialize(directory, build, raw):
     return [first, table]
 
 
-def arguments(paths, target, place, ctx, kv):
+def arguments(paths, target, place, ctx, kv, no_kv_offload=False):
     ngl = "all" if place == "experts" else place
     options = [
         "--offline",
@@ -137,11 +138,13 @@ def arguments(paths, target, place, ctx, kv):
         options.extend(["--ple", str(paths[1])])
     if place == "experts":
         options.append("--cpu-moe")
+    if no_kv_offload:
+        options.append("--no-kv-offload")
     return options
 
 
-def measure(binary, paths, target, place, ctx, kv):
-    cmd = [binary, *arguments(paths, target, place, ctx, kv)]
+def measure(binary, paths, target, place, ctx, kv, no_kv_offload=False):
+    cmd = [binary, *arguments(paths, target, place, ctx, kv, no_kv_offload)]
     env = {
         k: v
         for k, v in os.environ.items()
@@ -181,6 +184,12 @@ def measure(binary, paths, target, place, ctx, kv):
         raise ValueError(
             "The chosen device or its allocation is missing. Run llama-fit-params --list-devices."
         )
+    # The CLI truncates each component to MiB. A positive layer request can
+    # report zero model MiB, e.g. 12,416 bytes at -ngl 1 on NemoChonk.
+    if place == "0" and gpu["model"] != 0:
+        raise ValueError(f"Unexpected GPU weight allocation for -ngl {place}.")
+    if no_kv_offload and gpu["context"]:
+        raise ValueError("The planner still placed context memory on the device.")
     return {"placement": place, "gpu": gpu, "host": host}
 
 
@@ -201,8 +210,10 @@ def probe(args):
             "Specify one --device, for example CUDA0. Run llama-fit-params --list-devices for names."
         )
     if args.context not in CONTEXTS:
-        raise ValueError("Choose 2k, 4k, 8k, 16k, 32k or 64k.")
+        raise ValueError("Choose 2k, 4k, 8k, 16k, 32k, 64k, 128k or 256k.")
     build = builds[args.model]
+    if args.context > build["limit"]:
+        raise ValueError("The context exceeds this model’s declared limit.")
     selected = choose(build, args.layers)
     binary = shutil.which(args.fit_params)
     if not binary:
@@ -214,13 +225,22 @@ def probe(args):
             if sys.stderr.isatty():
                 print(f"{n}/{len(selected)}  {place}", file=sys.stderr, flush=True)
             tests.append(
-                measure(binary, paths, args.device, place, args.context, args.kv)
+                measure(
+                    binary,
+                    paths,
+                    args.device,
+                    place,
+                    args.context,
+                    args.kv,
+                    args.no_kv_offload,
+                )
             )
     if args.json:
         print(
             json.dumps(
                 {
-                    "schema": "coding-fit/1",
+                    "schema": "coding-fit/2",
+                    "no_kv_offload": args.no_kv_offload,
                     "snapshot": SNAPSHOT,
                     "templates": SHA256,
                     "model": args.model,
@@ -236,17 +256,25 @@ def probe(args):
         )
     else:
         print(f"{args.model}   {args.device}   {args.context} tokens   {args.kv}")
+        if args.no_kv_offload:
+            print(
+                "KV cache in system RAM (--no-kv-offload). GPU compute buffers may remain."
+            )
         print("Placement      GPU MiB      RAM MiB    GPU weights    RAM weights")
         for r in tests:
             print(
                 f"{r['placement']:>9}{r['gpu']['self']:13}{r['host']['self']:13}"
                 f"{r['gpu']['model']:15}{r['host']['model']:15}"
             )
-        print(
-            "All columns in MiB, rounded down. Leave headroom. Shared memory uses one pool."
-        )
+        print("Whole MiB rounded down. 0 MiB can mean less than 1 MiB. Leave headroom.")
+        if "0" in selected:
+            print(
+                "0 puts no weight layers on the GPU. Use a CPU plan for CPU-only runs."
+            )
         if "all" in selected:
-            print("all requests maximum offload. Check the RAM weights column for what stays on the host.")
+            print(
+                "all requests maximum offload. Check the RAM weights column for what stays on the host."
+            )
         if "experts" in selected:
             print(
                 "experts requests -ngl all --cpu-moe. GPU weight placement can vary by backend."
@@ -266,13 +294,19 @@ def main(argv=None):
         "--context",
         type=device.context,
         default=32768,
-        help="2k through 64k in powers of two (default 32k)",
+        help="2k through 256k in powers of two (default 32k)",
     )
     cli.add_argument("--kv", choices=CACHES, default="f16")
     cli.add_argument(
+        "--no-kv-offload",
+        "-nkvo",
+        action="store_true",
+        help="Keep KV buffers and KQV work on the CPU for every placement",
+    )
+    cli.add_argument(
         "--layers",
         default="scan",
-        help="scan (all placements) or e.g. 10,20,all,experts. Use experts only on MoE.",
+        help="scan (all placements) or e.g. 0,10,20,all,experts. Use experts only on MoE.",
     )
     cli.add_argument(
         "--fit-params",

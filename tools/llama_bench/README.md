@@ -1,6 +1,6 @@
 # How fast is your GGUF once the chat fills up?
 
-[Open the llama-bench reader](https://paul-cch.github.io/which-gguf/llama-bench/) · [Save the offline page](https://github.com/paul-cch/which-gguf/releases/download/coding-fit-v1.1.0/llama-bench.html) · [Try a coding task](https://paul-cch.github.io/which-gguf/llama-bench/#task=ISTA-DASLab%2FMuse-Glimmer-1.5-30B-GSQ-RCO-GGUF%3AIQ2_XS)
+[Open the llama-bench reader](https://paul-cch.github.io/which-gguf/llama-bench/) · [Save the offline page](https://github.com/paul-cch/which-gguf/releases/download/coding-fit-v1.2.0/llama-bench.html) · [Try a coding task](https://paul-cch.github.io/which-gguf/llama-bench/#task=ISTA-DASLab%2FMuse-Glimmer-1.5-30B-GSQ-RCO-GGUF%3AIQ2_XS)
 
 Our sample generated 128 tokens at **47.82 tokens/s** with an empty cache. With 3,072 tokens already in the cache it ran at **13.48 tokens/s**. Try the same test with your usual layer split, cache and hardware. A short benchmark at the beginning of a chat can give an optimistic estimate for the end.
 
@@ -27,12 +27,12 @@ Opening a file, pasting text and calculating a reply time work offline. The page
 
 ## Budget time for coding output
 
-In **Coding tasks**, pick a build and choose **Load OpenEvals figures**. This optional step needs an internet connection even in the saved page. It reads four files from the [25 December 2026 OpenEvals snapshot](https://huggingface.co/spaces/OpenEvals/local-llm-leaderboard/tree/6ca3737ca4a200ab81e12c73b8a3595c32f9812a). It requests the same files for every selection, omits credentials and checks [their SHA-256 digests](../../docs/coding-models/ranking.js) before reading the figures.
+In **Coding tasks**, pick a build and choose **Load OpenEvals figures**. This optional step needs an internet connection even in the saved page. It reads four files from the [26 December 2026 OpenEvals snapshot](https://huggingface.co/spaces/OpenEvals/local-llm-leaderboard/tree/497784eade9e6d78981d7e984f1685b213d29513). It requests the same files for every selection, omits credentials and checks [their SHA-256 digests](../../docs/coding-models/ranking.js) before reading the figures.
 
 For example, the first Pi attempt with ISTA’s Glimmer IQ2_XS averaged 48,686 output tokens per DeepSWE task, including unsuccessful tasks. At an illustrative 25 tokens/s, that much output takes **32 min 27 s**. To finish the output in 30 minutes at a constant rate, you need at least **27.05 tokens/s**, rounded up to two decimals. Reading prompts, running tools and waiting for the server take extra time.
 
-- `index.json` identifies the first Pi attempt. The [join](../../docs/llama-bench/tasks.js) checks repository and quantization labels, task counts, first-attempt scores and run identities across the source files. These labels cannot establish the exact weights or launch flags.
-- `results.json` has a matching Pi output count for 67 of 70 builds. For three builds it only has results from a different agent. The reader leaves those estimates blank. Reasoning and answer token means can differ from the total by one token through rounding.
+- `index.json` identifies the first Pi attempt. The [join](../../docs/llama-bench/tasks.js) checks the model, publisher, quantization, task counts, first-attempt scores and run identities across the source files. It also checks the repository in the 28 token records that name one. Another 43 omit that field and three leave it null. These labels cannot establish the exact weights or launch flags.
+- `results.json` has a matching Pi output count for all 74 builds. For QUASAR IQ2_S the first Pi attempt averaged 116,859 output tokens. Using the terminus-2 row would give 244,356. Reasoning and answer token means can differ from the total by one token through rounding.
 - `tb21.json` and `speed.json` describe Terminal-Bench 2.1, a different workload. Its median covers responses of at least 256 output tokens and includes queueing and prompt processing. The calculator uses the speed you enter.
 
 A rate from another model or device gives a hypothetical scenario. For a useful local estimate, measure the same build at a representative depth. The source trials cannot predict success or elapsed time on your tasks. [Check RAM and VRAM first](https://paul-cch.github.io/which-gguf/coding-models/split/).
@@ -55,7 +55,7 @@ llama-bench --offline -m "$model" -ngl 0 -t 1 -fa on -p 512 -n 128 -d 0,1024,307
 
 ## Rebuild the offline page
 
-Run from the root of the [coding-fit-v1.1.0 checkout](https://github.com/paul-cch/which-gguf/tree/coding-fit-v1.1.0) with Node 22 or later and Python 3.10 or later. These steps require no weights or network access.
+Run from the root of the [coding-fit-v1.2.0 checkout](https://github.com/paul-cch/which-gguf/tree/coding-fit-v1.2.0) with Node 22 or later and Python 3.10 or later. These steps require no weights or network access.
 
 ```sh
 node --test tests/llama-bench.test.js

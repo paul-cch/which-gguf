@@ -74,7 +74,8 @@ const Fit = (() => {
       if (!models.has(source.name)) models.set(source.name, {name: source.name, sources: []});
       models.get(source.name).sources.push(source);
       for (const build of source.variants) {
-        if (!/^[\w-]+$/.test(build.quant) || !build.files.length || !data.profiles[build.profile] ||
+        if (typeof build.quant !== 'string' || !/^(?:[\w-]+|\d+\.\d+bpw)$/.test(build.quant) ||
+            !build.files.length || !data.profiles[build.profile] ||
             !build.files.every(f => pathOK(f.path) && f.path.endsWith('.gguf') && /^[a-f0-9]{64}$/.test(f.sha256))) {
           throw Error('Invalid file metadata');
         }

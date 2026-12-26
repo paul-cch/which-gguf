@@ -71,7 +71,19 @@
     const ok = [...verified.values()].some(row => Number.isFinite(row[state.metric]));
     return ok ? verified : null;
   }
+  function cacheControl() {
+    const long = !Split.layerContexts.includes(state.ctx);
+    const control = $('kvram');
+    control.checked = state.kvram;
+    control.disabled = !!report || long;
+    const hint = report ? (state.kvram ? 'Your local plan used --no-kv-offload.' : 'Your local plan used the default KV placement.') :
+      long ? 'At 128K and 256K we measured only this setting. To try the default on your GPU, remove --no-kv-offload from the local check.' :
+      state.kvram ? 'Adds --no-kv-offload. Attention runs on the CPU and may be slower.' :
+      'By default the cache follows the layers. Try RAM to free up VRAM.';
+    text('cache-help',hint);
+  }
   function inputs() {
+    cacheControl();
     for (const id of [...capacities,'kv','ctx','metric','query','target','table']) $(id).value = String(state[id]);
     $('showAll').checked = state.showAll;
     $('resident').checked = state.resident;
@@ -260,6 +272,7 @@
     if (!usable) risk.push('Check the device name above.');
     if (choice.over) risk.push('This placement exceeds your budget. Adjust the settings before downloading.');
     if (!report) risk.push('Software Vulkan leaves '+size(choice.host[0])+' of weights in RAM. Your GPU may use more VRAM. Run the local check before downloading.');
+    if (state.kvram) risk.push('The KV cache stays in RAM with --no-kv-offload. Attention work on the CPU can slow generation.');
     if (state.kv !== 'f16') risk.push('A compressed cache can change the answers.');
     text('risk',risk.join(' '));
     if (usable) {
@@ -268,6 +281,20 @@
     } else {
       text('check','');text('launch','');
     }
+  }
+  function cacheImpact(item,c) {
+    const compare = !report && Split.layerContexts.includes(state.ctx);
+    show('swap',compare);
+    if (!compare) return;
+    const alternative = models.get(item.key).points(state.kv,state.ctx,!state.kvram)
+      .find(row => row.place === c.place);
+    const other = Split.evaluate(alternative,results.limits);
+    const diff = (amount,pool) => amount === 0 ? 'the same '+pool :
+      delta(Math.abs(amount))+(amount < 0 ? ' less ' : ' more ')+pool;
+    const alt = state.kvram ? 'the default KV placement' : 'keeping KV in RAM';
+    text('swap','With this layer count, '+alt+' would use '+
+      diff(other.gpuPlan.amount-c.gpuPlan.amount,'VRAM')+' and '+
+      diff(other.hostPlan.amount-c.hostPlan.amount,'RAM')+'.');
   }
   function detail(scores) {
     const {item,choice:c} = results;
@@ -310,9 +337,13 @@
     const intro = choices.length === 1 ? 'Your single placement. ' : auto ? item.fits ? 'Most weight bytes on the GPU within budget. ' : 'Closest tested split. ' :
       (report ? 'Manual split. ' : 'Manual split. The list shows each file’s automatic plan. ');
     const count = choices.length > 1 ? item.fits+' of '+choices.length+' tested placements fit. ' : '';
-    text('why',intro + count + size(c.gpu[0])+
+    const gpuWeights = report && !c.gpu[0] && c.place !== '0' ? 'Under 1 MiB' : delta(c.gpu[0]);
+    text('why',intro + count + gpuWeights+
       ' of weights on the GPU and '+size(c.host[0])+' in RAM.');
+    cacheImpact(item,c);
     let note = '';
+    if (c.place === '0') note = 'Zero layers keeps the model in RAM. The GPU still needs compute buffers.';
+    else if (c.gpu[0] < 2**20) note = 'This request places less than 1 MiB of weights on the GPU. Check the memory breakdown.';
     if (c.place === 'all') {
       note = '“All” requests maximum offload. ';
       if (!report && c.total > c.gpuPlan.limit) {
@@ -354,10 +385,10 @@
   function save() {
     const {item} = results;
     if (!item) return;
-    const header = ['repo','quant','revision','source','context','kv','gpu_layers','cpu_moe','gpu_model_bytes','gpu_context_bytes','gpu_compute_bytes','host_model_bytes','host_context_bytes','host_compute_bytes','gpu_budgeted_bytes','host_budgeted_bytes','fits'];
+    const header = ['repo','quant','revision','source','context','kv','gpu_layers','cpu_moe','no_kv_offload','gpu_model_bytes','gpu_context_bytes','gpu_compute_bytes','host_model_bytes','host_context_bytes','host_compute_bytes','gpu_budgeted_bytes','host_budgeted_bytes','fits'];
     const rows = item.choices.map(p => [
       item.source.repo,item.build.quant,item.source.revision,report ? report.target : 'Software Vulkan',state.ctx,state.kv,
-      p.place === 'experts' ? 'all' : p.place,p.place === 'experts',...p.gpu,...p.host,p.gpuPlan.amount,p.hostPlan.amount,p.fits
+      p.place === 'experts' ? 'all' : p.place,p.place === 'experts',state.kvram,...p.gpu,...p.host,p.gpuPlan.amount,p.hostPlan.amount,p.fits
     ]);
     const data = [header,...rows].map(row => row.join(',')).join('\n')+'\n';
     const link = make('a');
@@ -384,7 +415,7 @@
       if (key !== readID) return;
       if (!report) saved = {...state};
       report = parsed;
-      state = {...state,ctx:parsed.ctx,kv:parsed.kv,target:parsed.target,focus:parsed.key,place:'',table:''};
+      state = {...state,ctx:parsed.ctx,kv:parsed.kv,kvram:parsed.kvram,target:parsed.target,focus:parsed.key,place:'',table:''};
       text('file-status','Showing your local report. This view cannot be shared. Clear it to go back to estimates.');
       $('file-status').classList.remove('bad');
       inputs();render(false);scroll('detail','name');
@@ -407,8 +438,17 @@
     };
     for (const id of ['ctx','kv','metric','coverage','table']) $(id).onchange = () => {
       state[id] = id === 'ctx' ? Number($(id).value) : $(id).value;
+      if (id === 'ctx') {
+        if (!Split.layerContexts.includes(state.ctx)) state.kvram = true;
+        cacheControl();
+      }
       if (id === 'metric') state.coverage = ['ple','tb41'].includes(state.metric) ? 'complete' : 'official';
       if (id !== 'table') state.place = '';
+      render();
+    };
+    $('kvram').onchange = () => {
+      state.kvram = $('kvram').checked;
+      cacheControl();
       render();
     };
     $('query').oninput = () => {state.query = $('query').value;state.place = '';state.focus = '';render();};
@@ -497,12 +537,12 @@
   }
   async function start() {
     const [plans,placements] = await Promise.all([
-      data('embedded-plans','../plans.json','bf3185d45dea6732d2c61f4749592bff9f8331c077e15bc057ef24ab4488f56e'),
-      data('embedded-placements','placements.json.gz','c63a7e5ce060c7556724dbe03e8cecd71dd8f0ca573cd96325fa442995e49e70')
+      data('embedded-plans','../plans.json','5ac7b413b9e4bcc06eef602bc583b1479f53cdbb6e2082b1f6109a516e8b62a5'),
+      data('embedded-placements','placements.json.gz','9f8330f9a08977674bcfcdfe9e336b2427ae9e256913d23e2944be88ff624d16')
     ]);
     catalog = Fit.catalog(plans);
     models = Split.validate(catalog,placements);
-    if (models.size !== 70 || placements.count !== 57942) throw Error('Incomplete memory snapshot');
+    if (models.size !== 74 || placements.count !== 145530) throw Error('Incomplete memory snapshot');
     state = Split.settings(location.hash,catalog);
     bind();inputs();render(false);
     show('load',false);show('app',true);

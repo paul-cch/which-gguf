@@ -26,7 +26,7 @@ static int number(const std::string & s, int low, int high) {
 }
 
 static void measure(const char * path, const char * table, const std::string & placement,
-                    int first, int last, const std::string & cache) {
+                    int first, int last, const std::string & cache, bool kv_offload) {
     auto dev = ggml_backend_dev_by_name("Vulkan0");
     auto cpu = ggml_backend_dev_by_type(GGML_BACKEND_DEVICE_TYPE_CPU);
     if (!dev || !cpu) throw std::runtime_error("Need Vulkan0 and CPU");
@@ -67,6 +67,7 @@ static void measure(const char * path, const char * table, const std::string & p
             cp.n_threads = cp.n_threads_batch = 2;
             cp.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_ENABLED;
             cp.swa_full = false;
+            cp.offload_kqv = kv_offload;
             cp.type_k = cp.type_v = type;
             cp.moe_cache_size = 0;
             Context context(llama_init_from_model(model.get(), cp), llama_free);
@@ -96,8 +97,8 @@ static void measure(const char * path, const char * table, const std::string & p
 }
 
 int main(int argc, char ** argv) {
-    if (argc < 8 || argc > 521) {
-        std::cerr << "usage: split LIBDIR MODEL TABLE_OR_DASH MIN_CTX MAX_CTX CACHE NGL [NGL ...]\n";
+    if (argc < 8 || argc > 522) {
+        std::cerr << "usage: split LIBDIR MODEL TABLE_OR_DASH MIN_CTX MAX_CTX CACHE [--no-kv-offload] NGL [NGL ...]\n";
         return 2;
     }
     try {
@@ -114,7 +115,12 @@ int main(int argc, char ** argv) {
             throw std::invalid_argument("Check contexts and cache type");
         }
         const char * table = std::string(argv[3]) == "-" ? nullptr : argv[3];
-        for (int i = 7; i < argc; ++i) measure(argv[2], table, argv[i], first, last, cache);
+        const bool kv_offload = std::string(argv[7]) != "--no-kv-offload";
+        const int start = kv_offload ? 7 : 8;
+        if (start >= argc) throw std::invalid_argument("Provide a layer count");
+        for (int i = start; i < argc; ++i) {
+            measure(argv[2], table, argv[i], first, last, cache, kv_offload);
+        }
         llama_backend_free();
     } catch (const std::exception & err) {
         std::cerr << err.what() << '\n';

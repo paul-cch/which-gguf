@@ -30,7 +30,7 @@
   <nav aria-label="Project">
     <a class="more" href="../coding-models/split/index.html">GPU memory</a>
     <a href="#method">Method</a>
-    <a class="outline" id="offline" href="https://github.com/paul-cch/which-gguf/releases/download/coding-fit-v1.1.0/llama-bench.html">Save offline</a>
+    <a class="outline" id="offline" href="https://github.com/paul-cch/which-gguf/releases/download/coding-fit-v1.2.0/llama-bench.html">Save offline</a>
   </nav>
 </header>
 <main>
@@ -45,7 +45,7 @@
       <button id="tasks-tab" aria-pressed="false" aria-controls="tasks">Coding tasks</button>
     </div>
   </div>
-  <noscript>Enable JavaScript to read a local file or see the <a href="https://github.com/paul-cch/which-gguf/tree/coding-fit-v1.1.0/tools/llama_bench">instructions</a>.</noscript>
+  <noscript>Enable JavaScript to read a local file or see the <a href="https://github.com/paul-cch/which-gguf/tree/coding-fit-v1.2.0/tools/llama_bench">instructions</a>.</noscript>
   <section id="viewer" aria-label="llama-bench report">
     <div class="import" id="drop">
       <div class="buttons">
@@ -173,9 +173,9 @@
     <p>Groupings use the settings reported in each file. A combined <code>pp+tg</code> test mixes two kinds of work and cannot give a generation speed on its own. Token counts differ across tokenizers. Try the test with your usual layer split, cache and context.</p>
     <p>Our sample used SmolLM2-135M-Instruct Q4_K_M on a shared Linux CPU, one thread, Flash Attention on and three repetitions. It illustrates the reader. Other work on the machine can affect the measurements.</p>
     <h3>Coding tasks</h3>
-    <p>The calculator matches 70 GGUF labels to the first Pi attempt in the <a href="https://huggingface.co/spaces/OpenEvals/local-llm-leaderboard/tree/6ca3737ca4a200ab81e12c73b8a3595c32f9812a">25 December OpenEvals snapshot</a>. It checks the provider, test, quantization and graded task counts. There are 67 matching DeepSWE output counts. The remaining three have results for a different agent.</p>
+    <p>The calculator matches 74 GGUF labels to the first Pi attempt in the <a href="https://huggingface.co/spaces/OpenEvals/local-llm-leaderboard/tree/497784eade9e6d78981d7e984f1685b213d29513">26 December OpenEvals snapshot</a>. All 74 have a matching DeepSWE token count. The check uses the model, agent, publisher, quantization, score and graded task count. Only 28 token records also name a repository.</p>
     <p>Output time equals mean generated tokens per DeepSWE task divided by the speed you enter. Required speed equals that same count divided by your time budget. Scores and timeouts describe the source runs. Task duration and success on your machine remain unknown. Terminal-Bench speeds include only responses of 256 output tokens or more.</p>
-    <p><a href="https://github.com/ggml-org/llama.cpp/tree/cbe12fcefd4a7380bc3fafce8b91f6309e0f79f4/tools/llama-bench">llama-bench b13638</a> · <a href="https://github.com/paul-cch/which-gguf/tree/coding-fit-v1.1.0/tools/llama_bench">Source, sample and checks</a> · <a href="https://huggingface.co/spaces/OpenEvals/local-llm-leaderboard">Original leaderboard</a></p>
+    <p><a href="https://github.com/ggml-org/llama.cpp/tree/cbe12fcefd4a7380bc3fafce8b91f6309e0f79f4/tools/llama-bench">llama-bench b13638</a> · <a href="https://github.com/paul-cch/which-gguf/tree/coding-fit-v1.2.0/tools/llama_bench">Source, sample and checks</a> · <a href="https://huggingface.co/spaces/OpenEvals/local-llm-leaderboard">Original leaderboard</a></p>
   </details>
 </main>
 <footer><span>Which GGUF? · Runs locally in your browser</span><a href="https://github.com/paul-cch/which-gguf">Source on GitHub ↗</a></footer>

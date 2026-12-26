@@ -5,22 +5,53 @@ const CacheCheck = (() => {
   const size = n => Number(n).toLocaleString('en-US',{maximumFractionDigits:2});
   const gb = n => (n/1e9).toFixed(2) + ' GB';
   const unit = 2 ** 20;
-  const families = [
-    'Muse Glimmer 1.5 30B','DeepSeek V4.1 Flash 1214','Qwen4 35B A3B',
-    'LFM3 1.7B','Qwen3.8 27B','Inkling 2 Mini','NemoChonk Nano 95B',
-    'Qwen3.8 Flash Next','Flint v1.1'
-  ];
-  const notes = [
-    'With F16, 13 full-attention layers take 3,328 MiB. The 39 sliding-window layers add 87.75 MiB. That comes to 3.58 GB together.',
-    'DeepSeek shares storage. The log shows keys and no separate value bytes. At F16, the planner reports 810 MiB across three nonempty KV entries. The context also includes compressed state.',
-    'The F16 cache takes 5,120 MiB for full attention and another 1,280 MiB for indexer keys. The recurrent state adds about 63 MiB. An external n-gram table counts as weights.',
-    'This comparison includes LFM3 alone. Its own F16 context takes 3.23 GB. The 5.9 GB OpenEvals estimate also includes the DFlash2 draft model.',
-    'These plans use the target model alone. The 18.4 GB OpenEvals estimate for F16 includes a draft layer. Here, 16 full-attention layers take 16,384 MiB at F16.',
-    'Why 8.80 GB at F16 when OpenEvals shows 4.4 GB? The estimate counts four full-attention layers. Inkling runs a 12-layer block three times. llama.cpp shares the weights and keeps separate caches for each pass, giving eight full-attention slots and 40 sliding-window slots.',
-    'For NemoChonk we used the b13464 source named in the serving recipe. With F16 the indexer keys take 512 MiB on top of 2,048 MiB for the attention cache.',
-    'At F16, the second cache line adds 1,536 MiB of indexer keys. It has no separate value buffer. The external n-gram table counts as weights.',
-    'Flint uses 14 full-attention layers and 35 with a sliding window. At F16 the first group takes 7,168 MiB and the second takes 52.50 MiB.'
-  ];
+  const families = new Map([
+    ['muse-glimmer:52', {
+      name:'Muse Glimmer 1.5 30B',
+      note:'With F16, 13 full-attention layers take 3,328 MiB. The 39 sliding-window layers add 87.75 MiB. That comes to 3.58 GB together.'
+    }],
+    ['deepseek41:40', {
+      name:'DeepSeek V4.1 Flash 1214',
+      note:'DeepSeek shares storage. The log shows keys and no separate value bytes. At F16, the planner reports 810 MiB across three nonempty KV entries. The context also includes compressed state.'
+    }],
+    ['qwen4exp:40', {
+      name:'Qwen4 35B A3B',
+      note:'The F16 cache takes 5,120 MiB for full attention and another 1,280 MiB for indexer keys. The recurrent state adds about 63 MiB. An external n-gram table counts as weights.'
+    }],
+    ['lfm3:24', {
+      name:'LFM3 1.7B',
+      note:'This comparison includes LFM3 alone. Its own F16 context takes 3.23 GB. The 5.9 GB OpenEvals estimate also includes the DFlash2 draft model.'
+    }],
+    ['qwen35:64', {
+      name:'Qwen3.8 27B',
+      note:'These plans use the target model alone. The 18.4 GB OpenEvals estimate for F16 includes a draft layer. Here, 16 full-attention layers take 16,384 MiB at F16.'
+    }],
+    ['inkling2_loop:48', {
+      name:'Inkling 2 Mini',
+      note:'Why 8.80 GB at F16 when OpenEvals shows 4.4 GB? The estimate counts four full-attention layers. Inkling runs a 12-layer block three times. llama.cpp shares the weights and keeps separate caches for each pass, giving eight full-attention slots and 40 sliding-window slots.'
+    }],
+    ['nemochonk:40', {
+      name:'NemoChonk Nano 95B',
+      note:'For NemoChonk we used the b13464 source named in the serving recipe. With F16 the indexer keys take 512 MiB on top of 2,048 MiB for the attention cache.'
+    }],
+    ['qwen4exp:48', {
+      name:'Qwen3.8 Flash Next',
+      note:'At F16, the second cache line adds 1,536 MiB of indexer keys. It has no separate value buffer. The external n-gram table counts as weights.'
+    }],
+    ['flint:49', {
+      name:'Flint v1.1',
+      note:'Flint uses 14 full-attention layers and 35 with a sliding window. At F16 the first group takes 7,168 MiB and the second takes 52.50 MiB.'
+    }],
+    ['nanbeige:44', {
+      name:'Nanbeige4.3 3B',
+      note:'At 256K, Nanbeige runs 22 layers twice. Each pass needs its own cache. The 44 slots take 44 GiB with F16, split equally between keys and values. The weights and compute buffers need additional memory.'
+    }],
+  ]);
+  function family(profile) {
+    const info=families.get(profile.architecture+':'+profile.layers);
+    if (!info) throw Error('Unknown cache layout');
+    return info;
+  }
   const modes = ['default','f16','q8_0','q4_0'];
   const label = mode => mode === 'default' ? 'Default' : mode.toUpperCase();
   const first = 'unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_XL';
@@ -58,12 +89,12 @@ const CacheCheck = (() => {
     const p = new URLSearchParams({pick:row[0],kv:mode});
     return p.toString().replaceAll('%2F','/').replaceAll('%3A',':');
   }
-  return {parse,families,notes,modes,label,size,gb,unit,select,url};
+  return {parse,family,modes,label,size,gb,unit,select,url};
 })();
 if (typeof module!=='undefined') module.exports = CacheCheck;
 
 if (typeof document!=='undefined') (() => {
-  const {parse,families,notes,modes,label,size,gb,unit,select,url} = CacheCheck;
+  const {parse,family,modes,label,size,gb,unit,select,url} = CacheCheck;
   const $ = id=>document.getElementById(id);
   const text = (id,val)=>{$(id).textContent=val;};
   const make = (name,val,cls) => {
@@ -142,8 +173,8 @@ if (typeof document!=='undefined') (() => {
     const rest=amount/unit-kv-state;
     if (rest>0.05) add('Other buffers (approx.)',size(rest));
     text('flags',mode==='default'?'Both -ctk and -ctv omitted.':'Requested with -ctk '+used+' -ctv '+used+'.');
-    text('explain',notes[id]);
-    if (id===5) {
+    text('explain',family(profile).note);
+    if (profile.architecture==='inkling2_loop') {
       const a = make('a','See how llama.cpp allocates the caches.');
       a.href='https://github.com/ggml-org/llama.cpp/blob/cbe12fcefd4a7380bc3fafce8b91f6309e0f79f4/src/models/inkling2-loop.cpp#L24-L40';
       $('explain').append(' ',a);
@@ -156,11 +187,15 @@ if (typeof document!=='undefined') (() => {
       const link=$(dest);
       link.href=link.href.split('#')[0]+'#'+target+ctx;
     }
+    const long=$('long');
+    long.href=long.href.split('#')[0]+'#'+target+'262144&kvram=1';
     if (save) {
       try {history.replaceState(null,'','#'+url(row,mode));} catch {}
     }
   }
-  for(const [id,name] of families.entries()) $('family').add(new Option(name,String(id)));
+  for(const [id,profile] of CacheData.profiles.entries()) {
+    $('family').add(new Option(family(profile).name,String(id)));
+  }
   for(const mode of modes) {
     const b=make('button',undefined,'cache-row');
     b.type='button';

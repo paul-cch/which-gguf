@@ -12,8 +12,8 @@ test('all CPU plans and file references line up with the independent 32K CLI che
     const [repo,quant,...values] = line.split(',');
     return [repo+':'+quant,values.map(Number)];
   }));
-  assert.equal(checked.size,70);
-  assert.equal(catalog.keys.size,70);
+  assert.equal(checked.size,74);
+  assert.equal(catalog.keys.size,74);
   let count = 0, tables = 0;
   for (const [key,item] of catalog.keys) {
     const {source,build} = item;
@@ -51,7 +51,7 @@ test('all CPU plans and file references line up with the independent 32K CLI che
     }
   }
   assert.equal(tables,11);
-  assert.equal(count,1680);
+  assert.equal(count,1776);
 });
 
 function sample() {
@@ -87,10 +87,31 @@ function sample() {
   return {terminal,combined};
 }
 
+test('decimal bits per weight labels and the two NemoChonk variants keep their actual files', () => {
+  const {terminal,combined} = sample();
+  const repo = 'ISTA-DASLab/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-GGUF';
+  const gsq = terminal.filter(row => row.repo === repo);
+  assert.deepEqual(gsq.map(t => t.quant).sort(),['IQ2_XXS','IQ3_S']);
+  for (const t of gsq) t.quant = 'GSQ-RCO ' + t.quant;
+  const rows = Coding.match(catalog,terminal,combined);
+  const key = 'oracomputing/Qwen4-35B-A3B-Ora-GGUF:2.6bpw';
+  assert.ok(rows.has(key));
+  const command = Coding.command(catalog.keys.get(key),Coding.decode('',catalog));
+  for (const part of [1,2]) assert.ok(command.includes('Ora-2.6bpw-0000'+part+'-of-00002.gguf'));
+  gsq[0].quant = 'GSQ-RCO IQ4_NL';
+  assert.throws(() => Coding.match(catalog,terminal,combined));
+  const data = require('../docs/coding-models/plans.json');
+  const source = data.sources.find(s => s.repo === key.split(':')[0]);
+  for (const quant of ['2.6.1bpw','2.6bpw --flag','../foo','2.6','2.bpw',null,42]) {
+    const variants = [{...source.variants[0],quant}];
+    assert.throws(() => Fit.catalog({...data,sources:[{...source,variants}]}));
+  }
+});
+
 test('do not conflate duplicate, renamed or incomplete benchmark rows', () => {
   const {terminal,combined} = sample();
   const match = rows => Coding.match(catalog,terminal,rows);
-  assert.equal(match(combined.slice().reverse()).size,70);
+  assert.equal(match(combined.slice().reverse()).size,74);
   assert.throws(() => match([...combined,combined[0]]));
   assert.throws(() => match(combined.slice(1)));
   combined[0].tb21 = 50;
@@ -109,13 +130,13 @@ test('memory eligibility, coverage, score gains, fallback and link parsing', () 
   assert.equal(first.pick.points,Math.max(...first.fits.map(x => x.row.deepswe)));
   assert.ok(first.visible.every(x => x.total <= 29 * Fit.GiB));
   const all = Coding.rank(catalog,scores,{...state,coverage:'all',showAll:true});
-  assert.equal(all.visible.length,70);
+  assert.equal(all.visible.length,74);
   const frontier = Coding.rank(catalog,scores,{...state,frontier:true});
   for (const item of frontier.visible) {
     assert.ok(!first.fits.some(other => other.total < item.total && other.points >= item.points));
   }
   const offline = Coding.rank(catalog,null,{...state,frontier:true});
-  assert.equal(offline.options.length,70);
+  assert.equal(offline.options.length,74);
   assert.equal(offline.pick.total,Math.min(...offline.options.map(x => x.total)));
   const tooSmall = Coding.rank(catalog,scores,{...state,memory:2,reserve:1.75});
   assert.equal(tooSmall.fits.length,0);
@@ -169,7 +190,7 @@ test('match the exact run, distinguish missing scores from zero and keep distinc
     assert.deepEqual(list.options.map(x => x.row.model),['fixture-1']);
     assert.equal(Coding.decode('#'+Coding.encode(common),catalog).common,true);
   }
-  assert.equal(Coding.rank(catalog,null,{...ple,common:true}).options.length,70);
+  assert.equal(Coding.rank(catalog,null,{...ple,common:true}).options.length,74);
 });
 
 test('use the joint estimate for retries and count distinct graded tasks for coverage', () => {

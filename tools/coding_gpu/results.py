@@ -16,9 +16,10 @@ import pyarrow.parquet as pq
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import fit
+import measure
 
 VERSION = "cbe12fcefd4a7380bc3fafce8b91f6309e0f79f4"
-SLOTS = [(kv, size) for kv in fit.CACHES for size in fit.CONTEXTS]
+SLOTS = measure.SLOTS
 MIB = 2**20
 BUFFERS = [
     side + "_" + field + "_bytes"
@@ -39,6 +40,7 @@ FIELDS = [
     "kv",
     "gpu_layers",
     "cpu_moe",
+    "no_kv_offload",
     *BUFFERS,
     "gpu_bytes",
     "host_bytes",
@@ -51,6 +53,7 @@ CHECKS = [
     "cpu_moe",
     "kv",
     "context",
+    "no_kv_offload",
     *(
         side + "_" + field + "_mib"
         for side in ("gpu", "host")
@@ -66,7 +69,7 @@ def load_inputs(folder, catalog):
         for source in catalog["sources"]
         for item in source["variants"]
     }
-    if specs.keys() != builds.keys() or catalog["snapshot"] != "2026-12-25":
+    if specs.keys() != builds.keys() or catalog["snapshot"] != "2026-12-26":
         raise ValueError("Check build coverage")
     for i, (key, build) in enumerate(builds.items()):
         source, item = specs[key]
@@ -95,11 +98,13 @@ def load_inputs(folder, catalog):
         yield build, record
 
 
-def columns(values):
+def columns(values, place, ram):
     if len(values) != 6 or not all(type(n) is int and 0 <= n < 2**44 for n in values):
         raise ValueError("Invalid byte counts")
-    if min(values[i] for i in (0, 2, 3)) == 0:
-        raise ValueError("Missing offload or host memory")
+    if min(values[i] for i in (2, 3)) == 0 or (values[0] == 0) != (place == "0"):
+        raise ValueError("Missing weights or compute memory")
+    if ram and (values[1] or not values[4]):
+        raise ValueError("Expected the context in RAM")
     return [*values, sum(values[:3]), sum(values[3:])]
 
 
@@ -141,37 +146,31 @@ def table(inputs):
             build.get("ple"),
             meta["lazy"],
         ]
-        needs = [
-            ("1", "f16", 2048),
-            (str(meta["layers"] // 2), "f16", 32768),
-            ("all", "q8_0", 65536),
-            (
-                "experts" if meta["experts"] else str(meta["layers"] + meta["extra"]),
-                "q4_0",
-                8192,
-            ),
-        ]
-        if [tuple(row[:3]) for row in record["checks"]] != needs:
+        needs = measure.cases(len(brief), meta)
+        if [tuple(row[:4]) for row in record["checks"]] != needs:
             raise ValueError(f"Missing stock checks for {key}")
-        for place, kv, ctx, *values in record["checks"]:
-            if stock(rows[place][SLOTS.index((kv, ctx))]) != values:
+        for ram, place, kv, ctx, *values in record["checks"]:
+            if stock(rows[place][SLOTS.index((ram, kv, ctx))]) != values:
                 raise ValueError(f"Stock planner mismatch for {key} {place}")
-            checks.append([*names, *flags(place), kv, ctx, *values])
+            checks.append([*names, *flags(place), kv, ctx, ram, *values])
         placements = []
         for place in places:
             values = rows[place]
             placements.append(profile(values, identifiers))
-            for (kv, ctx), data in zip(SLOTS, values, strict=True):
-                outputs.append([*fixed, ctx, kv, *flags(place), *columns(data)])
+            for (ram, kv, ctx), data in zip(SLOTS, values, strict=True):
+                outputs.append(
+                    [*fixed, ctx, kv, *flags(place), ram, *columns(data, place, ram)]
+                )
         if key in brief:
             raise ValueError(f"Repeated key {key}")
         brief[key] = [build["revision"], meta["extra"], meta["experts"], placements]
     compact = {
-        "schema": 1,
+        "schema": 2,
         "snapshot": fit.SNAPSHOT,
         "llama": VERSION,
         "templates": fit.SHA256,
-        "contexts": fit.CONTEXTS,
+        "contexts": measure.CONTEXTS,
+        "layer_contexts": measure.GPU_CONTEXTS,
         "caches": fit.CACHES,
         "count": len(outputs),
         "builds": brief,
@@ -193,7 +192,7 @@ def export(folder, output):
         (HERE.parents[1] / "docs/coding-models/plans.json").read_bytes()
     )
     compact, rows, checks = table(load_inputs(folder, catalog))
-    if (len(rows), len(checks), len(compact["builds"])) != (57942, 280, 70):
+    if (len(rows), len(checks), len(compact["builds"])) != (145530, 666, 74):
         raise ValueError("Incomplete coverage")
     output.mkdir()
     raw = json.dumps(compact, separators=(",", ":"), allow_nan=False).encode() + b"\n"

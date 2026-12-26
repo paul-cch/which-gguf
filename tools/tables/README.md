@@ -2,19 +2,19 @@
 
 [Try a 16 GiB laptop](https://paul-cch.github.io/which-gguf/data/#example=laptop) · [Check a 16 GiB Mac](https://paul-cch.github.io/which-gguf/data/#example=mac) · [Find a split between RAM and VRAM](https://paul-cch.github.io/which-gguf/data/#example=split) · [Latest data on Hugging Face](https://huggingface.co/datasets/paulccg/which-gguf/tree/main/data)
 
-The 51 Parquet files in the 26 December 2026 snapshot total 16.99 MB. The 2,722,891 rows include CPU and Apple M3 memory plans, file hashes, individual tensor layouts and tests of model outputs. No model weights are required.
+The 51 Parquet files in the 26 December 2026 snapshot total 17.82 MB. The 2,810,511 rows include CPU and Apple M3 memory plans, file hashes, individual tensor layouts and tests of model outputs. No model weights are required.
 
 ## Choose a download
 
-- **[gguf-data.html](https://github.com/paul-cch/which-gguf/releases/download/kv-choices-viewer-v1.2.0/gguf-data.html)** contains the browser, all 51 files and the reader. Open the saved file in a recent browser with Web Workers and Web Crypto. It works offline.
-- **[which-gguf-data.zip](https://github.com/paul-cch/which-gguf/releases/download/kv-choices-viewer-v1.2.0/which-gguf-data.zip)** contains the original Parquet files, SHA-256 checksums, a machine-readable manifest, a table guide and the SQL. Unzip it and work from the folder that contains `data/`.
-- **[tables.csv](https://github.com/paul-cch/which-gguf/releases/download/kv-choices-viewer-v1.2.0/tables.csv)** is a short directory. Search this file if you only need one table.
+- **[gguf-data.html](https://github.com/paul-cch/which-gguf/releases/download/coding-fit-v1.2.0/gguf-data.html)** contains the browser, all 51 files and the reader. Open the saved file in a recent browser with Web Workers and Web Crypto. It works offline.
+- **[which-gguf-data.zip](https://github.com/paul-cch/which-gguf/releases/download/coding-fit-v1.2.0/which-gguf-data.zip)** contains the original Parquet files, SHA-256 checksums, a machine-readable manifest, a table guide and the SQL. Unzip it and work from the folder that contains `data/`.
+- **[tables.csv](https://github.com/paul-cch/which-gguf/releases/download/coding-fit-v1.2.0/tables.csv)** is a short directory. Search this file if you only need one table.
 
-You can check the downloads against [SHA256SUMS](https://github.com/paul-cch/which-gguf/releases/download/kv-choices-viewer-v1.2.0/SHA256SUMS). To check the files inside the ZIP, run `sha256sum -c SHA256SUMS` in the extracted folder on Linux or `shasum -a 256 -c SHA256SUMS` on macOS.
+You can check the downloads against [SHA256SUMS](https://github.com/paul-cch/which-gguf/releases/download/coding-fit-v1.2.0/SHA256SUMS). To check the files inside the ZIP, run `sha256sum -c SHA256SUMS` in the extracted folder on Linux or `shasum -a 256 -c SHA256SUMS` on macOS.
 
 ## Use the browser
 
-1. Choose an example or search for a table by name, topic or column. The online reader fetches one selected file at a time from [the release tag](https://github.com/paul-cch/which-gguf/tree/kv-choices-viewer-v1.2.0/data). It checks the SHA-256 before decoding it locally. Links to Hugging Face open the current dataset, which can include later revisions.
+1. Choose an example or search for a table by name, topic or column. The online reader fetches one selected file at a time from [the release tag](https://github.com/paul-cch/which-gguf/tree/coding-fit-v1.2.0/data). It checks the SHA-256 before decoding it locally. Links to Hugging Face open the current dataset, which can include later revisions.
 2. Select a filter to edit it. Try `32K` for 32,768 tokens or `12 GiB` for 12,884,901,888 bytes. A plain number uses the column’s own unit. All filters must match. Text contains ignores case. Text equality is exact. Use **is null** for missing values.
 3. Select a column heading to sort, reverse the order or return to file order. Nulls sort last. Ties use the original zero-based row number. Select that number to see or save a full record. **Columns** changes the display only.
 4. **JSONL** saves up to 5,000 matching rows, including hidden fields, in the selected order. For larger results, **Page JSONL** saves the current page. **Parquet** always saves the whole original file. **DuckDB SQL** gives the query for every match.
@@ -52,7 +52,18 @@ GROUP BY 1
 ORDER BY 1;
 ```
 
-`queries.sql` reproduces the seven browser examples. To save more than 5,000 rows as a new file, wrap the copied query in DuckDB’s `COPY` command. Remove its final semicolon inside the parentheses.
+Compare [the same Nanbeige file before and after moving KV to RAM](https://paul-cch.github.io/which-gguf/data/#example=kvram). At 32K with an F16 cache, the software Vulkan plan goes from 8.65 to 3.26 GiB of VRAM and from 1.09 to 6.59 GiB of RAM. Keep the requested layers and `cpu_moe` fixed. The CPU also handles attention when `no_kv_offload` is true.
+
+```sql
+SELECT no_kv_offload, round(gpu_bytes / 1073741824, 2) AS vram_gib,
+       round(host_bytes / 1073741824, 2) AS ram_gib
+FROM coding_offload
+WHERE repo_id = 'Nanbeige/Nanbeige4.3-3B-GGUF' AND quant = 'Q8_0'
+  AND context = 32768 AND kv = 'f16' AND gpu_layers = 'all' AND NOT cpu_moe
+ORDER BY no_kv_offload;
+```
+
+`queries.sql` reproduces the eight browser examples. To save more than 5,000 rows as a new file, wrap the copied query in DuckDB’s `COPY` command. Remove its final semicolon inside the parentheses.
 
 ```sql
 COPY (
@@ -65,7 +76,7 @@ The browser builds the SQL from named columns, supported comparisons and escaped
 
 ## What the rows mean
 
-See [the dataset card for this release](https://github.com/paul-cch/which-gguf/blob/kv-choices-viewer-v1.2.0/hub/dataset.md) for collection methods, units, matching keys and limits. The manifest lists the actual totals for this snapshot. Each table counts a different thing, such as a tensor, a prompt or a memory plan. The same builds and test questions appear more than once.
+See [the dataset card for this release](https://github.com/paul-cch/which-gguf/blob/coding-fit-v1.2.0/hub/dataset.md) for collection methods, units, matching keys and limits. The manifest lists the actual totals for this snapshot. Each table counts a different thing, such as a tensor, a prompt or a memory plan. The same builds and test questions appear more than once.
 
 - The [cache tests](https://paul-cch.github.io/which-gguf/kv-choices/) reuse 1,267 questions. Select one weight file before counting changes. Many rows have unknown correctness because the model chose the same answer each time. Use the [scores for every file](https://paul-cch.github.io/which-gguf/kv-choices/summary.csv) for accuracy.
 - CPU, Apple M3 and software Vulkan results estimate allocations. Leave room for other applications. A plan alone cannot predict throughput, maximum process memory or whether a model answers correctly.
@@ -78,7 +89,7 @@ Original measurements and the compiled index are [CC0 1.0](https://creativecommo
 
 ## Rebuild from source
 
-Use the [kv-choices-viewer-v1.2.0 tag](https://github.com/paul-cch/which-gguf/tree/kv-choices-viewer-v1.2.0) with Node 22 or later, Python 3.10 or later and the versions in [tools/requirements.txt](https://github.com/paul-cch/which-gguf/blob/kv-choices-viewer-v1.2.0/tools/requirements.txt). From the repository root run
+Use the [coding-fit-v1.2.0 tag](https://github.com/paul-cch/which-gguf/tree/coding-fit-v1.2.0) with Node 22 or later, Python 3.10 or later and the versions in [tools/requirements.txt](https://github.com/paul-cch/which-gguf/blob/coding-fit-v1.2.0/tools/requirements.txt). From the repository root run
 
 ```sh
 npm ci --prefix tools/tables --ignore-scripts

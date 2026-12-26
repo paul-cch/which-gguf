@@ -136,7 +136,9 @@ All sizes are in GiB. [Compare both builds](https://paulccg-which-gguf.static.hf
 2. Select **Compare** to keep up to four files side by side. Open **Files & details** to copy a command pinned to the original revision.
 3. [Save the **Will it fit?** bookmark](https://paul-cch.github.io/which-gguf/#shortcut) on a desktop browser. It opens a public Hub model in the picker with your settings. Use **Share** to copy a comparison link or save a chart.
 
-The main grid estimates text buffers. CPU mode uses Linux x86-64 plans. Mac mode uses Apple M3 Metal plans. GPU mode checks whether the CPU estimate fits in VRAM alone. A file over that budget can still work with partial offload. [Check your own GPU](https://paulccg-which-gguf.static.hf.space/device/index.html) or [compare 70 coding builds](https://paulccg-which-gguf.static.hf.space/coding-models/split/index.html) on software Vulkan. Actual peak memory varies.
+The main grid estimates text buffers. CPU mode uses Linux x86-64 plans. Mac mode uses Apple M3 Metal plans. GPU mode checks whether the CPU estimate fits in VRAM alone. A file over that budget can still work with partial offload. [Check your own GPU](https://paulccg-which-gguf.static.hf.space/device/index.html) or [compare 74 coding builds](https://paulccg-which-gguf.static.hf.space/coding-models/split/index.html) on software Vulkan. Actual peak memory varies.
+
+**Need more room in VRAM?** At 32K with an F16 cache, [Nanbeige 4.3 3B Q8_0](https://paulccg-which-gguf.static.hf.space/coding-models/split/index.html#pick=Nanbeige/Nanbeige4.3-3B-GGUF:Q8_0&all=1&ctx=32768&kv=f16&place=all&vram=8&memory=16) used 8.65 GiB of planned VRAM and 1.09 GiB of RAM. [Moving KV to RAM](https://paulccg-which-gguf.static.hf.space/coding-models/split/index.html#pick=Nanbeige/Nanbeige4.3-3B-GGUF:Q8_0&all=1&ctx=32768&kv=f16&place=all&vram=8&memory=16&kvram=1) changed that to 3.26 and 6.59 GiB. This puts attention on the CPU too. [Test the allocation on your own GPU](https://github.com/paul-cch/which-gguf/tree/coding-fit-v1.2.0/tools/coding_gpu#check-your-own-gpu) before downloading the weights.
 
 ## Check a file on your GPU
 

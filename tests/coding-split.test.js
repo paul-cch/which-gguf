@@ -14,22 +14,27 @@ const models = Split.validate(catalog,data);
 const state = Split.settings('',catalog);
 const mi = 2 ** 20;
 
-test('all 70 file sets have the expected placement grid and checked data digests', () => {
+test('all 74 file sets have the expected placement grid and checked data digests', () => {
   const page = join(__dirname,'../docs/coding-models/split');
   const app = fs.readFileSync(join(page,'app.js'),'utf8');
   for (const raw of [fs.readFileSync(join(page,'../plans.json')),unpack(page)]) {
     const hash = crypto.createHash('sha256').update(raw).digest('hex');
     assert.ok(app.includes("'"+hash+"'"));
   }
-  assert.equal(models.size,70);
-  let rows = 0, tables = 0;
+  assert.equal(models.size,74);
+  let rows = 0, ramRows = 0, tables = 0;
   for (const model of models.values()) {
     const hasTable = !!(model.build.ple || model.build.files.at(-1).local_name);
     tables += Number(hasTable);
     assert.ok(model.places.includes('all'));
     assert.equal(model.places.includes('experts'),model.experts > 1);
-    for (const kv of Split.caches) for (const ctx of Split.contexts) {
-      const points = model.points(kv,ctx);
+    assert.equal(model.places[0],'0');
+    assert.throws(() => model.points('q8_0',131072,false));
+    for (const kvram of [false,true]) for (const kv of Split.caches)
+      for (const ctx of kvram ? Split.contexts : Split.layerContexts) {
+      const points = model.points(kv,ctx,kvram);
+      assert.equal(points[0].gpu[0],0);
+      if (kvram) assert.ok(points.every(p => p.gpu[1] === 0 && p.host[1] > 0));
       const limits = Split.budgets(state);
       const {choices,pick,fits} = Split.best(points,limits);
       assert.equal(choices.length,model.places.length);
@@ -42,36 +47,45 @@ test('all 70 file sets have the expected placement grid and checked data digests
       } else {
         assert.equal(pick.over,Math.min(...choices.map(p => p.over)));
       }
-      const cmd = Split.command(model,{...state,ctx,kv},pick.place);
+      const settings = {...state,ctx,kv,kvram};
+      const cmd = Split.command(model,settings,pick.place);
+      const check = Split.check(model,settings,pick.place);
+      assert.equal(cmd.includes(' --no-kv-offload'),kvram);
+      assert.equal(check.includes(' --no-kv-offload'),kvram);
+      assert.ok(check.includes(model.key+' --device ') && check.includes('--layers '+pick.place+' --json'));
       assert.ok(cmd.includes(' --no-repack ') && cmd.includes(' -dev CUDA0 -ngl '));
       assert.ok(cmd.includes(' -c '+ctx+' ') && cmd.includes(' -ctk '+kv+' -ctv '+kv+' '));
       assert.equal(cmd.includes(' --ple '),hasTable);
       assert.equal(cmd.includes(' --cpu-moe'),pick.place === 'experts');
-      rows += choices.length;
+      if (kvram) ramRows += choices.length;
+      else rows += choices.length;
     }
   }
-  assert.equal(rows,57942);
+  assert.equal(rows,62370);
+  assert.equal(ramRows,83160);
+  assert.equal(rows+ramRows,data.count);
   assert.equal(tables,11);
 });
 
-test('each of the 280 stock CLI checks matches both pools to the reported MiB', () => {
+test('each of the 666 stock CLI checks matches both pools to the reported MiB', () => {
   const csv = fs.readFileSync(join(__dirname,'../data/coding-offload-checks.csv'),'utf8');
   const counts = new Map(), checks = new Set();
   for (const line of csv.trim().split('\n').slice(1)) {
-    const [repo,quant,rev,ngl,experts,kv,ctx,...expected] = line.split(',');
+    const [repo,quant,rev,ngl,experts,kv,ctx,ram,...expected] = line.split(',');
     const key = repo+':'+quant;
     const model = models.get(key);
     assert.equal(model.source.revision,rev);
     const place = experts === 'True' ? 'experts' : ngl;
-    const point = model.points(kv,Number(ctx)).find(p => p.place === place);
+    assert.ok(ram === 'True' || ram === 'False');
+    const point = model.points(kv,Number(ctx),ram === 'True').find(p => p.place === place);
     const components = [point.gpu,point.host].flatMap(a => [...a,a[0]+a[1]+a[2]]);
     assert.deepEqual(components.map(n => Math.floor(n/mi)),expected.map(Number));
     counts.set(key,(counts.get(key)||0)+1);
-    checks.add([key,place,kv,ctx].join('/'));
+    checks.add([key,place,kv,ctx,ram].join('/'));
   }
-  assert.equal(checks.size,280);
-  assert.equal(counts.size,70);
-  assert.ok([...counts.values()].every(count => count === 4));
+  assert.equal(checks.size,666);
+  assert.equal(counts.size,74);
+  assert.ok([...counts.values()].every(count => count === 9));
 });
 
 test('the first byte over either limit is a miss, even if the other pool has space', () => {
@@ -95,7 +109,7 @@ test('private reports use conservative MiB rounding and reject inconsistent iden
   const model = [...models.values()].find(m => m.experts > 1);
   const side = (name,kind) => ({name,kind,model:80,context:20,compute:4,self:105});
   const line = {gpu:side('CUDA1','device'),host:side('Host','host'),placement:'experts'};
-  const report = {schema:'coding-fit/1',snapshot:data.snapshot,templates:data.templates,
+  const report = {schema:'coding-fit/2',no_kv_offload:false,snapshot:data.snapshot,templates:data.templates,
     model:model.key,revision:model.source.revision,device:'CUDA1',context:8192,kv:'q4_0',unit:'MiB',
     results:[line]};
   const parsed = Split.parseLocal(report,models);
@@ -107,30 +121,73 @@ test('private reports use conservative MiB rounding and reject inconsistent iden
   assert.equal(rank.visible.length,1);
   assert.throws(() => Split.rank(models,null,state,parsed));
   for (const patch of [{revision:'a'.repeat(40)},{templates:'0'.repeat(64)},{device:'Vulkan0'},
-    {unit:'MB'},{context:100000},{model:'unlisted'},{results:[]},{results:[line,line]},
+    {unit:'MB'},{no_kv_offload:0},{no_kv_offload:true},{no_kv_offload:undefined},{context:100000},{model:'unlisted'},{results:[]},{results:[line,line]},
     {results:[{...line,placement:'all --bad'}]},{results:[{...line,gpu:{...line.gpu,self:107}}]}])
     assert.throws(() => Split.parseLocal({...report,...patch},models));
 });
 
-test('v1.0 reports still load for exactly the 67 unchanged template sets', () => {
-  const snapshot = '3ce8399426540a00c5fd41dffc4987623eae7579';
-  const templates = '4296a4927bafde52ed94d815a6651d9b3cf0fc8264fafe79c11d38efa2525527';
+test('old reports load only for the same model, snapshot and sizing templates', () => {
+  const sources = [
+    ['3ce8399426540a00c5fd41dffc4987623eae7579',
+      '4296a4927bafde52ed94d815a6651d9b3cf0fc8264fafe79c11d38efa2525527', 67],
+    ['6ca3737ca4a200ab81e12c73b8a3595c32f9812a',
+      '18eae03a9ece29a593f950575b3854d8ac2db18b5a80b89e661bb5ce9fa13c8b', 70]
+  ];
   const side = (name,kind) => ({name,kind,model:25,context:2,compute:5,self:32});
   const result = {gpu:side('CUDA0','device'),host:side('Host','host'),placement:'1'};
-  let reused = 0;
-  for (const [key,item] of models) {
-    const report = {schema:'coding-fit/1',snapshot,templates,model:key,revision:item.source.revision,
-      device:'CUDA0',context:8192,kv:'f16',unit:'MiB',results:[result]};
-    assert.throws(() => Split.parseLocal({...report,templates:data.templates},models));
-    assert.throws(() => Split.parseLocal({...report,snapshot:data.snapshot},models));
-    if (/^ISTA-DASLab\/Muse-Glimmer.*:(IQ2_XS|IQ2_S|IQ3_XXS)$/.test(key))
-      assert.throws(() => Split.parseLocal(report,models));
-    else {
-      assert.equal(Split.parseLocal(report,models).points.length,1);
-      reused++;
+  for (const [snapshot,templates,expected] of sources) {
+    let count = 0;
+    for (const [key,item] of models) {
+      const report = {schema:'coding-fit/1',snapshot,templates,model:key,revision:item.source.revision,
+        device:'CUDA0',context:8192,kv:'f16',unit:'MiB',results:[result]};
+      const reject = patch => assert.throws(() => Split.parseLocal({...report,...patch},models));
+      reject({templates:data.templates});
+      reject({snapshot:data.snapshot});
+      reject({context:131072});
+      reject({no_kv_offload:false});
+      reject({results:[{...result,placement:'0'}]});
+      const added = /^ISTA-DASLab\/NemoChonk.*:(IQ2_XXS|IQ3_S)$/.test(key) ||
+        key === 'Nanbeige/Nanbeige4.3-3B-GGUF:Q8_0' || key.endsWith(':2.6bpw');
+      const glimmer = /^ISTA-DASLab\/Muse-Glimmer.*:(IQ2_XS|IQ2_S|IQ3_XXS)$/.test(key);
+      if (added || (expected === 67 && glimmer)) reject({});
+      else {
+        const parsed = Split.parseLocal(report,models);
+        assert.equal(parsed.points.length,1);
+        assert.equal(parsed.kvram,false);
+        count++;
+      }
     }
+    assert.equal(count,expected);
   }
-  assert.equal(reused,67);
+});
+
+test('256K estimates, zero layers and local measurements retain the requested KV placement', () => {
+  const key = 'Nanbeige/Nanbeige4.3-3B-GGUF:Q8_0';
+  const model = models.get(key);
+  const preset = Split.settings('#pick='+key+'&place=0&ctx=262144&kvram=0&all=1',catalog);
+  assert.equal(preset.kvram,true);
+  assert.deepEqual(Split.settings(Split.link(preset),catalog),preset);
+  const choice = Split.rank(models,null,preset).choice;
+  assert.equal(choice.place,'0');
+  assert.equal(choice.gpu[0],0);
+  assert.ok(choice.gpu[2] > 0);
+  assert.ok(Split.command(model,preset,'0').endsWith(' -ngl 0 --no-kv-offload'));
+  const all = model.points('f16',262144,true).find(p => p.place === 'all');
+  const used = pool => Math.floor(pool.reduce((a,b) => a+b,0)/mi);
+  assert.deepEqual([used(all.gpu),used(all.host)],[3214,46174]);
+  const gpu = {name:'CUDA0',kind:'device',model:0,context:0,compute:3,self:3};
+  const host = {name:'Host',kind:'host',model:25,context:2,compute:5,self:32};
+  const results = ['0','1'].map(placement => ({gpu,host,placement}));
+  const report = {schema:'coding-fit/2',snapshot:data.snapshot,templates:data.templates,model:key,
+    revision:model.source.revision,device:'CUDA0',context:preset.ctx,kv:preset.kv,unit:'MiB',
+    no_kv_offload:true,results};
+  const local = Split.parseLocal(report,models);
+  assert.equal(local.kvram,true);
+  assert.equal(Split.rank(models,null,preset,local).choice.gpuPlan.amount,4*mi-1);
+  assert.throws(() => Split.rank(models,null,{...preset,kvram:false},local));
+  assert.throws(() => Split.parseLocal({...report,results:[{...results[0],gpu:{...gpu,model:1,self:4}}]},models));
+  const measured = Split.parseLocal({...report,no_kv_offload:false},models);
+  assert.equal(Split.rank(models,null,{...preset,kvram:false},measured).item.key,key);
 });
 
 test('links preserve choices and commands accept only known flags', () => {
@@ -155,7 +212,7 @@ test('links preserve choices and commands accept only known flags', () => {
 
 
 test('VRAM shortlist counts both sides of the all request, even with no scores', () => {
-  for (const [vram,memory,matching,kept] of [[8,16,25,5],[12,32,40,13],[16,32,40,20],[24,64,62,30],[48,128,64,47]]) {
+  for (const [vram,memory,matching,kept] of [[8,16,26,5],[12,32,43,14],[16,32,43,21],[24,64,66,32],[48,128,68,51]]) {
     const s = {...state,vram,memory};
     const mixed = Split.rank(models,null,s);
     assert.equal(mixed.fitting.length,matching);
@@ -164,7 +221,7 @@ test('VRAM shortlist counts both sides of the all request, even with no scores',
     assert.deepEqual(reloaded,{...s,resident:true});
     const result = Split.rank(models,null,reloaded);
     assert.equal(result.visible.length,kept);
-    assert.equal(result.matched,70);
+    assert.equal(result.matched,74);
     for (const row of result.visible) {
       const full = row.choices.find(c => c.place === 'all');
       assert.ok(full.total <= result.limits.gpu && full.fits);

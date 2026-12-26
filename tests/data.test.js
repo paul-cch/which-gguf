@@ -21,7 +21,9 @@ test('one catalog entry per pinned Parquet table',()=>{
     assert(meta.rows>0 && meta.visible>0 && meta.visible<=Object.keys(meta.fields).length);
   }
   assert.equal(keys.size,51);
-  assert.equal(data.rows,2722891);
+  assert.equal(data.rows,2810511);
+  assert.equal(data.tables.find(t=>t.id==='coding_offload').rows,145530);
+  assert.equal(data.tables.find(t=>t.id==='coding_cache').rows,592);
   assert.equal(data.tables.reduce((n,t)=>n+t.rows,0),data.rows);
   assert.equal(data.tables.reduce((n,t)=>n+t.size,0),data.size);
 });

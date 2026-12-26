@@ -36,7 +36,7 @@ def script():
         for src in plans["sources"]
         for build in src["variants"]
     )
-    if len(set(keys)) != 70 or len(keys) != 70:
+    if len(set(keys)) != 74 or len(keys) != 74:
         raise ValueError("Check coding model coverage")
     sample = json.loads((PAGE / "example.json").read_bytes())
     payload = json.dumps({"sample": sample, "keys": keys}, separators=(",", ":"))

@@ -23,6 +23,11 @@
       ['device_bytes','le','7516192768'], ['host_bytes','le','21474836480']
     ], sort:'requested_mib',desc:true,
     note:'Software Vulkan plans at 32K. A build can fit with several expert cache sizes.'},
+    {id:'kvram',label:'Move KV to RAM',table:'coding_offload',filters:[
+      ['repo_id','eq','Nanbeige/Nanbeige4.3-3B-GGUF'], ['quant','eq','Q8_0'],
+      ['context','eq','32768'], ['kv','eq','f16'], ['gpu_layers','eq','all'], ['cpu_moe','eq','false']
+    ], sort:'gpu_bytes',desc:true,
+    note:'Nanbeige 4.3 3B Q8_0 at 32K on software Vulkan. The row with no_kv_offload enabled keeps KV in RAM. VRAM drops from 8.65 to 3.26 GiB as RAM rises from 1.09 to 6.59 GiB.'},
     {id:'reuse',label:'Save 100 GB',table:'gguf_switches',filters:[
       ['saved_bytes','ge','100000000000']
     ], sort:'saved_bytes',desc:true,

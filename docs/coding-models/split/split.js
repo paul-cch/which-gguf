@@ -3,10 +3,11 @@
 
 const Split = ((fit, coding) => {
   const GiB = 2 ** 30, MiB = 2 ** 20;
-  const contexts = [2048,4096,8192,16384,32768,65536];
+  const layerContexts = [2048,4096,8192,16384,32768,65536];
+  const contexts = [...layerContexts,131072,262144];
   const caches = ['f16','q8_0','q4_0'];
   const version = 'cbe12fcefd4a7380bc3fafce8b91f6309e0f79f4';
-  const templates = '18eae03a9ece29a593f950575b3854d8ac2db18b5a80b89e661bb5ce9fa13c8b';
+  const templates = '0e358a9e65794baccdcbae5adafbc0c7128349d6d62f59dcca73d468557c53a2';
   const isDevice = name => typeof name === 'string' &&
     /^(?:CUDA|Vulkan|ROCm|Metal|MTL|OpenCL|CANN|HIP|SYCL|MUSA|BLAS|WebGPU)[0-9]{0,3}$/i.test(name);
   const bytes = n => Number.isSafeInteger(n) && n >= 0 && n < 2 ** 44;
@@ -18,11 +19,14 @@ const Split = ((fit, coding) => {
   });
 
   function validate(catalog, data) {
-    if (data.schema !== 1 || data.templates !== templates || data.llama !== version ||
+    const slots = (layerContexts.length + contexts.length) * caches.length;
+    if (data.schema !== 2 || !same(data.layer_contexts,layerContexts) || data.templates !== templates || data.llama !== version ||
         data.snapshot !== coding.snapshot || !same(data.contexts,contexts) || !same(data.caches,caches) ||
         Object.keys(data.builds).length !== catalog.keys.size ||
         !Array.isArray(data.profiles) || data.profiles.some(p => !Array.isArray(p) ||
-          p.length !== 4 * contexts.length * caches.length || !p.every(bytes))) {
+          p.length !== 4 * slots || !p.every(bytes) ||
+          p.some((n,i) => (i%4 === 1 && !n) ||
+            (i >= layerContexts.length*caches.length*4 && ((i%4 === 0 && n) || (i%4 === 2 && !n)))))) {
       throw Error('Wrong placement snapshot');
     }
     const index = new Map(), used = new Set();
@@ -35,24 +39,26 @@ const Split = ((fit, coding) => {
           !Number.isInteger(build.layers) || build.layers < 1 || build.layers > 512) {
         throw Error('Model layout mismatch');
       }
-      const places = Array.from({length:build.layers+extra}, (_,i) => String(i+1));
+      const places = Array.from({length:build.layers+extra+1}, (_,i) => String(i));
       places.push('all');
       if (experts > 1) places.push('experts');
-      if (values?.length !== places.length || values.some(row => {
-        if (row?.length !== 3 || !row.every(bytes) || !row[0] || !row[1] ||
+      if (values?.length !== places.length || values.some((row,i) => {
+        if (row?.length !== 3 || !row.every(bytes) || (row[0] === 0) !== (i === 0) || !row[1] ||
             !data.profiles[row[2]]) return true;
         used.add(row[2]);
         return false;
       })) throw Error('Incomplete placement table');
-      const points = (kv,ctx) => {
-        if (!caches.includes(kv) || !contexts.includes(ctx)) throw Error('Unknown cache or context');
-        const offset = (caches.indexOf(kv)*contexts.length + contexts.indexOf(ctx))*4;
+      const points = (kv,ctx,kvram=false) => {
+        const sizes = kvram ? contexts : layerContexts;
+        if (!caches.includes(kv) || !sizes.includes(ctx)) throw Error('No plan for this KV placement and context');
+        const skip = kvram ? caches.length*layerContexts.length : 0;
+        const offset = (skip + caches.indexOf(kv)*sizes.length + sizes.indexOf(ctx))*4;
         return values.map(([gpu,host,id],i) => {
           const p = data.profiles[id];
           return {place:places[i], gpu:[gpu,p[offset],p[offset+1]], host:[host,p[offset+2],p[offset+3]]};
         });
       };
-      count += places.length * contexts.length * caches.length;
+      count += places.length * slots;
       index.set(key,{...item,key,extra,experts,places,points});
     }
     if (used.size !== data.profiles.length || data.count !== count) throw Error('Missing plans');
@@ -66,10 +72,11 @@ const Split = ((fit, coding) => {
     state.vram = fit.parseNum(params.get('vram'),12,1,2048);
     state.vfree = fit.parseNum(params.get('vfree'),1,0,state.vram-.25);
     if (!contexts.includes(state.ctx)) state.ctx = 32768;
+    state.kvram = params.get('kvram') === '1' || !layerContexts.includes(state.ctx);
     const target = params.get('target');
     state.target = isDevice(target) ? target : 'CUDA0';
     const place = params.get('place');
-    state.place = /^(?:all|experts|[1-9]\d{0,2})$/.test(place || '') ? place : '';
+    state.place = /^(?:all|experts|0|[1-9]\d{0,2})$/.test(place || '') ? place : '';
     state.resident = params.get("room") === "1";
     state.pair = '';
     state.frontier = false;
@@ -82,6 +89,7 @@ const Split = ((fit, coding) => {
     for (const field of ['vram','vfree','target']) p.set(field,state[field]);
     if (state.focus && state.place) p.set('place',state.place);
     if (state.resident) p.set('room','1');
+    if (state.kvram) p.set('kvram','1');
     return p.toString().replaceAll('%2F','/').replaceAll('%3A',':');
   }
 
@@ -116,17 +124,36 @@ const Split = ((fit, coding) => {
     return {choices,pick,fits:choices.filter(p => p.fits).length};
   }
 
+  // Both older archives have identical revisions, file lists and sizing
+  // templates for the builds they contain. Refuse later additions or a mixed pair of hashes.
+  const newIn12 = new Set([
+    'ISTA-DASLab/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-GGUF:IQ2_XXS',
+    'ISTA-DASLab/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-GGUF:IQ3_S',
+    'Nanbeige/Nanbeige4.3-3B-GGUF:Q8_0',
+    'oracomputing/Qwen4-35B-A3B-Ora-GGUF:2.6bpw',
+  ]);
+  const newIn11 = new Set([
+    'ISTA-DASLab/Muse-Glimmer-1.5-30B-GSQ-RCO-GGUF:IQ2_S',
+    'ISTA-DASLab/Muse-Glimmer-1.5-30B-GSQ-RCO-GGUF:IQ2_XS',
+    'ISTA-DASLab/Muse-Glimmer-1.5-30B-GSQ-RCO-GGUF:IQ3_XXS',
+  ]);
+  function compatibleReport(data,model) {
+    if (data.schema === 'coding-fit/2') {
+      return data.snapshot === coding.snapshot && data.templates === templates &&
+        typeof data.no_kv_offload === 'boolean';
+    }
+    if (data.schema !== 'coding-fit/1' || data.no_kv_offload !== undefined ||
+        !layerContexts.includes(data.context) || newIn12.has(model.key)) return false;
+    if (data.snapshot === '6ca3737ca4a200ab81e12c73b8a3595c32f9812a') {
+      return data.templates === '18eae03a9ece29a593f950575b3854d8ac2db18b5a80b89e661bb5ce9fa13c8b';
+    }
+    return data.snapshot === '3ce8399426540a00c5fd41dffc4987623eae7579' &&
+      data.templates === '4296a4927bafde52ed94d815a6651d9b3cf0fc8264fafe79c11d38efa2525527' && !newIn11.has(model.key);
+  }
+
   function parseLocal(data, models) {
     const model = models.get(data?.model);
-    // v1.1 adds three builds. All 67 earlier file lists, revisions and sizing
-    // templates match v1.0 byte for byte. Never mix hashes from different releases.
-    const current = data?.snapshot === coding.snapshot && data.templates === templates;
-    const previous = data?.snapshot === '3ce8399426540a00c5fd41dffc4987623eae7579' &&
-      data.templates === '4296a4927bafde52ed94d815a6651d9b3cf0fc8264fafe79c11d38efa2525527' &&
-      coding.snapshot === '6ca3737ca4a200ab81e12c73b8a3595c32f9812a' &&
-      (model?.source.repo !== 'ISTA-DASLab/Muse-Glimmer-1.5-30B-GSQ-RCO-GGUF' ||
-       model.build.quant === 'IQ3_S');
-    if (!model || data.schema !== 'coding-fit/1' || !(current || previous) ||
+    if (!model || !compatibleReport(data,model) ||
         data.revision !== model.source.revision ||
         !isDevice(data.device) || !contexts.includes(data.context) ||
         !caches.includes(data.kv) || data.unit !== 'MiB' ||
@@ -148,10 +175,13 @@ const Split = ((fit, coding) => {
         throw Error('Unknown or repeated layer count.');
       seen.add(r.placement);
       const gpu = read(r.gpu,'device',data.device), host = read(r.host,'host','Host');
+      // A positive -ngl can still show 0 MiB of weights after truncation.
+      if ((r.placement === '0' && (data.schema === 'coding-fit/1' || gpu[0])) ||
+          (data.no_kv_offload && gpu[1])) throw Error('Inconsistent weight or KV placement.');
       // --fit-print truncates the total in each pool. Use the inclusive upper bound.
       return {place:r.placement,gpu,host,gpuTotal:(r.gpu.self+1)*MiB-1,hostTotal:(r.host.self+1)*MiB-1};
     });
-    return {key:model.key,target:data.device,ctx:data.context,kv:data.kv,points};
+    return {key:model.key,target:data.device,ctx:data.context,kv:data.kv,kvram:!!data.no_kv_offload,points};
   }
 
   function rank(models, scores, s, local = null) {
@@ -160,7 +190,7 @@ const Split = ((fit, coding) => {
     const terms = s.query.trim().split(/\s+/).map(norm);
     const options = [];
     let room = 0, matched = 0;
-    if (local && (s.ctx !== local.ctx || s.kv !== local.kv || s.target !== local.target))
+    if (local && (s.ctx !== local.ctx || s.kv !== local.kv || s.target !== local.target || s.kvram !== local.kvram))
       throw Error('The local check uses different settings.');
     for (const item of models.values()) {
       if (local && item.key !== local.key) continue;
@@ -168,7 +198,7 @@ const Split = ((fit, coding) => {
       if (!local && scores && (!row || !coding.eligible(row,s.metric,s.coverage))) continue;
       const name = norm(item.key + ' ' + item.source.name);
       if (!local && !terms.every(term => name.includes(term))) continue;
-      const found = best(local ? local.points : item.points(s.kv,s.ctx),limits);
+      const found = best(local ? local.points : item.points(s.kv,s.ctx,s.kvram),limits);
       matched++;
       // A conservative shortlist, independent of the currently chosen layer count.
       // Check the full-offload request including every byte still on the host.
@@ -193,7 +223,8 @@ const Split = ((fit, coding) => {
     if (!isDevice(state.target) || !item.places.includes(place) ||
         !contexts.includes(state.ctx) || !caches.includes(state.kv)) throw Error('Unsupported settings');
     const text = coding.command(item,{...state,device:'cpu'});
-    const flags = place === 'experts' ? 'all --cpu-moe' : place;
+    const flags = (place === 'experts' ? 'all --cpu-moe' : place) +
+      (state.kvram ? ' --no-kv-offload' : '');
     if (!text.endsWith(' -ngl 0') || !text.includes(' --repack ')) throw Error('Unexpected base command');
     return text.replace(' --repack ',' --no-repack ').replace(/ -ngl 0$/, ' -dev '+state.target+' -ngl '+flags);
   }
@@ -201,11 +232,11 @@ const Split = ((fit, coding) => {
   function check(item,s,place = 'scan') {
     if (place !== 'scan' && !item.places.includes(place)) throw Error('Invalid placement');
     if (!isDevice(s.target) || !contexts.includes(s.ctx) || !caches.includes(s.kv) ||
-        !/^[\w.-]+\/[\w.-]+:[\w-]+$/.test(item.key)) throw Error('Invalid device or model');
+        !/^[\w.-]+\/[\w.-]+:(?:[\w-]+|\d+\.\d+bpw)$/.test(item.key)) throw Error('Invalid device or model');
     return 'python3 -I coding-fit.pyz '+item.key+' --device '+s.target+' -c '+s.ctx+
-      ' --kv '+s.kv+' --layers '+place+' --json > fit.json';
+      ' --kv '+s.kv+(s.kvram ? ' --no-kv-offload' : '')+' --layers '+place+' --json > fit.json';
   }
-  return {version,templates,contexts,caches,isDevice,validate,settings,link,budgets,evaluate,compare,best,parseLocal,rank,command,check};
+  return {version,templates,contexts,layerContexts,caches,isDevice,validate,settings,link,budgets,evaluate,compare,best,parseLocal,rank,command,check};
 })(typeof module === 'undefined' ? Fit : require('../../engine.js'),
    typeof module === 'undefined' ? Coding : require('../ranking.js'));
 if (typeof module !== 'undefined') module.exports = Split;

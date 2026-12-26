@@ -99,6 +99,10 @@ test('never substitute the output length of another agent or a later retry',()=>
     output_tokens_per_task:103,reasoning_tokens_per_task:53,answer_tokens_per_task:50};
   const call=(detail,rate=r)=>T.combine(['a/b:q'],[t],{rows:[x]},[detail],[rate]).get('a/b:q');
   assert.equal(call(d).total,103);
+  const {repo,...missing}=d;
+  assert.equal(call(missing).total,103);
+  assert.equal(call({...d,repo:null}).total,103);
+  for (const repo of ['',false,'a/c','c/b']) assert.throws(()=>call({...d,repo}));
   assert.equal(call({...d,model:'One (terminus-2)'}).total,null);
   for(const patch of [{harness:'elsewhere'},{org:'b'},{pass_rate:61},{quant:'x'},{graded_tasks:112},
     {answer_tokens_per_task:1}])assert.throws(()=>call({...d,...patch}));
