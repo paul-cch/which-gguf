@@ -146,7 +146,7 @@
     describeDraft();
     $('command-box').hidden = true;
     $('copy-status').replaceChildren();
-    for (const id of ['origin','share-file','share-badge','sharing-note']) $(id).hidden = !result.remote;
+    for (const id of ['origin','share-file','share-table','share-badge','sharing-note']) $(id).hidden = !result.remote;
     if (result.remote) $('origin').href = 'https://huggingface.co/' + result.remote.repo + '/tree/' + result.remote.revision;
     $('alternatives').hidden = !result.weights;
     $('plan-origin').textContent = 'Browser CPU plan';
@@ -317,10 +317,10 @@
         (safe ? '' : ' Replace ./model.gguf with the quoted path to your first file.');
     }
   }
-  async function copy(value) {
+  async function copy(value, message = 'Copied.') {
     try {
       await navigator.clipboard.writeText(value);
-      $('copy-status').textContent = 'Copied.';
+      $('copy-status').textContent = message;
     } catch {
       const field = el('textarea');
       field.value = value; field.readOnly = true;
@@ -431,6 +431,11 @@
     return page + '#' + new URLSearchParams(entries);
   }
   $('share-file').onclick = () => copy(shareURL());
+  $('share-table').onclick = () => {
+    if (!result?.remote) return;
+    const table = MemoryCard.inspected(result.remote, result.plans, selected, result.linux ? 'linux' : 'wasm');
+    copy(table.markdown, 'Memory table copied as Markdown. Your budget is omitted.');
+  };
   $('share-badge').onclick = () => copy(Fit.badge(shareURL()));
   if (window.inspectorWorker) {
     $('offline-link').hidden = true;

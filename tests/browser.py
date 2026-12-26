@@ -45,6 +45,17 @@ def exercise(browser, width):
     with page.expect_download() as downloading:
         page.locator("[data-action=image]").click()
     assert downloading.value.path().read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
+    page.locator("[data-action=card]").click()
+    expect(page.locator("#card-scope")).to_have_value("compare")
+    expect(page.locator(".table-preview tbody tr")).to_have_count(2)
+    markdown = page.locator("#card-markdown").input_value()
+    assert "20.43" in markdown and "6.75" in markdown
+    assert "memory=" not in markdown and "reserve=" not in markdown
+    with page.expect_download() as downloading:
+        page.locator("#save-table").click()
+    assert downloading.value.path().read_text() == markdown + "\n"
+    page.locator("#card-scope").select_option("file")
+    expect(page.locator(".table-preview tbody tr")).to_have_count(1)
     page.keyboard.press("Escape")
     page.goto(PAGE + "#" + link.fragment)
     page.reload()

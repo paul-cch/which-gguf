@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="inspect.css">
   <script defer src="engine.js"></script>
+  <script defer src="memory-card.js"></script>
   <script defer src="inspect-core.js"></script>
   <script defer src="repack.js"></script>
   <script defer src="inspect.js"></script>
@@ -113,10 +114,11 @@
         <button class="primary" id="command">Run command</button>
         <button class="outline" id="csv">Save CSV</button>
         <button class="outline" id="share-file" hidden>Copy public link</button>
+        <button class="outline" id="share-table" hidden>Copy memory table</button>
         <button class="outline" id="share-badge" hidden>Copy Markdown badge</button>
         <a id="origin" hidden target="_blank" rel="noopener">View revision ↗</a>
       </div>
-      <p class="note" id="sharing-note" hidden>Links and badges include the public file revision, memory budget, context and cache.</p>
+      <p class="note" id="sharing-note" hidden>The Markdown table links to the public file revision and shows the selected cache at several context lengths. The link and badge also include your memory budget.</p>
       <div id="command-box" hidden>
         <p id="command-note"></p>
         <textarea id="command-text" readonly aria-label="Command for this file"></textarea>

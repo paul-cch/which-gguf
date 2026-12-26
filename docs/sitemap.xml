@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://paul-cch.github.io/which-gguf/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://paul-cch.github.io/which-gguf/mac/</loc>
@@ -10,11 +10,15 @@
   </url>
   <url>
     <loc>https://paul-cch.github.io/which-gguf/moe/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
+  </url>
+  <url>
+    <loc>https://paul-cch.github.io/which-gguf/moe/auto/</loc>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://paul-cch.github.io/which-gguf/moe/replay/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://paul-cch.github.io/which-gguf/moe/layers/</loc>
@@ -46,7 +50,7 @@
   </url>
   <url>
     <loc>https://paul-cch.github.io/which-gguf/inspect.html</loc>
-    <lastmod>2026-12-24</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://paul-cch.github.io/which-gguf/mtp/</loc>

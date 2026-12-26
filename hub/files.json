@@ -284,6 +284,7 @@
     "mac/mac.css": "docs/mac/mac.css",
     "mac/plan.js": "docs/mac/plan.js",
     "mac/preview.png": "docs/mac/preview.png",
+    "memory-card.js": "docs/memory-card.js",
     "mmproj/app.js": "docs/mmproj/app.js",
     "mmproj/cover.png": "docs/mmproj/cover.png",
     "mmproj/files.js": "docs/mmproj/files.js",

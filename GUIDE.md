@@ -4,7 +4,7 @@
 
 **Find a local LLM that fits your memory before you download it.** Pick your RAM, context length and KV cache. The picker shows which files fit, how much memory is left and the exact llama.cpp command to run.
 
-[Open on Hugging Face](https://huggingface.co/spaces/paulccg/which-gguf) · [Check a file](https://paulccg-which-gguf.static.hf.space/inspect.html) · [Download the offline kit](https://github.com/paul-cch/which-gguf/releases/download/gguf-browser-v1.9.0/which-gguf-offline.zip) · [Dataset](https://huggingface.co/datasets/paulccg/which-gguf)
+[Open on Hugging Face](https://huggingface.co/spaces/paulccg/which-gguf) · [Check a file](https://paulccg-which-gguf.static.hf.space/inspect.html) · [Download the offline kit](https://github.com/paul-cch/which-gguf/releases/download/gguf-browser-v1.10.0/which-gguf-offline.zip) · [Dataset](https://huggingface.co/datasets/paulccg/which-gguf)
 
 [![Which GGUF showing a 6.47 GiB CPU plan for Qwen3.5-9B and a grid of file sizes and context windows](media/preview.png)](https://huggingface.co/spaces/paulccg/which-gguf)
 
@@ -71,7 +71,7 @@ hf gguf moe unsloth/Inkling-2-Mini-GGUF:UD-IQ4_XS --vram 7 --ram 20 -c 32k --jso
 
 Enter available memory after reserves. Paste a public link to any shard or search by name. Use `--cache 5120` to check a 5 GiB request. Auto picks the largest tested request that fits without a cache warning. The same arguments work with `which-gguf-moe` and the [offline Python bundle](https://github.com/paul-cch/which-gguf/releases/download/v1.8.0/which-gguf-moe.pyz).
 
-[Compare 32K and 64K on three models](tools/moe/) · [Get the offline HTML](https://github.com/paul-cch/which-gguf/releases/download/gguf-browser-v1.9.0/moe.html) · [Query the Parquet table](https://huggingface.co/datasets/paulccg/which-gguf/viewer/moe_plans/train)
+[Compare 32K and 64K on three models](tools/moe/) · [Get the offline HTML](https://github.com/paul-cch/which-gguf/releases/download/gguf-browser-v1.10.0/moe.html) · [Query the Parquet table](https://huggingface.co/datasets/paulccg/which-gguf/viewer/moe_plans/train)
 
 ## How many tokens fit in RAM?
 
@@ -251,7 +251,7 @@ A successful plan checks buffer sizes. Speed depends on how many proposals the m
 
 ## Use the ten tools offline
 
-[Download the offline ZIP](https://github.com/paul-cch/which-gguf/releases/download/gguf-browser-v1.9.0/which-gguf-offline.zip), extract the whole folder and open `which-gguf.html`. The picker links to the file inspector, vision calculator, MTP finder, KV cache calculator, context length calculator, MoE calculator, Mac comparison, Qwen4 layer comparison and memory log viewer. Keep the ten HTML files together. No installation or local server is needed.
+[Download the offline ZIP](https://github.com/paul-cch/which-gguf/releases/download/gguf-browser-v1.10.0/which-gguf-offline.zip), extract the whole folder and open `which-gguf.html`. The picker links to the file inspector, vision calculator, MTP finder, KV cache calculator, context length calculator, MoE calculator, Mac comparison, Qwen4 layer comparison and memory log viewer. Keep the ten HTML files together. No installation or local server is needed.
 
 You can check local GGUFs, paste memory reports and compare the saved plans without a network connection. Public file lookups, downloads and links to external guides need internet access. Local files and logs stay on your machine.
 
@@ -269,7 +269,7 @@ You can check local GGUFs, paste memory reports and compare the saved plans with
 
 [Four examples for 16 GiB machines](https://huggingface.co/collections/paulccg/which-gguf-local-llms-on-16-gib-of-ram-6b2b12e2f4cc786c141c8023) · [Qwen3.5-9B at 256K](https://paulccg-which-gguf.static.hf.space/#repo=unsloth/Qwen3.5-9B-GGUF&quant=Q4_K_M&ctx=262144&memory=16&reserve=3&kv=q8_0&device=cpu) · [A two-part Qwen4 build](https://paulccg-which-gguf.static.hf.space/#repo=unsloth/Qwen4-35B-A3B-GGUF&quant=UD-Q4_K_M&ctx=32768&memory=48&reserve=4&kv=f16&device=cpu)
 
-The picker runs locally in the browser. The hosted version fetches a public index from Hugging Face. The [offline picker](https://github.com/paul-cch/which-gguf/releases/download/gguf-browser-v1.9.0/which-gguf.html) includes the data, code and fonts. Save it and open it directly without a server. Neither version of the picker runs a model or downloads weights.
+The picker runs locally in the browser. The hosted version fetches a public index from Hugging Face. The [offline picker](https://github.com/paul-cch/which-gguf/releases/download/gguf-browser-v1.10.0/which-gguf.html) includes the data, code and fonts. Save it and open it directly without a server. Neither version of the picker runs a model or downloads weights.
 
 ### Paste a file or a command
 
@@ -293,7 +293,7 @@ Use **Copy SHA-256** and compare it with a local checksum or [check the file in 
 
 [Drop a local GGUF](https://paulccg-which-gguf.static.hf.space/inspect.html) or [try a public file outside the index](https://paulccg-which-gguf.static.hf.space/inspect.html#url=https://huggingface.co/bartowski/SmolLM2-360M-Instruct-GGUF/blob/7be6f65f1db715fe5dc5a4634c0d459b4eed42ec/SmolLM2-360M-Instruct-Q4_K_M.gguf&ctx=8192&kv=f16). The inspector runs a WebAssembly build of llama.cpp in a worker. Choose a cell for the command, or save the full memory map as a CSV.
 
-1. **Local files** stay on your device. For split models, select all parts at once. The browser reads up to 32 MiB from the first file and 1 MiB from each additional part. The [offline inspector](https://github.com/paul-cch/which-gguf/releases/download/gguf-browser-v1.9.0/check-gguf.html) includes the engine. Save it next to the offline picker to switch between the two pages.
+1. **Local files** stay on your device. For split models, select all parts at once. The browser reads up to 32 MiB from the first file and 1 MiB from each additional part. The [offline inspector](https://github.com/paul-cch/which-gguf/releases/download/gguf-browser-v1.10.0/check-gguf.html) includes the engine. Save it next to the offline picker to switch between the two pages.
 2. **Public links** can point to an ungated Hugging Face model, its file list or a GGUF. Select **Find files** to look up the revision, then **Check memory** to request up to 20 MiB from the first part and 256 KiB from each additional part. A prefix can include weight bytes. Shared links prefill the form and leave both requests up to you.
 3. **Results** estimate CPU buffers. For example, the 258 MiB SmolLM2-360M file above needs 605 MiB of planned buffers at 8K with an F16 cache. All nine browser plans for that file matched the native planner. The inspector reads the header and tensor directory. It cannot verify the weights or predict the model’s accuracy.
 
@@ -315,9 +315,21 @@ When a file matches one of those 58 builds, switch between **Linux x86-64** and 
 
 ### Link from a model card
 
+[Preview a table for two Qwen models](https://paulccg-which-gguf.static.hf.space/#repo=unsloth/Qwen3-4B-Instruct-2507-GGUF&quant=Q4_K_M&ctx=131072&kv=f16&device=cpu&pin=unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M&pin=unsloth/Qwen3.5-4B-GGUF:Q4_K_M&card=compare) or [see every indexed build of Qwen3.5 4B](https://paulccg-which-gguf.static.hf.space/#repo=unsloth/Qwen3.5-4B-GGUF&quant=Q4_K_M&ctx=32768&kv=f16&card=repo). The numbers show the disk space for the whole download and the estimated memory at different context lengths, in GiB.
+
+1. Choose a build, context length and cache in the picker. For a comparison, use **Compare** on two to four builds.
+2. Select **Share → Model card**. Choose one build, your comparison or all indexed builds in the selected repository. The snapshot can differ from the latest files on the Hub.
+3. Choose **Copy Markdown** or **Save .md**. Paste the table into a README or model card. The file links point to the revisions we checked. For a split file, the link opens part one and the size includes all parts.
+
+The table covers 8K, 32K and 128K where available, plus your chosen context. Shorter models get a smaller window. A dash means there is no plan for that combination. The picker uses CPU buffers in GPU mode, so it exports a CPU RAM table. Choose **Mac · Metal** for Apple M3 unified memory estimates. These estimates cover text generation. Leave room for the runtime, OS and any extra image or draft model.
+
+For a file outside the snapshot, [open the inspector](https://paulccg-which-gguf.static.hf.space/inspect.html). Select **Hugging Face link**, paste a public model URL and choose **Find files → Check memory**. Select the cache pair and choose **Copy memory table**. The inspector includes both cache types when they differ and labels the planner it used.
+
+Tables omit your memory budget and search. Setup links and badges include your budget. Local files have no public share controls.
+
 [![Check GGUF memory](docs/check-ram.svg)](https://paulccg-which-gguf.static.hf.space/inspect.html#url=https://huggingface.co/bartowski/SmolLM2-360M-Instruct-GGUF)
 
-Use **Share → Copy Markdown badge** for an indexed setup or **Copy Markdown badge** after checking a public file. Paste it into a README or model card. To let readers choose among all files in a repository, replace the example repository in this link.
+Use **Share → Model card → Copy Markdown badge** for an indexed setup or **Copy Markdown badge** after checking a public file. Paste it into a README or model card. To let readers choose among all files in a repository, replace the example repository in this link.
 
 ```md
 [![Check GGUF memory](https://paul-cch.github.io/which-gguf/check-ram.svg)](https://paulccg-which-gguf.static.hf.space/inspect.html#url=https://huggingface.co/bartowski/SmolLM2-360M-Instruct-GGUF)

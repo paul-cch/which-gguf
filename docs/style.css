@@ -259,6 +259,36 @@ body:has(dialog[open]){overflow:hidden}
 .command-type{width:fit-content}.command-type button,.matrix-top .toggle button{flex:auto}
 .swipe{display:none}
 .share-actions{gap:10px;margin:17px 0;flex-wrap:wrap}
+.table-scope{display:flex;height:auto;align-items:center;gap:12px;font-size:14px;font-weight:600;margin-bottom:16px}
+.table-scope select{color:var(--ink);width:100%;min-width:0;height:42px;border-radius:10px;border:1px solid #bdcec6;text-overflow:ellipsis;padding:0 10px;background:white;cursor:pointer}
+.table-preview{border:1px solid #d5e0d9;border-radius:12px;overflow:hidden}
+#modal-body .table-preview p{font-size:13px;margin:0;padding:12px 14px}
+.table-preview b{font-size:14px;color:var(--ink)}
+.table-preview p:last-child{background:#f5f8f6}
+.table-scroll{overflow:auto;max-height:min(32dvh,310px);border-block:1px solid var(--line);scrollbar-width:thin}
+.table-scroll:focus-visible{outline-offset:-3px}
+.table-scroll table{border-spacing:0;border-collapse:separate;width:100%;font:500 12px/1.5 var(--mono);font-variant-numeric:tabular-nums}
+.table-scroll :is(th,td){text-align:right;padding:8px 10px;white-space:nowrap}
+.table-scroll th:first-child{text-align:left;padding-left:14px}
+.table-scroll tbody th{white-space:normal;min-width:116px;max-width:210px;font-weight:500;overflow-wrap:anywhere}
+.table-scroll thead th{position:sticky;top:0;background:#e8f0ea;color:#355347;font:600 12px/1.5 Inter,sans-serif}
+.table-scroll tbody tr:nth-child(even){background:#f6f9f7}
+.table-scroll a,.table-source summary{color:#0a6656;cursor:pointer;text-underline-offset:3px}
+.table-scroll a{text-decoration:underline}
+.table-source summary{font-weight:600;font-size:14px}
+#card-markdown{display:block;width:100%;height:160px;margin-top:8px;border-radius:10px;background:#f4f7f5;font:500 12px/1.5 var(--mono);padding:11px;resize:vertical;overflow-wrap:anywhere}
+.card-links{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;margin:18px 0 6px;padding-top:14px;border-top:1px solid var(--line)}
+#modal-body .card-hint{font-size:13px}
+@media(max-width:540px){.table-scope{display:block}.table-scope select{margin-top:5px;font-size:16px}.table-scroll :is(th,td){padding:8px 6px}.table-scroll tbody th{min-width:94px}.share-actions button{flex-grow:1}}
+@media(max-width:370px){.table-scroll table{font-size:11px}.table-scroll :is(th,td){padding:8px 4px}.table-scroll th:first-child{padding-left:7px}.table-scroll tbody th{min-width:80px}}
+@media(max-width:460px){
+  .table-scroll.wide table,.table-scroll.wide tbody,.table-scroll.wide th[scope=row]{display:block;max-width:none}
+  .table-scroll.wide thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .table-scroll.wide tr{display:flex;flex-wrap:wrap;gap:7px 12px;padding:11px 12px}
+  .table-scroll.wide th:first-child{width:100%;padding:0}
+  .table-scroll.wide td{display:grid;text-align:left;gap:2px;padding:0}
+  .table-scroll.wide td::before{content:attr(data-heading);color:#445e55;font:600 11px/1.4 Inter,sans-serif}
+}
 #modal-body .share-actions .primary{margin:0}
 #card-image{display:block;width:100%;border-radius:11px;margin:15px 0}
 .download{display:grid;grid-template-columns:1fr auto;align-items:start;gap:5px;padding:10px 0;border-top:1px solid var(--line);font-size:13px}

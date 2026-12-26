@@ -15,6 +15,7 @@
   <link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
   <script defer src="engine.js"></script>
+  <script defer src="memory-card.js"></script>
   <script defer src="inspect-core.js"></script>
   <script defer src="hub-link.js"></script>
   <script defer src="identify/lookup.js"></script>
@@ -124,6 +125,7 @@
         <section>
           <h3>Files and disk space</h3>
           <p><a href="inspect.html">Check a local GGUF or a Hugging Face URL</a></p>
+          <p data-terms="Markdown README model card estimate download size memory badge"><a href="#repo=unsloth/Qwen3.5-4B-GGUF&amp;quant=Q4_K_M&amp;ctx=32768&amp;kv=f16&amp;card=repo">Make a memory table for a model card</a></p>
           <p data-terms="bookmarklet browser address bar shortcut model card"><a href="#shortcut">Open a model from Hugging Face in one click</a></p>
           <p data-terms="ollama list identify hash"><a target="_blank" rel="noopener" href="https://huggingface.co/spaces/paulccg/ollama-gguf-finder">Which GGUF is this file or Ollama ID?</a></p>
           <p data-terms="duplicates storage space"><a href="https://github.com/paul-cch/hf-gguf#do-i-have-the-same-gguf-twice">Check the Hub and Ollama caches for duplicate GGUFs</a></p>
@@ -201,7 +203,7 @@
     </section>
   <footer>
     <span id="snapshot"></span>
-    <nav aria-label="More"><button class="quiet" aria-label="How it works" data-action="method">How it works</button><a href="https://huggingface.co/spaces/paulccg/which-gguf" target="_blank" rel="noopener">Space</a><a href="https://huggingface.co/datasets/paulccg/which-gguf" target="_blank" rel="noopener">Data</a><a href="https://github.com/paul-cch/which-gguf/releases/download/gguf-browser-v1.9.0/which-gguf-offline.zip" target="_blank" rel="noopener">Offline ZIP</a><a href="https://github.com/paul-cch/which-gguf" target="_blank" rel="noopener">Source</a></nav>
+    <nav aria-label="More"><button class="quiet" aria-label="How it works" data-action="method">How it works</button><a href="https://huggingface.co/spaces/paulccg/which-gguf" target="_blank" rel="noopener">Space</a><a href="https://huggingface.co/datasets/paulccg/which-gguf" target="_blank" rel="noopener">Data</a><a href="https://github.com/paul-cch/which-gguf/releases/download/gguf-browser-v1.10.0/which-gguf-offline.zip" target="_blank" rel="noopener">Offline ZIP</a><a href="https://github.com/paul-cch/which-gguf" target="_blank" rel="noopener">Source</a></nav>
   </footer>
 </main>
 <dialog id="dialog" aria-labelledby="modal-title"><div class="modal-head row"><h2 id="modal-title"></h2><button class="icon" data-action="close" aria-label="Close dialog"><svg><use href="#i-close"/></svg></button></div><div id="modal-body"></div></dialog>

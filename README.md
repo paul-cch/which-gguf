@@ -2,7 +2,7 @@
 
 **Find a local LLM that fits your RAM or VRAM before you download it.** Pick your memory and context length, or paste a public Hugging Face link. Which GGUF? compares 2,185 builds and gives you the files and llama.cpp command for the one you choose.
 
-[Open the calculator](https://huggingface.co/spaces/paulccg/which-gguf) · [Check a GGUF file](https://paulccg-which-gguf.static.hf.space/inspect.html) · [Save a browser shortcut](https://paul-cch.github.io/which-gguf/#shortcut) · [Download the offline kit](https://github.com/paul-cch/which-gguf/releases/download/gguf-browser-v1.9.0/which-gguf-offline.zip)
+[Open the calculator](https://huggingface.co/spaces/paulccg/which-gguf) · [Check a GGUF file](https://paulccg-which-gguf.static.hf.space/inspect.html) · [Save a browser shortcut](https://paul-cch.github.io/which-gguf/#shortcut) · [Download the offline kit](https://github.com/paul-cch/which-gguf/releases/download/gguf-browser-v1.10.0/which-gguf-offline.zip)
 
 [![Qwen3-4B-Instruct-2507 is 2.33 GiB on disk and needs 20.43 GiB of planned CPU memory at 128K. Qwen3.5-4B is 2.55 GiB on disk and needs 6.75 GiB. Both use Q4_K_M weights and an F16 cache.](media/cover.png)](https://paulccg-which-gguf.static.hf.space/#repo=unsloth/Qwen3-4B-Instruct-2507-GGUF&quant=Q4_K_M&ctx=131072&memory=16&reserve=3&kv=f16&device=cpu&pin=unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M&pin=unsloth/Qwen3.5-4B-GGUF:Q4_K_M)
 
@@ -24,6 +24,8 @@ Say you have **16 GiB of RAM** and leave 3 GiB for the OS and other apps. Both f
 **Already have a file in mind?** Paste a Hugging Face URL, filename or `-hf unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M` into the search box. Even a link to part two selects the whole build. [File sizes and hashes](GUIDE.md#paste-a-file-or-a-command) covers 23,926 files from 1,124 repositories, including files without a memory plan.
 
 The [**Will it fit?** bookmark](https://paul-cch.github.io/which-gguf/#shortcut) remembers your memory and context settings. Click it on a public Hugging Face model page to open the picker. Choose **Files & details** to copy a command pinned to the file revision. **Compare** keeps up to four files side by side.
+
+**Publishing a GGUF?** [Make a memory table for your model card](https://paulccg-which-gguf.static.hf.space/#repo=unsloth/Qwen3.5-4B-GGUF&quant=Q4_K_M&ctx=32768&kv=f16&card=repo). Choose **Share → Model card** to copy Markdown for one file, a comparison or every indexed build in the selected repo. Readers can check the original files and try other settings.
 
 ## Command line
 
@@ -112,7 +114,7 @@ Local GGUFs stay on your machine. For a public URL the [inspector](https://paul-
 
 ### Link from a model card
 
-[Make a memory badge for a model or file](GUIDE.md#link-from-a-model-card)
+[Copy a table or memory badge](GUIDE.md#link-from-a-model-card) · [See the two Qwen builds side by side](https://paulccg-which-gguf.static.hf.space/#repo=unsloth/Qwen3-4B-Instruct-2507-GGUF&quant=Q4_K_M&ctx=131072&kv=f16&device=cpu&pin=unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M&pin=unsloth/Qwen3.5-4B-GGUF:Q4_K_M&card=compare)
 
 ### Before you download a model
 

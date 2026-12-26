@@ -21,7 +21,7 @@ def check(browser, file, case, width):
     page.on("request", lambda r: requests.append(r.url))
     page.goto(PAGE)
     upload = page.locator("#files")
-    upload.set_input_files(dict(name="bad.gguf", mimeType="application/octet-stream", buffer=b"X" * 50))
+    upload.set_input_files({"name": "bad.gguf", "mimeType": "application/octet-stream", "buffer": b"X" * 50})
     expect(page.locator("#failure")).to_contain_text("GGUF")
     upload.set_input_files(file)
     page.wait_for_selector("#report:visible,#failure:visible", timeout=65000)
@@ -29,6 +29,7 @@ def check(browser, file, case, width):
     expect(page.locator("#file-name")).to_have_text(file.name)
     expect(page.locator("#share-file")).to_be_hidden()
     expect(page.locator("#share-badge")).to_be_hidden()
+    expect(page.locator("#share-table")).to_be_hidden()
     expect(page.locator("#alternatives")).to_be_hidden()
     assert file.name not in page.url
     assert page.locator("#map thead th:nth-child(2)").is_visible()

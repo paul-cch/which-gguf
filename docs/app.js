@@ -770,7 +770,20 @@
     }
     s = index.decode(hash || location.search);
     if ($('dialog').open) $('dialog').close();
-    if (!params.has('open')) { render(true); return; }
+    if (!params.has('open')) {
+      render(true);
+      const scope = params.get('card');
+      if (['file','repo','compare'].includes(scope)) {
+        const exact = params.get('repo') === s.repo && (!params.has('quant') || params.get('quant') === s.quant);
+        const pins = params.getAll('pin');
+        if (exact && (scope !== 'compare' || (s.pins.length >= 2 && pins.length === s.pins.length))) {
+          cardDialog(scope);
+        } else {
+          openDialog('Check the model selection', '<p>This link could not be matched to the saved builds. Choose the files, then use <b>Share → Model card</b> to make a new table.</p>');
+        }
+      }
+      return;
+    }
     let choice;
     try {
       choice = HubLink.resolve(index,s,params.get('open'),GGUFInput);
@@ -825,11 +838,64 @@
       <input id="share-link" aria-label="Share link" readonly value="${esc(shareUrl())}">
       <div class="share-actions"><button class="primary" data-action="link">${icon('link')}Copy link</button>
       ${p || compare ? `<button class="outline" data-action="image">${icon('save')}Save PNG</button>` : ''}
-      <button class="outline" data-action="badge">${icon('copy')}Copy Markdown badge</button></div>
+      <button class="outline" data-action="card">Model card</button></div>
+      <p class="card-hint">Use <b>Model card</b> for a Markdown memory table or a badge.</p>
       ${p || compare ? '<canvas width="1200" height="630" id="card-image" aria-label="Preview of the exported memory estimate"></canvas>' : ''}
       <p>${link(space, 'Open the project on Hugging Face')}</p>`);
     if (compare) drawComparison();
     else if (p) drawCard(source, build, p);
+  }
+  function cardDialog(scope) {
+    const {source,build} = selection();
+    const count = source.variants.length;
+    const sizes = [
+      ['file', 'This build · ' + build.quant],
+      ...(s.pins.length > 1 ? [['compare', s.pins.length + ' compared builds']] : []),
+      ['repo', 'All ' + count + ' indexed build' + (count === 1 ? '' : 's') + ' in this repo']
+    ];
+    openDialog('Memory table for a model card', `
+      <label class="table-scope" for="card-scope">Include
+        <select id="card-scope">${sizes.map(([value,name]) =>
+          `<option value="${value}"${value === scope ? ' selected' : ''}>${esc(name)}</option>`).join('')}</select>
+      </label>
+      ${s.device === 'gpu' ? '<p class="notice">The grid uses CPU buffers in GPU mode. This table shows CPU RAM only.</p>' : ''}
+      <div id="card-output"></div>
+      <div class="card-links"><button class="text-btn" data-action="share">Back to share</button>
+        <button class="text-btn" data-action="badge">Copy Markdown badge</button></div>
+      <p class="card-hint">The badge links to your current setup, including your budget.</p>`);
+    const select = $('card-scope');
+    const renderTable = () => {
+      const t = MemoryCard.indexed(index,s,select.value);
+      const wide = t && (t.headers.length > 5 || t.rows.some(row => row.cells.some(cell => cell.length > 5)));
+      if (!t) {
+        $('card-output').innerHTML = '<p role="status">No memory plans are available for this selection. Try another build or device.</p>';
+        return;
+      }
+      $('card-output').innerHTML = `<div class="table-preview">
+        <p><b>${esc(t.title)}</b>${t.repo ? '<br>' + esc(t.repo) : ''}</p>
+        <div class="table-scroll${wide ? ' wide' : ''}" tabindex="0" role="region" aria-label="Memory table preview">
+          <table aria-label="${esc(t.title)}"><thead><tr>${t.headers.map(h => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead>
+          <tbody>${t.rows.map(row => `<tr><th scope="row"><a href="${esc(row.file)}" target="_blank" rel="noopener">${esc(row.label)}</a>${row.parts > 1 ? ' (' + row.parts + ' parts)' : ''}</th>
+          ${row.cells.map((cell,i) => `<td data-heading="${esc(t.headers[i+1])}">${esc(cell)}</td>`).join('')}</tr>`).join('')}</tbody></table>
+        </div><p>${esc(t.note)} ${link(t.url,'Change the settings in Which GGUF?')}</p>
+      </div>
+      <div class="share-actions"><button class="primary" id="copy-table">${icon('copy')}Copy Markdown</button>
+        <button class="outline" id="save-table">${icon('save')}Save .md</button></div>
+      <p class="card-hint" role="status">${t.rows.length === 1 ? 'One build' : t.rows.length + ' builds'} · File links use the checked revisions. The table leaves out your budget and search.</p>
+      <details class="table-source"><summary>Show Markdown</summary><textarea aria-label="Markdown source" id="card-markdown" readonly></textarea></details>`;
+      $('card-markdown').value = t.markdown;
+      $('copy-table').onclick = () => copy(t.markdown,'Memory table copied');
+      $('save-table').onclick = () => {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([t.markdown + '\n'], {type:'text/markdown;charset=utf-8'}));
+        a.download = 'gguf-memory.md';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href),1000);
+      };
+    };
+    select.onchange = renderTable;
+    renderTable();
+    select.focus({preventScroll:true});
   }
   function drawComparison() {
     const g = $('card-image').getContext('2d');
@@ -935,6 +1001,7 @@
       case 'copy-hf': copy(Fit.hfCheck(s), 'Check command copied'); break;
       case 'shortcut': shortcut(); break;
       case 'share': shareDialog(); break;
+      case 'card': cardDialog(s.pins.length >= 2 ? 'compare' : 'file'); break;
       case 'link': copy(shareUrl(), 'Setup link copied'); break;
       case 'badge': copy(Fit.badge(shareUrl()), 'Markdown badge copied'); break;
       case 'image': {

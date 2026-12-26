@@ -104,9 +104,11 @@ models:
 
 **Will this model fit on my computer?** [Open the picker](https://paulccg-which-gguf.static.hf.space/index.html), set your memory and context length, then search 2,185 GGUF builds or paste a Hugging Face model link. Select a cell to see the files, free memory and llama.cpp command.
 
-[Check a file](https://paulccg-which-gguf.static.hf.space/inspect.html) · [Check a Mac](https://paulccg-which-gguf.static.hf.space/mac/index.html) · [Split RAM and VRAM](https://paulccg-which-gguf.static.hf.space/moe/index.html) · [Try the offline kit](https://github.com/paul-cch/which-gguf/releases/download/gguf-browser-v1.9.0/which-gguf-offline.zip)
+[Check a file](https://paulccg-which-gguf.static.hf.space/inspect.html) · [Check a Mac](https://paulccg-which-gguf.static.hf.space/mac/index.html) · [Split RAM and VRAM](https://paulccg-which-gguf.static.hf.space/moe/index.html) · [Try the offline kit](https://github.com/paul-cch/which-gguf/releases/download/gguf-browser-v1.10.0/which-gguf-offline.zip)
 
-**Paste a file or a llama.cpp argument.** Try `-hf unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M` in the search box. Both parts together take 35.18 GB on disk. Choose **File sizes and hashes** to check 23,926 paths across 1,124 repositories. The [saved list](https://github.com/paul-cch/which-gguf/blob/gguf-browser-v1.9.0/GUIDE.md#paste-a-file-or-a-command) also covers files without a RAM estimate.
+**Paste a file or a llama.cpp argument.** Try `-hf unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M` in the search box. Both parts together take 35.18 GB on disk. Choose **File sizes and hashes** to check 23,926 paths across 1,124 repositories. The [saved list](https://github.com/paul-cch/which-gguf/blob/gguf-browser-v1.10.0/GUIDE.md#paste-a-file-or-a-command) also covers files without a RAM estimate.
+
+**Writing a model card?** [Make a memory table](https://paulccg-which-gguf.static.hf.space/#repo=unsloth/Qwen3.5-4B-GGUF&quant=Q4_K_M&ctx=32768&kv=f16&card=repo) for a single build, a comparison or the whole indexed repository. Each row links to the revision we checked. To use your own model, select it in the picker and choose **Share → Model card**.
 
 ## Compare CPU memory and answers
 
