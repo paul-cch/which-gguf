@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Long-Context KV-Cache Quantization Study (8K–64K) · Which GGUF?</title>
+<meta name="description" content="2,700 paired long-context evaluations across 4 flagship GGUF architectures testing F16, Q8, Q8/Q4, Q4/Q8, and Q4 KV caches on Blackwell CUDA.">
+<meta property="og:title" content="KV-Cache Quantization at 64K: Architecture Decides Everything">
+<meta property="og:description" content="2,700 paired long-context evaluations across Qwen3-Coder-30B, Gemma-4-26B, Qwen3.8-27B, and Qwen4-35B on llama.cpp CUDA.">
+<meta property="og:image" content="https://paul-cch.github.io/which-gguf/kv-long/kv-long-hero.png">
+<style>
+@font-face{font-family:Inter;src:url('../fonts/inter.woff2') format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:Plex;src:url('../fonts/plex.woff2') format('woff2');font-weight:400 700;font-display:swap}
+:root{--ink:#132e2b;--green:#006451;--forest:#103c37;--line:#d5dfd9;--page:#f4f6f1;--card:#ffffff;--muted:#4e625d;--mono:Plex,ui-monospace,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+a{color:var(--green);font-weight:600;text-underline-offset:3px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+header{border-bottom:1px solid var(--line);padding:16px 0}
+header .wrap{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.brand{text-decoration:none;color:var(--ink);font-weight:750;font-size:20px;letter-spacing:-.04em}
+nav{display:flex;gap:20px;font-size:14px}
+nav a{text-decoration:none}
+nav a:hover{text-decoration:underline}
+main{padding:34px 0 64px}
+.kicker{font:600 12px/1.2 var(--mono);text-transform:uppercase;letter-spacing:.1em;color:var(--green)}
+h1{font-size:clamp(30px,4vw,46px);line-height:1.08;letter-spacing:-.045em;margin:10px 0 14px}
+.lead{font-size:18px;color:#35504a;max-width:74ch;margin:0 0 24px}
+.hero-img{width:100%;height:auto;border-radius:14px;border:1px solid #c5d4cc;box-shadow:0 8px 28px rgba(13,41,37,.12);display:block;margin:0 0 28px}
+.grid-4{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:0 0 32px}
+.stat-card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.stat-card .num{font:750 26px/1.1 Inter,sans-serif;color:var(--forest);letter-spacing:-.03em}
+.stat-card .lbl{font-size:13px;color:var(--muted);margin-top:4px}
+h2{font-size:24px;letter-spacing:-.03em;margin:36px 0 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:16px 0}
+.filters{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 14px;align-items:center}
+.filters select{font:500 14px Inter,sans-serif;padding:7px 12px;border-radius:9px;border:1px solid #b5c6be;background:#fff;color:var(--ink)}
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:#fff}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{padding:9px 11px;border-bottom:1px solid #e6eee9;text-align:left;white-space:nowrap}
+th{background:#eef4f0;font:650 12px/1.2 var(--mono);text-transform:uppercase;letter-spacing:.04em;color:#35504a}
+tr.sig-drop td{background:#fff5f3}
+code{font:500 12.5px var(--mono);background:#edf3ef;padding:2px 6px;border-radius:5px}
+small{color:var(--muted)}
+ul{padding-left:20px}
+li{margin:6px 0}
+footer{border-top:1px solid var(--line);padding:24px 0;font-size:13.5px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="brand" href="../">Which GGUF?</a>
+    <nav>
+      <a href="../">Memory Calculator</a>
+      <a href="../inspect.html">Inspect GGUF</a>
+      <a href="https://github.com/paul-cch/which-gguf">GitHub</a>
+      <a href="results_all.jsonl.gz">Download Raw Data (.jsonl.gz)</a>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+  <div class="kicker">Empirical Benchmark · December 2026</div>
+  <h1>KV-Cache Quantization at 64K: Architecture Decides Everything</h1>
+  <p class="lead">
+    We ran <strong>2,700 paired long-context evaluations</strong> across four flagship GGUF architectures
+    (<code>Qwen3-Coder-30B-A3B</code>, <code>Gemma-4-26B-A4B</code>, <code>Qwen3.8-27B</code>, and <code>Qwen4-35B-A3B</code>)
+    at 8K, 32K, and 64K context using <code>llama.cpp b13721</code> with CUDA Flash Attention on an RTX PRO 6000 Blackwell (96 GB).
+  </p>
+
+  <img class="hero-img" src="kv-long-hero.png" alt="Summary chart of 64K KV-cache quantization accuracy, VRAM savings, and decode speed penalty across 4 architectures">
+
+  <div class="grid-4">
+    <div class="stat-card">
+      <div class="num">91.1% vs 91.7%</div>
+      <div class="lbl">Pooled 64K accuracy for <code>Q8/Q8</code> vs <code>F16</code> (n=180, McNemar p=1.00 — lossless)</div>
+    </div>
+    <div class="stat-card">
+      <div class="num">+17.8 pp (p=0.0078)</div>
+      <div class="lbl"><code>Q8 K / Q4 V</code> over <code>Q4 K / Q8 V</code> on pure-GQA Qwen3-Coder at 64K (same VRAM)</div>
+    </div>
+    <div class="stat-card">
+      <div class="num">−13.3 pp / 0.91 GiB</div>
+      <div class="lbl">Gemma-4-26B <code>Q4/Q4</code> loss at 64K (p=0.031) for less than 1 GiB saved</div>
+    </div>
+    <div class="stat-card">
+      <div class="num">−74% decode speed</div>
+      <div class="lbl">Hidden CUDA FA tax: Qwen3-Coder 64K decode fell 122.7 → 31.5 t/s on <code>Q4/Q4</code></div>
+    </div>
+  </div>
+
+  <h2>Practical recommendations by architecture</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Architecture (Model Tested)</th><th>64K VRAM Saved (Q8 / Q4)</th><th>Recommended Default</th><th>Avoid</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Pure full GQA</strong> (Qwen3-Coder-30B-A3B)</td>
+          <td>2.73 GiB / 4.23 GiB</td>
+          <td><code>-ctk q8_0 -ctv q8_0</code> (or <code>-ctk q8_0 -ctv q4_0</code> to save 3.48 GiB safely)</td>
+          <td><code>-ctk q4_0</code> (crashes accuracy −11 to −18 pp and slows decode up to 3.9×)</td>
+        </tr>
+        <tr>
+          <td><strong>Sliding-window + global</strong> (Gemma-4-26B-A4B)</td>
+          <td>0.53 GiB / 0.91 GiB</td>
+          <td><code>f16</code> or <code>-ctk q8_0 -ctv q8_0</code> (lossless at 64K)</td>
+          <td><code>q4_0</code> KV (saves &lt;1 GiB while losing −13.3 pp and −34% decode speed)</td>
+        </tr>
+        <tr>
+          <td><strong>Hybrid DeltaNet + full</strong> (Qwen3.8-27B)</td>
+          <td>1.63 GiB / 2.63 GiB</td>
+          <td><code>-ctk q8_0 -ctv q8_0</code> (100% accuracy, only −4.5% decode penalty)</td>
+          <td><code>q4_0/q4_0</code> unless truly VRAM-bound (−41.6% decode penalty)</td>
+        </tr>
+        <tr>
+          <td><strong>Hybrid MoE + Engram</strong> (Qwen4-35B-A3B)</td>
+          <td>0.58 GiB / 0.97 GiB</td>
+          <td><code>f16</code> or <code>-ctk q8_0 -ctv q8_0</code> (−0.2% decode penalty)</td>
+          <td><code>q4_0</code> rarely worth it (&lt;1 GiB saved at 64K)</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Full paired results (2,700 balanced evaluations across 8K, 32K, 64K)</h2>
+  <div class="filters">
+    <label>Model:
+      <select id="f-model">
+        <option value="all">All 4 models</option>
+        <option value="qwen3-coder-30b">Qwen3-Coder-30B-A3B</option>
+        <option value="gemma4-26b">Gemma-4-26B-A4B</option>
+        <option value="qwen38-27b">Qwen3.8-27B</option>
+        <option value="qwen4-35b">Qwen4-35B-A3B</option>
+      </select>
+    </label>
+    <label>Context:
+      <select id="f-ctx">
+        <option value="65536" selected>64K (primary)</option>
+        <option value="32768">32K</option>
+        <option value="8192">8K</option>
+        <option value="all">All lengths</option>
+      </select>
+    </label>
+  </div>
+  <div class="table-wrap">
+    <table id="main-tbl">
+      <thead>
+        <tr>
+          <th>Model</th><th>Ctx</th><th>KV Cache</th><th>Accuracy</th><th>Δ vs F16</th>
+          <th>Paired (+/−)</th><th>McNemar p</th><th>Peak VRAM</th><th>Decode</th><th>Prefill</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr data-model="qwen3-coder-30b" data-ctx="8192" class=""><td><strong>Qwen3-Coder-30B-A3B</strong></td><td>8K</td><td><code>F16 / F16</code></td><td><strong>93.3%</strong> <small>(42/45)</small></td><td>+0.0 pp</td><td>+0 / −0</td><td>—</td><td>19,079 MiB <small>(+0.00 GiB)</small></td><td>229.2 t/s <small>(+0.0%)</small></td><td>12800 t/s</td></tr><tr data-model="qwen3-coder-30b" data-ctx="8192" class=""><td><strong>Qwen3-Coder-30B-A3B</strong></td><td>8K</td><td><code>Q8 / Q8</code></td><td><strong>91.1%</strong> <small>(41/45)</small></td><td>-2.2 pp</td><td>+0 / −1</td><td>1.0000</td><td>18,729 MiB <small>(+0.34 GiB)</small></td><td>209.2 t/s <small>(-8.7%)</small></td><td>12110 t/s</td></tr><tr data-model="qwen3-coder-30b" data-ctx="8192" class=""><td><strong>Qwen3-Coder-30B-A3B</strong></td><td>8K</td><td><code>Q8 K / Q4 V</code></td><td><strong>93.3%</strong> <small>(42/45)</small></td><td>+0.0 pp</td><td>+2 / −2</td><td>1.0000</td><td>18,633 MiB <small>(+0.44 GiB)</small></td><td>187.7 t/s <small>(-18.1%)</small></td><td>12165 t/s</td></tr><tr data-model="qwen3-coder-30b" data-ctx="8192" class=""><td><strong>Qwen3-Coder-30B-A3B</strong></td><td>8K</td><td><code>Q4 K / Q8 V</code></td><td><strong>93.3%</strong> <small>(42/45)</small></td><td>+0.0 pp</td><td>+2 / −2</td><td>1.0000</td><td>18,633 MiB <small>(+0.44 GiB)</small></td><td>186.6 t/s <small>(-18.6%)</small></td><td>12127 t/s</td></tr><tr data-model="qwen3-coder-30b" data-ctx="8192" class=""><td><strong>Qwen3-Coder-30B-A3B</strong></td><td>8K</td><td><code>Q4 / Q4</code></td><td><strong>84.4%</strong> <small>(38/45)</small></td><td>-8.9 pp</td><td>+2 / −6</td><td>0.2891</td><td>18,537 MiB <small>(+0.53 GiB)</small></td><td>129.8 t/s <small>(-43.4%)</small></td><td>12160 t/s</td></tr><tr data-model="qwen3-coder-30b" data-ctx="32768" class=""><td><strong>Qwen3-Coder-30B-A3B</strong></td><td>32K</td><td><code>F16 / F16</code></td><td><strong>84.4%</strong> <small>(38/45)</small></td><td>+0.0 pp</td><td>+0 / −0</td><td>—</td><td>21,407 MiB <small>(+0.00 GiB)</small></td><td>176.0 t/s <small>(+0.0%)</small></td><td>9256 t/s</td></tr><tr data-model="qwen3-coder-30b" data-ctx="32768" class=""><td><strong>Qwen3-Coder-30B-A3B</strong></td><td>32K</td><td><code>Q8 / Q8</code></td><td><strong>86.7%</strong> <small>(39/45)</small></td><td>+2.2 pp</td><td>+3 / −2</td><td>1.0000</td><td>19,985 MiB <small>(+1.39 GiB)</small></td><td>133.5 t/s <small>(-24.1%)</small></td><td>8746 t/s</td></tr><tr data-model="qwen3-coder-30b" data-ctx="32768" class=""><td><strong>Qwen3-Coder-30B-A3B</strong></td><td>32K</td><td><code>Q8 K / Q4 V</code></td><td><strong>82.2%</strong> <small>(37/45)</small></td><td>-2.2 pp</td><td>+3 / −4</td><td>1.0000</td><td>19,601 MiB <small>(+1.76 GiB)</small></td><td>103.4 t/s <small>(-41.3%)</small></td><td>8789 t/s</td></tr><tr data-model="qwen3-coder-30b" data-ctx="32768" class=""><td><strong>Qwen3-Coder-30B-A3B</strong></td><td>32K</td><td><code>Q4 K / Q8 V</code></td><td><strong>77.8%</strong> <small>(35/45)</small></td><td>-6.7 pp</td><td>+3 / −6</td><td>0.5078</td><td>19,601 MiB <small>(+1.76 GiB)</small></td><td>102.5 t/s <small>(-41.8%)</small></td><td>8754 t/s</td></tr><tr data-model="qwen3-coder-30b" data-ctx="32768" class=""><td><strong>Qwen3-Coder-30B-A3B</strong></td><td>32K</td><td><code>Q4 / Q4</code></td><td><strong>82.2%</strong> <small>(37/45)</small></td><td>-2.2 pp</td><td>+3 / −4</td><td>1.0000</td><td>19,217 MiB <small>(+2.14 GiB)</small></td><td>56.6 t/s <small>(-67.8%)</small></td><td>8783 t/s</td></tr><tr data-model="qwen3-coder-30b" data-ctx="65536" class=""><td><strong>Qwen3-Coder-30B-A3B</strong></td><td>64K</td><td><code>F16 / F16</code></td><td><strong>75.6%</strong> <small>(34/45)</small></td><td>+0.0 pp</td><td>+0 / −0</td><td>—</td><td>24,511 MiB <small>(+0.00 GiB)</small></td><td>122.7 t/s <small>(+0.0%)</small></td><td>6639 t/s</td></tr><tr data-model="qwen3-coder-30b" data-ctx="65536" class=""><td><strong>Qwen3-Coder-30B-A3B</strong></td><td>64K</td><td><code>Q8 / Q8</code></td><td><strong>77.8%</strong> <small>(35/45)</small></td><td>+2.2 pp</td><td>+1 / −0</td><td>1.0000</td><td>21,713 MiB <small>(+2.73 GiB)</small></td><td>89.6 t/s <small>(-26.9%)</small></td><td>6287 t/s</td></tr><tr data-model="qwen3-coder-30b" data-ctx="65536" class=""><td><strong>Qwen3-Coder-30B-A3B</strong></td><td>64K</td><td><code>Q8 K / Q4 V</code></td><td><strong>82.2%</strong> <small>(37/45)</small></td><td>+6.7 pp</td><td>+4 / −1</td><td>0.3750</td><td>20,945 MiB <small>(+3.48 GiB)</small></td><td>62.4 t/s <small>(-49.1%)</small></td><td>6308 t/s</td></tr><tr data-model="qwen3-coder-30b" data-ctx="65536" class=""><td><strong>Qwen3-Coder-30B-A3B</strong></td><td>64K</td><td><code>Q4 K / Q8 V</code></td><td><strong>64.4%</strong> <small>(29/45)</small></td><td>-11.1 pp</td><td>+1 / −6</td><td>0.1250</td><td>20,945 MiB <small>(+3.48 GiB)</small></td><td>59.5 t/s <small>(-51.5%)</small></td><td>6274 t/s</td></tr><tr data-model="qwen3-coder-30b" data-ctx="65536" class="sig-drop"><td><strong>Qwen3-Coder-30B-A3B</strong></td><td>64K</td><td><code>Q4 / Q4</code></td><td><strong>57.8%</strong> <small>(26/45)</small></td><td>-17.8 pp</td><td>+1 / −9</td><td>0.0215 ★</td><td>20,177 MiB <small>(+4.23 GiB)</small></td><td>31.5 t/s <small>(-74.3%)</small></td><td>6298 t/s</td></tr><tr data-model="gemma4-26b" data-ctx="8192" class=""><td><strong>Gemma-4-26B-A4B</strong></td><td>8K</td><td><code>F16 / F16</code></td><td><strong>100.0%</strong> <small>(45/45)</small></td><td>+0.0 pp</td><td>+0 / −0</td><td>—</td><td>17,453 MiB <small>(+0.00 GiB)</small></td><td>200.8 t/s <small>(+0.0%)</small></td><td>10481 t/s</td></tr><tr data-model="gemma4-26b" data-ctx="8192" class=""><td><strong>Gemma-4-26B-A4B</strong></td><td>8K</td><td><code>Q8 / Q8</code></td><td><strong>97.8%</strong> <small>(44/45)</small></td><td>-2.2 pp</td><td>+0 / −1</td><td>1.0000</td><td>17,255 MiB <small>(+0.19 GiB)</small></td><td>178.3 t/s <small>(-11.2%)</small></td><td>11161 t/s</td></tr><tr data-model="gemma4-26b" data-ctx="8192" class=""><td><strong>Gemma-4-26B-A4B</strong></td><td>8K</td><td><code>Q8 K / Q4 V</code></td><td><strong>100.0%</strong> <small>(45/45)</small></td><td>+0.0 pp</td><td>+0 / −0</td><td>1.0000</td><td>17,197 MiB <small>(+0.25 GiB)</small></td><td>173.1 t/s <small>(-13.8%)</small></td><td>11510 t/s</td></tr><tr data-model="gemma4-26b" data-ctx="8192" class=""><td><strong>Gemma-4-26B-A4B</strong></td><td>8K</td><td><code>Q4 K / Q8 V</code></td><td><strong>100.0%</strong> <small>(45/45)</small></td><td>+0.0 pp</td><td>+0 / −0</td><td>1.0000</td><td>17,197 MiB <small>(+0.25 GiB)</small></td><td>172.5 t/s <small>(-14.1%)</small></td><td>11513 t/s</td></tr><tr data-model="gemma4-26b" data-ctx="8192" class=""><td><strong>Gemma-4-26B-A4B</strong></td><td>8K</td><td><code>Q4 / Q4</code></td><td><strong>100.0%</strong> <small>(45/45)</small></td><td>+0.0 pp</td><td>+0 / −0</td><td>1.0000</td><td>17,141 MiB <small>(+0.30 GiB)</small></td><td>148.2 t/s <small>(-26.2%)</small></td><td>11808 t/s</td></tr><tr data-model="gemma4-26b" data-ctx="32768" class=""><td><strong>Gemma-4-26B-A4B</strong></td><td>32K</td><td><code>F16 / F16</code></td><td><strong>88.9%</strong> <small>(40/45)</small></td><td>+0.0 pp</td><td>+0 / −0</td><td>—</td><td>17,955 MiB <small>(+0.00 GiB)</small></td><td>185.9 t/s <small>(+0.0%)</small></td><td>11274 t/s</td></tr><tr data-model="gemma4-26b" data-ctx="32768" class=""><td><strong>Gemma-4-26B-A4B</strong></td><td>32K</td><td><code>Q8 / Q8</code></td><td><strong>93.3%</strong> <small>(42/45)</small></td><td>+4.4 pp</td><td>+2 / −0</td><td>0.5000</td><td>17,587 MiB <small>(+0.36 GiB)</small></td><td>157.4 t/s <small>(-15.3%)</small></td><td>11003 t/s</td></tr><tr data-model="gemma4-26b" data-ctx="32768" class=""><td><strong>Gemma-4-26B-A4B</strong></td><td>32K</td><td><code>Q8 K / Q4 V</code></td><td><strong>91.1%</strong> <small>(41/45)</small></td><td>+2.2 pp</td><td>+3 / −2</td><td>1.0000</td><td>17,469 MiB <small>(+0.47 GiB)</small></td><td>154.3 t/s <small>(-17.0%)</small></td><td>11094 t/s</td></tr><tr data-model="gemma4-26b" data-ctx="32768" class=""><td><strong>Gemma-4-26B-A4B</strong></td><td>32K</td><td><code>Q4 K / Q8 V</code></td><td><strong>88.9%</strong> <small>(40/45)</small></td><td>+0.0 pp</td><td>+2 / −2</td><td>1.0000</td><td>17,469 MiB <small>(+0.47 GiB)</small></td><td>150.5 t/s <small>(-19.1%)</small></td><td>11082 t/s</td></tr><tr data-model="gemma4-26b" data-ctx="32768" class=""><td><strong>Gemma-4-26B-A4B</strong></td><td>32K</td><td><code>Q4 / Q4</code></td><td><strong>93.3%</strong> <small>(42/45)</small></td><td>+4.4 pp</td><td>+2 / −0</td><td>0.5000</td><td>17,355 MiB <small>(+0.59 GiB)</small></td><td>132.4 t/s <small>(-28.8%)</small></td><td>11225 t/s</td></tr><tr data-model="gemma4-26b" data-ctx="65536" class=""><td><strong>Gemma-4-26B-A4B</strong></td><td>64K</td><td><code>F16 / F16</code></td><td><strong>93.3%</strong> <small>(42/45)</small></td><td>+0.0 pp</td><td>+0 / −0</td><td>—</td><td>18,629 MiB <small>(+0.00 GiB)</small></td><td>170.1 t/s <small>(+0.0%)</small></td><td>9515 t/s</td></tr><tr data-model="gemma4-26b" data-ctx="65536" class=""><td><strong>Gemma-4-26B-A4B</strong></td><td>64K</td><td><code>Q8 / Q8</code></td><td><strong>93.3%</strong> <small>(42/45)</small></td><td>+0.0 pp</td><td>+0 / −0</td><td>1.0000</td><td>18,089 MiB <small>(+0.53 GiB)</small></td><td>130.8 t/s <small>(-23.1%)</small></td><td>9205 t/s</td></tr><tr data-model="gemma4-26b" data-ctx="65536" class=""><td><strong>Gemma-4-26B-A4B</strong></td><td>64K</td><td><code>Q8 K / Q4 V</code></td><td><strong>86.7%</strong> <small>(39/45)</small></td><td>-6.7 pp</td><td>+0 / −3</td><td>0.2500</td><td>17,891 MiB <small>(+0.72 GiB)</small></td><td>129.5 t/s <small>(-23.8%)</small></td><td>9254 t/s</td></tr><tr data-model="gemma4-26b" data-ctx="65536" class=""><td><strong>Gemma-4-26B-A4B</strong></td><td>64K</td><td><code>Q4 K / Q8 V</code></td><td><strong>88.9%</strong> <small>(40/45)</small></td><td>-4.4 pp</td><td>+0 / −2</td><td>0.5000</td><td>17,891 MiB <small>(+0.72 GiB)</small></td><td>125.4 t/s <small>(-26.3%)</small></td><td>9216 t/s</td></tr><tr data-model="gemma4-26b" data-ctx="65536" class="sig-drop"><td><strong>Gemma-4-26B-A4B</strong></td><td>64K</td><td><code>Q4 / Q4</code></td><td><strong>80.0%</strong> <small>(36/45)</small></td><td>-13.3 pp</td><td>+0 / −6</td><td>0.0312 ★</td><td>17,695 MiB <small>(+0.91 GiB)</small></td><td>112.5 t/s <small>(-33.9%)</small></td><td>9291 t/s</td></tr><tr data-model="qwen38-27b" data-ctx="8192" class=""><td><strong>Qwen3.8-27B</strong></td><td>8K</td><td><code>F16 / F16</code></td><td><strong>100.0%</strong> <small>(45/45)</small></td><td>+0.0 pp</td><td>+0 / −0</td><td>—</td><td>16,203 MiB <small>(+0.00 GiB)</small></td><td>73.9 t/s <small>(+0.0%)</small></td><td>4303 t/s</td></tr><tr data-model="qwen38-27b" data-ctx="8192" class=""><td><strong>Qwen3.8-27B</strong></td><td>8K</td><td><code>Q8 / Q8</code></td><td><strong>100.0%</strong> <small>(45/45)</small></td><td>+0.0 pp</td><td>+0 / −0</td><td>1.0000</td><td>15,991 MiB <small>(+0.21 GiB)</small></td><td>73.2 t/s <small>(-1.0%)</small></td><td>4231 t/s</td></tr><tr data-model="qwen38-27b" data-ctx="8192" class=""><td><strong>Qwen3.8-27B</strong></td><td>8K</td><td><code>Q8 K / Q4 V</code></td><td><strong>100.0%</strong> <small>(45/45)</small></td><td>+0.0 pp</td><td>+0 / −0</td><td>1.0000</td><td>15,927 MiB <small>(+0.27 GiB)</small></td><td>69.9 t/s <small>(-5.4%)</small></td><td>4253 t/s</td></tr><tr data-model="qwen38-27b" data-ctx="8192" class=""><td><strong>Qwen3.8-27B</strong></td><td>8K</td><td><code>Q4 K / Q8 V</code></td><td><strong>100.0%</strong> <small>(45/45)</small></td><td>+0.0 pp</td><td>+0 / −0</td><td>1.0000</td><td>15,927 MiB <small>(+0.27 GiB)</small></td><td>69.8 t/s <small>(-5.6%)</small></td><td>4199 t/s</td></tr><tr data-model="qwen38-27b" data-ctx="8192" class=""><td><strong>Qwen3.8-27B</strong></td><td>8K</td><td><code>Q4 / Q4</code></td><td><strong>97.8%</strong> <small>(44/45)</small></td><td>-2.2 pp</td><td>+0 / −1</td><td>1.0000</td><td>15,863 MiB <small>(+0.33 GiB)</small></td><td>66.3 t/s <small>(-10.3%)</small></td><td>4226 t/s</td></tr><tr data-model="qwen38-27b" data-ctx="32768" class=""><td><strong>Qwen3.8-27B</strong></td><td>32K</td><td><code>F16 / F16</code></td><td><strong>100.0%</strong> <small>(45/45)</small></td><td>+0.0 pp</td><td>+0 / −0</td><td>—</td><td>17,763 MiB <small>(+0.00 GiB)</small></td><td>68.5 t/s <small>(+0.0%)</small></td><td>4170 t/s</td></tr><tr data-model="qwen38-27b" data-ctx="32768" class=""><td><strong>Qwen3.8-27B</strong></td><td>32K</td><td><code>Q8 / Q8</code></td><td><strong>100.0%</strong> <small>(45/45)</small></td><td>+0.0 pp</td><td>+0 / −0</td><td>1.0000</td><td>16,925 MiB <small>(+0.82 GiB)</small></td><td>67.0 t/s <small>(-2.2%)</small></td><td>4098 t/s</td></tr><tr data-model="qwen38-27b" data-ctx="32768" class=""><td><strong>Qwen3.8-27B</strong></td><td>32K</td><td><code>Q8 K / Q4 V</code></td><td><strong>100.0%</strong> <small>(45/45)</small></td><td>+0.0 pp</td><td>+0 / −0</td><td>1.0000</td><td>16,669 MiB <small>(+1.07 GiB)</small></td><td>59.2 t/s <small>(-13.6%)</small></td><td>4083 t/s</td></tr><tr data-model="qwen38-27b" data-ctx="32768" class=""><td><strong>Qwen3.8-27B</strong></td><td>32K</td><td><code>Q4 K / Q8 V</code></td><td><strong>100.0%</strong> <small>(45/45)</small></td><td>+0.0 pp</td><td>+0 / −0</td><td>1.0000</td><td>16,669 MiB <small>(+1.07 GiB)</small></td><td>57.7 t/s <small>(-15.8%)</small></td><td>4082 t/s</td></tr><tr data-model="qwen38-27b" data-ctx="32768" class=""><td><strong>Qwen3.8-27B</strong></td><td>32K</td><td><code>Q4 / Q4</code></td><td><strong>100.0%</strong> <small>(45/45)</small></td><td>+0.0 pp</td><td>+0 / −0</td><td>1.0000</td><td>16,413 MiB <small>(+1.32 GiB)</small></td><td>49.4 t/s <small>(-27.9%)</small></td><td>4090 t/s</td></tr><tr data-model="qwen38-27b" data-ctx="65536" class=""><td><strong>Qwen3.8-27B</strong></td><td>64K</td><td><code>F16 / F16</code></td><td><strong>100.0%</strong> <small>(45/45)</small></td><td>+0.0 pp</td><td>+0 / −0</td><td>—</td><td>19,845 MiB <small>(+0.00 GiB)</small></td><td>62.3 t/s <small>(+0.0%)</small></td><td>3757 t/s</td></tr><tr data-model="qwen38-27b" data-ctx="65536" class=""><td><strong>Qwen3.8-27B</strong></td><td>64K</td><td><code>Q8 / Q8</code></td><td><strong>100.0%</strong> <small>(45/45)</small></td><td>+0.0 pp</td><td>+0 / −0</td><td>1.0000</td><td>18,177 MiB <small>(+1.63 GiB)</small></td><td>59.5 t/s <small>(-4.5%)</small></td><td>3678 t/s</td></tr><tr data-model="qwen38-27b" data-ctx="65536" class=""><td><strong>Qwen3.8-27B</strong></td><td>64K</td><td><code>Q8 K / Q4 V</code></td><td><strong>100.0%</strong> <small>(45/45)</small></td><td>+0.0 pp</td><td>+0 / −0</td><td>1.0000</td><td>17,665 MiB <small>(+2.13 GiB)</small></td><td>48.9 t/s <small>(-21.5%)</small></td><td>3681 t/s</td></tr><tr data-model="qwen38-27b" data-ctx="65536" class=""><td><strong>Qwen3.8-27B</strong></td><td>64K</td><td><code>Q4 K / Q8 V</code></td><td><strong>100.0%</strong> <small>(45/45)</small></td><td>+0.0 pp</td><td>+0 / −0</td><td>1.0000</td><td>17,665 MiB <small>(+2.13 GiB)</small></td><td>46.8 t/s <small>(-24.8%)</small></td><td>3668 t/s</td></tr><tr data-model="qwen38-27b" data-ctx="65536" class=""><td><strong>Qwen3.8-27B</strong></td><td>64K</td><td><code>Q4 / Q4</code></td><td><strong>100.0%</strong> <small>(45/45)</small></td><td>+0.0 pp</td><td>+0 / −0</td><td>1.0000</td><td>17,153 MiB <small>(+2.63 GiB)</small></td><td>36.4 t/s <small>(-41.6%)</small></td><td>3676 t/s</td></tr><tr data-model="qwen4-35b" data-ctx="8192" class=""><td><strong>Qwen4-35B-A3B</strong></td><td>8K</td><td><code>F16 / F16</code></td><td><strong>100.0%</strong> <small>(45/45)</small></td><td>+0.0 pp</td><td>+0 / −0</td><td>—</td><td>22,737 MiB <small>(+0.00 GiB)</small></td><td>165.4 t/s <small>(+0.0%)</small></td><td>8836 t/s</td></tr><tr data-model="qwen4-35b" data-ctx="8192" class=""><td><strong>Qwen4-35B-A3B</strong></td><td>8K</td><td><code>Q8 / Q8</code></td><td><strong>100.0%</strong> <small>(45/45)</small></td><td>+0.0 pp</td><td>+0 / −0</td><td>1.0000</td><td>22,653 MiB <small>(+0.08 GiB)</small></td><td>163.6 t/s <small>(-1.1%)</small></td><td>8804 t/s</td></tr><tr data-model="qwen4-35b" data-ctx="8192" class=""><td><strong>Qwen4-35B-A3B</strong></td><td>8K</td><td><code>Q8 K / Q4 V</code></td><td><strong>100.0%</strong> <small>(45/45)</small></td><td>+0.0 pp</td><td>+0 / −0</td><td>1.0000</td><td>22,633 MiB <small>(+0.10 GiB)</small></td><td>157.9 t/s <small>(-4.5%)</small></td><td>8799 t/s</td></tr><tr data-model="qwen4-35b" data-ctx="8192" class=""><td><strong>Qwen4-35B-A3B</strong></td><td>8K</td><td><code>Q4 K / Q8 V</code></td><td><strong>100.0%</strong> <small>(45/45)</small></td><td>+0.0 pp</td><td>+0 / −0</td><td>1.0000</td><td>22,623 MiB <small>(+0.11 GiB)</small></td><td>159.3 t/s <small>(-3.7%)</small></td><td>8872 t/s</td></tr><tr data-model="qwen4-35b" data-ctx="8192" class=""><td><strong>Qwen4-35B-A3B</strong></td><td>8K</td><td><code>Q4 / Q4</code></td><td><strong>100.0%</strong> <small>(45/45)</small></td><td>+0.0 pp</td><td>+0 / −0</td><td>1.0000</td><td>22,603 MiB <small>(+0.13 GiB)</small></td><td>151.5 t/s <small>(-8.4%)</small></td><td>8818 t/s</td></tr><tr data-model="qwen4-35b" data-ctx="32768" class=""><td><strong>Qwen4-35B-A3B</strong></td><td>32K</td><td><code>F16 / F16</code></td><td><strong>100.0%</strong> <small>(45/45)</small></td><td>+0.0 pp</td><td>+0 / −0</td><td>—</td><td>23,341 MiB <small>(+0.00 GiB)</small></td><td>164.2 t/s <small>(+0.0%)</small></td><td>9535 t/s</td></tr><tr data-model="qwen4-35b" data-ctx="32768" class=""><td><strong>Qwen4-35B-A3B</strong></td><td>32K</td><td><code>Q8 / Q8</code></td><td><strong>100.0%</strong> <small>(45/45)</small></td><td>+0.0 pp</td><td>+0 / −0</td><td>1.0000</td><td>23,033 MiB <small>(+0.30 GiB)</small></td><td>161.2 t/s <small>(-1.8%)</small></td><td>9378 t/s</td></tr><tr data-model="qwen4-35b" data-ctx="32768" class=""><td><strong>Qwen4-35B-A3B</strong></td><td>32K</td><td><code>Q8 K / Q4 V</code></td><td><strong>100.0%</strong> <small>(45/45)</small></td><td>+0.0 pp</td><td>+0 / −0</td><td>1.0000</td><td>22,953 MiB <small>(+0.38 GiB)</small></td><td>148.8 t/s <small>(-9.4%)</small></td><td>9429 t/s</td></tr><tr data-model="qwen4-35b" data-ctx="32768" class=""><td><strong>Qwen4-35B-A3B</strong></td><td>32K</td><td><code>Q4 K / Q8 V</code></td><td><strong>97.8%</strong> <small>(44/45)</small></td><td>-2.2 pp</td><td>+0 / −1</td><td>1.0000</td><td>22,913 MiB <small>(+0.42 GiB)</small></td><td>147.9 t/s <small>(-9.9%)</small></td><td>9460 t/s</td></tr><tr data-model="qwen4-35b" data-ctx="32768" class=""><td><strong>Qwen4-35B-A3B</strong></td><td>32K</td><td><code>Q4 / Q4</code></td><td><strong>100.0%</strong> <small>(45/45)</small></td><td>+0.0 pp</td><td>+0 / −0</td><td>1.0000</td><td>22,833 MiB <small>(+0.50 GiB)</small></td><td>150.2 t/s <small>(-8.6%)</small></td><td>9486 t/s</td></tr><tr data-model="qwen4-35b" data-ctx="65536" class=""><td><strong>Qwen4-35B-A3B</strong></td><td>64K</td><td><code>F16 / F16</code></td><td><strong>97.8%</strong> <small>(44/45)</small></td><td>+0.0 pp</td><td>+0 / −0</td><td>—</td><td>24,153 MiB <small>(+0.00 GiB)</small></td><td>156.0 t/s <small>(+0.0%)</small></td><td>9426 t/s</td></tr><tr data-model="qwen4-35b" data-ctx="65536" class=""><td><strong>Qwen4-35B-A3B</strong></td><td>64K</td><td><code>Q8 / Q8</code></td><td><strong>93.3%</strong> <small>(42/45)</small></td><td>-4.4 pp</td><td>+0 / −2</td><td>0.5000</td><td>23,557 MiB <small>(+0.58 GiB)</small></td><td>155.7 t/s <small>(-0.2%)</small></td><td>9252 t/s</td></tr><tr data-model="qwen4-35b" data-ctx="65536" class=""><td><strong>Qwen4-35B-A3B</strong></td><td>64K</td><td><code>Q8 K / Q4 V</code></td><td><strong>93.3%</strong> <small>(42/45)</small></td><td>-4.4 pp</td><td>+1 / −3</td><td>0.6250</td><td>23,397 MiB <small>(+0.74 GiB)</small></td><td>137.4 t/s <small>(-11.9%)</small></td><td>9265 t/s</td></tr><tr data-model="qwen4-35b" data-ctx="65536" class=""><td><strong>Qwen4-35B-A3B</strong></td><td>64K</td><td><code>Q4 K / Q8 V</code></td><td><strong>91.1%</strong> <small>(41/45)</small></td><td>-6.7 pp</td><td>+1 / −4</td><td>0.3750</td><td>23,317 MiB <small>(+0.82 GiB)</small></td><td>136.1 t/s <small>(-12.7%)</small></td><td>9198 t/s</td></tr><tr data-model="qwen4-35b" data-ctx="65536" class=""><td><strong>Qwen4-35B-A3B</strong></td><td>64K</td><td><code>Q4 / Q4</code></td><td><strong>95.6%</strong> <small>(43/45)</small></td><td>-2.2 pp</td><td>+1 / −2</td><td>1.0000</td><td>23,157 MiB <small>(+0.97 GiB)</small></td><td>144.0 t/s <small>(-7.7%)</small></td><td>9226 t/s</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Task breakdown at 64K (15 items per task)</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Model</th><th>Task</th><th>F16/F16</th><th>Q8/Q8</th><th>Q8 K/Q4 V</th><th>Q4 K/Q8 V</th><th>Q4/Q4</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Qwen3-Coder-30B-A3B</strong></td><td>Multi-Key NIAH (3 near-collision keys)</td><td>15/15 <small>(100%)</small></td><td>15/15 <small>(100%)</small></td><td>15/15 <small>(100%)</small></td><td>14/15 <small>(93%)</small></td><td>15/15 <small>(100%)</small></td></tr><tr><td><strong>Qwen3-Coder-30B-A3B</strong></td><td>4-Hop Variable Tracking</td><td>14/15 <small>(93%)</small></td><td>14/15 <small>(93%)</small></td><td>15/15 <small>(100%)</small></td><td>13/15 <small>(87%)</small></td><td>10/15 <small>(67%)</small></td></tr><tr><td><strong>Qwen3-Coder-30B-A3B</strong></td><td>3-Fact Scattered Aggregation</td><td>5/15 <small>(33%)</small></td><td>6/15 <small>(40%)</small></td><td>7/15 <small>(47%)</small></td><td>2/15 <small>(13%)</small></td><td>1/15 <small>(7%)</small></td></tr><tr><td><strong>Gemma-4-26B-A4B</strong></td><td>Multi-Key NIAH (3 near-collision keys)</td><td>13/15 <small>(87%)</small></td><td>13/15 <small>(87%)</small></td><td>11/15 <small>(73%)</small></td><td>12/15 <small>(80%)</small></td><td>12/15 <small>(80%)</small></td></tr><tr><td><strong>Gemma-4-26B-A4B</strong></td><td>4-Hop Variable Tracking</td><td>15/15 <small>(100%)</small></td><td>15/15 <small>(100%)</small></td><td>14/15 <small>(93%)</small></td><td>15/15 <small>(100%)</small></td><td>15/15 <small>(100%)</small></td></tr><tr><td><strong>Gemma-4-26B-A4B</strong></td><td>3-Fact Scattered Aggregation</td><td>14/15 <small>(93%)</small></td><td>14/15 <small>(93%)</small></td><td>14/15 <small>(93%)</small></td><td>13/15 <small>(87%)</small></td><td>9/15 <small>(60%)</small></td></tr><tr><td><strong>Qwen3.8-27B</strong></td><td>Multi-Key NIAH (3 near-collision keys)</td><td>15/15 <small>(100%)</small></td><td>15/15 <small>(100%)</small></td><td>15/15 <small>(100%)</small></td><td>15/15 <small>(100%)</small></td><td>15/15 <small>(100%)</small></td></tr><tr><td><strong>Qwen3.8-27B</strong></td><td>4-Hop Variable Tracking</td><td>15/15 <small>(100%)</small></td><td>15/15 <small>(100%)</small></td><td>15/15 <small>(100%)</small></td><td>15/15 <small>(100%)</small></td><td>15/15 <small>(100%)</small></td></tr><tr><td><strong>Qwen3.8-27B</strong></td><td>3-Fact Scattered Aggregation</td><td>15/15 <small>(100%)</small></td><td>15/15 <small>(100%)</small></td><td>15/15 <small>(100%)</small></td><td>15/15 <small>(100%)</small></td><td>15/15 <small>(100%)</small></td></tr><tr><td><strong>Qwen4-35B-A3B</strong></td><td>Multi-Key NIAH (3 near-collision keys)</td><td>15/15 <small>(100%)</small></td><td>15/15 <small>(100%)</small></td><td>15/15 <small>(100%)</small></td><td>15/15 <small>(100%)</small></td><td>15/15 <small>(100%)</small></td></tr><tr><td><strong>Qwen4-35B-A3B</strong></td><td>4-Hop Variable Tracking</td><td>15/15 <small>(100%)</small></td><td>15/15 <small>(100%)</small></td><td>15/15 <small>(100%)</small></td><td>15/15 <small>(100%)</small></td><td>15/15 <small>(100%)</small></td></tr><tr><td><strong>Qwen4-35B-A3B</strong></td><td>3-Fact Scattered Aggregation</td><td>14/15 <small>(93%)</small></td><td>12/15 <small>(80%)</small></td><td>12/15 <small>(80%)</small></td><td>11/15 <small>(73%)</small></td><td>13/15 <small>(87%)</small></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Method, audit, and limitations</h2>
+  <div class="card">
+    <ul>
+      <li><strong>Tasks (RULER-inspired, freshly seeded, exact automated grading):</strong> (1) <em>Multi-Key NIAH</em> with 3 target keys buried among 40 near-collision prefix records; (2) <em>4-Hop Variable Tracking</em> among 6 distractor chains with brief hop-by-hop trace; (3) <em>Scattered Aggregation</em> summing 3 latency entries across early/mid/late context among 12 distractors. Non-repeating technical ops filler paragraphs prevent attention collapse on boilerplate.</li>
+      <li><strong>Controls:</strong> Identical pinned GGUFs, deterministic decoding (<code>temperature=0</code>, <code>top_k=1</code>, <code>seed=42</code>), <code>--reasoning off</code>, <code>cache_prompt=false</code>, <code>-fa on</code>, <code>max_tokens=512</code>, verified against each model's <code>/tokenize</code> endpoint so prompts landed at ~7.2K / ~30.5K / ~62K tokens with zero context shifting.</li>
+      <li><strong>Audit:</strong> <code>0/2,700</code> thinking-token leaks, <code>0/2,700</code> prompt-cache hits, <code>42/2,700</code> length-capped replies (39 of 42 on Qwen3-Coder <code>agg_qa</code> where the model looped re-listing entries, occurring more often under <code>Q4/Q4</code> than <code>F16</code>).</li>
+      <li><strong>Exploratory 128K note:</strong> A parallel 128K sweep hit the Hugging Face Jobs credit cap after 233 evaluations. In the three cells that completed all 45 items, <code>Gemma-4-26B</code> dropped to <strong>55.6%</strong> at 128K F16 (19,971 MiB), while <code>Qwen4-35B</code> held <strong>88.9%</strong> at F16 (25,811 MiB) and <strong>97.8%</strong> at Q8/Q8 (24,593 MiB). All 2,933 raw records are included in <a href="results_all.jsonl.gz">results_all.jsonl.gz</a> and <a href="summary.json">summary.json</a>.</li>
+      <li><strong>Speed caveat:</strong> Decode speeds were measured on NVIDIA RTX PRO 6000 Blackwell CUDA 12.8 (<code>llama.cpp b13721</code>, <code>-fa on</code>). Flash Attention KV dequantization overhead varies across CUDA generations, Metal, and Vulkan.</li>
+    </ul>
+  </div>
+</main>
+<footer>
+  <div class="wrap">
+    Part of <a href="../">Which GGUF?</a> · Check planned memory for 2,185 GGUF builds before downloading · Code MIT, benchmark data CC0.
+  </div>
+</footer>
+<script>
+const fm = document.getElementById('f-model'), fc = document.getElementById('f-ctx');
+function apply() {
+  document.querySelectorAll('#main-tbl tbody tr').forEach(tr => {
+    const okM = fm.value === 'all' || tr.dataset.model === fm.value;
+    const okC = fc.value === 'all' || tr.dataset.ctx === fc.value;
+    tr.style.display = (okM && okC) ? '' : 'none';
+  });
+}
+fm.addEventListener('change', apply);
+fc.addEventListener('change', apply);
+apply();
+</script>
+</body>
+</html>

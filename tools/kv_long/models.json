@@ -1,0 +1,83 @@
+[
+  {
+    "slug": "qwen3-coder-30b",
+    "name": "Qwen3-Coder-30B-A3B",
+    "arch_label": "Pure GQA (MoE, 48/48 full-attn layers)",
+    "repo": "unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF",
+    "revision": "b17cb02dd882d5b6ab62fc777ad2995f19668350",
+    "quant": "Q4_K_M",
+    "architecture": "qwen3moe",
+    "layers": 48,
+    "context_limit": 262144,
+    "downloads": 1446523,
+    "files": [
+      {
+        "path": "Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf",
+        "bytes": 18556689568,
+        "sha256": "fadc3e5f8d42bf7e894a785b05082e47daee4df26680389817e2093056f088ad"
+      }
+    ]
+  },
+  {
+    "slug": "gemma4-26b",
+    "name": "Gemma-4-26B-A4B",
+    "arch_label": "Sliding-Window + Global (MoE, 30 layers)",
+    "repo": "unsloth/gemma-4-26B-A4B-it-GGUF",
+    "revision": "c099eb48e663fd284577b04978a94ffccb261841",
+    "quant": "UD-Q4_K_M",
+    "architecture": "gemma4",
+    "layers": 30,
+    "context_limit": 262144,
+    "downloads": 4916495,
+    "files": [
+      {
+        "path": "gemma-4-26B-A4B-it-UD-Q4_K_M.gguf",
+        "bytes": 16947541728,
+        "sha256": "f2c28b3dc4776931ac6f879e11f203dec637ea0f14267a86ec8f6165f63f293f"
+      }
+    ]
+  },
+  {
+    "slug": "qwen38-27b",
+    "name": "Qwen3.8-27B",
+    "arch_label": "DeltaNet Linear + Full Attn (Dense, 64 layers)",
+    "repo": "unsloth/Qwen3.8-27B-GGUF",
+    "revision": "4af51b3542f775b0a8e4b310bfb3f17e01c306c9",
+    "quant": "UD-Q4_K_M",
+    "architecture": "qwen35",
+    "layers": 64,
+    "context_limit": 262144,
+    "downloads": 8680281,
+    "files": [
+      {
+        "path": "Qwen3.8-27B-UD-Q4_K_M.gguf",
+        "bytes": 16564259744,
+        "sha256": "1bce504dfecd84153666928a41d8a66706f0158d3a317bc5196b72819d7dc529"
+      }
+    ]
+  },
+  {
+    "slug": "qwen4-35b",
+    "name": "Qwen4-35B-A3B",
+    "arch_label": "Hybrid MoE + Engram (40 layers)",
+    "repo": "unsloth/Qwen4-35B-A3B-GGUF",
+    "revision": "3260a77d6f04ad2a5b227b1915b6a1d148140fad",
+    "quant": "UD-Q4_K_M",
+    "architecture": "qwen4exp",
+    "layers": 40,
+    "context_limit": 1048576,
+    "downloads": 41164875,
+    "files": [
+      {
+        "path": "UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf",
+        "bytes": 23664328800,
+        "sha256": "d37d19099ff3c2eebc58c0bea9e0919fb4a1a4697d61e6081660762489b5f433"
+      },
+      {
+        "path": "UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf",
+        "bytes": 11520258240,
+        "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+      }
+    ]
+  }
+]

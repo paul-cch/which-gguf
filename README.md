@@ -2,7 +2,7 @@
 
 **Check whether a local LLM will fit your RAM or VRAM *before* you download it.** Pick your memory budget, context length, and KV cache type—or paste any Hugging Face GGUF link—to get planned memory use and a ready-to-run `llama.cpp` command.
 
-**[Open the calculator (HF Space)](https://huggingface.co/spaces/paulccg/which-gguf)** · **[GitHub Pages mirror](https://paul-cch.github.io/which-gguf/)** · **[Inspect any GGUF URL](https://paulccg-which-gguf.static.hf.space/inspect.html)** · **[Offline kit](https://github.com/paul-cch/which-gguf/releases/download/v1.11.0/which-gguf-offline.zip)**
+**[Open the calculator (HF Space)](https://huggingface.co/spaces/paulccg/which-gguf)** · **[64K KV-Cache Study (2,700 evals)](https://paul-cch.github.io/which-gguf/kv-long/)** · **[Inspect any GGUF URL](https://paulccg-which-gguf.static.hf.space/inspect.html)** · **[Offline kit](https://github.com/paul-cch/which-gguf/releases/download/v1.11.0/which-gguf-offline.zip)**
 
 [![Qwen3-4B-Instruct-2507 is 2.33 GiB on disk and needs 20.43 GiB of planned CPU memory at 128K. Qwen3.5-4B is 2.55 GiB on disk and needs 6.75 GiB. Both use Q4_K_M weights and an F16 cache.](media/cover.png)](https://paulccg-which-gguf.static.hf.space/#repo=unsloth/Qwen3-4B-Instruct-2507-GGUF&quant=Q4_K_M&ctx=131072&memory=16&reserve=3&kv=f16&device=cpu&pin=unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M&pin=unsloth/Qwen3.5-4B-GGUF:Q4_K_M)
 
