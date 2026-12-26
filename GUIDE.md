@@ -123,6 +123,14 @@ Sizes are in GiB. Context columns show planned CPU buffers. [Compare these files
 
 **[Why two Qwen4 Q8_0 downloads differ by 10 GiB](https://paul-cch.github.io/which-gguf/qwen4-gguf-sizes/)**. A single embedding table accounts for 93% of the gap. Compare storage formats, split files and CPU plans across four publishers. [Browse all four publishers on the Hub](https://huggingface.co/collections/paulccg/qwen4-35b-a3b-gguf-sizes-across-four-publishers-6b2b257e38ca2fa26b12442f).
 
+## Check one model at several context sizes
+
+[Quick check](https://paul-cch.github.io/which-gguf/quick/) keeps one GGUF fixed while you compare F16, Q8_0 and Q4_0 caches from 2K to 256K. Choose **Compare F16, Q8 and Q4** under a CPU or Mac result in the main picker. The link keeps your build, revision, context, memory and reserve. It leaves out other models you pinned.
+
+For Qwen3 4B Instruct 2507 Q4_K_M with 13 GiB available, the largest listed CPU plans that fit are 64K, 128K and 256K respectively. Click any cell to see the remaining memory or overrun. **Details** lists the files and shows how much memory goes to each buffer. This checks memory only. [A smaller cache may change the output](https://paul-cch.github.io/which-gguf/kv-choices/).
+
+[Download a standalone HTML copy](https://github.com/paul-cch/which-gguf/releases/download/gguf-quick-v1.0.0/gguf-quick.html) · [Install the Chromium popup](tools/quick/#browser-popup) · [Embed the table](tools/quick/#share-a-plan)
+
 ## Check a file before you download it
 
 [**Open a model from Hugging Face in one click.**](https://paul-cch.github.io/which-gguf/#shortcut) Set your memory and context, then drag **Will it fit?** to the bookmarks bar. Use it on a public Hugging Face model card or GGUF file. A link to a shard selects the whole build. The picker flags unlisted revisions and lets you open the inspector. [Try it with Glimmer on 16 GiB](https://paul-cch.github.io/which-gguf/#memory=16&reserve=3&ctx=8192&kv=q8_0&open=meta-models%2FMuse-Glimmer-1.5-30B).

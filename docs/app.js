@@ -42,6 +42,11 @@
     return metalPromise;
   }
   const shareUrl = () => shareBase + '#' + Fit.encode(s);
+  function quickCheck(source, label) {
+    if (s.device === 'gpu') return '';
+    const settings = Fit.encode({...s, pins:[]});
+    return link('https://paul-cch.github.io/which-gguf/quick/#' + settings + '&rev=' + source.revision, label);
+  }
   const deviceUrl = () => (window.OFFLINE_KIT ? 'llama-memory.html#' : 'https://paul-cch.github.io/which-gguf/device/#') +
     new URLSearchParams({repo:s.repo,quant:s.quant,ctx:s.ctx,kv:s.kv});
   function splitUrl(source) {
@@ -506,6 +511,7 @@
       </div>
       <div class="related">
         ${guide ? link(guide.href,guide.text) : ''}
+        ${quickCheck(source, 'Compare F16, Q8 and Q4 at up to eight context sizes')}
         <a id="add-vision" hidden></a>
         <a id="add-context-length" href="${esc(cacheLink(source,build,true))}">Find the longest chat context on CPU →</a>
         <a id="add-kv-cache" href="${esc(cacheLink(source,build))}">Compare key and value cache sizes on CPU →</a>
@@ -726,6 +732,7 @@
       </div>
       <p>Change the settings on the main page before saving the bookmark. It keeps those settings and leaves out your search and comparisons.</p>
       <p><a id="bookmark-demo" href="#${esc(target.split('#')[1]+encodeURIComponent(sample))}">Try it on the Glimmer model card</a></p>
+      <p>Want to stay on the model page? ${link(github + '/tree/gguf-quick-v1.0.0/tools/quick#browser-popup','Install the offline Chromium popup')}.</p>
       <details class="bookmark-help"><summary>How it works and what it shares</summary>
         <p>This short bookmark runs only on Hugging Face. It puts the page address after the # in a Which GGUF link. It drops the query and fragment. It reads no page content or local files. Use public model links only.</p>
         <p>The picker checks its saved index. A link to a specific GGUF opens that build, even if it is too large. A model card can suggest a conversion. If the file or revision is missing, you can choose to look it up.</p>
@@ -839,6 +846,7 @@
       <div class="share-actions"><button class="primary" data-action="link">${icon('link')}Copy link</button>
       ${p || compare ? `<button class="outline" data-action="image">${icon('save')}Save PNG</button>` : ''}
       <button class="outline" data-action="card">Model card</button></div>
+      ${!compare && p && s.device !== 'gpu' ? '<p>' + quickCheck(source, 'Embed the memory table for this file') + '</p>' : ''}
       <p class="card-hint">Use <b>Model card</b> for a Markdown memory table or a badge.</p>
       ${p || compare ? '<canvas width="1200" height="630" id="card-image" aria-label="Preview of the exported memory estimate"></canvas>' : ''}
       <p>${link(space, 'Open the project on Hugging Face')}</p>`);

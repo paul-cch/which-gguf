@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="x-dns-prefetch-control" content="off">
+  <meta name="theme-color" content="#123c35">
+  <title>GGUF RAM checker for Hugging Face model pages · Which GGUF?</title>
+  <meta name="description" content="Check 24 memory estimates for one GGUF in your browser. Try a Hugging Face link, install the offline popup or embed the calculator on your own site.">
+  <link rel="canonical" href="https://paul-cch.github.io/which-gguf/quick/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Will that GGUF fit in RAM?">
+  <meta property="og:description" content="See what changes with a longer chat or smaller KV cache. Check a public Hugging Face link without downloading weights.">
+  <meta property="og:url" content="https://paul-cch.github.io/which-gguf/quick/">
+  <meta property="og:image" content="https://paul-cch.github.io/which-gguf/quick/preview.png">
+  <meta property="og:image:alt" content="Qwen3 4B at 128K needs 20.43 GiB with F16, 12.00 with Q8 and 7.50 with Q4.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="../icon.svg">
+  <link rel="stylesheet" href="quick.css">
+  <script src="surface.js"></script>
+  <script defer src="../engine.js"></script>
+  <script defer src="../hub-link.js"></script>
+  <script defer src="../inspect-core.js"></script>
+  <script defer src="loyal.js"></script>
+  <script defer src="matrix.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+<main>
+  <section id="intro" aria-label="Using Quick check">
+    <a class="wordmark" href="https://paul-cch.github.io/which-gguf/" target="_blank" rel="noopener noreferrer"><img src="../icon.svg" width="31" height="31" alt="">Which GGUF?</a>
+    <p class="eyebrow">Quick check &nbsp; / &nbsp; llama.cpp</p>
+    <h1>Will that file fit<br> at <span id="title-ctx">128K?</span></h1>
+    <p class="lead">Paste or drop a Hugging Face link. Compare up to eight context sizes and three KV caches. The weights stay on the Hub.</p>
+    <button class="primary" data-open="find" id="start" disabled>Check a model link <span aria-hidden="true">→</span></button>
+    <div class="uses">
+      <h2>Take the calculator with you</h2>
+      <p><a id="offline" href="https://github.com/paul-cch/which-gguf/releases/download/gguf-quick-v1.0.0/gguf-quick.html" rel="noopener noreferrer" target="_blank">Download one HTML file ↗</a><br>Open it offline. You can paste a link or choose a saved build.</p>
+      <p><a id="install" href="https://github.com/paul-cch/which-gguf/tree/gguf-quick-v1.0.0/tools/quick#browser-popup" rel="noopener noreferrer" target="_blank">Add a Chromium popup ↗</a><br>Click the icon on a model page. It checks the address against its own copy of the index.</p>
+      <p><button class="text" data-open="share" id="embed" disabled>Embed this calculator</button><br>Choose a file and copy the HTML for your site or the link for a model card.</p>
+    </div>
+    <p class="byline"><a href="https://github.com/paul-cch/which-gguf" target="_blank" rel="noopener noreferrer">Source on GitHub ↗</a> · <a href="https://huggingface.co/spaces/paulccg/which-gguf" target="_blank" rel="noopener noreferrer">Hugging Face Space ↗</a></p>
+  </section>
+  <section class="card" id="card" aria-label="GGUF memory calculator">
+    <h1 class="sr" id="card-title" hidden>GGUF memory checker</h1>
+    <header>
+      <a class="wordmark" href="https://paul-cch.github.io/which-gguf/quick/" id="home" target="_blank" rel="noopener noreferrer"><img src="../icon.svg" width="24" height="24" alt="">Which GGUF?</a>
+      <button class="text" id="change" data-open="find" disabled>Choose file</button>
+      <button class="small" data-open="share" id="share" disabled>Share</button>
+    </header>
+    <noscript>Enable JavaScript to calculate memory in this tab.</noscript>
+    <p id="loading" role="status">Reading the saved memory plans…</p>
+    <p id="problem" role="alert" hidden></p>
+    <button class="small" id="example" hidden>Try the Qwen3 4B example</button>
+    <div id="result" hidden>
+      <div class="identity">
+        <p id="origin"></p>
+        <h2 id="model"></h2>
+        <div class="file">
+          <label for="quant" class="sr">GGUF build</label><select id="quant"></select>
+          <a id="disk" target="_blank" rel="noopener noreferrer"></a>
+        </div>
+      </div>
+      <div class="hardware">
+        <label><span class="device-label">Plan</span><select id="device"><option value="cpu">CPU</option><option value="mac">Apple M3</option></select></label>
+        <label><span class="field-name">RAM <span>GiB</span></span><input id="memory" type="number" step="0.25" min="1" max="2048" inputmode="decimal" required></label>
+        <label><span class="field-name">Keep free <span>GiB</span></span><input id="reserve" type="number" step="0.25" min="0" max="2047.75" inputmode="decimal" required></label>
+      </div>
+      <div id="warning" role="alert" hidden></div>
+      <section id="estimates" aria-label="Memory by context and cache format" hidden>
+        <div class="legend"><strong id="budget"></strong><span>✓ Within budget &nbsp; · &nbsp; × Over</span></div>
+        <table aria-describedby="hint">
+          <caption class="sr">Planned memory in GiB. The column headings show the largest listed context within budget. Use arrow keys to select a cell.</caption>
+          <thead>
+            <tr>
+              <th scope="col">Total GiB<span>Largest fit</span></th>
+              <th scope="col">F16<strong id="max0"></strong></th>
+              <th scope="col">Q8_0<strong id="max1"></strong></th>
+              <th scope="col">Q4_0<strong id="max2"></strong></th>
+            </tr>
+          </thead>
+          <tbody id="grid"></tbody>
+        </table>
+        <div id="hint"><span id="selected" role="status" aria-live="polite"></span> <button class="text" data-open="details">Details</button></div>
+        <p id="credit" hidden></p>
+        <div class="actions">
+          <a class="primary" id="full" target="_blank" rel="noopener noreferrer">Files &amp; command ↗</a>
+          <button class="small" id="link">Copy link</button>
+        </div>
+        <p class="foot">Text only · Planned GiB, before runtime overhead</p>
+      </section>
+    </div>
+    <p id="toast" role="status" hidden></p>
+    <div id="drop" hidden>Drop a model link to check it here</div>
+    <dialog id="dialog" aria-labelledby="modal-title">
+      <div class="top"><h2 id="modal-title" tabindex="-1"></h2><button class="small" id="close">Close</button></div>
+      <div id="find" hidden>
+        <label for="search">Hub link, GGUF filename, -hf flag or model</label>
+        <div class="searchbar">
+          <input type="search" maxlength="4096" id="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste a link or type a name">
+          <button class="primary" id="go">Check</button>
+        </div>
+        <p class="notice" id="matches" role="status"></p>
+        <div id="options"></div>
+        <p class="muted">Public snapshot only. The text stays here. If your file is missing, <a href="https://paulccg-which-gguf.static.hf.space/inspect.html" target="_blank" rel="noopener noreferrer">open the header inspector ↗</a> and choose the file there.</p>
+      </div>
+      <div id="details" hidden>
+        <p id="breakdown"></p>
+        <p id="difference"></p>
+        <div id="files"></div>
+        <p id="method"></p>
+        <p class="muted">“Largest fit” checks the listed sizes only. A dash means no plan. 1K means 1,024 tokens. Totals include weight, context and work buffers. They exclude images and most runtime overhead. Allow extra room. A smaller cache <a href="https://paul-cch.github.io/which-gguf/kv-choices/" rel="noopener noreferrer" target="_blank">can change answers ↗</a>.</p>
+        <p class="muted"><a href="https://paul-cch.github.io/which-gguf/device/" target="_blank" rel="noopener noreferrer">Check a RAM and VRAM split ↗</a> · <a href="https://github.com/paul-cch/which-gguf/tree/gguf-quick-v1.0.0/tools/quick" target="_blank" rel="noopener noreferrer">Method and code ↗</a></p>
+        <p id="remember-row" hidden><label><input type="checkbox" id="remember"> Remember this hardware and reserve</label><span class="muted" id="save-status"></span></p>
+      </div>
+      <div id="share-panel" hidden>
+        <p id="summary"></p>
+        <label for="value">Public link for a model card or discussion</label>
+        <textarea id="value" rows="3" readonly spellcheck="false"></textarea>
+        <button class="small" id="copy-url">Copy link</button>
+        <label for="code">HTML for sites that allow an iframe</label>
+        <textarea id="code" rows="4" readonly spellcheck="false"></textarea>
+        <button class="small" id="copy-html">Copy embed</button>
+        <p class="muted">Includes the indexed public revision, file label, device, memory, reserve, context and cache. Opening the link loads the calculator from GitHub Pages.</p>
+        <p id="copy-note" role="status"></p>
+      </div>
+    </dialog>
+  </section>
+</main>
+</body>
+</html>

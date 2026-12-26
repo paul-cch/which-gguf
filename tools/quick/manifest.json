@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "Which GGUF? Quick check",
+  "description": "Check a Hugging Face model link against saved CPU and Apple M3 memory plans. Works offline.",
+  "version": "1.0.0",
+  "permissions": ["activeTab"],
+  "action": {
+    "default_title": "Check this model’s RAM",
+    "default_popup": "quick/index.html",
+    "default_icon": {
+      "16": "icon-16.png",
+      "32": "icon-32.png"
+    }
+  },
+  "icons": {
+    "16": "icon-16.png",
+    "32": "icon-32.png",
+    "48": "icon-48.png",
+    "128": "icon-128.png"
+  },
+  "content_security_policy": {
+    "extension_pages": "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
+  }
+}

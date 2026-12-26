@@ -25,6 +25,8 @@ Say you have **16 GiB of RAM** and leave 3 GiB for the OS and other apps. Both f
 
 **Already have a file in mind?** Paste a Hugging Face URL, filename or `-hf unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M` into the search box. Even a link to part two selects the whole build. [File sizes and hashes](GUIDE.md#paste-a-file-or-a-command) covers 23,926 files from 1,124 repositories, including files without a memory plan.
 
+**Checking one model?** [See three cache formats at up to eight context sizes](https://paul-cch.github.io/which-gguf/quick/). Drop a Hugging Face link onto the page, [download one offline HTML file](https://github.com/paul-cch/which-gguf/releases/download/gguf-quick-v1.0.0/gguf-quick.html) or [open the calculator as a Chromium popup](tools/quick/#browser-popup). Choose **Share** to embed the table on your site.
+
 The [**Will it fit?** bookmark](https://paul-cch.github.io/which-gguf/#shortcut) remembers your memory and context settings. Click it on a public Hugging Face model page to open the picker. Choose **Files & details** to copy a command pinned to the file revision. **Compare** keeps up to four files side by side.
 
 **Publishing a GGUF?** [Make a memory table for your model card](https://paulccg-which-gguf.static.hf.space/#repo=unsloth/Qwen3.5-4B-GGUF&quant=Q4_K_M&ctx=32768&kv=f16&card=repo). Choose **Share → Model card** to copy Markdown for one file, a comparison or every indexed build in the selected repo. Readers can check the original files and try other settings.

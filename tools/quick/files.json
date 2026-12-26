@@ -1,0 +1,102 @@
+{
+  "paulccg/Loyal-6GB-TQ1_0-GGUF": {
+    "revision": "308080e8ccc5fd73b5a3b66fd5a18c3f224a8080",
+    "files": [
+      {
+        "path": "Loyal-6GB-TQ1_0.gguf",
+        "sha256": "a1affbb388bcb199bb728271bf091f2bc1dba11fe6da183c06ccc01dcb0a3b1f",
+        "bytes": 6163725152
+      }
+    ]
+  },
+  "LoyalAI/Loyal-Puli-1.5-30B-GGUF": {
+    "revision": "1942c4667ec1ac4ba2c64513739f3b99390ab983",
+    "files": [
+      {
+        "path": "Loyal-Puli-1.5-30B-Q4_K_M.gguf",
+        "sha256": "741afcffbbd73ebd2ae80fccfd4430a7a16a6bd1b37a186265c63bc4555a02d6",
+        "bytes": 16935315872
+      },
+      {
+        "path": "Loyal-Puli-1.5-30B-Q5_K_M.gguf",
+        "sha256": "21823bea6758ea8aa2efd48f3bd57a3deb26773e2d474ad2e933019947b4136f",
+        "bytes": 19811399904
+      },
+      {
+        "path": "Loyal-Puli-1.5-30B-Q6_K.gguf",
+        "sha256": "77e248f1f359bb510f09fb9088d08d37aeb1e0b4d35e70a0debbe4d862b12458",
+        "bytes": 22867239392
+      },
+      {
+        "path": "Loyal-Puli-1.5-30B-Q8_0.gguf",
+        "sha256": "c3cca4579a1cac599d71f630e67aceb53b91e5617028ff265f043822ba2c53f0",
+        "bytes": 29612982240
+      }
+    ]
+  },
+  "paulccg/Loyal-Puli-30B-GGUF": {
+    "revision": "149a3cf49f577fc903ac85ef803c74c100cd887a",
+    "files": [
+      {
+        "path": "Loyal-Puli-30B-Q4_K_M.gguf",
+        "sha256": "4bcd1814593ed03f02246c11462d9ab690b297b81ec052760779e97e6ae05ea4",
+        "bytes": 19246215936
+      }
+    ]
+  },
+  "paulccg/Loyal-Puli-1.5-30B-GGUF": {
+    "revision": "f2b26e53eb5d8d234c829cac2c63bbad91a7cbd0",
+    "files": [
+      {
+        "path": "Loyal-Puli-1.5-30B-Q4_K_M.gguf",
+        "sha256": "e2facde3d545aa7b9bd8fb0ffd5a12373305f22f6480f3cb7f8b26c5d4f8d189",
+        "bytes": 19246222336
+      }
+    ]
+  },
+  "paulccg/Pack-of-Pups-IQ2_XS-GGUF": {
+    "revision": "ab9b95d4f4dea77ce902165a8088246d6373b5dd",
+    "files": [
+      {
+        "path": "Pack-of-Pups-IQ2_XS-Mix-00001-of-00003.gguf",
+        "sha256": "7cda74ed9aebe82ba9c27f8c5853df167b9406cb9e29bce22fdbc5427747a039",
+        "bytes": 1871985184
+      },
+      {
+        "path": "Pack-of-Pups-IQ2_XS-Mix-00002-of-00003.gguf",
+        "sha256": "3864fbf5d98d664cbf785ff1a3d9c10058ad593f4cd77c9a616ed69153358430",
+        "bytes": 9646908224
+      },
+      {
+        "path": "Pack-of-Pups-IQ2_XS-Mix-00003-of-00003.gguf",
+        "sha256": "3caec7188527df2525232109787aea33e35a05459f95224706ba852499081850",
+        "bytes": 4480100544
+      }
+    ]
+  },
+  "Hugme06/Pack-of-Pups-GGUF": {
+    "revision": "364d0f8aa8e71092dfddc8c2fe13369fb9beda31",
+    "files": [
+      {
+        "path": "Pack-of-Pups-Q2_K-00001-of-00004.gguf",
+        "sha256": "beb0476471200ebfd1374f3430a2250b8596ae3da6582f535d8876f7d99da72a",
+        "bytes": 4736949728
+      },
+      {
+        "path": "Pack-of-Pups-Q2_K-00002-of-00004.gguf",
+        "sha256": "cfcb4aff046f3d78397cc6274a4b9121025bd6ffda57d8e9c8230681736a86b6",
+        "bytes": 4668264384
+      },
+      {
+        "path": "Pack-of-Pups-Q2_K-00003-of-00004.gguf",
+        "sha256": "987e40c8936138c910ae80f06d4b6ba22dc2c49d2787a549cbd503f6310fac60",
+        "bytes": 4668264416
+      },
+      {
+        "path": "Pack-of-Pups-Q2_K-00004-of-00004.gguf",
+        "sha256": "cb48bcbe3d3e25d22da9de07dc1a0ae5ec04367b6d5431ad9a2f8b8ad94ff812",
+        "bytes": 4568180992
+      }
+    ]
+  }
+}
