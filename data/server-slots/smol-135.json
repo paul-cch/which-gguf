@@ -1,0 +1,689 @@
+{
+  "build": 13638,
+  "commit": "cbe12fcef",
+  "model_sha256": "ed5fa30c487b282ec156c29062f1222e5c20875a944ac98289dbd242e947f747",
+  "runs": [
+    {
+      "args": [
+        "-c",
+        "8192"
+      ],
+      "case": "auto",
+      "cells": 8192,
+      "kv_mib": 180.0,
+      "layers": 30,
+      "models": 8192,
+      "pool": 8192,
+      "props": 8192,
+      "sequence": 8192,
+      "slot": 8192,
+      "slot_sizes": [
+        8192,
+        8192,
+        8192,
+        8192
+      ],
+      "slots": 4,
+      "state_mib": 0,
+      "streams": 1,
+      "train": 8192,
+      "trials": [],
+      "unified": true
+    },
+    {
+      "args": [
+        "-c",
+        "8192",
+        "-np",
+        "4"
+      ],
+      "case": "explicit",
+      "cells": 2048,
+      "kv_mib": 180.0,
+      "layers": 30,
+      "models": 2048,
+      "pool": 8192,
+      "props": 2048,
+      "sequence": 2048,
+      "slot": 2048,
+      "slot_sizes": [
+        2048,
+        2048,
+        2048,
+        2048
+      ],
+      "slots": 4,
+      "state_mib": 0,
+      "streams": 4,
+      "train": 8192,
+      "trials": [],
+      "unified": false
+    },
+    {
+      "args": [
+        "-c",
+        "8192",
+        "-np",
+        "4",
+        "--kv-unified"
+      ],
+      "case": "shared",
+      "cells": 8192,
+      "kv_mib": 180.0,
+      "layers": 30,
+      "models": 8192,
+      "pool": 8192,
+      "props": 8192,
+      "sequence": 8192,
+      "slot": 8192,
+      "slot_sizes": [
+        8192,
+        8192,
+        8192,
+        8192
+      ],
+      "slots": 4,
+      "state_mib": 0,
+      "streams": 1,
+      "train": 8192,
+      "trials": [],
+      "unified": true
+    },
+    {
+      "args": [
+        "-c",
+        "8192",
+        "-np",
+        "1"
+      ],
+      "case": "single",
+      "cells": 8192,
+      "kv_mib": 180.0,
+      "layers": 30,
+      "models": 8192,
+      "pool": 8192,
+      "props": 8192,
+      "sequence": 8192,
+      "slot": 8192,
+      "slot_sizes": [
+        8192
+      ],
+      "slots": 1,
+      "state_mib": 0,
+      "streams": 1,
+      "train": 8192,
+      "trials": [],
+      "unified": false
+    },
+    {
+      "args": [
+        "-c",
+        "8192",
+        "-np",
+        "2",
+        "--no-kv-unified"
+      ],
+      "case": "two",
+      "cells": 4096,
+      "kv_mib": 180.0,
+      "layers": 30,
+      "models": 4096,
+      "pool": 8192,
+      "props": 4096,
+      "sequence": 4096,
+      "slot": 4096,
+      "slot_sizes": [
+        4096,
+        4096
+      ],
+      "slots": 2,
+      "state_mib": 0,
+      "streams": 2,
+      "train": 8192,
+      "trials": [],
+      "unified": false
+    },
+    {
+      "args": [
+        "-c",
+        "8192",
+        "-np",
+        "3",
+        "--no-kv-unified"
+      ],
+      "case": "three",
+      "cells": 2816,
+      "kv_mib": 185.62,
+      "layers": 30,
+      "models": 2816,
+      "pool": 8448,
+      "props": 2816,
+      "sequence": 2816,
+      "slot": 2816,
+      "slot_sizes": [
+        2816,
+        2816,
+        2816
+      ],
+      "slots": 3,
+      "state_mib": 0,
+      "streams": 3,
+      "train": 8192,
+      "trials": [],
+      "unified": false
+    },
+    {
+      "args": [
+        "-c",
+        "8193",
+        "-np",
+        "4",
+        "--no-kv-unified"
+      ],
+      "case": "odd",
+      "cells": 2304,
+      "kv_mib": 202.5,
+      "layers": 30,
+      "models": 2304,
+      "pool": 9216,
+      "props": 2304,
+      "sequence": 2304,
+      "slot": 2304,
+      "slot_sizes": [
+        2304,
+        2304,
+        2304,
+        2304
+      ],
+      "slots": 4,
+      "state_mib": 0,
+      "streams": 4,
+      "train": 8192,
+      "trials": [],
+      "unified": false
+    },
+    {
+      "args": [
+        "-c",
+        "8192",
+        "--no-kv-unified"
+      ],
+      "case": "auto-false",
+      "cells": 8192,
+      "kv_mib": 180.0,
+      "layers": 30,
+      "models": 8192,
+      "pool": 8192,
+      "props": 8192,
+      "sequence": 8192,
+      "slot": 8192,
+      "slot_sizes": [
+        8192,
+        8192,
+        8192,
+        8192
+      ],
+      "slots": 4,
+      "state_mib": 0,
+      "streams": 1,
+      "train": 8192,
+      "trials": [],
+      "unified": true
+    },
+    {
+      "args": [
+        "--kv-unified-per-slot",
+        "1536"
+      ],
+      "case": "auto-cap",
+      "cells": 6144,
+      "kv_mib": 135.0,
+      "layers": 30,
+      "models": 1536,
+      "pool": 6144,
+      "props": 1536,
+      "sequence": 6144,
+      "slot": 1536,
+      "slot_sizes": [
+        1536,
+        1536,
+        1536,
+        1536
+      ],
+      "slots": 4,
+      "state_mib": 0,
+      "streams": 1,
+      "train": 8192,
+      "trials": [],
+      "unified": true
+    },
+    {
+      "args": [
+        "-np",
+        "4",
+        "--kv-unified-per-slot",
+        "1536"
+      ],
+      "case": "split-cap",
+      "cells": 1536,
+      "kv_mib": 135.0,
+      "layers": 30,
+      "models": 1536,
+      "pool": 6144,
+      "props": 1536,
+      "sequence": 1536,
+      "slot": 1536,
+      "slot_sizes": [
+        1536,
+        1536,
+        1536,
+        1536
+      ],
+      "slots": 4,
+      "state_mib": 0,
+      "streams": 4,
+      "train": 8192,
+      "trials": [],
+      "unified": false
+    },
+    {
+      "args": [
+        "-c",
+        "8192",
+        "-np",
+        "4",
+        "--kv-unified",
+        "--kv-unified-per-slot",
+        "3072"
+      ],
+      "case": "cap",
+      "cells": 8192,
+      "kv_mib": 180.0,
+      "layers": 30,
+      "models": 3072,
+      "pool": 8192,
+      "props": 3072,
+      "sequence": 8192,
+      "slot": 3072,
+      "slot_sizes": [
+        3072,
+        3072,
+        3072,
+        3072
+      ],
+      "slots": 4,
+      "state_mib": 0,
+      "streams": 1,
+      "train": 8192,
+      "trials": [],
+      "unified": true
+    },
+    {
+      "args": [
+        "-c",
+        "8192",
+        "-np",
+        "4",
+        "--no-kv-unified",
+        "--kv-unified-per-slot",
+        "1536"
+      ],
+      "case": "lower-cap",
+      "cells": 2048,
+      "kv_mib": 180.0,
+      "layers": 30,
+      "models": 1536,
+      "pool": 8192,
+      "props": 1536,
+      "sequence": 2048,
+      "slot": 1536,
+      "slot_sizes": [
+        1536,
+        1536,
+        1536,
+        1536
+      ],
+      "slots": 4,
+      "state_mib": 0,
+      "streams": 4,
+      "train": 8192,
+      "trials": [],
+      "unified": false
+    },
+    {
+      "args": [
+        "-c",
+        "8192",
+        "-np",
+        "4",
+        "--no-kv-unified",
+        "--kv-unified-per-slot",
+        "3072"
+      ],
+      "case": "higher-cap",
+      "cells": 2048,
+      "kv_mib": 180.0,
+      "layers": 30,
+      "models": 2048,
+      "pool": 8192,
+      "props": 2048,
+      "sequence": 2048,
+      "slot": 2048,
+      "slot_sizes": [
+        2048,
+        2048,
+        2048,
+        2048
+      ],
+      "slots": 4,
+      "state_mib": 0,
+      "streams": 4,
+      "train": 8192,
+      "trials": [],
+      "unified": false
+    },
+    {
+      "args": [
+        "-c",
+        "8001",
+        "-np",
+        "3",
+        "--kv-unified",
+        "--kv-unified-per-slot",
+        "2500"
+      ],
+      "case": "shared-odd",
+      "cells": 8192,
+      "kv_mib": 180.0,
+      "layers": 30,
+      "models": 2500,
+      "pool": 8192,
+      "props": 2500,
+      "sequence": 8192,
+      "slot": 2500,
+      "slot_sizes": [
+        2500,
+        2500,
+        2500
+      ],
+      "slots": 3,
+      "state_mib": 0,
+      "streams": 1,
+      "train": 8192,
+      "trials": [],
+      "unified": true
+    },
+    {
+      "args": [
+        "-c",
+        "0",
+        "-np",
+        "4",
+        "--kv-unified",
+        "--kv-unified-per-slot",
+        "3072"
+      ],
+      "case": "model",
+      "cells": 8192,
+      "kv_mib": 180.0,
+      "layers": 30,
+      "models": 3072,
+      "pool": 8192,
+      "props": 3072,
+      "sequence": 8192,
+      "slot": 3072,
+      "slot_sizes": [
+        3072,
+        3072,
+        3072,
+        3072
+      ],
+      "slots": 4,
+      "state_mib": 0,
+      "streams": 1,
+      "train": 8192,
+      "trials": [],
+      "unified": true
+    },
+    {
+      "args": [
+        "-np",
+        "4",
+        "--kv-unified",
+        "--kv-unified-per-slot",
+        "3072"
+      ],
+      "case": "omitted",
+      "cells": 12288,
+      "kv_mib": 270.0,
+      "layers": 30,
+      "models": 3072,
+      "pool": 12288,
+      "props": 3072,
+      "sequence": 12288,
+      "slot": 3072,
+      "slot_sizes": [
+        3072,
+        3072,
+        3072,
+        3072
+      ],
+      "slots": 4,
+      "state_mib": 0,
+      "streams": 1,
+      "train": 8192,
+      "trials": [],
+      "unified": true
+    },
+    {
+      "args": [
+        "-c",
+        "12288",
+        "-np",
+        "1",
+        "--no-kv-unified"
+      ],
+      "case": "training",
+      "cells": 12288,
+      "kv_mib": 270.0,
+      "layers": 30,
+      "models": 8192,
+      "pool": 12288,
+      "props": 8192,
+      "sequence": 12288,
+      "slot": 8192,
+      "slot_sizes": [
+        8192
+      ],
+      "slots": 1,
+      "state_mib": 0,
+      "streams": 1,
+      "train": 8192,
+      "trials": [],
+      "unified": false
+    },
+    {
+      "args": [
+        "-c",
+        "1024",
+        "-np",
+        "4",
+        "--no-kv-unified"
+      ],
+      "case": "split-short",
+      "cells": 256,
+      "kv_mib": 22.5,
+      "layers": 30,
+      "models": 256,
+      "pool": 1024,
+      "props": 256,
+      "sequence": 256,
+      "slot": 256,
+      "slot_sizes": [
+        256,
+        256,
+        256,
+        256
+      ],
+      "slots": 4,
+      "state_mib": 0,
+      "streams": 4,
+      "train": 8192,
+      "trials": [
+        {
+          "error": "exceed_context_size_error",
+          "input": 256,
+          "request": 1,
+          "status": 400
+        },
+        {
+          "input": 255,
+          "output": 1,
+          "request": 2,
+          "status": 200,
+          "stop": "limit",
+          "truncated": true
+        },
+        {
+          "input": 252,
+          "output": 4,
+          "request": 4,
+          "status": 200,
+          "stop": "limit",
+          "truncated": true
+        },
+        {
+          "input": 252,
+          "output": 3,
+          "request": 3,
+          "status": 200,
+          "stop": "limit",
+          "truncated": false
+        }
+      ],
+      "unified": false
+    },
+    {
+      "args": [
+        "-c",
+        "1024",
+        "-np",
+        "4",
+        "--kv-unified",
+        "--kv-unified-per-slot",
+        "300"
+      ],
+      "case": "shared-short",
+      "cells": 1024,
+      "kv_mib": 22.5,
+      "layers": 30,
+      "models": 300,
+      "pool": 1024,
+      "props": 300,
+      "sequence": 1024,
+      "slot": 300,
+      "slot_sizes": [
+        300,
+        300,
+        300,
+        300
+      ],
+      "slots": 4,
+      "state_mib": 0,
+      "streams": 1,
+      "train": 8192,
+      "trials": [
+        {
+          "error": "exceed_context_size_error",
+          "input": 300,
+          "request": 1,
+          "status": 400
+        },
+        {
+          "input": 299,
+          "output": 1,
+          "request": 2,
+          "status": 200,
+          "stop": "limit",
+          "truncated": true
+        },
+        {
+          "input": 296,
+          "output": 4,
+          "request": 4,
+          "status": 200,
+          "stop": "limit",
+          "truncated": true
+        },
+        {
+          "input": 296,
+          "output": 3,
+          "request": 3,
+          "status": 200,
+          "stop": "limit",
+          "truncated": false
+        }
+      ],
+      "unified": true
+    },
+    {
+      "args": [
+        "-c",
+        "512"
+      ],
+      "case": "auto-short",
+      "cells": 512,
+      "kv_mib": 11.25,
+      "layers": 30,
+      "models": 512,
+      "pool": 512,
+      "props": 512,
+      "sequence": 512,
+      "slot": 512,
+      "slot_sizes": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "slots": 4,
+      "state_mib": 0,
+      "streams": 1,
+      "train": 8192,
+      "trials": [
+        {
+          "error": "exceed_context_size_error",
+          "input": 512,
+          "request": 1,
+          "status": 400
+        },
+        {
+          "input": 511,
+          "output": 1,
+          "request": 2,
+          "status": 200,
+          "stop": "limit",
+          "truncated": true
+        },
+        {
+          "input": 508,
+          "output": 4,
+          "request": 4,
+          "status": 200,
+          "stop": "limit",
+          "truncated": true
+        },
+        {
+          "input": 508,
+          "output": 3,
+          "request": 3,
+          "status": 200,
+          "stop": "limit",
+          "truncated": false
+        }
+      ],
+      "unified": true
+    }
+  ],
+  "server_sha256": "70ed81e32ded506c82d4a8681719333684382f4cc65d6d5c8a459663d8871357"
+}

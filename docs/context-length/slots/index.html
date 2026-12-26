@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#103c37">
+  <title>llama-server context per slot calculator · --parallel and --kv-unified</title>
+  <meta name="description" content="Compare llama.cpp automatic slots and -np 4. Check your per-request context, budget tokens for parallel chats or read your startup log locally. Verified on 48 server starts.">
+  <link rel="canonical" href="https://paul-cch.github.io/which-gguf/context-length/slots/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Why did -np 4 cut my llama.cpp context to 2K?">
+  <meta property="og:description" content="See what changes between automatic and explicit slots. Calculate limits, read a startup log and choose flags for your own server.">
+  <meta property="og:image" content="https://paul-cch.github.io/which-gguf/context-length/slots/preview.png">
+  <meta property="og:image:alt" content="llama-server b13638 starts four slots sharing 8,192 positions with -c 8192. Adding -np 4 gives each slot a separate 2,048.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../../icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="slots.js"></script>
+  <script defer src="runs.js"></script>
+  <script defer src="view.js"></script>
+</head>
+<body>
+  <a class="skip" href="#plan">Skip to calculator</a>
+  <header class="wrap">
+    <a class="brand" href="../../index.html"><img src="../../icon.svg" width="32" height="32" alt="">Which GGUF?</a>
+    <nav aria-label="Page links">
+      <a href="#log">Read my log</a><a href="#busy">Four chats</a><a href="#runs">Tests</a><a class="star" href="https://github.com/paul-cch/which-gguf">Star on GitHub ↗</a>
+    </nav>
+  </header>
+  <main class="wrap">
+    <div class="intro">
+      <div>
+        <p class="label">llama-server · b13638 <span id="offline" hidden>· Offline</span></p>
+        <h1>How much context does each chat get?</h1>
+      </div>
+      <p>With <code>-c 8192</code> the server starts four slots that share 8,192 positions. Add <code>-np 4</code> and each chat gets a separate 2,048. Try both settings below.</p>
+    </div>
+    <noscript><p>Enable JavaScript for the calculator. You can also <a href="https://github.com/paul-cch/which-gguf/releases/download/server-slots-v1.0.0/server-slots.csv">download all 48 checks</a>.</p></noscript>
+    <section id="plan" aria-label="Slot calculator" hidden>
+      <div class="toolbar">
+        <div class="group" id="layout" role="group" aria-label="KV cache layout">
+          <button type="button" value="auto">Auto</button>
+          <button type="button" value="split">Separate</button>
+          <button type="button" value="shared">Shared</button>
+        </div>
+        <div class="actions">
+          <button class="link" id="reset" type="button">Reset</button>
+          <button class="outline" id="share" type="button">Copy link</button>
+        </div>
+      </div>
+      <div class="board">
+        <div class="inputs">
+          <div class="pair">
+            <label>Total context <span>-c</span><input id="ctx" value="8192" autocomplete="off" spellcheck="false" maxlength="12" aria-describedby="hint"></label>
+            <label>Slots <span>-np</span><input id="slots" value="4" inputmode="numeric" autocomplete="off" maxlength="2"></label>
+          </div>
+          <p class="hint" id="hint">Use 8192 or 8K. Clear the total to omit <code>-c</code>. Enter 0 to use the model limit.</p>
+          <div class="pair">
+            <label>Reply budget<input id="reply" value="512" maxlength="12" autocomplete="off" spellcheck="false"></label>
+            <label>Model limit<input id="train" value="8192" maxlength="12" autocomplete="off" spellcheck="false"></label>
+          </div>
+          <label>Limit per slot <span>optional</span><input id="cap" placeholder="No extra limit" autocomplete="off" spellcheck="false" maxlength="12" aria-describedby="limithint"></label>
+          <p class="hint" id="limithint">Uses <code>--kv-unified-per-slot</code>. Find your model limit in the <code>n_ctx_train</code> line.</p>
+        </div>
+        <div class="stage">
+          <div id="invalid" role="alert" hidden></div>
+          <div id="answers">
+            <div class="line"><span class="label" id="pool"></span><span id="badge"></span></div>
+            <div class="output" aria-live="polite">
+              <strong id="maximum"></strong>
+              <p>positions per request <span id="qualifier"></span></p>
+            </div>
+            <div id="blocks" aria-hidden="true"></div>
+            <div class="line split"><span id="partition"></span><span id="extra"></span></div>
+            <div class="allowance">
+              <div><span>One chat</span><strong id="one"></strong><small>input tokens</small></div>
+              <div><span id="allLabel"></span><strong id="all"></strong><small>input tokens each</small></div>
+            </div>
+            <p class="note" id="reserve"></p>
+          </div>
+        </div>
+      </div>
+      <div id="summary">
+        <p id="reason"></p>
+        <a class="exampleLink" href="#busy">See what happened when four prompts filled the cache ↓</a>
+        <div class="command"><pre tabindex="0" role="region" aria-label="llama-server command"><code id="cmd"></code></pre><button type="button" class="primary" id="copy">Copy command</button></div>
+        <p class="hint">Replace the model path and check free memory first. Assumes a decoder-only text model, fixed allocation and no context shifting. <a href="../index.html">Estimate CPU memory</a>.</p>
+      </div>
+      <div class="target panel">
+        <label>Desired window per chat<input id="target" value="8192" maxlength="12" autocomplete="off" spellcheck="false"></label>
+        <div><h2 id="goal"></h2><p id="cost"></p></div>
+        <button type="button" class="outline" id="apply">Set separate slots</button>
+      </div>
+    </section>
+    <section class="panel" id="log" aria-labelledby="read">
+      <div class="line"><h2 id="read">Check a running server</h2><span class="chip">Local only</span></div>
+      <p>Paste a single startup block with <code>n_ctx_slot</code>. Include the <code>llama_context</code> lines to see the total pool. A command predicts the setup. The log shows what actually loaded.</p>
+      <div class="actions examples" id="examples" role="group" aria-label="Example logs"></div>
+      <label for="text" class="sr">Startup log or JSON from check-slots.py</label>
+      <textarea id="text" rows="4" placeholder="srv  load_model: initializing, n_slots = 4, n_ctx_slot = 2048, kv_unified = 'false'" autocomplete="off" spellcheck="false"></textarea>
+      <div class="line">
+        <div class="actions">
+          <button type="button" class="primary" id="parse">Read log</button>
+          <button type="button" class="outline" id="open">Choose file</button>
+          <input id="file" type="file" hidden>
+          <button type="button" class="link" id="clear">Clear</button>
+        </div>
+        <span class="hint">Log or JSON · Up to 4 MiB · Processed locally</span>
+      </div>
+      <p id="logError" class="error" role="alert" hidden></p>
+      <div class="logResults" id="observed" hidden>
+        <h3 id="logTitle" aria-live="polite"></h3>
+        <p id="logCaption"></p>
+        <dl id="numbers"></dl>
+        <p class="hint">The numbers above are separate from the calculator. Copy link includes calculator settings only.</p>
+      </div>
+      <details>
+        <summary>Use the local command line instead</summary>
+        <p>Download <a href="https://github.com/paul-cch/which-gguf/releases/download/server-slots-v1.0.0/check-slots.py">check-slots.py</a> for Python 3.11+. The first command reads only the file. The second asks a single model on 127.0.0.1 for its configuration. It makes no generation request.</p>
+        <pre tabindex="0" role="region" aria-label="Commands to check a local server"><code>python3 -I check-slots.py --log server.log
+python3 -I check-slots.py --port 8080 --json</code></pre>
+        <p>Paste the second command’s JSON above. The API reports the per-request window and slot count. Use a log to confirm whether the pool is shared. For servers that require authentication, use the log.</p>
+      </details>
+    </section>
+    <section class="panel" id="busy" aria-labelledby="busy-title">
+      <div class="line"><h2 id="busy-title">What if four chats fill the pool?</h2><span class="chip">SmolLM2 135M · CPU</span></div>
+      <p>We sent four different token sequences together and requested 16 tokens back for each. Every test used <code>-c 1024</code>, four slots and no context shifting. Change the input lengths to see when the server paused a request or cut a reply short.</p>
+      <label id="batchLabel">Input tokens per prompt
+        <select id="workload">
+          <option value="balanced">239 each</option>
+          <option value="full-during-reply" selected>248 each</option>
+          <option value="full-during-input">320 each</option>
+          <option value="uneven">512, 128, 64 and 32</option>
+        </select>
+      </label>
+      <div class="scroller" role="region" aria-label="Measured responses to four prompts. Scroll for all columns." tabindex="0">
+        <table>
+          <caption class="sr">Four prompts in a single completion request on llama.cpp b13638</caption>
+          <thead><tr><th scope="col">Setting</th><th scope="col">Limit per chat</th><th scope="col">Reply per chat</th><th scope="col">Pauses</th><th scope="col">Tokens recomputed</th></tr></thead>
+          <tbody id="results"></tbody>
+        </table>
+      </div>
+      <p id="outcome" aria-live="polite"></p>
+      <details>
+        <summary>What counted as a pause?</summary>
+        <p>With the default unified cache settings, llama.cpp can free space by pausing a request and recomputing its tokens later. The startup and request logs agreed with the two <code>kv_preempt*</code> counters from <code>/metrics</code>. A 400 means the server rejected the batch because at least one input exceeded its slot.</p>
+        <p>We used a fresh server for each batch, repeated all 16 tests and compared the reports. Each prompt repeated a different token ID. We checked lengths and pauses. This test doesn’t measure latency or answer quality.</p>
+        <p>Separate uses <code>-np 4</code>. Shared adds <code>--kv-unified</code>. Capped adds <code>--kv-unified-per-slot 256</code> to Shared. <a href="https://github.com/paul-cch/which-gguf/tree/server-slots-v1.0.0/tools/slots#four-prompts">Commands and data ↗</a></p>
+      </details>
+    </section>
+    <section class="panel" id="runs" aria-labelledby="tested">
+      <div class="line"><h2 id="tested">What llama.cpp reported</h2><span class="chip">48 starts · 168 slots</span></div>
+      <p>We compared the startup lines with <code>/props</code>, <code>/v1/models</code> and <code>/slots</code> on three Q4_K_M files. Every reported request limit matched. Pick a model to see how memory changed.</p>
+      <label id="fileLabel">Tested GGUF<select id="model"></select></label>
+      <div class="scroller" tabindex="0" aria-label="Measured flags and results. Scroll for all columns." role="region">
+        <table>
+          <caption class="sr">Slot and memory settings on a Linux CPU, llama-server b13638</caption>
+          <thead><tr><th scope="col">Flags</th><th scope="col">Slots</th><th scope="col">KV pool</th><th scope="col">Per chat</th><th scope="col">Layout</th><th scope="col">KV MiB</th><th scope="col">State MiB</th></tr></thead>
+          <tbody id="table"></tbody>
+        </table>
+      </div>
+      <div class="line">
+        <p class="hint">Choose a flag set to load its effective settings. The command can spell out defaults.</p>
+        <button type="button" class="link" id="more">Show every run</button>
+      </div>
+      <p id="detail"></p>
+      <div class="actions"><a id="weights">Source GGUF ↗</a>
+        <a href="https://github.com/paul-cch/which-gguf/releases/download/server-slots-v1.0.0/server-slots.csv">Download all 48 checks</a>
+        <a href="https://github.com/paul-cch/which-gguf/tree/server-slots-v1.0.0/tools/slots">Reproduce the test ↗</a></div>
+    </section>
+    <section class="notes" id="limits" aria-labelledby="why">
+      <p class="label">Reading the numbers</p>
+      <h2 id="why">Why leave one position spare?</h2>
+      <p>On a 256-position slot, a 256-token input failed with HTTP 400. A 252-token input returned all four requested tokens, yet the server marked it as truncated. With a three-token reply it didn’t. We saw the same boundary at 300 and 512 positions.</p>
+      <p>These 12 requests used token IDs on SmolLM2 with context shifting off. Count your whole formatted input, including system messages, tool descriptions and earlier turns. Space for a reply includes any reasoning tokens.</p>
+      <details>
+        <summary>How the calculator splits a pool</summary>
+        <p>For a pinned <code>-c</code>, b13638 rounds the total up to a multiple of 256. In separate mode it divides by the slot count, drops the fraction, then rounds each slot up to a multiple of 256. That can increase the pool. For example, 8,192 across three slots became 8,448.</p>
+        <p>Automatic mode creates four shared slots. In this build it even overrides <code>--no-kv-unified</code> if you omit <code>-np</code>. To force a split, give an explicit slot count. A shared pool lets a single request use more of the allocation. Equal shares are a planning estimate. Concurrent requests compete for space.</p>
+        <p>The per-slot cap and training context both bound a request. Without <code>-c</code>, a positive cap also sizes the pool as slots × cap. An explicit <code>-c 0</code> starts with the training context instead. Automatic fitting, model-specific rules and other builds can change the outcome.</p>
+        <p>KV and recurrent state are only part of memory use. We measured CPU allocations. We haven’t measured GPU capacity, concurrent throughput or answer quality. These formulas exclude encoder-decoder models, guided generation and architectures that force unified KV.</p>
+      </details>
+    </section>
+    <footer><a href="../index.html">Context and RAM</a><a href="../../coding-models/cache/index.html#read">Read cache types</a><a href="https://github.com/paul-cch/which-gguf/releases/download/server-slots-v1.0.0/server-slots.html">Offline calculator</a><a href="https://github.com/paul-cch/which-gguf">GitHub ↗</a></footer>
+    <p role="status" id="notice"></p>
+  </main>
+</body>
+</html>

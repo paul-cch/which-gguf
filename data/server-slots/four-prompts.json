@@ -1,0 +1,966 @@
+{
+  "build": 13638,
+  "commit": "cbe12fcef",
+  "model_sha256": "ed5fa30c487b282ec156c29062f1222e5c20875a944ac98289dbd242e947f747",
+  "runs": [
+    {
+      "args": [
+        "-c",
+        "1024",
+        "--metrics"
+      ],
+      "inputs": [
+        239,
+        239,
+        239,
+        239
+      ],
+      "metrics": {
+        "kv_preempted_tokens_total": 0,
+        "kv_preemptions_total": 0
+      },
+      "mode": "auto",
+      "paused": [],
+      "reply": 16,
+      "responses": [
+        {
+          "id_slot": 0,
+          "index": 0,
+          "stop_type": "limit",
+          "tokens_cached": 254,
+          "tokens_evaluated": 239,
+          "tokens_predicted": 16,
+          "truncated": false
+        },
+        {
+          "id_slot": 1,
+          "index": 1,
+          "stop_type": "limit",
+          "tokens_cached": 254,
+          "tokens_evaluated": 239,
+          "tokens_predicted": 16,
+          "truncated": false
+        },
+        {
+          "id_slot": 2,
+          "index": 2,
+          "stop_type": "limit",
+          "tokens_cached": 254,
+          "tokens_evaluated": 239,
+          "tokens_predicted": 16,
+          "truncated": false
+        },
+        {
+          "id_slot": 3,
+          "index": 3,
+          "stop_type": "limit",
+          "tokens_cached": 254,
+          "tokens_evaluated": 239,
+          "tokens_predicted": 16,
+          "truncated": false
+        }
+      ],
+      "resumed": [],
+      "slot": 1024,
+      "status": 200,
+      "unified": true,
+      "workload": "balanced"
+    },
+    {
+      "args": [
+        "-c",
+        "1024",
+        "-np",
+        "4",
+        "--metrics"
+      ],
+      "inputs": [
+        239,
+        239,
+        239,
+        239
+      ],
+      "metrics": {
+        "kv_preempted_tokens_total": 0,
+        "kv_preemptions_total": 0
+      },
+      "mode": "separate",
+      "paused": [],
+      "reply": 16,
+      "responses": [
+        {
+          "id_slot": 0,
+          "index": 0,
+          "stop_type": "limit",
+          "tokens_cached": 254,
+          "tokens_evaluated": 239,
+          "tokens_predicted": 16,
+          "truncated": false
+        },
+        {
+          "id_slot": 1,
+          "index": 1,
+          "stop_type": "limit",
+          "tokens_cached": 254,
+          "tokens_evaluated": 239,
+          "tokens_predicted": 16,
+          "truncated": false
+        },
+        {
+          "id_slot": 2,
+          "index": 2,
+          "stop_type": "limit",
+          "tokens_cached": 254,
+          "tokens_evaluated": 239,
+          "tokens_predicted": 16,
+          "truncated": false
+        },
+        {
+          "id_slot": 3,
+          "index": 3,
+          "stop_type": "limit",
+          "tokens_cached": 254,
+          "tokens_evaluated": 239,
+          "tokens_predicted": 16,
+          "truncated": false
+        }
+      ],
+      "resumed": [],
+      "slot": 256,
+      "status": 200,
+      "unified": false,
+      "workload": "balanced"
+    },
+    {
+      "args": [
+        "-c",
+        "1024",
+        "-np",
+        "4",
+        "--kv-unified",
+        "--metrics"
+      ],
+      "inputs": [
+        239,
+        239,
+        239,
+        239
+      ],
+      "metrics": {
+        "kv_preempted_tokens_total": 0,
+        "kv_preemptions_total": 0
+      },
+      "mode": "shared",
+      "paused": [],
+      "reply": 16,
+      "responses": [
+        {
+          "id_slot": 0,
+          "index": 0,
+          "stop_type": "limit",
+          "tokens_cached": 254,
+          "tokens_evaluated": 239,
+          "tokens_predicted": 16,
+          "truncated": false
+        },
+        {
+          "id_slot": 1,
+          "index": 1,
+          "stop_type": "limit",
+          "tokens_cached": 254,
+          "tokens_evaluated": 239,
+          "tokens_predicted": 16,
+          "truncated": false
+        },
+        {
+          "id_slot": 2,
+          "index": 2,
+          "stop_type": "limit",
+          "tokens_cached": 254,
+          "tokens_evaluated": 239,
+          "tokens_predicted": 16,
+          "truncated": false
+        },
+        {
+          "id_slot": 3,
+          "index": 3,
+          "stop_type": "limit",
+          "tokens_cached": 254,
+          "tokens_evaluated": 239,
+          "tokens_predicted": 16,
+          "truncated": false
+        }
+      ],
+      "resumed": [],
+      "slot": 1024,
+      "status": 200,
+      "unified": true,
+      "workload": "balanced"
+    },
+    {
+      "args": [
+        "-c",
+        "1024",
+        "-np",
+        "4",
+        "--kv-unified",
+        "--kv-unified-per-slot",
+        "256",
+        "--metrics"
+      ],
+      "inputs": [
+        239,
+        239,
+        239,
+        239
+      ],
+      "metrics": {
+        "kv_preempted_tokens_total": 0,
+        "kv_preemptions_total": 0
+      },
+      "mode": "capped",
+      "paused": [],
+      "reply": 16,
+      "responses": [
+        {
+          "id_slot": 0,
+          "index": 0,
+          "stop_type": "limit",
+          "tokens_cached": 254,
+          "tokens_evaluated": 239,
+          "tokens_predicted": 16,
+          "truncated": false
+        },
+        {
+          "id_slot": 1,
+          "index": 1,
+          "stop_type": "limit",
+          "tokens_cached": 254,
+          "tokens_evaluated": 239,
+          "tokens_predicted": 16,
+          "truncated": false
+        },
+        {
+          "id_slot": 2,
+          "index": 2,
+          "stop_type": "limit",
+          "tokens_cached": 254,
+          "tokens_evaluated": 239,
+          "tokens_predicted": 16,
+          "truncated": false
+        },
+        {
+          "id_slot": 3,
+          "index": 3,
+          "stop_type": "limit",
+          "tokens_cached": 254,
+          "tokens_evaluated": 239,
+          "tokens_predicted": 16,
+          "truncated": false
+        }
+      ],
+      "resumed": [],
+      "slot": 256,
+      "status": 200,
+      "unified": true,
+      "workload": "balanced"
+    },
+    {
+      "args": [
+        "-c",
+        "1024",
+        "--metrics"
+      ],
+      "inputs": [
+        248,
+        248,
+        248,
+        248
+      ],
+      "metrics": {
+        "kv_preempted_tokens_total": 255,
+        "kv_preemptions_total": 1
+      },
+      "mode": "auto",
+      "paused": [
+        {
+          "busy": 4,
+          "slot": 3,
+          "tokens": 255
+        }
+      ],
+      "reply": 16,
+      "responses": [
+        {
+          "id_slot": 0,
+          "index": 0,
+          "stop_type": "limit",
+          "tokens_cached": 263,
+          "tokens_evaluated": 248,
+          "tokens_predicted": 16,
+          "truncated": false
+        },
+        {
+          "id_slot": 1,
+          "index": 1,
+          "stop_type": "limit",
+          "tokens_cached": 263,
+          "tokens_evaluated": 248,
+          "tokens_predicted": 16,
+          "truncated": false
+        },
+        {
+          "id_slot": 2,
+          "index": 2,
+          "stop_type": "limit",
+          "tokens_cached": 263,
+          "tokens_evaluated": 248,
+          "tokens_predicted": 16,
+          "truncated": false
+        },
+        {
+          "id_slot": 3,
+          "index": 3,
+          "stop_type": "limit",
+          "tokens_cached": 263,
+          "tokens_evaluated": 248,
+          "tokens_predicted": 16,
+          "truncated": false
+        }
+      ],
+      "resumed": [
+        {
+          "slot": 3,
+          "tokens": 255
+        }
+      ],
+      "slot": 1024,
+      "status": 200,
+      "unified": true,
+      "workload": "full-during-reply"
+    },
+    {
+      "args": [
+        "-c",
+        "1024",
+        "-np",
+        "4",
+        "--metrics"
+      ],
+      "inputs": [
+        248,
+        248,
+        248,
+        248
+      ],
+      "metrics": {
+        "kv_preempted_tokens_total": 0,
+        "kv_preemptions_total": 0
+      },
+      "mode": "separate",
+      "paused": [],
+      "reply": 16,
+      "responses": [
+        {
+          "id_slot": 0,
+          "index": 0,
+          "stop_type": "limit",
+          "tokens_cached": 255,
+          "tokens_evaluated": 248,
+          "tokens_predicted": 8,
+          "truncated": true
+        },
+        {
+          "id_slot": 1,
+          "index": 1,
+          "stop_type": "limit",
+          "tokens_cached": 255,
+          "tokens_evaluated": 248,
+          "tokens_predicted": 8,
+          "truncated": true
+        },
+        {
+          "id_slot": 2,
+          "index": 2,
+          "stop_type": "limit",
+          "tokens_cached": 255,
+          "tokens_evaluated": 248,
+          "tokens_predicted": 8,
+          "truncated": true
+        },
+        {
+          "id_slot": 3,
+          "index": 3,
+          "stop_type": "limit",
+          "tokens_cached": 255,
+          "tokens_evaluated": 248,
+          "tokens_predicted": 8,
+          "truncated": true
+        }
+      ],
+      "resumed": [],
+      "slot": 256,
+      "status": 200,
+      "unified": false,
+      "workload": "full-during-reply"
+    },
+    {
+      "args": [
+        "-c",
+        "1024",
+        "-np",
+        "4",
+        "--kv-unified",
+        "--metrics"
+      ],
+      "inputs": [
+        248,
+        248,
+        248,
+        248
+      ],
+      "metrics": {
+        "kv_preempted_tokens_total": 255,
+        "kv_preemptions_total": 1
+      },
+      "mode": "shared",
+      "paused": [
+        {
+          "busy": 4,
+          "slot": 3,
+          "tokens": 255
+        }
+      ],
+      "reply": 16,
+      "responses": [
+        {
+          "id_slot": 0,
+          "index": 0,
+          "stop_type": "limit",
+          "tokens_cached": 263,
+          "tokens_evaluated": 248,
+          "tokens_predicted": 16,
+          "truncated": false
+        },
+        {
+          "id_slot": 1,
+          "index": 1,
+          "stop_type": "limit",
+          "tokens_cached": 263,
+          "tokens_evaluated": 248,
+          "tokens_predicted": 16,
+          "truncated": false
+        },
+        {
+          "id_slot": 2,
+          "index": 2,
+          "stop_type": "limit",
+          "tokens_cached": 263,
+          "tokens_evaluated": 248,
+          "tokens_predicted": 16,
+          "truncated": false
+        },
+        {
+          "id_slot": 3,
+          "index": 3,
+          "stop_type": "limit",
+          "tokens_cached": 263,
+          "tokens_evaluated": 248,
+          "tokens_predicted": 16,
+          "truncated": false
+        }
+      ],
+      "resumed": [
+        {
+          "slot": 3,
+          "tokens": 255
+        }
+      ],
+      "slot": 1024,
+      "status": 200,
+      "unified": true,
+      "workload": "full-during-reply"
+    },
+    {
+      "args": [
+        "-c",
+        "1024",
+        "-np",
+        "4",
+        "--kv-unified",
+        "--kv-unified-per-slot",
+        "256",
+        "--metrics"
+      ],
+      "inputs": [
+        248,
+        248,
+        248,
+        248
+      ],
+      "metrics": {
+        "kv_preempted_tokens_total": 0,
+        "kv_preemptions_total": 0
+      },
+      "mode": "capped",
+      "paused": [],
+      "reply": 16,
+      "responses": [
+        {
+          "id_slot": 0,
+          "index": 0,
+          "stop_type": "limit",
+          "tokens_cached": 255,
+          "tokens_evaluated": 248,
+          "tokens_predicted": 8,
+          "truncated": true
+        },
+        {
+          "id_slot": 1,
+          "index": 1,
+          "stop_type": "limit",
+          "tokens_cached": 255,
+          "tokens_evaluated": 248,
+          "tokens_predicted": 8,
+          "truncated": true
+        },
+        {
+          "id_slot": 2,
+          "index": 2,
+          "stop_type": "limit",
+          "tokens_cached": 255,
+          "tokens_evaluated": 248,
+          "tokens_predicted": 8,
+          "truncated": true
+        },
+        {
+          "id_slot": 3,
+          "index": 3,
+          "stop_type": "limit",
+          "tokens_cached": 255,
+          "tokens_evaluated": 248,
+          "tokens_predicted": 8,
+          "truncated": true
+        }
+      ],
+      "resumed": [],
+      "slot": 256,
+      "status": 200,
+      "unified": true,
+      "workload": "full-during-reply"
+    },
+    {
+      "args": [
+        "-c",
+        "1024",
+        "--metrics"
+      ],
+      "inputs": [
+        320,
+        320,
+        320,
+        320
+      ],
+      "metrics": {
+        "kv_preempted_tokens_total": 63,
+        "kv_preemptions_total": 1
+      },
+      "mode": "auto",
+      "paused": [
+        {
+          "busy": 4,
+          "slot": 3,
+          "tokens": 63
+        }
+      ],
+      "reply": 16,
+      "responses": [
+        {
+          "id_slot": 0,
+          "index": 0,
+          "stop_type": "limit",
+          "tokens_cached": 335,
+          "tokens_evaluated": 320,
+          "tokens_predicted": 16,
+          "truncated": false
+        },
+        {
+          "id_slot": 1,
+          "index": 1,
+          "stop_type": "limit",
+          "tokens_cached": 335,
+          "tokens_evaluated": 320,
+          "tokens_predicted": 16,
+          "truncated": false
+        },
+        {
+          "id_slot": 2,
+          "index": 2,
+          "stop_type": "limit",
+          "tokens_cached": 335,
+          "tokens_evaluated": 320,
+          "tokens_predicted": 16,
+          "truncated": false
+        },
+        {
+          "id_slot": 3,
+          "index": 3,
+          "stop_type": "limit",
+          "tokens_cached": 335,
+          "tokens_evaluated": 320,
+          "tokens_predicted": 16,
+          "truncated": false
+        }
+      ],
+      "resumed": [
+        {
+          "slot": 3,
+          "tokens": 63
+        }
+      ],
+      "slot": 1024,
+      "status": 200,
+      "unified": true,
+      "workload": "full-during-input"
+    },
+    {
+      "args": [
+        "-c",
+        "1024",
+        "-np",
+        "4",
+        "--metrics"
+      ],
+      "error": "exceed_context_size_error",
+      "inputs": [
+        320,
+        320,
+        320,
+        320
+      ],
+      "metrics": {
+        "kv_preempted_tokens_total": 0,
+        "kv_preemptions_total": 0
+      },
+      "mode": "separate",
+      "paused": [],
+      "refused_input": 320,
+      "reply": 16,
+      "resumed": [],
+      "slot": 256,
+      "status": 400,
+      "unified": false,
+      "workload": "full-during-input"
+    },
+    {
+      "args": [
+        "-c",
+        "1024",
+        "-np",
+        "4",
+        "--kv-unified",
+        "--metrics"
+      ],
+      "inputs": [
+        320,
+        320,
+        320,
+        320
+      ],
+      "metrics": {
+        "kv_preempted_tokens_total": 63,
+        "kv_preemptions_total": 1
+      },
+      "mode": "shared",
+      "paused": [
+        {
+          "busy": 4,
+          "slot": 3,
+          "tokens": 63
+        }
+      ],
+      "reply": 16,
+      "responses": [
+        {
+          "id_slot": 0,
+          "index": 0,
+          "stop_type": "limit",
+          "tokens_cached": 335,
+          "tokens_evaluated": 320,
+          "tokens_predicted": 16,
+          "truncated": false
+        },
+        {
+          "id_slot": 1,
+          "index": 1,
+          "stop_type": "limit",
+          "tokens_cached": 335,
+          "tokens_evaluated": 320,
+          "tokens_predicted": 16,
+          "truncated": false
+        },
+        {
+          "id_slot": 2,
+          "index": 2,
+          "stop_type": "limit",
+          "tokens_cached": 335,
+          "tokens_evaluated": 320,
+          "tokens_predicted": 16,
+          "truncated": false
+        },
+        {
+          "id_slot": 3,
+          "index": 3,
+          "stop_type": "limit",
+          "tokens_cached": 335,
+          "tokens_evaluated": 320,
+          "tokens_predicted": 16,
+          "truncated": false
+        }
+      ],
+      "resumed": [
+        {
+          "slot": 3,
+          "tokens": 63
+        }
+      ],
+      "slot": 1024,
+      "status": 200,
+      "unified": true,
+      "workload": "full-during-input"
+    },
+    {
+      "args": [
+        "-c",
+        "1024",
+        "-np",
+        "4",
+        "--kv-unified",
+        "--kv-unified-per-slot",
+        "256",
+        "--metrics"
+      ],
+      "error": "exceed_context_size_error",
+      "inputs": [
+        320,
+        320,
+        320,
+        320
+      ],
+      "metrics": {
+        "kv_preempted_tokens_total": 0,
+        "kv_preemptions_total": 0
+      },
+      "mode": "capped",
+      "paused": [],
+      "refused_input": 320,
+      "reply": 16,
+      "resumed": [],
+      "slot": 256,
+      "status": 400,
+      "unified": true,
+      "workload": "full-during-input"
+    },
+    {
+      "args": [
+        "-c",
+        "1024",
+        "--metrics"
+      ],
+      "inputs": [
+        512,
+        128,
+        64,
+        32
+      ],
+      "metrics": {
+        "kv_preempted_tokens_total": 0,
+        "kv_preemptions_total": 0
+      },
+      "mode": "auto",
+      "paused": [],
+      "reply": 16,
+      "responses": [
+        {
+          "id_slot": 0,
+          "index": 0,
+          "stop_type": "limit",
+          "tokens_cached": 527,
+          "tokens_evaluated": 512,
+          "tokens_predicted": 16,
+          "truncated": false
+        },
+        {
+          "id_slot": 1,
+          "index": 1,
+          "stop_type": "limit",
+          "tokens_cached": 143,
+          "tokens_evaluated": 128,
+          "tokens_predicted": 16,
+          "truncated": false
+        },
+        {
+          "id_slot": 2,
+          "index": 2,
+          "stop_type": "limit",
+          "tokens_cached": 79,
+          "tokens_evaluated": 64,
+          "tokens_predicted": 16,
+          "truncated": false
+        },
+        {
+          "id_slot": 3,
+          "index": 3,
+          "stop_type": "limit",
+          "tokens_cached": 47,
+          "tokens_evaluated": 32,
+          "tokens_predicted": 16,
+          "truncated": false
+        }
+      ],
+      "resumed": [],
+      "slot": 1024,
+      "status": 200,
+      "unified": true,
+      "workload": "uneven"
+    },
+    {
+      "args": [
+        "-c",
+        "1024",
+        "-np",
+        "4",
+        "--metrics"
+      ],
+      "error": "exceed_context_size_error",
+      "inputs": [
+        512,
+        128,
+        64,
+        32
+      ],
+      "metrics": {
+        "kv_preempted_tokens_total": 0,
+        "kv_preemptions_total": 0
+      },
+      "mode": "separate",
+      "paused": [],
+      "refused_input": 512,
+      "reply": 16,
+      "resumed": [],
+      "slot": 256,
+      "status": 400,
+      "unified": false,
+      "workload": "uneven"
+    },
+    {
+      "args": [
+        "-c",
+        "1024",
+        "-np",
+        "4",
+        "--kv-unified",
+        "--metrics"
+      ],
+      "inputs": [
+        512,
+        128,
+        64,
+        32
+      ],
+      "metrics": {
+        "kv_preempted_tokens_total": 0,
+        "kv_preemptions_total": 0
+      },
+      "mode": "shared",
+      "paused": [],
+      "reply": 16,
+      "responses": [
+        {
+          "id_slot": 0,
+          "index": 0,
+          "stop_type": "limit",
+          "tokens_cached": 527,
+          "tokens_evaluated": 512,
+          "tokens_predicted": 16,
+          "truncated": false
+        },
+        {
+          "id_slot": 1,
+          "index": 1,
+          "stop_type": "limit",
+          "tokens_cached": 143,
+          "tokens_evaluated": 128,
+          "tokens_predicted": 16,
+          "truncated": false
+        },
+        {
+          "id_slot": 2,
+          "index": 2,
+          "stop_type": "limit",
+          "tokens_cached": 79,
+          "tokens_evaluated": 64,
+          "tokens_predicted": 16,
+          "truncated": false
+        },
+        {
+          "id_slot": 3,
+          "index": 3,
+          "stop_type": "limit",
+          "tokens_cached": 47,
+          "tokens_evaluated": 32,
+          "tokens_predicted": 16,
+          "truncated": false
+        }
+      ],
+      "resumed": [],
+      "slot": 1024,
+      "status": 200,
+      "unified": true,
+      "workload": "uneven"
+    },
+    {
+      "args": [
+        "-c",
+        "1024",
+        "-np",
+        "4",
+        "--kv-unified",
+        "--kv-unified-per-slot",
+        "256",
+        "--metrics"
+      ],
+      "error": "exceed_context_size_error",
+      "inputs": [
+        512,
+        128,
+        64,
+        32
+      ],
+      "metrics": {
+        "kv_preempted_tokens_total": 0,
+        "kv_preemptions_total": 0
+      },
+      "mode": "capped",
+      "paused": [],
+      "refused_input": 512,
+      "reply": 16,
+      "resumed": [],
+      "slot": 256,
+      "status": 400,
+      "unified": true,
+      "workload": "uneven"
+    }
+  ],
+  "server_sha256": "70ed81e32ded506c82d4a8681719333684382f4cc65d6d5c8a459663d8871357",
+  "sources": {
+    "four_prompts.py": "38190541fc7bb847bd5b9d4607dc9044bcf2ded262639f2d5207e16d1fdc7839",
+    "probe_slots.py": "3fc2638157f74344cf1ccb6f91ecb4ca6dc86f62bc610d7253fd0141579f3248"
+  },
+  "token_ids": [
+    5249,
+    2388,
+    4022,
+    3426
+  ]
+}

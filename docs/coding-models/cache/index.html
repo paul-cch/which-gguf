@@ -75,7 +75,7 @@
         <h2 id="reader-title">Read your own llama.cpp log</h2>
         <button id="example" class="outline" type="button">Use selected example</button>
       </div>
-      <p>Find <code>llama_kv_cache: size</code> in the startup log. Paste just those lines here. This page reads them locally and leaves them out of shared links.</p>
+      <p>Find <code>llama_kv_cache: size</code> in the startup log. Paste just those lines here. This page reads them locally and leaves them out of shared links. To see how much context a request can use, <a href="https://paul-cch.github.io/which-gguf/context-length/slots/#log">check the slot lines</a>.</p>
       <label class="sr" for="paste">Cache log lines</label>
       <textarea id="paste" maxlength="131072" rows="4" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="llama_kv_cache: size = … K (f16): … MiB, V (f16): … MiB"></textarea>
       <div class="head">

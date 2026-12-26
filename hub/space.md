@@ -153,6 +153,7 @@ hf gguf unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M -m 16 --reserve 3 -c 128K --k
 | Question | Worked example |
 | --- | --- |
 | Can I use an 8 GiB GPU? | [Inkling 2 Mini with experts in RAM](https://paulccg-which-gguf.static.hf.space/device/index.html#inkling) · [Replay a 4 GiB cache](https://paulccg-which-gguf.static.hf.space/moe/replay/index.html#trace=inkling-map) |
+| Why did `-np 4` cut my context to 2K? | [Plan context per chat](https://paulccg-which-gguf.static.hf.space/context-length/slots/index.html) · [Read a startup log](https://paulccg-which-gguf.static.hf.space/context-length/slots/index.html#log) · [Four prompts in a shared cache](https://paulccg-which-gguf.static.hf.space/context-length/slots/index.html#busy) |
 | What did `--moe-cache-fit` choose? | [Read a server log](https://paulccg-which-gguf.static.hf.space/moe/auto/index.html) · [Preview 614 builds before downloading](https://paulccg-which-gguf.static.hf.space/moe/auto/index.html#preview) |
 | What changes if I compress vision? | [100 charts with three Muse Glimmer encoders](https://paulccg-which-gguf.static.hf.space/muse-glimmer/index.html?a=q8&b=bf16#answers) |
 | How do I stop repeated tool calls? | [Check a saved history locally](https://paulccg-which-gguf.static.hf.space/tool-calls/loops/index.html) · [Pause repeats in Pi](https://paulccg-which-gguf.static.hf.space/tool-calls/loops/index.html#guard) · [Compare 20 chat templates](https://paulccg-which-gguf.static.hf.space/tool-calls/loops/index.html#templates) |

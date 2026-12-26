@@ -1,0 +1,153 @@
+{
+  "build": 13638,
+  "checked": 48,
+  "cpu": "Linux x86-64 AVX2",
+  "examples": [
+    {
+      "api": {
+        "format": "llama-slots-v1",
+        "pool": null,
+        "sequence": null,
+        "slot": 8192,
+        "slots": 4,
+        "train": 8192,
+        "unified": null
+      },
+      "excerpt": "print_info: n_ctx_train           = 8192\nllama_context: n_seq_max             = 4\nllama_context: n_ctx                 = 8192\nllama_context: n_ctx_seq             = 8192\nllama_context: kv_unified            = true\nsrv    load_model: initializing, n_slots = 4, n_ctx_slot = 8192, kv_unified = 'true'\n",
+      "flags": [
+        "-c",
+        "8192"
+      ],
+      "log": {
+        "format": "llama-slots-v1",
+        "pool": 8192,
+        "sequence": 8192,
+        "slot": 8192,
+        "slots": 4,
+        "train": 8192,
+        "unified": true
+      },
+      "name": "auto"
+    },
+    {
+      "api": {
+        "format": "llama-slots-v1",
+        "pool": null,
+        "sequence": null,
+        "slot": 2048,
+        "slots": 4,
+        "train": 8192,
+        "unified": null
+      },
+      "excerpt": "print_info: n_ctx_train           = 8192\nllama_context: n_seq_max             = 4\nllama_context: n_ctx                 = 8192\nllama_context: n_ctx_seq             = 2048\nllama_context: kv_unified            = false\nsrv    load_model: initializing, n_slots = 4, n_ctx_slot = 2048, kv_unified = 'false'\n",
+      "flags": [
+        "-c",
+        "8192",
+        "-np",
+        "4"
+      ],
+      "log": {
+        "format": "llama-slots-v1",
+        "pool": 8192,
+        "sequence": 2048,
+        "slot": 2048,
+        "slots": 4,
+        "train": 8192,
+        "unified": false
+      },
+      "name": "explicit"
+    },
+    {
+      "api": {
+        "format": "llama-slots-v1",
+        "pool": null,
+        "sequence": null,
+        "slot": 3072,
+        "slots": 4,
+        "train": 8192,
+        "unified": null
+      },
+      "excerpt": "print_info: n_ctx_train           = 8192\nllama_context: n_seq_max             = 4\nllama_context: n_ctx                 = 8192\nllama_context: n_ctx_seq             = 8192\nllama_context: kv_unified            = true\nsrv    load_model: initializing, n_slots = 4, n_ctx_slot = 3072, kv_unified = 'true'\n",
+      "flags": [
+        "-c",
+        "8192",
+        "-np",
+        "4",
+        "--kv-unified",
+        "--kv-unified-per-slot",
+        "3072"
+      ],
+      "log": {
+        "format": "llama-slots-v1",
+        "pool": 8192,
+        "sequence": 8192,
+        "slot": 3072,
+        "slots": 4,
+        "train": 8192,
+        "unified": true
+      },
+      "name": "cap"
+    }
+  ],
+  "four_prompts": {
+    "matching_runs": 2,
+    "sha256": "c204ec55cffbe586f2e67e37851886ebdd78795c110041d6c16d412350aeeee4"
+  },
+  "models": [
+    {
+      "id": "smol-135",
+      "model": {
+        "bytes": 105454144,
+        "path": "SmolLM2-135M-Instruct-Q4_K_M.gguf",
+        "quant": "Q4_K_M",
+        "repo": "unsloth/SmolLM2-135M-Instruct-GGUF",
+        "revision": "9e6855bc4be717fca1ef21360a1db4b29d5c559a",
+        "sha256": "ed5fa30c487b282ec156c29062f1222e5c20875a944ac98289dbd242e947f747"
+      },
+      "name": "SmolLM2 135M",
+      "report": "797e919331273fae847eb6439860b2bb4ed0074d721dfd9e00a000f5b7d6ce43"
+    },
+    {
+      "id": "qwen25-05",
+      "model": {
+        "bytes": 491400032,
+        "path": "qwen2.5-0.5b-instruct-q4_k_m.gguf",
+        "quant": "Q4_K_M",
+        "repo": "Qwen/Qwen2.5-0.5B-Instruct-GGUF",
+        "revision": "9217f5db79a29953eb74d5343926648285ec7e67",
+        "sha256": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db"
+      },
+      "name": "Qwen2.5 0.5B",
+      "report": "18d370b052886fd8bcf492049fa1f1e0aafa032bf7ba5f9f3ea7267e9e99cbf9"
+    },
+    {
+      "id": "qwen35-08",
+      "model": {
+        "bytes": 532517120,
+        "path": "Qwen3.5-0.8B-Q4_K_M.gguf",
+        "quant": "Q4_K_M",
+        "repo": "unsloth/Qwen3.5-0.8B-GGUF",
+        "revision": "6ab461498e2023f6e3c1baea90a8f0fe38ab64d0",
+        "sha256": "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517"
+      },
+      "name": "Qwen3.5 0.8B",
+      "report": "7f5315179ace349ee98b422dc1959021c407529f53f2e8ca136043e1f215adcc"
+    }
+  ],
+  "requests": 12,
+  "revision": "cbe12fcefd4a7380bc3fafce8b91f6309e0f79f4",
+  "runtime": {
+    "libggml-base.so.1": "f13ad3bc7c8a72c680c201ad41fd1dabf9fb5f3524dad4a3217905858bee3902",
+    "libggml-cpu-haswell.so": "88af35e5682bad35af8e39fbba22ac25e156f634c6a7ca848bdf27c1557689af",
+    "libggml.so.1": "82d16a3d9bb1e29b6d909d70741651369dc0b14d9663e5c4365b2d46387a3972",
+    "libllama-common.so.1": "264c2e02f172d9564b8819268f168eec82e045177e8de0d8a249b58ff3452b26",
+    "libllama-server-impl.so": "76ce7ab3023013ea814bff3f34faefb1f9fc3ffdb9deb6c70134c1f81ef0744a",
+    "libllama.so.1": "416ae1dd1c3fe31d4f9860a3c5507fefd4d8127c57793b331ac6ee3b1add552b",
+    "llama-server": "70ed81e32ded506c82d4a8681719333684382f4cc65d6d5c8a459663d8871357"
+  },
+  "slots": 168,
+  "sources": {
+    "check_slots.py": "5e66b7cda1bd8e5b518234b84c34622b0b70e284564338f949bf9513ff903866",
+    "probe_slots.py": "3fc2638157f74344cf1ccb6f91ecb4ca6dc86f62bc610d7253fd0141579f3248"
+  }
+}

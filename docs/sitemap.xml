@@ -74,7 +74,11 @@
   </url>
   <url>
     <loc>https://paul-cch.github.io/which-gguf/context-length/</loc>
-    <lastmod>2026-12-24</lastmod>
+    <lastmod>2026-12-26</lastmod>
+  </url>
+  <url>
+    <loc>https://paul-cch.github.io/which-gguf/context-length/slots/</loc>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://paul-cch.github.io/which-gguf/kv-cache/</loc>
@@ -114,7 +118,7 @@
   </url>
   <url>
     <loc>https://paul-cch.github.io/which-gguf/coding-models/cache/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://paul-cch.github.io/which-gguf/coding-models/split/</loc>

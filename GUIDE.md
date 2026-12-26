@@ -14,6 +14,7 @@ Browse 2,185 GGUF builds, paste a Hugging Face file link or open a local GGUF. T
 | --- | --- |
 | Find a model for your computer | [CPU and RAM](#find-a-file) · [Mac memory](https://paul-cch.github.io/which-gguf/mac/) · [GPU offload](#device-check) · [Split RAM and VRAM](https://paul-cch.github.io/which-gguf/moe/) · [Coding scores](https://paul-cch.github.io/which-gguf/coding-models/) |
 | Check a big download | [Compare two files](https://paul-cch.github.io/which-gguf/gguf-diff/) · [Find duplicates](https://github.com/paul-cch/hf-gguf#do-i-have-the-same-gguf-twice) · [Reuse shards](https://paul-cch.github.io/which-gguf/identify/#reuse) · [Reuse a lookup table](https://paul-cch.github.io/which-gguf/reuse/) |
+| Serve parallel chats | [Plan context per slot](https://paul-cch.github.io/which-gguf/context-length/slots/) · [Check the startup log](https://paul-cch.github.io/which-gguf/context-length/slots/#log) · [Compare four prompts](https://paul-cch.github.io/which-gguf/context-length/slots/#busy) |
 | Fit more tokens | [Context length calculator](https://paul-cch.github.io/which-gguf/context-length/) · [Cache or weights](#why-check-the-context-window) · [Q8 keys or Q8 values](https://paul-cch.github.io/which-gguf/kv-cache/) · [2K vs 16K](https://paul-cch.github.io/which-gguf/kv-precision/) · [Try it live](https://huggingface.co/spaces/paulccg/kv-cache-lab) · [Test retrieval](https://paul-cch.github.io/which-gguf/recall/) |
 | Try an image or a draft model | [Vision](#add-image-input) · [Multi-token prediction](#add-multi-token-prediction) · [Measure speed](https://paul-cch.github.io/which-gguf/mtp-speed/) |
 | A coding agent keeps repeating itself | [Scan a Pi session or chat history](https://paul-cch.github.io/which-gguf/tool-calls/loops/) · [Pause repeated calls](https://paul-cch.github.io/which-gguf/tool-calls/loops/#guard) · [Check reasoning history](https://paul-cch.github.io/which-gguf/tool-calls/loops/#templates) |
@@ -96,6 +97,12 @@ python3 which-gguf-context.pyz "$model" -m 16 --csv > glimmer-chat.csv
 ```
 
 The first request rounds up to 6,400 tokens. The second includes the output batch and copied scores for one chunk with llama-perplexity b13638. The last exports every supported length and cache pair. Use `--mode library` for the model picker’s buffer accounting. [Method, limits and replication](tools/cache_study/contexts.md) · [Native plans](data/context_grid.parquet) · [18 real launches](data/context-loaded.csv).
+
+## How much context does each server slot get?
+
+With `-c 8192`, llama-server b13638 started four slots sharing 8,192 positions. Adding `-np 4` gave each chat its own 2,048. Use `-c 32768 -np 4 --no-kv-unified` for four independent 8K windows if the model and memory allow it. [Calculate the flags or read your startup log](https://paul-cch.github.io/which-gguf/context-length/slots/).
+
+We also [sent four prompts together](https://paul-cch.github.io/which-gguf/context-length/slots/#busy) at `-c 1024`. Each had 248 input tokens and asked for 16 more. With four separate slots, every reply stopped at eight. With automatic slots, all four replies finished. The server paused one request and recomputed 255 tokens. We used SmolLM2 on CPU with context shifting off. [Offline calculator, commands and measurements](https://github.com/paul-cch/which-gguf/releases/tag/server-slots-v1.0.0).
 
 ## Why check the context window?
 
