@@ -202,7 +202,11 @@
   </url>
   <url>
     <loc>https://paul-cch.github.io/which-gguf/llama-bench/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
+  </url>
+  <url>
+    <loc>https://paul-cch.github.io/which-gguf/llama-bench/results/</loc>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://paul-cch.github.io/which-gguf/neutrino-cpu/vision/</loc>

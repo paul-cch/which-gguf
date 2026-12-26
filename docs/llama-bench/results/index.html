@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#113c36">
+  <title>GGUF speed by GPU and context · 1,661 llama-bench comparisons</title>
+  <meta name="description" content="Compare measured llama.cpp speeds across 18 hardware setups. See the cost of CPU expert offload, a longer context or a different KV cache. Check your own results locally.">
+  <link rel="canonical" href="https://paul-cch.github.io/which-gguf/llama-bench/results/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="How much speed does CPU offload cost?">
+  <meta property="og:description" content="See 1,661 comparisons from six public llama-bench datasets. Choose your GPU, a model and one setting to change.">
+  <meta property="og:image" content="https://paul-cch.github.io/which-gguf/llama-bench/results/preview.png">
+  <meta property="og:image:alt" content="Qwen4 on one RTX 5090 ran at 197.37 tokens per second with no expert offload and 106.57 with experts from 12 layers in RAM. Data from Khadim Hussain.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="../../icon.svg">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="../papaparse.min.js"></script>
+  <script defer src="../bench.js"></script>
+  <script defer src="data.js"></script>
+  <script defer src="core.js"></script>
+  <script defer src="local.js"></script>
+  <script defer src="view.js"></script>
+</head>
+<body>
+<a href="#compare" class="skip">Skip to comparison</a>
+<header>
+  <a class="brand" href="../../index.html"><img src="../../icon.svg" width="32" height="32" alt="">Which GGUF?</a>
+  <nav aria-label="Project">
+    <a class="wide" href="../../device/index.html">Check memory</a>
+    <a href="https://huggingface.co/datasets/paulccg/llama-bench-pairs">Dataset</a>
+    <a class="outline" id="offline" href="https://github.com/paul-cch/which-gguf/releases/download/llama-bench-pairs-v1.0.0/llama-bench-pairs.html">Save offline</a>
+  </nav>
+</header>
+<main>
+  <section class="intro" aria-labelledby="title">
+    <p class="eyebrow">LLAMA.CPP <span>/</span> GENERATION SPEED</p>
+    <h1 id="title">What changes a GGUF’s speed?</h1>
+    <p class="lead">Compare two published runs that differ in one recorded setting. Each speed is the mean of three tests.</p>
+    <div class="shortcuts" role="group" aria-label="Example comparisons">
+      <button data-example="0">Qwen4 offload</button>
+      <button data-example="1">Q8 vs Q4 at 64K</button>
+      <button data-example="2">Nanbeige on Mac</button>
+      <button data-example="3">6 GB laptop</button>
+      <button data-example="4">RTX 3060</button>
+      <a href="#matrix">Q8 on M5 Ultra ↓</a>
+    </div>
+  </section>
+  <noscript>Turn on JavaScript to compare results, or <a href="https://huggingface.co/datasets/paulccg/llama-bench-pairs">read the tables on Hugging Face</a>.</noscript>
+  <p id="issue" class="notice" role="alert" hidden></p>
+  <section id="compare" aria-label="Choose a comparison" hidden>
+    <div class="choices card">
+      <label>Hardware<select id="device"></select></label>
+      <label>Model<select id="model"></select></label>
+      <label>Change<select id="axis"></select></label>
+      <label>Test setup<select id="group"></select></label>
+    </div>
+    <p class="helper" id="context" role="status"></p>
+    <div class="layout">
+      <div class="panel card">
+        <p class="eyebrow" id="device-title"></p>
+        <div class="row heading">
+          <h2 id="model-title" tabindex="-1"></h2>
+          <a id="weights">Model ↗</a>
+        </div>
+        <p class="helper" id="kept"></p>
+        <div class="sides">
+          <label><span>A</span><select id="side-a"></select></label>
+          <button id="swap" class="outline" aria-label="Swap A and B" title="Swap A and B">⇄</button>
+          <label><span>B</span><select id="side-b"></select></label>
+        </div>
+        <div class="row scale"><span id="axis-label"></span><span>Tokens/s ± SD</span></div>
+        <div id="chart" role="group" aria-label="All settings in this test. Select a row to compare it with A."></div>
+        <p class="helper" id="variation"></p>
+        <p class="notice" id="noisy" hidden></p>
+        <p id="byline"></p>
+      </div>
+      <section class="result" aria-label="Effect on speed">
+        <div aria-live="polite" aria-atomic="true">
+          <p class="eyebrow">B COMPARED WITH A</p>
+          <h2 id="difference"></h2>
+          <p id="description"></p>
+          <div class="memory" id="memory" hidden>
+            <p class="eyebrow">PEAK GPU MEMORY</p>
+            <strong id="memory-change"></strong>
+            <p id="memory-detail"></p>
+          </div>
+        </div>
+        <div class="duration">
+          <div class="row"><label for="tokens">Reply length</label><select id="tokens">
+            <option value="128">128 tokens</option>
+            <option value="256">256 tokens</option>
+            <option value="512" selected>512 tokens</option>
+            <option value="1024">1,024 tokens</option>
+            <option value="4096">4,096 tokens</option>
+          </select></div>
+          <div class="row" id="times" aria-live="polite"></div>
+          <p class="fine">Estimated at constant speed. Excludes prompt time and sampling. Generation can slow as the cache fills.</p>
+        </div>
+        <div class="actions">
+          <button class="primary" id="share">Copy link</button>
+          <button id="how" class="outline">Try it locally ↓</button>
+        </div>
+      </section>
+    </div>
+    <div class="toolbar">
+      <div class="actions">
+        <button id="csv">Download pair CSV</button>
+        <button id="post" aria-expanded="false" aria-controls="sharebox">Share as Markdown</button>
+      </div>
+      <a href="#method">How we matched 947 measurements ↓</a>
+    </div>
+    <div id="sharebox" class="card sub" hidden>
+      <label for="summary">Public measurements and credit</label>
+      <textarea id="summary" rows="8" readonly></textarea>
+      <button id="copy-md" class="solid">Copy Markdown</button>
+    </div>
+    <details class="card" id="record">
+      <summary>Source rows and settings</summary>
+      <div class="body">
+        <p id="why"></p>
+        <dl id="fields"></dl>
+        <div id="references"></div>
+        <p id="source-note" class="helper"></p>
+      </div>
+    </details>
+    <details class="card" id="local">
+      <summary>Test the same change on your computer</summary>
+      <div class="body">
+        <p>Use a trusted local GGUF and <a href="https://github.com/ggml-org/llama.cpp/releases/tag/b13638">llama-bench b13638</a> on your path. Check available memory before trying long contexts or GPU offload. A split model needs all its parts together.</p>
+        <p id="commands-note"></p>
+        <div id="commands"></div>
+        <p>Save each command’s standard output as a new JSON file. For example, append <code>&gt; run-a.json</code> to A and <code>&gt; run-b.json</code> to B in an empty folder. Redirection can overwrite files.</p>
+        <div class="local-box">
+          <h3>Compare your two runs</h3>
+          <p>Choose a report or drop it on the matching button. Only the speeds and the change appear here. Files stay in this tab, and shared links and CSVs always use the published figures.</p>
+          <div class="actions">
+            <button id="open-a" class="outline">Open or drop A</button>
+            <input id="file-a" type="file" accept=".json,application/json" hidden aria-label="Open local A report">
+            <button id="open-b" class="outline">Open or drop B</button>
+            <input id="file-b" type="file" accept=".json,application/json" hidden aria-label="Open local B report">
+            <button id="clear" hidden>Clear files</button>
+          </div>
+          <p class="helper" id="local-state" role="status"></p>
+          <p class="notice" id="local-error" role="alert" hidden></p>
+          <div id="local-result" hidden>
+            <h3 id="local-title"></h3>
+            <p id="local-text"></p>
+            <p class="helper" id="local-limits"></p>
+          </div>
+        </div>
+        <p class="helper">One generation test per file, up to 128 KiB each. For CSV, Markdown, other depths or more than two results, use the <a href="../index.html">general llama-bench reader</a>.</p>
+      </div>
+    </details>
+  </section>
+  <section class="card study" id="matrix" aria-labelledby="question" hidden>
+    <p class="eyebrow">APPLE M5 ULTRA <span>/</span> 80 GPU CORES</p>
+    <h2 id="question">Does a smaller KV cache run faster?</h2>
+    <p>At 128K, three of eight models ran faster with Q8_0 and five ran slower. Open a percentage to see both speeds, the file and the spread across runs.</p>
+    <div class="key"><b>Q8_0 vs F16</b><span>Generation speed</span><span class="slower">− Slower</span><span class="faster">+ Faster</span></div>
+    <div id="tiles"></div>
+    <p class="helper">Each row follows one file across six starting depths. The 48 cells share a machine and models. Small differences may reflect run-to-run variation.</p>
+    <p id="matrix-credit"></p>
+  </section>
+  <section id="method" aria-labelledby="limits">
+    <div>
+      <h2 id="limits">How to read a comparison</h2>
+      <p>We matched 947 measurements from six public datasets into 1,661 pairs. Four measurements had no match. A single run can appear in several pairs.</p>
+      <p>Each pair keeps the same source, date, hardware, model, reported parameter count, backend, build and recorded settings apart from the one selected. When comparing quantizations, the two files differ. Unreported settings can still differ. A filename alone cannot prove identical weights. We excluded 54 possible Qwen3.8 file comparisons because the source lists 26.9B parameters for one file and 27.32B for the other.</p>
+      <p><strong>Context depth</strong> counts tokens already in the KV cache. The test times 128 or 256 new tokens. It excludes sampling, tokenization and reading the prompt. SD is the sample standard deviation over three repetitions.</p>
+      <p><strong>Offload</strong> means putting some work on the CPU. The number of layers requested for the GPU can stay at 99 while the CPU handles experts. Memory bandwidth, the host and cooling can change the result. These tests say nothing about answer quality.</p>
+      <p><a href="https://github.com/paul-cch/which-gguf/tree/llama-bench-pairs-v1.0.0/tools/llama_bench/pairs">Match the runs yourself</a> · <a href="https://huggingface.co/datasets/paulccg/llama-bench-pairs">Get the data</a></p>
+    </div>
+    <div>
+      <h2>Who ran the benchmarks?</h2>
+      <p>Which GGUF? selected and matched the data under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. We recalculated 114 means and standard deviations from the published timings. For the other 833 we used the authors’ summaries.</p>
+      <ul id="authors"></ul>
+      <p class="helper">No model files are included. The authors did not run these tests for Which GGUF? The local comparison reads your files in memory and makes no network requests.</p>
+    </div>
+  </section>
+</main>
+<footer><span>Which GGUF? · 26 December 2026</span><a href="https://github.com/paul-cch/which-gguf">Star on GitHub ↗</a></footer>
+<div id="toast" role="status"></div>
+<div id="fallback" class="card" hidden>
+  <label for="copy-text">Select and copy</label>
+  <textarea id="copy-text" rows="4" readonly></textarea>
+  <button id="dismiss" class="solid">Close</button>
+</div>
+</body>
+</html>

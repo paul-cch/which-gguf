@@ -138,6 +138,7 @@
     <p>Nanbeige reuses the weights on a second pass. Each pass keeps its own attention history. At 128K, the F16 cache alone needs 22 GiB. You can see this by selecting CPU only and 128K.</p>
     <p>We compared the buffer sizes reported by two llama.cpp b13638 tools on Linux. All six byte counts agreed in 4,690 plans. We used one sequence, Flash Attention, 512 batch tokens, 128 microbatch tokens and CPU repacking off. These plans use GGUF metadata. They don’t measure peak memory, answer quality or speed.</p>
     <p>Software Vulkan here uses Mesa lavapipe with a 128 MiB storage buffer limit. The embedding and output matrices stayed in RAM at every layer setting. A physical GPU can move the output matrix and need more VRAM. Check your own plan before committing to a file.</p>
+    <p>For a speed comparison, <a href="https://paul-cch.github.io/which-gguf/llama-bench/results/#n4001.n4003">Pratik Gandhi’s M5 Pro results</a> show Q4_K_M generating 51.23 tokens/s with 512 tokens cached and 19.89 with 32,768.</p>
     <div class="method-links">
       <button type="button" id="csv">Save all 4,690 plans as CSV</button>
       <a href="https://github.com/paul-cch/which-gguf/tree/v1.10.0/tools/nanbeige">Reproduce the checks</a>

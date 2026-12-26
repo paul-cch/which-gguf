@@ -20,6 +20,7 @@ tags:
   - tool-calling
   - chat-template
   - benchmarks
+  - llama-bench
   - llama-cpp
   - local-llm
   - quantization
@@ -36,7 +37,9 @@ tags:
   - engram
 datasets:
   - paulccg/which-gguf
+  - paulccg/llama-bench-pairs
 models:
+  - Nanbeige/Nanbeige4.3-3B-GGUF
   - FermionResearch/Neutrino-2
   - paulccg/Neutrino-2-GGUF
   - paulccg/Neutrino-2-Trellis
@@ -163,6 +166,7 @@ hf gguf unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M -m 16 --reserve 3 -c 128K --k
 | How do I stop repeated tool calls? | [Check a saved history locally](https://paulccg-which-gguf.static.hf.space/tool-calls/loops/index.html) · [Pause repeats in Pi](https://paulccg-which-gguf.static.hf.space/tool-calls/loops/index.html#guard) · [Compare 20 chat templates](https://paulccg-which-gguf.static.hf.space/tool-calls/loops/index.html#templates) |
 | Can I run Neutrino-2 on CPU? | [5.23 GB Trellis and 18.65 GB Q5_0](https://paulccg-which-gguf.static.hf.space/neutrino-cpu/index.html) · [Image input with Inkling Q8_0](https://paulccg-which-gguf.static.hf.space/neutrino-cpu/vision/index.html) |
 | Can Puli find three codes in a million tokens? | [One A100 run per length and a test kit](https://paulccg-which-gguf.static.hf.space/recall/index.html) |
+| How much speed does CPU offload cost? | [Qwen4 on RTX 5090](https://paulccg-which-gguf.static.hf.space/llama-bench/results/index.html#k199.k200) · [Q8 vs F16 on M5 Ultra](https://paulccg-which-gguf.static.hf.space/llama-bench/results/index.html#matrix) · [1,661 pairs on 18 hardware setups](https://huggingface.co/datasets/paulccg/llama-bench-pairs) |
 | Will the model slow down as my chat grows? | [SmolLM2 at three starting depths](https://paulccg-which-gguf.static.hf.space/llama-bench/index.html) · [Read a local KV log](https://paulccg-which-gguf.static.hf.space/coding-models/cache/index.html) |
 
 Powered by Neutrino, Fermion Research. Powered by Loyal Puli 1.5 by [Loyal](https://loyal.ai).
@@ -171,4 +175,4 @@ Powered by Neutrino, Fermion Research. Powered by Loyal Puli 1.5 by [Loyal](http
 
 The picker reads a public index. Your searches and settings stay in your tab unless you share them. The 23 December snapshot contains 46,032 CPU plans and 46,032 Apple M3 plans. [See the method and six CPU checks](https://github.com/paul-cch/which-gguf/blob/main/GUIDE.md#method).
 
-Code is MIT licensed. The original memory index is CC0. Inter and IBM Plex Mono use the SIL Open Font License. Model terms remain with the original publishers.
+Code is MIT licensed. The original memory index is CC0. The [speed comparisons and original measurements](https://huggingface.co/datasets/paulccg/llama-bench-pairs#credit-and-reuse) use CC BY 4.0. Inter and IBM Plex Mono use the SIL Open Font License. Model terms remain with the original publishers.
