@@ -24,6 +24,7 @@
   }
 
   const isLayers = () => current.runs[0].cpuExperts !== undefined;
+  const longSweep = () => current.runs.length>12 && current.runs[0].expertMiB===undefined && !isLayers();
   const metal = report => report.runs.some(run => run.rows.some(row =>
     row.kind === 'device' && /^(?:MTL|Metal)\d*$/i.test(row.name)));
   function chooseIndex(index) {
@@ -34,18 +35,32 @@
   $('next').onclick = () => chooseIndex(selected+1);
   $('expert-index').oninput = () => chooseIndex($('expert-index').valueAsNumber);
   function expertAdvice(run,notes) {
-    $('expert-range').hidden = !isLayers() || current.runs.length === 1;
-    if (!isLayers()) return;
+    $('expert-range').hidden = (!isLayers() && !longSweep()) || current.runs.length === 1;
+    if (!isLayers() && !longSweep()) return;
+    const field = isLayers() ? 'cpuExperts' : 'layers';
+    $('range-name').textContent = isLayers() ? 'CPU expert layers' : 'GPU layers requested';
+    $('range-flag').textContent = isLayers() ? '-ncmoe' : '-ngl';
     const runs = current.runs;
     $('expert-index').max = runs.length - 1;
     $('expert-index').value = selected;
-    $('expert-index').setAttribute('aria-valuetext',run.cpuExperts + ' layers');
-    $('expert-count').textContent = run.cpuExperts;
+    $('expert-index').setAttribute('aria-valuetext',run[field] + ' layers');
+    $('expert-count').textContent = run[field];
     $('prev').disabled = selected === 0;
     $('next').disabled = selected === runs.length-1;
-    $('range-label').textContent = runs.length + ' settings from ' + runs[0].cpuExperts + ' to ' + runs.at(-1).cpuExperts;
-    if (runs.length===1) notes.push('CPU expert setting -ncmoe ' + run.cpuExperts + '.');
+    $('range-label').textContent = runs.length + ' settings from ' + runs[0][field] + ' to ' + runs.at(-1)[field];
     const device = r => r.rows.filter(x => x.kind==='device').reduce((n,x) => n+x.model,0);
+    if (!isLayers()) {
+      if (hasDevice()) {
+        const first = runs.find(r => device(r)>device(runs[0]));
+        notes.push(first ? 'Device weights first rise by at least 1 reported MiB at -ngl ' + first.layers + '.' :
+          'Device weights never exceed the first reading in this report.');
+        if (selected && device(run)===device(runs[selected-1])) {
+          notes.push('The previous setting reports the same weight size. Check the context and compute columns.');
+        }
+      }
+      return;
+    }
+    if (runs.length===1) notes.push('CPU expert setting -ncmoe ' + run.cpuExperts + '.');
     const delta = device(runs[0]) - device(run);
     if (selected) {
       const base = ' at -ncmoe ' + runs[0].cpuExperts + '.';
@@ -137,13 +152,17 @@
     current = own ? personal : samples[which];
     $('example').value = which;
     if (isLayers()) current.runs.sort((a,b) => a.cpuExperts-b.cpuExperts);
+    if (longSweep()) {
+      const byCount = r => r.layers==='all' ? Infinity : Number(r.layers);
+      current.runs.sort((a,b) => byCount(a) - byCount(b));
+    }
     $('unified').checked = metal(current);
     const details = [];
     if (current.ctx) details.push(tokens(current.ctx) + ' tokens');
     if (current.kv) details.push(current.kv.toUpperCase() + ' cache');
     const isCache = current.runs[0].expertMiB !== undefined;
     if (current.cpuMoe) details.push('Experts in RAM');
-    if (isCache || isLayers()) details.push('Repacking off');
+    if (current.noRepack) details.push('Repacking off');
     if (isLayers()) details.push('All GPU layers requested');
     if (current.noKV) details.push('KV cache on CPU');
     if (own) {
@@ -165,8 +184,8 @@
     selected = which === 'software' ? 2 : which === 'inkling' ? 4 : which === 'metal' ? 14 : 0;
     $('run-label').textContent = isCache ? 'Expert cache request (MiB)' : 'GPU layers (-ngl)';
     $('steps').setAttribute('aria-label', $('run-label').textContent);
-    $('run').hidden = isLayers() || current.runs.length === 1;
-    const steps = isLayers() ? [] : current.runs;
+    $('run').hidden = isLayers() || longSweep() || current.runs.length === 1;
+    const steps = isLayers() || longSweep() ? [] : current.runs;
     $('steps').replaceChildren(...steps.map((r,i) => {
       const btn = el('button', isCache ? String(r.expertMiB) : r.layers);
       btn.addEventListener('click',() => { selected=i;draw(); });
@@ -252,7 +271,7 @@
     const vram=$('vram').valueAsNumber, ram=$('ram').valueAsNumber;
     const valid = [vram,ram].every(n=>Number.isFinite(n) && n>=0 && n<=4096);
     $('split-option').hidden = !valid || !models[repo]?.[quant]?.[2] || ctx>65536 ||
-      $('nocache').checked || $('unified').checked || $('kv').value.includes('/');
+      $('nocache').checked || $('unified').checked || $('kv').value.includes('/') || $('kv').value==='q5_1';
     if (!$('split-option').hidden) {
       const params = new URLSearchParams({repo,quant,ctx,kv:$('kv').value,vram,ram});
       if (requested !== null) params.set('cache',requested);
@@ -300,7 +319,7 @@
     tab(true);
     $('repo').focus();
   };
-  const wheel = 'https://github.com/paul-cch/which-gguf/releases/download/v1.9.0/which_gguf-1.9.0-py3-none-any.whl';
+  const wheel = 'https://github.com/paul-cch/which-gguf/releases/download/v1.10.0/which_gguf-1.10.0-py3-none-any.whl';
   const models = DeviceData.models;
   const windows = [2048,4096,8192,16384,32768,65536,131072,262144];
   function menu(id, items, wanted, label=String) {
@@ -322,7 +341,12 @@
     const split = sweep === 'layers';
     $('layer-setting').hidden = !split;
     $('moe').disabled = $('moe').parentElement.hidden = split || sweep === 'expert';
-    const counts = sweep === 'sample' ? [0,Math.floor(layers/4),Math.floor(layers/2),'all'].join(',') :
+    const end = Math.min(128,layers+1);
+    $('sweep-note').hidden = sweep !== 'range';
+    $('sweep-note').textContent = 'Check every request from 0 to ' + end + ' on your device. Each count runs one plan. ' +
+      'Some models repeat blocks or reserve a layer for output. Change the range in the command if needed.';
+    const counts = sweep === 'range' ? '0..' + end :
+      sweep === 'sample' ? [0,Math.floor(layers/4),Math.floor(layers/2),'all'].join(',') :
       (sweep==='all' || sweep==='expert' || split ? 'all' : '0');
     const prefix = $('pyz').checked ? 'python3 -I which-gguf-device.pyz' :
       'uvx --from ' + wheel + ' which-gguf-device';
@@ -352,7 +376,7 @@
     $('copy').textContent='Copy command';
     if ($('pyz').checked) {
       const link=el('a','Download the Python bundle');
-      link.href='https://github.com/paul-cch/which-gguf/releases/download/v1.9.0/which-gguf-device.pyz';
+      link.href='https://github.com/paul-cch/which-gguf/releases/download/v1.10.0/which-gguf-device.pyz';
       $('requirements').replaceChildren(link,' and run it with Python 3.10+ in the same folder.');
     } else {
       const link=el('a','uv');

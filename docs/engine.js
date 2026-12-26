@@ -210,7 +210,7 @@ const Fit = (() => {
   function cachePair(kv) {
     const parts = typeof kv === 'string' ? kv.split(':') : [];
     if (!parts.length || parts.length > 2 || parts[0] === parts[1] ||
-        !parts.every(v => caches.includes(v))) throw Error('Invalid cache format');
+        !parts.every(v => caches.includes(v) || v === 'q5_1')) throw Error('Invalid cache format');
     return [parts[0],parts[1] || parts[0]];
   }
   function command(source, build, s, pinned = false) {

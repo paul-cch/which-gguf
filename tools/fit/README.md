@@ -5,14 +5,14 @@ Yes, if you have a recent `llama-fit-params` for your GPU. You can try it on an 
 ## Try it
 
 1. Install a [llama.cpp build](https://github.com/ggml-org/llama.cpp/releases/tag/b13638) with your backend and put `llama-fit-params` on your PATH. Check `llama-fit-params --list-devices`. A CPU build can only plan for CPU.
-2. Get [which-gguf-device.pyz](https://github.com/paul-cch/which-gguf/releases/download/v1.9.0/which-gguf-device.pyz). Check its [SHA-256](https://github.com/paul-cch/which-gguf/releases/download/v1.9.0/SHA256SUMS). Use Python 3.10 or later in a folder without a `fit.json`.
+2. Get [which-gguf-device.pyz](https://github.com/paul-cch/which-gguf/releases/download/v1.10.0/which-gguf-device.pyz). Check its [SHA-256](https://github.com/paul-cch/which-gguf/releases/download/v1.10.0/SHA256SUMS). Use Python 3.10 or later in a folder without a `fit.json`.
 3. Check that you trust the publisher. Run the command below for [Magnitude’s IQ3_XXS](https://huggingface.co/magnitudedev/Muse-Glimmer-1.5-30B-GGUF/blob/a0b873f58bfa56735dbf948ca50f84178e1c7754/IQ3_XXS/Muse-Glimmer-1.5-30B-IQ3_XXS.gguf). To check a different model, [open its link in the inspector](https://paul-cch.github.io/which-gguf/inspect.html), choose a context and cache, then **Check GPU split**.
 
 ```sh
 python3 -I which-gguf-device.pyz --hub https://huggingface.co/magnitudedev/Muse-Glimmer-1.5-30B-GGUF/blob/a0b873f58bfa56735dbf948ca50f84178e1c7754/IQ3_XXS/Muse-Glimmer-1.5-30B-IQ3_XXS.gguf -c 32768 --kv q8_0/q4_0 --gpu-layers 0,26,all --save fit.json
 ```
 
-[Open fit.json](https://paul-cch.github.io/which-gguf/device/) and enter the RAM and VRAM you can spare after the OS, other apps and runtime overhead. The file stays in your tab. The [offline viewer](https://github.com/paul-cch/which-gguf/releases/download/v1.9.0/llama-memory.html) works too. Want to see the result first? [Save this example](glimmer.json).
+[Open fit.json](https://paul-cch.github.io/which-gguf/device/) and enter the RAM and VRAM you can spare after the OS, other apps and runtime overhead. The file stays in your tab. The [offline viewer](https://github.com/paul-cch/which-gguf/releases/download/v1.10.0/llama-memory.html) works too. Want to see the result first? [Save this example](glimmer.json).
 
 For the [Hugging Face CLI extension](https://github.com/paul-cch/hf-gguf#install) 1.9 or later, substitute `hf gguf fit` for `python3 -I which-gguf-device.pyz`. You can also use `--hub OWNER/REPO:QUANT` when a single build matches. A full file URL can point to any numbered part. The report records the resolved revision, filenames, advertised hashes and header hashes. A full-file checksum still requires the whole download.
 
@@ -63,6 +63,10 @@ The [reader](../../which_gguf_hub.py) requests public repository metadata and on
 - **Trust.** The checker sends no Hub credentials. It discards chat templates and tokenizer text and keeps tensor geometry and numeric model settings. An installed native executable processes these shapes. Only use sources you trust and keep llama.cpp up to date. A metadata check cannot establish that the model is safe.
 - **Disk space.** Use a temporary filesystem that supports sparse files. The temporary files have a large apparent size. The five examples here used under 3 MiB each in allocated filesystem blocks. The checker removes its temporary directory on normal exit.
 
+## Try a range of GPU layers
+
+In 1.10, `--gpu-layers 0..45` runs 46 plans. [Nanbeige 4.3](../nanbeige/) shows why it can help to check one layer at a time. The first 23 requests moved the same tiny amount of weight data on our software device. Use `--no-repack` when comparing against that example. Repacking is normally on and can change memory use and speed.
+
 ## Verify the method locally
 
 For each of [12 model files](../cache_study/choices-models.json) we checked the full SHA-256, stripped a prefix with the same reader and compared `llama-fit-params` on the complete file and on the temporary file. We used 8,192 tokens, Flash Attention, 512 batch tokens, 128 microbatch tokens and two CPU threads. The nine cache pairs use F16, Q8_0 and Q4_0 independently for keys and values.
@@ -79,5 +83,15 @@ python3 -I tools/fit/verify.py ./SmolLM2-135M-Instruct-Q4_K_M.gguf --device Vulk
 Look for `equal` on each pair. A different build or backend can change `same_as_reference`. The two plans on your machine are the comparison that matters.
 
 In 92 of 864 calls, b13638 exited before its JSON memory event arrived and the checker had to run it again. In five cases the checker used a final run that flushes the logger. It checked the context, layer request and printed allocation rows against the earlier output. The plain Host line alone can omit CPU_REPACK. The checker refuses to fill gaps with zeros.
+
+### Why the checker retries
+
+In [80 trials per binary](../nanbeige/checks.json), we used Nanbeige Q4_K_M, CPU, 131,072 tokens, F16 cache and repacking on. The official Linux b13638 binary delivered a complete JSON event 33 times. A local build of the same source delivered it 44 times. In a separate diagnostic build we called `common_log_flush(common_log_main())` just after [`common_fit_print`](https://github.com/ggml-org/llama.cpp/blob/cbe12fcefd4a7380bc3fafce8b91f6309e0f79f4/tools/fit-params/fit-params.cpp#L71-L75). That build delivered all 80. The three variants rotated order on the same VM. Logging depends on timing, so the frequency may vary.
+
+Every complete event reported 24,024 MiB for Host plus another 1,285 MiB for CPU_REPACK. Counting just the plain Host summary would miss that second buffer. The checker now retries a successful but incomplete print up to 32 calls in total, stopping after the first five if the two-second budget has elapsed. The final fallback checks a normal fit against the print. A failed process or a malformed event still stops the check.
+
+We also saw the opposite problem. One of 1,080 Qwen3 0.6B CPU checks printed the same JSON event twice. We now accept two identical copies at the end of the output only when the device and Host rows match the plain print. Different events still fail. The [captured case](../nanbeige/checks.json) preserves the extra 204 MiB of repacked weights.
+
+Using the unmodified official binary, 80 more Nanbeige checks through the updated reader each returned both rows in one to six calls. You do not need a custom build.
 
 The code uses the [project license](../../LICENSE). See the [data terms](../../data/LICENSE.md) for measurements and the original repositories for model terms. This folder contains no model weights.

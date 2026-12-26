@@ -2,7 +2,7 @@
 
 **Find a local LLM that fits your RAM or VRAM before you download it.** Pick your memory and context length, or paste a public Hugging Face link. Which GGUF? compares 2,185 builds and gives you the files and llama.cpp command for the one you choose.
 
-[Open the calculator](https://huggingface.co/spaces/paulccg/which-gguf) · [Check a GGUF file](https://paulccg-which-gguf.static.hf.space/inspect.html) · [Save a browser shortcut](https://paul-cch.github.io/which-gguf/#shortcut) · [Download the offline kit](https://github.com/paul-cch/which-gguf/releases/download/v1.9.0/which-gguf-offline.zip)
+[Open the calculator](https://huggingface.co/spaces/paulccg/which-gguf) · [Check a GGUF file](https://paulccg-which-gguf.static.hf.space/inspect.html) · [Save a browser shortcut](https://paul-cch.github.io/which-gguf/#shortcut) · [Download the offline kit](https://github.com/paul-cch/which-gguf/releases/download/v1.10.0/which-gguf-offline.zip)
 
 [![Qwen3-4B-Instruct-2507 is 2.33 GiB on disk and needs 20.43 GiB of planned CPU memory at 128K. Qwen3.5-4B is 2.55 GiB on disk and needs 6.75 GiB. Both use Q4_K_M weights and an F16 cache.](media/cover.png)](https://paulccg-which-gguf.static.hf.space/#repo=unsloth/Qwen3-4B-Instruct-2507-GGUF&quant=Q4_K_M&ctx=131072&memory=16&reserve=3&kv=f16&device=cpu&pin=unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M&pin=unsloth/Qwen3.5-4B-GGUF:Q4_K_M)
 
@@ -39,7 +39,7 @@ hf gguf unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M -m 16 --reserve 3 -c 128K --k
 
 This prints **12.00 GiB** and a download command. It fetches a small index and leaves the weights on the Hub. Run `hf gguf` by itself to use your machine’s RAM, or add `--json` for individual buffers.
 
-[More CLI examples](GUIDE.md#command-line) · [Offline Python picker](https://github.com/paul-cch/which-gguf/releases/download/v1.9.0/which-gguf.pyz) · [MCP bundle](GUIDE.md#offline-mcp-server) · [Agent skill](GUIDE.md#agent-skill)
+[More CLI examples](GUIDE.md#command-line) · [Offline Python picker](https://github.com/paul-cch/which-gguf/releases/download/v1.10.0/which-gguf.pyz) · [MCP bundle](GUIDE.md#offline-mcp-server) · [Agent skill](GUIDE.md#agent-skill)
 
 ## Will this GGUF fit my GPU?
 
@@ -51,7 +51,9 @@ hf gguf fit --hub magnitudedev/Muse-Glimmer-1.5-30B-GGUF:IQ3_XXS -c 32k --kv q8_
 
 [Open fit.json locally](https://paul-cch.github.io/which-gguf/device/) and enter the RAM and VRAM you can spare. The viewer picks the largest tested layer request within both budgets. Our software Vulkan check read 13.17 MB of GGUF data for this 11.29 GB file. It planned 4,687 MiB on the device and 6,479 MiB in RAM at 26 layers. Your backend can differ.
 
-[Choose another file](https://paulccg-which-gguf.static.hf.space/inspect.html#url=https://huggingface.co/magnitudedev/Muse-Glimmer-1.5-30B-GGUF/blob/a0b873f58bfa56735dbf948ca50f84178e1c7754/IQ3_XXS/Muse-Glimmer-1.5-30B-IQ3_XXS.gguf&ctx=32768&kv=q8_0%3Aq4_0) · [Use the standalone Python tool](https://github.com/paul-cch/which-gguf/releases/download/v1.9.0/which-gguf-device.pyz) · [Inspect all 432 full-file comparisons](tools/fit/)
+[Choose another file](https://paulccg-which-gguf.static.hf.space/inspect.html#url=https://huggingface.co/magnitudedev/Muse-Glimmer-1.5-30B-GGUF/blob/a0b873f58bfa56735dbf948ca50f84178e1c7754/IQ3_XXS/Muse-Glimmer-1.5-30B-IQ3_XXS.gguf&ctx=32768&kv=q8_0%3Aq4_0) · [Use the standalone Python tool](https://github.com/paul-cch/which-gguf/releases/download/v1.10.0/which-gguf-device.pyz) · [Inspect all 432 full-file comparisons](tools/fit/)
+
+**Working with 4 GiB of VRAM?** [Try Nanbeige 4.3 3B](https://paul-cch.github.io/which-gguf/nanbeige/) at 24K. The same Q4_K_M file needed 6,115 MiB of planned device memory with an F16 cache and 3,478 MiB with Q5_1. Our software Vulkan build left both large matrices in RAM. Check [all 46 settings on your own GPU](tools/nanbeige/) with `--gpu-layers 0..45`.
 
 ## What changes in practice?
 
@@ -113,9 +115,9 @@ Local GGUFs stay on your machine. For a public URL the [inspector](https://paul-
 
 [Find a compatible MTP file and measure the extra RAM](GUIDE.md#add-multi-token-prediction)
 
-### Use the ten tools offline
+### Use the tools offline
 
-[Open the full kit without a server](GUIDE.md#use-the-ten-tools-offline)
+[Get all twelve tools in one ZIP](GUIDE.md#use-the-tools-offline). Replay the Inkling examples or check a Nanbeige split without a network connection.
 
 ### Have a draft file already?
 

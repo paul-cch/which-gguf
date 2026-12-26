@@ -11,7 +11,7 @@ from playwright.sync_api import expect, sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 PAGES = {
     "which-gguf", "mtp", "vision", "llama-memory", "check-gguf", "kv-cache", "context-length", "moe",
-    "mac", "qwen4-experts",
+    "mac", "qwen4-experts", "nanbeige", "moe-replay",
 }
 
 
@@ -31,6 +31,9 @@ def exercise(browser, folder, model):
     links = {}
     for key in ("vision", "mtp", "kv-cache", "context-length"):
         links[key] = p.locator("#add-" + key).evaluate("a=>a.href")
+    for name in ("moe-replay", "nanbeige"):
+        expected = (folder / f"{name}.html").as_uri()
+        assert p.locator(f'#guides a[href="{name}.html"]').first.evaluate("a=>a.href") == expected
     p.locator("[data-action=files]").click()
     links["llama-memory"] = p.get_by_role(
         "link", name="Plan on your own hardware before downloading"
@@ -99,6 +102,23 @@ def exercise(browser, folder, model):
     assert p.locator("#split-link").evaluate("a=>a.href").startswith((folder / "moe.html").as_uri() + "#")
     experts = (folder / "qwen4-experts.html").as_uri()
     assert p.locator('a[href="qwen4-experts.html"]').evaluate("a=>a.href") == experts
+    for trace, rate, copied in [
+        ("inkling-map", "89.56%", "43.11 GiB"),
+        ("inkling-tides", "85.54%", "60.15 GiB"),
+    ]:
+        link = p.locator(f'a[href$="#trace={trace}"]').evaluate("a=>a.href")
+        assert link == (folder / "moe-replay.html").as_uri() + "#trace=" + trace
+        p.goto(link)
+        expect(p.locator("#rate")).to_have_text(rate)
+        expect(p.locator("#up")).to_have_text(copied)
+        assert p.locator("a.brand").evaluate("a=>a.href") == home
+        p.goto(device)
+    p.goto((folder / "nanbeige.html").as_uri())
+    expect(p.locator("#gpu")).to_contain_text("3,478 MiB")
+    assert p.locator("a.brand").evaluate("a=>a.href") == home
+    assert p.get_by_role("link", name="general report reader").evaluate("a=>a.href") == (
+        folder / "llama-memory.html"
+    ).as_uri()
     p.goto(experts)
     expect(p.locator("#calculator")).to_be_visible()
     expect(p.locator("#placement")).to_contain_text("host")
@@ -116,6 +136,9 @@ def exercise(browser, folder, model):
     p.locator("header a[href='check-gguf.html']").click()
     assert p.url == (folder / "check-gguf.html").as_uri()
     p.wait_for_function("typeof document.getElementById('files')?.onchange === 'function'")
+    with p.expect_download() as downloaded:
+        p.locator("#licenses-link").click()
+    assert (ROOT / "docs/engine-licenses.txt").read_bytes() in downloaded.value.path().read_bytes()
     p.locator("#files").set_input_files(model)
     p.wait_for_selector("#report:visible,#failure:visible", timeout=90000)
     assert p.locator("#report").is_visible(), p.locator("#failure").inner_text()[:100]
@@ -129,6 +152,17 @@ def exercise(browser, folder, model):
     p.locator("#query").fill("mtp-gemma-4-E2B-it-Q8_0.gguf")
     expect(p.locator("#route")).to_have_text("Separate file")
     expect(p.locator("#run")).to_contain_text("mtp-gemma-4-E2B-it-Q8_0.gguf")
+    p.goto((folder / "check-gguf.html").as_uri() + "#licenses")
+    expect(p.locator("#licenses")).to_be_visible()
+    expect(p.locator("#licenses")).to_contain_text("The ggml authors")
+    for name in PAGES:
+        p.goto((folder / f"{name}.html").as_uri())
+        urls = p.locator("a[href]").evaluate_all("items => items.map(a => a.href)")
+        for url in urls:
+            if urlparse(url).scheme == "file":
+                assert url.split("#", 1)[0].split("?", 1)[0] in {
+                    (folder / f"{tool}.html").as_uri() for tool in PAGES
+                }, (name, url[:160])
     assert not errors, errors[:1]
     assert not set(external) & {"http", "https"}
     context.close()

@@ -85,6 +85,13 @@ static int plan(const char * path, int load_ctx = 0, const std::string & load_ca
             }
         }
     }
+    // The Nanbeige 4.3 GGUF card lists two more trained cache targets.
+    // Keep the fixed benchmark grid and the three-format catalog unchanged.
+    if ((mixed && lengths.empty() && std::string(arch) == "nanbeige") ||
+        load_cache == "q5_1" || load_cache == "q8_0:q5_1") {
+        pairs.emplace_back(GGML_TYPE_Q5_1, GGML_TYPE_Q5_1);
+        pairs.emplace_back(GGML_TYPE_Q8_0, GGML_TYPE_Q5_1);
+    }
 #ifndef __EMSCRIPTEN__
     const std::vector<int> defaults{2048, 4096, 8192, 16384, 32768, 65536, 131072, 262144};
     bool reported = false;

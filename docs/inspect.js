@@ -8,7 +8,7 @@
     return node;
   };
   const ctxLabel = n => n / 1024 + 'K';
-  const kvLabel = kv => kv.split(':').map(x => ({f16:'F16',q8_0:'Q8',q4_0:'Q4'})[x]).join(' / ');
+  const kvLabel = kv => kv.split(':').map(x => ({f16:'F16',q8_0:'Q8',q5_1:'Q5_1',q4_0:'Q4'})[x]).join(' / ');
   const mixed = kv => kv.includes(':');
   const gib = bytes => (bytes / Fit.GiB).toFixed(2);
   const unit = n => n < 0.1 * Fit.GiB ? (n / 2**20).toFixed(1) + ' MiB' : gib(n) + ' GiB';
@@ -312,7 +312,10 @@
     const extension = $('extension').getAttribute('aria-pressed') === 'true';
     let plan;
     try {
-      plan = GGUFInput.deviceCommand(result, selected, extension);
+      plan = GGUFInput.deviceCommand(result, selected, extension, $('gpu-range').checked);
+      const end = Math.min(128,result.layers + 1);
+      $('gpu-range-label').textContent = 'Check every request from 0 to ' + end + ' (' + (end + 1) + ' plans)';
+      $('ng-link').hidden = result.architecture!=='nanbeige' || result.layers!==44;
     } catch (e) {
       $('device-text').value = '';
       $('device-note').textContent = e.message;
@@ -326,9 +329,9 @@
     $('device-text').value = line;
     const link = $('device-download');
     link.href = extension ? 'https://github.com/paul-cch/hf-gguf#install' :
-      'https://github.com/paul-cch/which-gguf/releases/download/v1.9.0/which-gguf-device.pyz';
+      'https://github.com/paul-cch/which-gguf/releases/download/v1.10.0/which-gguf-device.pyz';
     link.textContent = extension ? 'Install or update hf gguf' : 'Download the Python tool';
-    const setup = extension ? 'Use hf gguf 1.9 or later. ' : 'Save the tool in your working folder. Use Python 3.10 or later. ';
+    const setup = extension ? 'Use hf gguf 1.10 or later. ' : 'Save the tool in your working folder. Use Python 3.10 or later. ';
     const file = result.remote ? 'The command reads up to 32 MiB from part one and 1 MiB from each other part on the Hub. Only check publishers you trust.' :
       placeholder ? 'Replace ./model.gguf with the quoted path to your first file. The check runs offline.' :
         'Run this in the folder containing your GGUF. The check runs offline.';
@@ -466,6 +469,10 @@
       gpuCommand();
     };
   }
+  $('gpu-range').onchange = () => {
+    $('copy-status').replaceChildren();
+    gpuCommand();
+  };
   $('copy-device').onclick = () => copy($('device-text').value, 'GPU command copied.');
   $('command').onclick = () => {
     hideDevice();

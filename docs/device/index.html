@@ -25,7 +25,7 @@
   <nav aria-label="Project">
     <a href="https://paulccg-which-gguf.static.hf.space/" target="_blank" rel="noopener">Model picker</a>
     <a href="https://github.com/paul-cch/which-gguf" target="_blank" rel="noopener">GitHub ↗</a>
-    <a class="button" id="offline" href="https://github.com/paul-cch/which-gguf/releases/download/v1.9.0/llama-memory.html">Offline version</a>
+    <a class="button" id="offline" href="https://github.com/paul-cch/which-gguf/releases/download/v1.10.0/llama-memory.html">Offline version</a>
   </nav>
 </header>
 <main class="wrap">
@@ -54,15 +54,16 @@
         <button id="clear" class="link" hidden>Clear my report</button>
       </div>
       <div id="plan" hidden>
-        <p class="note">Have a different file? <a href="https://paul-cch.github.io/which-gguf/inspect.html">Open a GGUF or public link</a> and choose <strong>Check GPU split</strong>.</p>
+        <p class="note">Have a different file? <a href="https://paul-cch.github.io/which-gguf/inspect.html">Open a GGUF or public link</a> and choose <strong>Check GPU split</strong>. For <a href="https://paul-cch.github.io/which-gguf/nanbeige/">Nanbeige 4.3</a>, compare all 46 requests here or use its dedicated calculator.</p>
         <label for="repo">Hugging Face repository</label>
         <select id="repo"></select>
         <div class="pair">
           <div><label for="quant">Weights</label><select id="quant"></select></div>
           <div><label for="ctx">Context</label><select id="ctx"></select></div>
-          <div><label for="kv">KV cache</label><select id="kv"><option value="f16">F16</option><option value="q8_0">Q8_0</option><option value="q4_0">Q4_0</option><option value="f16/q8_0">F16 K / Q8 V</option><option value="f16/q4_0">F16 K / Q4 V</option><option value="q8_0/f16">Q8 K / F16 V</option><option value="q8_0/q4_0">Q8 K / Q4 V</option><option value="q4_0/f16">Q4 K / F16 V</option><option value="q4_0/q8_0">Q4 K / Q8 V</option></select></div>
-          <div><label for="sweep">Offload</label><select id="sweep"><option value="sample">Four settings</option><option id="expert-choice" value="expert" disabled hidden>Expert cache</option><option id="layers-choice" value="layers" disabled hidden>CPU expert layers</option><option value="all">All layers</option><option value="none">CPU only</option></select></div>
+          <div><label for="kv">KV cache</label><select id="kv"><option value="f16">F16</option><option value="q8_0">Q8_0</option><option value="q5_1">Q5_1</option><option value="q4_0">Q4_0</option><option value="f16/q8_0">F16 K / Q8 V</option><option value="f16/q4_0">F16 K / Q4 V</option><option value="q8_0/f16">Q8 K / F16 V</option><option value="q8_0/q4_0">Q8 K / Q4 V</option><option value="q4_0/f16">Q4 K / F16 V</option><option value="q4_0/q8_0">Q4 K / Q8 V</option><option value="q8_0/q5_1">Q8 K / Q5_1 V</option><option value="q5_1/q8_0">Q5_1 K / Q8 V</option><option value="f16/q5_1">F16 K / Q5_1 V</option><option value="q5_1/f16">Q5_1 K / F16 V</option><option value="q4_0/q5_1">Q4 K / Q5_1 V</option><option value="q5_1/q4_0">Q5_1 K / Q4 V</option></select></div>
+          <div><label for="sweep">Offload</label><select id="sweep"><option value="sample">Four settings</option><option value="range">GPU layer range</option><option id="expert-choice" value="expert" disabled hidden>Expert cache</option><option id="layers-choice" value="layers" disabled hidden>CPU expert layers</option><option value="all">All layers</option><option value="none">CPU only</option></select></div>
         </div>
+        <p id="sweep-note" class="note" hidden></p>
         <p id="expert-setting" class="note" hidden>Keep expert weights in system RAM. Compare seven GPU cache requests from 0 to 6 GiB with repacking off. Paste the result to see which settings fit.</p>
         <p id="layer-setting" class="note" hidden></p>
         <p id="split-option" class="note" hidden><a id="split-link" href="https://paul-cch.github.io/which-gguf/moe/">Compare this file across RAM and VRAM</a> using software Vulkan.</p>
@@ -94,7 +95,7 @@
       <p class="subtitle" id="subtitle"></p>
       <div class="run" id="run" hidden><span id="run-label">GPU layers <code>-ngl</code></span><div id="steps" role="group" aria-label="GPU layers"></div></div>
       <div id="expert-range" hidden>
-        <label for="expert-index">CPU expert layers <code>-ncmoe <output for="expert-index" id="expert-count"></output></code></label>
+        <label for="expert-index"><span id="range-name">CPU expert layers</span> <code><span id="range-flag">-ncmoe</span> <output for="expert-index" id="expert-count"></output></code></label>
         <div><button id="prev" aria-label="Previous tested setting">−</button>
           <input type="range" min="0" max="40" step="1" id="expert-index">
           <button id="next" aria-label="Next tested setting">+</button></div>

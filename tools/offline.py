@@ -74,6 +74,7 @@ def build(source, *, kit=False):
                 .replace('href="../inspect.html"', 'href="' + ('check-gguf.html' if kit else home + 'inspect.html') + '"')
                 .replace('href="../context-length/index.html"', 'href="' + ('context-length.html' if kit else home + 'context-length/') + '"')
                 .replace('href="../qwen4-engram/index.html"', 'href="' + home + 'qwen4-engram/"')
+                .replace('href="../kv-precision/index.html', 'href="' + home + 'kv-precision/')
                 .replace('href="../cache-vs-weights/index.html', 'href="' + home + 'cache-vs-weights/')
                 .replace('href="../style.css"', 'href="style.css"')
                 .replace('href="cache.css"', 'href="kv-cache/cache.css"')
@@ -89,6 +90,7 @@ def build(source, *, kit=False):
         page = (page.replace('"../icon.svg"', '"icon.svg"')
                 .replace('href="../"', 'href="which-gguf.html"')
                 .replace('href="../inspect.html"', 'href="check-gguf.html"')
+                .replace('href="../mtp-speed/index.html"', 'href="https://paul-cch.github.io/which-gguf/mtp-speed/"')
                 .replace('href="../loyal-6gb/index.html#mtp"', 'href="https://paul-cch.github.io/which-gguf/loyal-6gb/#mtp"')
                 .replace('href="../style.css"', 'href="style.css"')
                 .replace('href="mtp.css"', 'href="mtp/mtp.css"')
@@ -138,6 +140,7 @@ def build(source, *, kit=False):
         script = "window.OFFLINE_MTP=" + read("mtp/plans.json").replace("<", "\\u003c") + ";\n"
     elif source == "inspect.html":
         licenses.append(DOCS / "engine-licenses.txt")
+        page = page.replace('href="engine-licenses.txt"', 'href="#licenses"')
         page = page.replace('href="./"', 'href="which-gguf.html"')
         if kit:
             page = page.replace('href="https://paul-cch.github.io/which-gguf/device/"', 'href="llama-memory.html"')
@@ -164,6 +167,8 @@ def build(source, *, kit=False):
             script += f"window.OFFLINE_FILES={files};\n"
             page = page.replace('href="mtp/index.html"', 'href="mtp.html"')
             if kit:
+                page = page.replace('href="nanbeige/index.html"', 'href="nanbeige.html"')
+                page = page.replace('href="moe/replay/index.html"', 'href="moe-replay.html"')
                 page = page.replace('href="mac/index.html"', 'href="mac.html"')
                 page = page.replace('href="moe/index.html', 'href="moe.html')
                 page = page.replace('href="context-length/index.html"', 'href="context-length.html"')
@@ -179,6 +184,9 @@ def build(source, *, kit=False):
             )
             types = read("tensor-types.json").replace("<", "\\u003c")
             script += f"window.OFFLINE_TYPES={types};\n"
+    if kit:
+        page = page.replace('href="https://paul-cch.github.io/which-gguf/nanbeige/"', 'href="nanbeige.html"')
+        page = page.replace('href="https://paul-cch.github.io/which-gguf/moe/replay/"', 'href="moe-replay.html"')
     notices = "\n\n".join(f.read_text(encoding="utf-8") for f in licenses)
     if kit:
         script = "window.OFFLINE_KIT=true;\n" + script
@@ -190,9 +198,18 @@ def build(source, *, kit=False):
         digest = base64.b64encode(hashlib.sha256(script.encode("utf-8")).digest()).decode("ascii")
         page = (page.replace("default-src 'self'", "default-src 'none'; font-src data:; img-src data:")
                 .replace("script-src 'self'", f"script-src 'sha256-{digest}'"))
+    visibility = "hidden "
+    if source == "inspect.html":
+        # The link also works when opened directly or with scripting disabled.
+        visibility = ""
+        page = page.replace(
+            "</head>",
+            "<style>#licenses:not(:target){display:none}#licenses{white-space:pre-wrap;"
+            "overflow-wrap:anywhere;max-width:76ch;margin:2rem auto}</style>\n</head>",
+        )
     return page.replace(
         "</body>",
-        f'<pre hidden id="licenses">{html.escape(notices)}</pre>\n<script>{script}</script>\n</body>',
+        f'<pre {visibility}id="licenses">{html.escape(notices)}</pre>\n<script>{script}</script>\n</body>',
     )
 
 

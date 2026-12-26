@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>GGUF inspector · Check RAM, context and built-in MTP</title>
-  <meta name="description" content="Check GGUF memory without uploading your file. Compare up to nine llama.cpp key and value cache settings from 2K to 256K and check for embedded MTP weights.">
+  <meta name="description" content="Check GGUF memory without uploading your file. Compare llama.cpp key and value cache settings from 2K to 256K and check for embedded MTP weights.">
   <meta name="theme-color" content="#f5f6f3">
   <meta name="referrer" content="no-referrer">
   <meta property="og:title" content="How much memory does this GGUF need?">
@@ -127,13 +127,15 @@
       </div>
       <section id="device-box" aria-labelledby="device-title" hidden>
         <h2 id="device-title">Plan RAM and VRAM on your machine</h2>
-        <p>Compare zero, half and all layers on the GPU with the settings above. You need <code>llama-fit-params</code> from a recent llama.cpp build with your GPU backend.</p>
+        <p>Compare zero, half and all GPU layers. You need <code>llama-fit-params</code> from a recent llama.cpp build with your GPU backend.</p>
+        <label class="sweep"><input type="checkbox" id="gpu-range"><span id="gpu-range-label">Check a range of GPU layers</span></label>
+        <p id="ng-link" hidden><a href="https://paul-cch.github.io/which-gguf/nanbeige/">Compare Nanbeige’s 46 layer requests</a> at 4K to 32K with the cache on either device.</p>
         <div class="device-tools">
           <div class="toggle" role="group" aria-label="Device checker">
             <button type="button" id="standalone" aria-pressed="true">Python</button>
             <button type="button" id="extension" aria-pressed="false">hf gguf</button>
           </div>
-          <a id="device-download" href="https://github.com/paul-cch/which-gguf/releases/download/v1.9.0/which-gguf-device.pyz">Download the Python tool</a>
+          <a id="device-download" href="https://github.com/paul-cch/which-gguf/releases/download/v1.10.0/which-gguf-device.pyz">Download the Python tool</a>
         </div>
         <p id="device-note"></p>
         <textarea id="device-text" readonly aria-label="Local GPU check command"></textarea>

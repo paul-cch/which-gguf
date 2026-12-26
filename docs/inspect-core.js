@@ -166,8 +166,8 @@ const GGUFInput = (() => {
     return null;
   }
   const formats = ['f16','q8_0','q4_0'];
-  const cachePairs = [...formats, ...formats.flatMap(k => formats.filter(v => v !== k).map(v => k + ':' + v))];
-  function deviceCommand(model, selected, extension = false) {
+  const cachePairs = [...formats,'q5_1',...formats.flatMap(k => formats.filter(v => v !== k).map(v => k + ':' + v)),'q8_0:q5_1'];
+  function deviceCommand(model, selected, extension = false, range = false) {
     const {ctx,kv} = selected;
     if (!Number.isInteger(model.layers) || model.layers < 1 || model.layers > 999 ||
         !Number.isInteger(ctx) || ctx < 512 || ctx > 1048576 || ctx%256 ||
@@ -176,7 +176,7 @@ const GGUFInput = (() => {
     }
     const start = extension ? 'hf gguf fit' : 'python3 -I which-gguf-device.pyz';
     const middle = Math.floor(model.layers/2);
-    const sweep = middle ? '0,' + middle + ',all' : '0,all';
+    const sweep = range ? '0..' + Math.min(128,model.layers+1) : middle ? '0,' + middle + ',all' : '0,all';
     let file, placeholder = false;
     if (model.remote) {
       // Only the pinned public identity enters the command. Do not copy the query,

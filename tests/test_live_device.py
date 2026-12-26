@@ -269,6 +269,21 @@ class PlanTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             planner.parse_report(self.event() + b"Host " + self.event())
 
+    def test_repeated_last_event_requires_a_complete_matching_print(self):
+        report = self.event()
+        plain = b"Host 60 20 5 \n"
+        self.assertEqual(planner.parse_report(plain + report * 2), [self.HOST, self.EXTRA])
+        changed_extra = report.replace(b'"self":10,"model":10', b'"self":11,"model":11')
+        self.assertNotEqual(changed_extra, report)
+        for ambiguous in (
+            report * 2, plain + report * 3, plain + report + changed_extra,
+            b"Host 60 20 4 \n" + report * 2,
+            b"CUDA0 99 0 1 \n" + plain + report * 2,
+            plain + report + b"\n" + report,
+        ):
+            with self.assertRaises(ValueError):
+                planner.parse_report(ambiguous)
+
     def test_flush_fallback_requires_the_same_plan_and_complete_extra_rows(self):
         args = argparse.Namespace(
             kv="q8_0/q4_0", device="none", cpu_moe=False, no_kv_offload=False, context=8192
@@ -282,9 +297,10 @@ class PlanTests(unittest.TestCase):
             (b"-c 4096 -ngl 0", False),
         ]:
             final = subprocess.CompletedProcess([], 0, self.event() + flags + b"\n")
-            with patch.object(
-                planner.subprocess, "run", side_effect=[incomplete] * 5 + [final]
-            ) as run:
+            with (
+                patch.object(planner.time, "monotonic", side_effect=[0, 3]),
+                patch.object(planner.subprocess, "run", side_effect=[incomplete] * 5 + [final]) as run,
+            ):
                 if success:
                     self.assertEqual(
                         planner.probe("fit", "sizing.gguf", args, "0")["rows"],

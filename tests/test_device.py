@@ -38,6 +38,34 @@ class DeviceTest(unittest.TestCase):
             with self.assertRaises(argparse.ArgumentTypeError):
                 planner.context(bad)
 
+    def test_layer_ranges_and_nanbeige_cache_pair(self):
+        self.assertEqual(planner.layers("0..45"), list(map(str, range(46))))
+        self.assertEqual(planner.layers("41..41"), ["41"])
+        self.assertEqual(len(planner.layers("100..228")), 129)
+        for bad in ["0..129", "1..0", "09..11", "0..45,all", "0..1000", "1...2", "1..", "..5"]:
+            with self.assertRaises(argparse.ArgumentTypeError):
+                planner.layers(bad)
+        with tempfile.TemporaryDirectory() as folder:
+            f = Path(folder) / "first.gguf"
+            f.touch()
+            with (patch.object(planner.subprocess, "run", return_value=process(event(HOST))) as run,
+                  contextlib.redirect_stdout(io.StringIO()) as output):
+                planner.main(["--file", str(f), "--binary", sys.executable, "-c", "24k", "--kv", "q8_0/q5_1",
+                              "--gpu-layers", "23..25", "--no-repack", "--json"])
+            report = json.loads(output.getvalue())
+            self.assertEqual(report["kv_type"], "q8_0/q5_1")
+            self.assertEqual(report["context_tokens"], 24576)
+            self.assertTrue(report["no_repack"])
+            self.assertEqual([r["gpu_layers"] for r in report["runs"]], ["23", "24", "25"])
+            self.assertEqual(run.call_count, 3)
+            for i, call in enumerate(run.call_args_list, 23):
+                cmd = call.args[0]
+                self.assertEqual(cmd[cmd.index("-ngl") + 1], str(i))
+                self.assertEqual(cmd[cmd.index("-ctk") + 1], "q8_0")
+                self.assertEqual(cmd[cmd.index("-ctv") + 1], "q5_1")
+                self.assertIn("--no-repack", cmd)
+                self.assertIn("--offline", cmd)
+
     def test_report_rejects_missing_or_ambiguous_information(self):
         for output in [
             b"Host 463 448 82\n", event(EXTRA), event(HOST, HOST), event(HOST) * 2,
@@ -85,10 +113,15 @@ class DeviceTest(unittest.TestCase):
         incomplete = process(b'{"type":"log","msg":"printing estimated memory"}\nHost 463 448 82\n')
         with patch.object(planner.subprocess, "run", side_effect=[incomplete, incomplete, process(event(HOST, EXTRA))]):
             self.assertEqual(planner.probe("planner", "ignored", args, "0")["rows"], [HOST, EXTRA])
-        with patch.object(planner.subprocess, "run", return_value=incomplete) as run:
-            with self.assertRaises(ValueError):
-                planner.probe("planner", "ignored", args, "0")
-            self.assertEqual(run.call_count, 6)
+        with patch.object(planner.time, "monotonic", return_value=0):
+            with patch.object(planner.subprocess, "run", side_effect=[incomplete] * 8 + [process(event(HOST, EXTRA))]) as run:
+                self.assertEqual(planner.probe("planner", "ignored", args, "0")["rows"], [HOST, EXTRA])
+                self.assertEqual(run.call_count, 9)
+                self.assertNotIn("--fit-target", run.call_args.args[0])
+            with patch.object(planner.subprocess, "run", return_value=incomplete) as run:
+                with self.assertRaises(ValueError):
+                    planner.probe("planner", "ignored", args, "0")
+                self.assertEqual(run.call_count, 33)
 
     def test_failures_do_not_fall_back_to_incomplete_summary(self):
         args = argparse.Namespace(context=8192, kv="f16", device="none", cpu_moe=False, no_kv_offload=False)

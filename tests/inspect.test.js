@@ -203,6 +203,20 @@ test('distinguish embedded NextN weights, empty declarations and unsupported rep
   }
 });
 
+test('the Nanbeige targets and the offload range survive the inspector and command builder', () => {
+  const model = Input.decodePlan(['nanbeige 524288 4170000000 44 0',
+    'q5_1 16384 100 200 300 0','q8_0:q5_1 16384 100 220 301 0']);
+  model.name='model.gguf';
+  for (const p of model.plans) {
+    const [k,v] = Fit.cachePair(p.kv);
+    assert.equal(v,'q5_1');
+    assert.equal(k,p.kv.split(':')[0]);
+    const cmd = Input.deviceCommand(model,p,true,true).command;
+    assert.ok(cmd.includes(' --kv '+p.kv.replace(':','/')+' --gpu-layers 0..45 --save fit.json'));
+    assert.match(Input.deviceCommand({...model,layers:200},p,false,true).command,/--gpu-layers 0\.\.128 /);
+  }
+});
+
 test('GPU command pins a complete build and carries every cache pair into the device tool', () => {
   const [remote] = Input.manifest(manifest, {repo,revision,path:second});
   const plans = Input.cachePairs.map(kv => ({ctx:32768,kv}));

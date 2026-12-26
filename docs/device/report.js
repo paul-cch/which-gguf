@@ -27,7 +27,7 @@ const DeviceReport = (() => {
         !Array.isArray(report.runs) || !report.runs.length || report.runs.length>129) reject();
     const isCache = report.runs.some(r => r && Object.hasOwn(r,'moe_cache_mib'));
     const split = report.runs.some(r => r && Object.hasOwn(r,'n_cpu_moe'));
-    if (!split && report.runs.length>32) reject();
+    if (isCache && report.runs.length>32) reject();
     if (split && (isCache || report.cpu_moe !== false || report.no_repack !== true)) reject();
     if (isCache && (report.cpu_moe !== true || report.no_repack !== true)) reject();
     const runs = report.runs.map(r => {
@@ -49,9 +49,9 @@ const DeviceReport = (() => {
     return {
       format:'device',runs,
       ctx:count(report.context_tokens) ? report.context_tokens : null,
-      kv:typeof report.kv_type === 'string' && /^(?:f16|q8_0|q4_0)(?:\/(?:f16|q8_0|q4_0))?$/.test(report.kv_type)
+      kv:typeof report.kv_type === 'string' && /^(?:f16|q8_0|q5_1|q4_0)(?:\/(?:f16|q8_0|q5_1|q4_0))?$/.test(report.kv_type)
         ? report.kv_type : null,
-      cpuMoe:report.cpu_moe === true,noKV:report.kv_offload === false,
+      cpuMoe:report.cpu_moe === true,noKV:report.kv_offload === false,noRepack:report.no_repack === true,
     };
   }
   function lineRow(line) {

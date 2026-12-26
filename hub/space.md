@@ -104,9 +104,9 @@ models:
 
 **Will this model fit on my computer?** [Open the picker](https://paulccg-which-gguf.static.hf.space/index.html), set your memory and context length, then search 2,185 GGUF builds or paste a Hugging Face model link. Select a cell to see the files, free memory and llama.cpp command.
 
-[Check a file](https://paulccg-which-gguf.static.hf.space/inspect.html) · [Check a Mac](https://paulccg-which-gguf.static.hf.space/mac/index.html) · [Split RAM and VRAM](https://paulccg-which-gguf.static.hf.space/moe/index.html) · [Try the offline kit](https://github.com/paul-cch/which-gguf/releases/download/v1.9.0/which-gguf-offline.zip)
+[Check a file](https://paulccg-which-gguf.static.hf.space/inspect.html) · [Check a Mac](https://paulccg-which-gguf.static.hf.space/mac/index.html) · [Split RAM and VRAM](https://paulccg-which-gguf.static.hf.space/moe/index.html) · [Try the offline kit](https://github.com/paul-cch/which-gguf/releases/download/v1.10.0/which-gguf-offline.zip)
 
-**Paste a file or a llama.cpp argument.** Try `-hf unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M` in the search box. Both parts together take 35.18 GB on disk. Choose **File sizes and hashes** to check 23,926 paths across 1,124 repositories. The [saved list](https://github.com/paul-cch/which-gguf/blob/v1.9.0/GUIDE.md#paste-a-file-or-a-command) also covers files without a RAM estimate.
+**Paste a file or a llama.cpp argument.** Try `-hf unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M` in the search box. Both parts together take 35.18 GB on disk. Choose **File sizes and hashes** to check 23,926 paths across 1,124 repositories. The [saved list](https://github.com/paul-cch/which-gguf/blob/v1.10.0/GUIDE.md#paste-a-file-or-a-command) also covers files without a RAM estimate.
 
 **Writing a model card?** [Make a memory table](https://paulccg-which-gguf.static.hf.space/#repo=unsloth/Qwen3.5-4B-GGUF&quant=Q4_K_M&ctx=32768&kv=f16&card=repo) for a single build, a comparison or the whole indexed repository. Each row links to the revision we checked. To use your own model, select it in the picker and choose **Share → Model card**.
 
@@ -133,7 +133,11 @@ The main grid estimates text buffers. CPU mode uses Linux x86-64 plans. Mac mode
 
 [Start with Muse Glimmer 1.5 30B](https://paulccg-which-gguf.static.hf.space/inspect.html#url=https://huggingface.co/magnitudedev/Muse-Glimmer-1.5-30B-GGUF/blob/a0b873f58bfa56735dbf948ca50f84178e1c7754/IQ3_XXS/Muse-Glimmer-1.5-30B-IQ3_XXS.gguf&ctx=32768&kv=q8_0%3Aq4_0) or paste another public GGUF link. Choose **Find files**, **Check memory** and **Check GPU split**. Run the command on a machine with `llama-fit-params` and [open the report locally](https://paulccg-which-gguf.static.hf.space/device/index.html). The viewer checks both RAM and VRAM.
 
-For that 11.29 GB file, the [Python tool](https://github.com/paul-cch/which-gguf/releases/download/v1.9.0/which-gguf-device.pyz) read 13.17 MB of GGUF data. The 26-layer plan used 4,687 MiB on software Vulkan and 6,479 MiB of system RAM. A physical GPU can allocate differently. [Setup, limits and 432 comparisons with full files](https://github.com/paul-cch/which-gguf/tree/v1.9.0/tools/fit)
+For that 11.29 GB file, the [Python tool](https://github.com/paul-cch/which-gguf/releases/download/v1.10.0/which-gguf-device.pyz) read 13.17 MB of GGUF data. The 26-layer plan used 4,687 MiB on software Vulkan and 6,479 MiB of system RAM. A physical GPU can allocate differently. [Setup, limits and 432 comparisons with full files](https://github.com/paul-cch/which-gguf/tree/v1.10.0/tools/fit)
+
+### Can Nanbeige 4.3 3B fit on a 4 GiB card?
+
+[Compare the four official files](https://paulccg-which-gguf.static.hf.space/nanbeige/index.html) or [check your own GPU](https://paulccg-which-gguf.static.hf.space/nanbeige/index.html#local). At 24K, the Q4_K_M file planned 6,115 MiB of device memory with F16 cache, 4,138 with Q8_0 and 3,478 with Q5_1. That last setting leaves 618 MiB on a 4 GiB device. Our software Vulkan build kept the output matrix in RAM. Your GPU might also need space for that matrix and for runtime overhead.
 
 ## Check the download
 

@@ -64,6 +64,21 @@ test('expert cache comparisons distinguish repeated all-layer plans and retain o
   }
 });
 
+test('Nanbeige ranges accept 46 layer requests, preserve Q5_1 and keep the input private', () => {
+  const request = {schema:'which-gguf-device/1',unit:'MiB',kv_type:'q8_0/q5_1',no_repack:true,
+    files:['private.gguf'],runs:Array.from({length:46},(_,i)=>({gpu_layers:String(i),rows:[device,host]}))};
+  const report = Report.parse(JSON.stringify(request));
+  assert.equal(report.kv,'q8_0/q5_1');
+  assert.equal(report.noRepack,true);
+  assert.equal(Report.chooseSetting(report,1,1).best.layers,'45');
+  assert.equal(Report.csv(report).trim().split('\n').length,93);
+  assert.ok(!JSON.stringify(report).includes('private'));
+  request.kv_type = 'q5_1';
+  assert.equal(Report.parse(JSON.stringify(request)).kv,'q5_1');
+  request.runs=Array.from({length:130},(_,i)=>({gpu_layers:String(i),rows:[device,host]}));
+  assert.throws(()=>Report.parse(JSON.stringify(request)));
+});
+
 function split(choices) {
   const buffer = (r,model) => ({...r,model,context:0,compute:0,self:model});
   return {schema:'which-gguf-device/1',unit:'MiB',cpu_moe:false,no_repack:true,

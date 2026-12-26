@@ -15,6 +15,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import time
 import zipfile
 from pathlib import Path
 from urllib.request import urlopen
@@ -119,6 +120,12 @@ def prepare(directory, build, data):
 
 
 def layers(text):
+    if ".." in text:
+        if re.fullmatch(r"(?:0|[1-9][0-9]{0,2})\.\.(?:0|[1-9][0-9]{0,2})", text):
+            first, last = map(int, text.split(".."))
+            if 0 <= last - first <= 128:
+                return [str(n) for n in range(first, last + 1)]
+        raise argparse.ArgumentTypeError("Use an inclusive range of up to 129 settings, e.g. 0..45.")
     parts = text.lower().split(",")
     if len(parts) > 32 or any(not re.fullmatch(r"all|0|[1-9]\d{0,2}", n) for n in parts):
         raise argparse.ArgumentTypeError("Give up to 32 layer counts, for example 0,8,16,all")
@@ -174,8 +181,15 @@ def buffer_label(kind, name, number):
 
 
 def parse_report(stdout):
+    # On Linux b13638 we also saw the logger repeat the final event.
+    # Only collapse adjacent identical copies with a complete matching print.
+    lines = stdout.splitlines()
+    repeated = (len(lines) >= 3 and lines[-1] == lines[-2]
+                and lines[-1].startswith(b'{"type":"fit_memory_breakdown",'))
+    if repeated:
+        lines.pop()
     events = []
-    for line in stdout.splitlines():
+    for line in lines:
         if b"fit_memory_breakdown" not in line:
             continue
         # The logger writes JSON in one call. The main thread prints each
@@ -203,6 +217,8 @@ def parse_report(stdout):
         result.append({"kind": kind, "name": name, **row})
     if len(result) > 64 or sum(r["kind"] == "host" for r in result) != 1:
         raise ValueError("Expected one host row")
+    if repeated:
+        check_printed(stdout, result)
     return result
 
 
@@ -212,6 +228,11 @@ def check_flushed(summary, complete, rows, context_tokens, ngl):
     fitted = re.findall(rb"(?m)^-c (\d+) -ngl (-?\d+)(?: |$)", complete)
     if len(fitted) != 1 or tuple(map(int, fitted[0])) != (context_tokens, expected):
         raise ValueError("The fitter changed the requested settings. Cannot verify this memory plan.")
+    check_printed(summary, rows)
+
+
+def check_printed(summary, rows):
+    """Match every plain device and Host row while retaining the extra JSON buffers."""
     printed = re.findall(rb"(?m)^(\S+) (\d+) (\d+) (\d+) *$", summary)
     reported = [r for r in rows if r["kind"] != "buffer_type"]
     if not printed or len(printed) != len(reported):
@@ -240,10 +261,11 @@ def probe(binary, model, args, ngl, expert_cache=None, *, n_cpu_moe=None, no_rep
         # Keep the host layout constant for the uncached reference too.
         # The expert cache cannot read back repacked CPU weights in b13638.
         cmd.extend(["--cpu-moe", "--no-repack", "--moe-cache-mib", str(expert_cache)])
-    elif args.cpu_moe:
-        cmd.append("--cpu-moe")
-    elif no_repack:
-        cmd.append("--no-repack")
+    else:
+        if args.cpu_moe:
+            cmd.append("--cpu-moe")
+        if no_repack:
+            cmd.append("--no-repack")
     if args.no_kv_offload:
         cmd.append("--no-kv-offload")
     env = {k: v for k, v in os.environ.items()
@@ -253,10 +275,14 @@ def probe(binary, model, args, ngl, expert_cache=None, *, n_cpu_moe=None, no_rep
     # can exit after the final Host line but before that event reaches stdout.
     # Host alone can omit CPU_REPACK. Allow extra attempts only for the known
     # JSONL race on fast local plans and fail closed on missing or broken data.
+    # The fitting path can reject a perfectly valid measurement when the
+    # requested context exceeds available RAM. Give fast, successful local
+    # measurements more chances to deliver JSON before falling back to fit.
     summary = None
     result = None
-    for attempt in range(6):
-        if attempt == 5 and result is not None:
+    retry_until = time.monotonic() + 2
+    for attempt in range(33):
+        if attempt >= 5 and (attempt == 32 or time.monotonic() >= retry_until):
             # The normal fitting path flushes the logger before printing its
             # arguments. Keep -c and -ngl fixed and verify every printed row.
             summary = result.stdout
@@ -269,7 +295,8 @@ def probe(binary, model, args, ngl, expert_cache=None, *, n_cpu_moe=None, no_rep
             flag = "" if n_cpu_moe is None else f" -ncmoe {n_cpu_moe}"
             raise ValueError(f"{BINARY} failed for -ngl {ngl}{flag} (exit {result.returncode}). "
                              "Check device and cache support. " + USAGE)
-        if b"fit_memory_breakdown" in result.stdout or not re.search(rb"(?m)^Host \d+ ", result.stdout):
+        if (summary is not None or b"fit_memory_breakdown" in result.stdout
+                or not re.search(rb"(?m)^Host \d+ \d+ \d+ *$", result.stdout)):
             break
         if attempt and not re.search(rb'(?m)^\{"type":"log",', result.stdout):
             break
@@ -337,7 +364,10 @@ def run(args):
             out["no_repack"] = True
             out["runs"] = [probe(binary, model, args, "all", n_cpu_moe=n) for n in counts]
         elif sizes is None:
-            out["runs"] = [probe(binary, model, args, n) for n in args.gpu_layers]
+            no_repack = getattr(args, "no_repack", False)
+            if no_repack:
+                out["no_repack"] = True
+            out["runs"] = [probe(binary, model, args, n, no_repack=no_repack) for n in args.gpu_layers]
         else:
             out.update(cpu_moe=True, no_repack=True)
             out["runs"] = [probe(binary, model, args, "all", size) for size in sizes]
@@ -359,6 +389,8 @@ def render(result):
         print("The context column includes expert cache allocations. Check for an increase over zero.")
     if split:
         print("First N layers with CPU experts · --no-repack -ngl all · expert cache off")
+    elif result.get("no_repack") and not sweep:
+        print("CPU weight repacking off · --no-repack")
     label = "Cache" if sweep else "-ncmoe" if split else "-ngl"
     print(f"{label:>6}  {'Buffer':<18} {'Weights':>9} {'Context':>9} {'Compute':>9} {'Total':>9}")
     for run in result["runs"]:
@@ -385,11 +417,13 @@ def main(argv=None, *, prog=None):
                      "Reads bounded prefixes online. Use an up-to-date local llama-fit-params.")
     cli.add_argument("--file", type=Path, help="Local model or first shard instead of an indexed build")
     cli.add_argument("-c", "--context", type=context, default=8192, help="Tokens, e.g. 32K or 1M (default 8K)")
-    formats = ["f16", "q8_0", "q4_0"]
+    formats = ["f16", "q8_0", "q5_1", "q4_0"]
     mixed = [f"{k}/{v}" for k in formats for v in formats if k != v]
     cli.add_argument("--kv", choices=formats + mixed, default="f16",
                      help="Cache type or KEY/VALUE, e.g. q8_0/q4_0 for Q8 keys and Q4 values")
-    cli.add_argument("--gpu-layers", type=layers, default=["all"], help="One or several -ngl values, e.g. 0,8,16,all")
+    cli.add_argument("--gpu-layers", type=layers, default=["all"],
+                     help="Compare -ngl values, e.g. 0,8,16,all or every count from 0..45 (one plan per count)")
+    cli.add_argument("--no-repack", action="store_true", help="Disable CPU weight repacking in the plan")
     cli.add_argument("--cpu-moe", action="store_true", help="Keep expert weights on CPU")
     cli.add_argument("-ncmoe", "--n-cpu-moe", type=expert_counts, metavar="COUNTS",
                      help="Keep experts in the first N layers on CPU. Compare 0,14,16,18 or a range like 0..40. "

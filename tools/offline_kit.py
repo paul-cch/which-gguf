@@ -5,12 +5,14 @@ from __future__ import annotations
 import zipfile
 
 from device_site import render
+from moe.replay.page import offline as replay
+from nanbeige.bundle import build as nanbeige
 from offline import ROOT, build
 
 README = """Which GGUF? Offline browser tools
 
 Extract the whole folder, then open which-gguf.html in a current desktop
-browser. Keep the ten HTML files together. No installation or server is
+browser. Keep the twelve HTML files together. No installation or server is
 required.
 
 1. which-gguf.html finds a model for your memory budget. Paste a public
@@ -30,6 +32,9 @@ required.
 8. moe.html compares RAM and VRAM with the expert weights on the CPU.
 9. mac.html compares different amounts of unified memory on Apple silicon.
 10. qwen4-experts.html compares CPU expert layers on two reference devices.
+11. nanbeige.html compares device layers and KV cache choices for Nanbeige 4.3.
+12. moe-replay.html replays expert choices at different cache sizes. Try the
+    two Inkling examples or open a llama.cpp MCT1 trace from your machine.
 
 The calculators use a saved snapshot. Local files and logs stay on your
 device. Choose the inspector's public URL option only when online. Model
@@ -53,12 +58,26 @@ def pages():
     yield "moe.html", build("moe/index.html", kit=True)
     yield "mac.html", build("mac/index.html", kit=True)
     yield "qwen4-experts.html", build("moe/layers/index.html", kit=True)
+    yield "nanbeige.html", nanbeige().replace(
+        'href="https://paul-cch.github.io/which-gguf/"', 'href="which-gguf.html"'
+    ).replace(
+        'href="https://paul-cch.github.io/which-gguf/device/"', 'href="llama-memory.html"'
+    )
+    yield "moe-replay.html", replay().decode("utf-8").replace(
+        'href="https://paul-cch.github.io/which-gguf/"', 'href="which-gguf.html"'
+    ).replace(
+        'href="https://paul-cch.github.io/which-gguf/moe/"', 'href="moe.html"'
+    )
     yield "llama-memory.html", device.replace(
         'https://paul-cch.github.io/which-gguf/inspect.html', 'check-gguf.html'
     ).replace(
         'https://paul-cch.github.io/which-gguf/moe/layers/', 'qwen4-experts.html'
     ).replace(
-        'https://paul-cch.github.io/which-gguf/moe/', 'moe.html'
+        'href="https://paul-cch.github.io/which-gguf/moe/"', 'href="moe.html"'
+    ).replace(
+        'href="https://paul-cch.github.io/which-gguf/moe/replay/#', 'href="moe-replay.html#'
+    ).replace(
+        'href="https://paul-cch.github.io/which-gguf/nanbeige/"', 'href="nanbeige.html"'
     ).replace(
         'href="https://paulccg-which-gguf.static.hf.space/"', 'href="which-gguf.html"'
     ).replace(

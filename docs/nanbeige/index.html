@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#113c34">
+  <title>Nanbeige 4.3 3B GGUF calculator · VRAM, RAM and Q5_1 cache</title>
+  <meta name="description" content="Compare all four official Nanbeige 4.3 GGUFs, 46 GPU layer requests and the trained KV cache formats. Check your own GPU before downloading the weights.">
+  <link rel="canonical" href="https://paul-cch.github.io/which-gguf/nanbeige/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Will Nanbeige 4.3 3B fit on a 4 GiB GPU?">
+  <meta property="og:description" content="See what changes between F16, Q8 and Q5_1 at 24K. Try all 46 layer requests or use your own GPU report.">
+  <meta property="og:image" content="https://paul-cch.github.io/which-gguf/nanbeige/preview.png">
+  <meta property="og:image:alt" content="At 24K context the Q4_K_M device plan used 6,115 MiB with F16 cache and 3,478 MiB with Q5_1 on software Vulkan.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="../device/report.js"></script>
+  <script defer src="plans.js"></script>
+  <script defer src="core.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+<header class="wrap">
+  <a class="brand" href="https://paul-cch.github.io/which-gguf/"><img src="../icon.svg" width="32" height="32" alt="">Which GGUF?</a>
+  <nav aria-label="Project"><a href="#local">Check my GPU</a><a href="#method">Method</a><a href="https://huggingface.co/Nanbeige/Nanbeige4.3-3B-GGUF">Model ↗</a></nav>
+</header>
+<main class="wrap">
+  <div class="opening">
+    <div><p class="eyebrow">Nanbeige 4.3 3B <span> / </span> llama.cpp</p>
+      <h1>How much fits on your GPU?</h1>
+      <p>All four files use the same 22 blocks twice. Each pass needs its own keys and values. Try a smaller cache or keep it in system RAM.</p>
+    </div>
+    <div class="jump"><a id="jump" href="#result">See plan ↓</a><button id="share" type="button">Copy link</button></div>
+  </div>
+  <noscript>Enable JavaScript to compare plans. The <a href="https://github.com/paul-cch/which-gguf/tree/v1.10.0/tools/nanbeige">measurement notes</a> include tables.</noscript>
+  <p id="share-status" class="quiet" role="status"></p>
+  <div class="bench">
+    <section class="controls panel" aria-labelledby="control-title">
+      <h2 id="control-title">Model and cache</h2>
+      <div id="inputs">
+        <label for="q">GGUF file</label><select id="q"></select>
+        <div class="pair">
+          <div><label for="ctx">Context</label><select id="ctx"></select></div>
+          <div><label for="kv">Keys / values</label><select id="kv"></select></div>
+        </div>
+        <label for="mode">Placement</label>
+        <select id="mode">
+          <option value="default">GPU with KV cache</option>
+          <option value="host">GPU with cache in RAM</option>
+          <option value="cpu">CPU only</option>
+        </select>
+      </div>
+      <div class="rule"></div>
+      <h2>Memory available</h2>
+      <p class="muted" id="reserve">Set aside room for other apps and the runtime first.</p>
+      <div class="pair">
+        <div id="budget-gpu"><label for="vram">VRAM, GiB</label><input id="vram" aria-describedby="reserve" type="number" step="any" min="0" max="4096" value="3.5" inputmode="decimal"></div>
+        <div><label for="ram">RAM, GiB</label><input id="ram" aria-describedby="reserve" type="number" step="any" min="0" max="4096" value="7" inputmode="decimal"></div>
+      </div>
+      <button class="primary" type="button" id="pick">Use largest request in budget</button>
+      <p class="muted" id="pick-note"></p>
+      <button type="button" class="link" id="reset">Reset to the 4 GiB example</button>
+    </section>
+    <section class="panel result" id="result" aria-labelledby="plan-title">
+      <div class="line"><h2 id="plan-title">Device plan</h2><span class="tag" id="source">Software Vulkan</span></div>
+      <p id="config" class="muted"></p>
+      <div class="totals">
+        <div id="gpu-box"><span>VRAM</span><strong id="gpu"></strong><small id="gpu-margin"></small></div>
+        <div><span>System RAM</span><strong id="host"></strong><small id="host-margin"></small></div>
+      </div>
+      <div id="graph">
+        <div class="line"><label for="ngl">GPU layers<span> requested</span></label>
+          <div class="scrub">
+            <button type="button" id="prev" aria-label="Request one fewer GPU layer">−</button>
+            <code>-ngl <output id="count" for="ngl">45</output></code>
+            <button type="button" id="next" aria-label="Request one more GPU layer">+</button>
+          </div>
+        </div>
+        <svg id="plot" role="img" aria-labelledby="plot-title" viewBox="0 0 640 174" preserveAspectRatio="none">
+          <title id="plot-title">Device allocations at each layer request</title>
+          <g id="drawing"></g>
+        </svg>
+        <input id="ngl" type="range" min="0" max="45" value="45" step="1" aria-describedby="interpretation">
+        <div class="ticks" aria-hidden="true"><span>0</span><span>23</span><span>45</span></div>
+        <div class="legend"><span>Weights</span><span>Context</span><span>Compute</span><span id="cap-key">Budget</span></div>
+      </div>
+      <p id="interpretation" role="status"></p>
+      <table id="breakdown">
+        <caption>Allocation in MiB</caption>
+        <thead><tr><th scope="col">MiB</th><th scope="col">Weights</th><th scope="col">Context</th><th scope="col">Compute</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p class="muted" id="caution"></p>
+      <button id="return" hidden type="button">Back to reference plans</button>
+    </section>
+  </div>
+  <section id="options" class="panel" aria-labelledby="alternative-title">
+    <h2 id="alternative-title">What changes if I switch cache?</h2>
+    <p class="muted" id="compare-settings"></p>
+    <div class="table-wrap">
+      <table id="compare">
+        <caption>Reference plans using the same weights and context</caption>
+        <thead><tr><th scope="col">Keys / values</th><th scope="col" id="gpu-col">VRAM</th><th scope="col">RAM</th><th scope="col">In budget</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="muted" id="training"></p>
+  </section>
+  <section id="local" class="panel" aria-labelledby="local-title">
+    <p class="eyebrow">Before the download</p>
+    <h2 id="local-title">Check the split on your machine</h2>
+    <p>Use a current <a href="https://github.com/ggml-org/llama.cpp/releases/tag/b13638">llama.cpp</a> build for your backend with <code>llama-fit-params</code> on your PATH. Check the <a id="publisher" href="https://huggingface.co/Nanbeige/Nanbeige4.3-3B-GGUF">pinned file</a> first. Only use publishers you trust.</p>
+    <div class="line commands">
+      <div role="group" class="tabs" aria-label="Choose a command">
+        <button id="extension" type="button" aria-pressed="true">hf gguf</button>
+        <button id="standalone" type="button" aria-pressed="false">Python</button>
+        <button id="launch" type="button" aria-pressed="false">Already downloaded</button>
+      </div>
+      <a id="install" href="https://github.com/paul-cch/hf-gguf#install">Install hf gguf ↗</a>
+    </div>
+    <textarea id="command" aria-label="Terminal command" spellcheck="false" readonly></textarea>
+    <div class="line tools"><button type="button" id="copy" class="primary">Copy command</button><span id="copied" role="status"></span></div>
+    <p id="command-note" class="muted"></p>
+    <div id="load">
+      <input id="file" type="file" accept=".json,application/json" hidden>
+      <button type="button" id="open">Open fit.json</button>
+      <span>Or drop the file here. It stays in this tab.</span>
+    </div>
+    <p id="failure" role="alert"></p>
+    <p class="muted">Other model, Mac or multiple GPUs? Use the <a href="https://paul-cch.github.io/which-gguf/device/">general report reader</a>.</p>
+  </section>
+  <section id="method" aria-labelledby="method-title">
+    <p class="eyebrow">What we checked</p>
+    <h2 id="method-title">Why 22 blocks need 44 caches</h2>
+    <p>Nanbeige reuses the weights on a second pass. Each pass keeps its own attention history. At 128K, the F16 cache alone needs 22 GiB. You can see this by selecting CPU only and 128K.</p>
+    <p>We compared the buffer sizes reported by two llama.cpp b13638 tools on Linux. All six byte counts agreed in 4,690 plans. We used one sequence, Flash Attention, 512 batch tokens, 128 microbatch tokens and CPU repacking off. These plans use GGUF metadata. They don’t measure peak memory, answer quality or speed.</p>
+    <p>Software Vulkan here uses Mesa lavapipe with a 128 MiB storage buffer limit. The embedding and output matrices stayed in RAM at every layer setting. A physical GPU can move the output matrix and need more VRAM. Check your own plan before committing to a file.</p>
+    <div class="method-links">
+      <button type="button" id="csv">Save all 4,690 plans as CSV</button>
+      <a href="https://github.com/paul-cch/which-gguf/tree/v1.10.0/tools/nanbeige">Reproduce the checks</a>
+      <a href="https://github.com/paul-cch/which-gguf/releases/download/v1.10.0/nanbeige.html">Offline calculator</a>
+    </div>
+  </section>
+</main>
+<footer class="wrap">
+  <a href="https://huggingface.co/Nanbeige/Nanbeige4.3-3B-GGUF/blob/fe50591c889c2beeb957f0bc39a9bec23783846f/README.md#L170">Nanbeige’s cache guide ↗</a>
+  <a href="https://github.com/paul-cch/which-gguf">Star Which GGUF? on GitHub ↗</a>
+</footer>
+</body>
+</html>
