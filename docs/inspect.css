@@ -66,6 +66,12 @@ summary{font-size:14px;color:#0e6553;cursor:pointer;font-weight:600}
 .result-actions{margin-top:22px}
 #origin{margin-left:auto;font-size:13px}
 #command-box{padding-top:17px}
+#device-box{border-top:1px solid var(--line);margin-top:20px;padding-top:20px}
+#device-box p{margin:8px 0 0;max-width:76ch}
+#device-box textarea{height:110px;overflow-wrap:anywhere}
+.device-tools{display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap;margin-top:12px}
+.device-tools a{font-size:14px;font-weight:600}
+@media(max-width:600px){#device-box textarea{height:195px}}
 textarea{font:500 13px/1.5 var(--mono);padding:14px;height:120px;resize:vertical;margin:9px 0;background:#f4f7f5}
 #copy-status:empty{margin:0}
 footer{border-top:1px solid #dfe6e2}

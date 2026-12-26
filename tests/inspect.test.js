@@ -202,3 +202,32 @@ test('distinguish embedded NextN weights, empty declarations and unsupported rep
     assert.equal(read(bad),null);
   }
 });
+
+test('GPU command pins a complete build and carries every cache pair into the device tool', () => {
+  const [remote] = Input.manifest(manifest, {repo,revision,path:second});
+  const plans = Input.cachePairs.map(kv => ({ctx:32768,kv}));
+  for (const plan of plans) {
+    const model = {layers:41,remote,plans,name:'ignored;wrong.gguf'};
+    for (const extension of [false,true]) {
+      const result = Input.deviceCommand(model,plan,extension);
+      const exe = extension ? 'hf gguf fit' : 'python3 -I which-gguf-device.pyz';
+      assert.equal(result.command,exe+' --hub https://huggingface.co/'+repo+'/blob/'+revision+'/'+first+
+        ' -c 32768 --kv '+plan.kv.replace(':','/')+' --gpu-layers 0,20,all --save fit.json');
+      assert.equal(result.placeholder,false);
+    }
+    for (const changed of [{repo:'file:///tmp/x'}, {revision:'main'}, {files:[{path:'bad;file.gguf'}]}]) {
+      assert.throws(()=>Input.deviceCommand({...model,remote:{...remote,...changed}},plan));
+    }
+    assert.throws(()=>Input.deviceCommand(model,{...plan,ctx:4096}));
+  }
+});
+
+test('local GPU command never sends names or accepts shell punctuation', () => {
+  const selected = {ctx:2048,kv:'q4_0:q8_0'};
+  for (const name of ['bad;command.gguf','a/b.gguf','line\nbreak.gguf','--weird-name.gguf','-arg.gguf','my file.gguf',first]) {
+    const line = Input.deviceCommand({layers:1,name,plans:[selected]},selected);
+    assert.deepEqual(line,{placeholder:true,command:'python3 -I which-gguf-device.pyz --file ./model.gguf --offline -c 2048 --kv q4_0/q8_0 --gpu-layers 0,all --save fit.json'});
+  }
+  const ok = Input.deviceCommand({layers:16,name:'my-model.gguf',plans:[selected]},selected,true);
+  assert.equal(ok.command,'hf gguf fit --file ./my-model.gguf --offline -c 2048 --kv q4_0/q8_0 --gpu-layers 0,8,all --save fit.json');
+});

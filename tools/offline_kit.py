@@ -19,7 +19,9 @@ required.
    Choose Share, then Model card for a Markdown memory table. You can
    include a single file, your comparison or all indexed builds in a repo.
 2. check-gguf.html reads local GGUF headers. Select all parts together.
-   This tool requires WebAssembly memory64.
+   This tool requires WebAssembly memory64. Choose Check GPU split for
+   a command to use with a separate copy of which-gguf-device.pyz and
+   llama-fit-params. Open the saved fit.json in llama-memory.html.
 3. mtp.html checks for prediction weights and separate drafts.
 4. vision.html compares image projectors.
 5. llama-memory.html reads llama.cpp memory reports.
@@ -52,6 +54,8 @@ def pages():
     yield "mac.html", build("mac/index.html", kit=True)
     yield "qwen4-experts.html", build("moe/layers/index.html", kit=True)
     yield "llama-memory.html", device.replace(
+        'https://paul-cch.github.io/which-gguf/inspect.html', 'check-gguf.html'
+    ).replace(
         'https://paul-cch.github.io/which-gguf/moe/layers/', 'qwen4-experts.html'
     ).replace(
         'https://paul-cch.github.io/which-gguf/moe/', 'moe.html'

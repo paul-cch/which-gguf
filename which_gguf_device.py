@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check planned memory on your llama.cpp backend without downloading model weights."""
+"""Plan RAM and VRAM on your llama.cpp backend before downloading a full model."""
 
 from __future__ import annotations
 
@@ -168,7 +168,7 @@ def buffer_label(kind, name, number):
         return "Host"
     if kind == "device":
         pattern = r"(?:CUDA|Vulkan|ROCm|Metal|MTL|OpenCL|CANN|HIP|SYCL|MUSA|BLAS|WebGPU)[0-9]{0,3}"
-        return name if re.fullmatch(pattern, name, re.I) else f"Device {number}"
+        return name if re.fullmatch(pattern, name, re.IGNORECASE) else f"Device {number}"
     known = {"CPU_REPACK", "CPU_AMX", "AMX", "CPU_Mapped", "CPU_HBM", "CPU", "Vulkan_Host", "CUDA_Host"}
     return name if name in known else f"Extra {number}"
 
@@ -176,7 +176,12 @@ def buffer_label(kind, name, number):
 def parse_report(stdout):
     events = []
     for line in stdout.splitlines():
-        if line.startswith(b"{") and b"fit_memory_breakdown" in line:
+        if b"fit_memory_breakdown" not in line:
+            continue
+        # The logger writes JSON in one call. The main thread prints each
+        # column separately, so a valid event can follow a partial device row.
+        line = re.sub(rb'^[a-zA-Z0-9_.-]+ (?:\d+ ){0,3}(?=\{"type":"fit_memory_breakdown",)', b"", line)
+        if line.startswith(b"{"):
             event = json.loads(line)
             if event.get("type") == "fit_memory_breakdown":
                 events.append(event["data"])
@@ -199,6 +204,23 @@ def parse_report(stdout):
     if len(result) > 64 or sum(r["kind"] == "host" for r in result) != 1:
         raise ValueError("Expected one host row")
     return result
+
+
+def check_flushed(summary, complete, rows, context_tokens, ngl):
+    """Only accept a flushed fit if no layer, context or printed allocation changed."""
+    expected = -2 if ngl == "all" else int(ngl)
+    fitted = re.findall(rb"(?m)^-c (\d+) -ngl (-?\d+)(?: |$)", complete)
+    if len(fitted) != 1 or tuple(map(int, fitted[0])) != (context_tokens, expected):
+        raise ValueError("The fitter changed the requested settings. Cannot verify this memory plan.")
+    printed = re.findall(rb"(?m)^(\S+) (\d+) (\d+) (\d+) *$", summary)
+    reported = [r for r in rows if r["kind"] != "buffer_type"]
+    if not printed or len(printed) != len(reported):
+        raise ValueError("The fitter returned a different set of buffers.")
+    for i, ((name, *values), row) in enumerate(zip(printed, reported, strict=True), 1):
+        category = "host" if name == b"Host" else "device"
+        if (category != row["kind"] or buffer_label(category, name.decode("ascii"), i) != row["name"]
+                or list(map(int, values)) != [row[k] for k in ("model", "context", "compute")]):
+            raise ValueError("The fitted and requested memory plans disagree.")
 
 
 def probe(binary, model, args, ngl, expert_cache=None, *, n_cpu_moe=None, no_repack=False):
@@ -231,9 +253,17 @@ def probe(binary, model, args, ngl, expert_cache=None, *, n_cpu_moe=None, no_rep
     # can exit after the final Host line but before that event reaches stdout.
     # Host alone can omit CPU_REPACK. Allow extra attempts only for the known
     # JSONL race on fast local plans and fail closed on missing or broken data.
+    summary = None
+    result = None
     for attempt in range(6):
+        if attempt == 5 and result is not None:
+            # The normal fitting path flushes the logger before printing its
+            # arguments. Keep -c and -ngl fixed and verify every printed row.
+            summary = result.stdout
+            cmd = [*cmd, "--fit-target", "0"]
+            cmd[cmd.index("--fit-print") + 1] = "off"
         result = subprocess.run(
-            cmd, env=env, stdin=subprocess.DEVNULL, capture_output=True, timeout=120,
+            cmd, env=env, stdin=subprocess.DEVNULL, capture_output=True, timeout=120, check=False,
         )
         if result.returncode:
             flag = "" if n_cpu_moe is None else f" -ncmoe {n_cpu_moe}"
@@ -244,6 +274,8 @@ def probe(binary, model, args, ngl, expert_cache=None, *, n_cpu_moe=None, no_rep
         if attempt and not re.search(rb'(?m)^\{"type":"log",', result.stdout):
             break
     rows = parse_report(result.stdout)
+    if summary is not None:
+        check_flushed(summary, result.stdout, rows, args.context, ngl)
     run = {"gpu_layers": ngl, "rows": rows}
     if n_cpu_moe is not None:
         if not any(row["kind"] == "device" and row["self"] for row in rows):
@@ -269,6 +301,9 @@ def run(args):
             raise ValueError("Use --n-cpu-moe with --gpu-layers all and an offload device.")
     if sizes is not None and (args.gpu_layers != ["all"] or (args.device or "").lower() == "none"):
         raise ValueError("Use --moe-cache-mib with --gpu-layers all and an offload device.")
+    hub = getattr(args, "hub", None)
+    if hub and args.offline:
+        raise ValueError("A live --hub check needs network access. Remove --offline or use an indexed build.")
     out = {
         "schema": "which-gguf-device/1", "unit": "MiB", "context_tokens": args.context,
         "kv_type": args.kv, "cpu_moe": args.cpu_moe, "kv_offload": not args.no_kv_offload,
@@ -280,7 +315,15 @@ def run(args):
             if model.suffix.lower() != ".gguf" or not model.is_file():
                 raise ValueError("Choose a local .gguf file or the first shard of a complete set.")
         else:
-            build, data = select(bundle(args.offline), args.repo, args.quant)
+            if hub:
+                try:
+                    from which_gguf_hub import load
+                except ImportError:
+                    raise ValueError("Use the device .pyz or installed package for live Hub checks.") from None
+                build, data = load(hub)
+                out.update(source="hub", files=build["parts"], architecture=build["architecture"])
+            else:
+                build, data = select(bundle(args.offline), args.repo, args.quant)
             if args.context > build["limit"]:
                 raise ValueError("Context exceeds this model’s declared limit.")
             if counts is not None:
@@ -302,6 +345,12 @@ def run(args):
 
 
 def render(result):
+    if result["source"] == "hub":
+        files = result["files"]
+        print(result["repo"] + "@" + result["revision"])
+        print(files[0]["path"], "·", len(files), "file(s)")
+        print(f"Read {sum(p['prefix_bytes'] for p in files):,} bytes of GGUF prefixes. "
+              f"The full download is {sum(p['bytes'] for p in files):,} bytes.")
     print("llama.cpp planned buffers · MiB ·", result["context_tokens"], "tokens ·", result["kv_type"])
     sweep = "moe_cache_mib" in result["runs"][0]
     split = "n_cpu_moe" in result["runs"][0]
@@ -328,19 +377,23 @@ def render(result):
     print("Rows use whole MiB. Allow for runtime overhead and shared memory. No inference ran.")
 
 
-def main(argv=None):
-    cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("repo", nargs="?", help="Exact publisher/repository in the snapshot")
-    cli.add_argument("--quant", default="Q4_K_M", help="Exact file label (default Q4_K_M)")
+def main(argv=None, *, prog=None):
+    cli = argparse.ArgumentParser(prog=prog, description=__doc__, allow_abbrev=False)
+    cli.add_argument("repo", nargs="?", help="Snapshot publisher/repository, or a public Hub file URL for a live check")
+    cli.add_argument("--quant", help="Exact file label for a snapshot build (default Q4_K_M)")
+    cli.add_argument("--hub", metavar="FILE", help="Check a trusted public HF file URL or OWNER/REPO:QUANT. "
+                     "Reads bounded prefixes online. Use an up-to-date local llama-fit-params.")
     cli.add_argument("--file", type=Path, help="Local model or first shard instead of an indexed build")
     cli.add_argument("-c", "--context", type=context, default=8192, help="Tokens, e.g. 32K or 1M (default 8K)")
-    cli.add_argument("--kv", choices=["f16", "q8_0", "q8_0/q4_0", "q4_0"], default="f16",
-                     help="Cache format for both tensors or q8_0/q4_0 for Q8 keys and Q4 values")
+    formats = ["f16", "q8_0", "q4_0"]
+    mixed = [f"{k}/{v}" for k in formats for v in formats if k != v]
+    cli.add_argument("--kv", choices=formats + mixed, default="f16",
+                     help="Cache type or KEY/VALUE, e.g. q8_0/q4_0 for Q8 keys and Q4 values")
     cli.add_argument("--gpu-layers", type=layers, default=["all"], help="One or several -ngl values, e.g. 0,8,16,all")
     cli.add_argument("--cpu-moe", action="store_true", help="Keep expert weights on CPU")
     cli.add_argument("-ncmoe", "--n-cpu-moe", type=expert_counts, metavar="COUNTS",
                      help="Keep experts in the first N layers on CPU. Compare 0,14,16,18 or a range like 0..40. "
-                          "Uses --no-repack and -ngl all. Each setting runs the local planner once.")
+                          "Uses --no-repack and -ngl all. Each setting runs the local planner.")
     cli.add_argument("--moe-cache-mib", type=cache_sizes, metavar="SIZES",
                      help="Compare GPU expert cache sizes in MiB, e.g. 0,2048,4096. "
                           "Uses --cpu-moe --no-repack with all layers offloaded.")
@@ -348,10 +401,19 @@ def main(argv=None):
     cli.add_argument("--device", help="An installed device name from llama-fit-params --list-devices or none")
     cli.add_argument("--binary", default=BINARY, help="Path to llama-fit-params")
     cli.add_argument("--offline", action="store_true", help="Use only local or cached templates")
-    cli.add_argument("--json", action="store_true", help="Export portable results without paths or hardware IDs")
+    cli.add_argument("--json", action="store_true", help="Export results without local paths or hardware IDs")
+    cli.add_argument("--save", type=Path, metavar="FILE.json", help="Save a new device report without overwriting a file")
     args = cli.parse_args(argv)
-    if bool(args.repo) == bool(args.file):
-        cli.error("Give a publisher/repository or --file PATH.")
+    if args.save and (args.save.suffix.lower() != ".json" or os.path.lexists(args.save)):
+        cli.error("Choose a new .json filename. Existing reports will not be overwritten.")
+    if args.repo and not args.hub and ("://" in args.repo or ":" in args.repo):
+        args.hub, args.repo = args.repo, None
+    if sum(bool(item) for item in (args.repo, args.file, args.hub)) != 1:
+        cli.error("Give one of publisher/repository, --file PATH or --hub FILE.")
+    if args.hub and args.quant:
+        cli.error("Include the label in --hub OWNER/REPO:QUANT or choose a file link.")
+    if args.quant is None:
+        args.quant = "Q4_K_M"
     if args.device and not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]*(?:,[a-zA-Z0-9][a-zA-Z0-9_.-]*)*", args.device):
         cli.error("Choose device names from llama-fit-params --list-devices.")
     try:
@@ -362,10 +424,18 @@ def main(argv=None):
             "file support, the binary and the temporary directory."
         )
         cli.exit(1, message + "\n")
+    if args.save:
+        try:
+            with args.save.open("x", encoding="utf-8") as output:
+                output.write(json.dumps(result, indent=2) + "\n")
+        except OSError:
+            cli.exit(1, "Could not write the report. Choose a new .json file in a writable folder.\n")
     if args.json:
         print(json.dumps(result, indent=2))
     else:
         render(result)
+        if args.save:
+            print("Open the saved JSON locally at https://paul-cch.github.io/which-gguf/device/")
     return 0
 
 

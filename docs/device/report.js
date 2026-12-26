@@ -121,15 +121,22 @@ const DeviceReport = (() => {
   }
   // llama-fit-params floors each total to MiB. Allow for the discarded fraction
   // in every buffer row. This is separate from the user's reserve for runtime use.
-  function chooseExperts(report,ram,vram,shared=false) {
-    if (!report.runs.every(r => count(r.cpuExperts))) return null;
+  function chooseSetting(report,ram,vram,shared=false) {
+    const experts = report.runs.every(r => count(r.cpuExperts));
+    const cache = report.runs.every(r => count(r.expertMiB));
+    if (!experts && (report.runs.length < 2 || !report.runs.every(r => r.layers !== null) ||
+        !report.runs.some(r => r.rows.some(v=>v.kind==='device')))) return null;
+    // Rank the request, never the expected speed. At -ngl all the backend
+    // can still place specific weights or operations in system RAM.
+    const rank = r => experts ? -r.cpuExperts : cache ? r.expertMiB :
+      r.layers === 'all' ? Infinity : Number(r.layers);
     if (!(shared ? [ram] : [ram,vram]).every(x=>Number.isFinite(x) && x>=0 && x<=4096))
       return {state:'invalid'};
     let best=null, fits=0;
     for (const r of report.runs) {
       const {budgets,extra} = pools(r,shared);
-      if (extra.length) return {state:'unknown'};
       const deviceCount = r.rows.filter(x=>x.kind==='device').length;
+      if (extra.length || (!deviceCount && r.layers !== '0')) return {state:'unknown'};
       const inside = budgets.every(b => {
         const rows = shared ? r.rows.length : b.kind === 'device' ? 1 : r.rows.length-deviceCount;
         const limit = (b.kind === 'device' ? vram : ram) * 1024;
@@ -137,10 +144,13 @@ const DeviceReport = (() => {
       });
       if (inside) {
         fits++;
-        if (!best || r.cpuExperts < best.cpuExperts) best=r;
+        if (!best || rank(r)>rank(best)) best=r;
       }
     }
     return {state:fits ? 'fit' : 'none',best,fits};
+  }
+  function chooseExperts(report,ram,vram,shared=false) {
+    return report.runs.every(r => count(r.cpuExperts)) ? chooseSetting(report,ram,vram,shared) : null;
   }
   function csv(report) {
     const isCache = report.runs[0].expertMiB !== undefined;
@@ -155,6 +165,6 @@ const DeviceReport = (() => {
     }
     return table.join('\n')+'\n';
   }
-  return {parse,pools,csv,chooseExperts,maxBytes};
+  return {parse,pools,csv,chooseExperts,chooseSetting,maxBytes};
 })();
 if (typeof module !== 'undefined') module.exports=DeviceReport;

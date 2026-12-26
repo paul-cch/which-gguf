@@ -33,8 +33,7 @@
   $('prev').onclick = () => chooseIndex(selected-1);
   $('next').onclick = () => chooseIndex(selected+1);
   $('expert-index').oninput = () => chooseIndex($('expert-index').valueAsNumber);
-  function expertAdvice(run,unified,notes) {
-    $('pick').hidden = !isLayers();
+  function expertAdvice(run,notes) {
     $('expert-range').hidden = !isLayers() || current.runs.length === 1;
     if (!isLayers()) return;
     const runs = current.runs;
@@ -55,17 +54,24 @@
     } else if (runs.length>1 && runs.every(x=>device(x)===device(run))) {
       notes.push('Device weights stay the same at every tested count. Some experts may already be on the CPU.');
     } else if (runs.length>1) notes.push('The lowest count in this report. Increase it to move more expert layers to the CPU.');
-    const answer = DeviceReport.chooseExperts(current,$('ram').valueAsNumber,$('vram').valueAsNumber,unified);
-    const best = answer.best;
+  }
+  function budgetAdvice(run,unified) {
+    const answer = DeviceReport.chooseSetting(current,$('ram').valueAsNumber,$('vram').valueAsNumber,unified);
+    $('pick').hidden = !answer;
+    if (!answer) return;
+    const {best} = answer, {runs} = current;
+    const flag = best && (isLayers() ? '-ncmoe ' + best.cpuExperts :
+      best.expertMiB !== undefined ? '--moe-cache-mib ' + best.expertMiB : '-ngl ' + best.layers);
+    const pick = isLayers() ? 'The lowest is ' : 'The largest request in budget is ';
     const text = answer.state==='invalid' ? 'Enter valid budgets in GiB.' :
-      answer.state==='unknown' ? 'Unrecognized buffers prevent a reliable recommendation.' :
+      answer.state==='unknown' ? 'Check the buffer list. A device is missing or a buffer type is unknown.' :
       !best ? 'No tested setting fits. Try a shorter context or smaller weights.' :
       runs.length===1 ? 'The tested setting fits both the allocation and rounding allowance.' :
-      answer.fits + ' of ' + runs.length + ' tested settings fit. The lowest is -ncmoe ' + best.cpuExperts + '.';
+      answer.fits + ' of ' + runs.length + ' tested settings fit. ' + pick + flag + '.';
     $('best').textContent = text;
     $('use-best').hidden = !best || best===run;
     $('use-best').onclick = () => { if (best) chooseIndex(runs.indexOf(best)); };
-    if (best) $('use-best').textContent = 'Show -ncmoe ' + best.cpuExperts;
+    if (best) $('use-best').textContent = 'Show ' + flag;
   }
   function draw() {
     const run = current.runs[selected];
@@ -94,7 +100,8 @@
     }));
     $('scale').textContent = 'Full bar = ' + n(scale) + ' MiB';
     const notes = [];
-    expertAdvice(run,unified,notes);
+    expertAdvice(run,notes);
+    budgetAdvice(run,unified);
     if (run.expertMiB !== undefined) {
       const base = current.runs.find(r => r.expertMiB === 0);
       const gpu = r => r.rows.filter(x => x.kind === 'device').reduce((n,x) => n+x.self,0);
@@ -245,7 +252,7 @@
     const vram=$('vram').valueAsNumber, ram=$('ram').valueAsNumber;
     const valid = [vram,ram].every(n=>Number.isFinite(n) && n>=0 && n<=4096);
     $('split-option').hidden = !valid || !models[repo]?.[quant]?.[2] || ctx>65536 ||
-      $('nocache').checked || $('unified').checked;
+      $('nocache').checked || $('unified').checked || $('kv').value.includes('/');
     if (!$('split-option').hidden) {
       const params = new URLSearchParams({repo,quant,ctx,kv:$('kv').value,vram,ram});
       if (requested !== null) params.set('cache',requested);
@@ -293,7 +300,7 @@
     tab(true);
     $('repo').focus();
   };
-  const helper = 'https://raw.githubusercontent.com/paul-cch/which-gguf/40228380b551e9e52b3d4609c6df6863775c4de5/which_gguf_device.py';
+  const wheel = 'https://github.com/paul-cch/which-gguf/releases/download/v1.9.0/which_gguf-1.9.0-py3-none-any.whl';
   const models = DeviceData.models;
   const windows = [2048,4096,8192,16384,32768,65536,131072,262144];
   function menu(id, items, wanted, label=String) {
@@ -317,9 +324,8 @@
     $('moe').disabled = $('moe').parentElement.hidden = split || sweep === 'expert';
     const counts = sweep === 'sample' ? [0,Math.floor(layers/4),Math.floor(layers/2),'all'].join(',') :
       (sweep==='all' || sweep==='expert' || split ? 'all' : '0');
-    const prefix = $('pyz').checked ? 'python3 which-gguf-device.pyz' :
-      split ? 'uv run --no-project ' + helper :
-      'uvx --from git+https://github.com/paul-cch/which-gguf.git@v1.7.0 which-gguf-device';
+    const prefix = $('pyz').checked ? 'python3 -I which-gguf-device.pyz' :
+      'uvx --from ' + wheel + ' which-gguf-device';
     const args = [prefix, repo,'--quant',quant,'--context',tokens(Number($('ctx').value)).toLowerCase(),
       '--kv',$('kv').value,'--gpu-layers',counts];
     if (sweep==='none') args.push('--device','none');
@@ -331,9 +337,10 @@
         choices.at(-1)/1024 + ' GiB with repacking off. Paste the result to see which settings fit.';
     }
     else if (split) {
-      args.push('--n-cpu-moe','0..' + layers);
-      $('layer-setting').textContent = 'Compare 0 to ' + layers + ' CPU expert layers. This starts the planner ' +
-        (layers+1) + ' times with repacking off. Paste the JSON to find the lowest count that fits.';
+      args.push('--n-cpu-moe','0..' + expert);
+      $('layer-setting').textContent = 'Compare 0 to ' + expert + ' CPU expert layers. This tests ' +
+        (expert+1) + ' settings with repacking off. Paste the JSON to find the lowest count that fits.' +
+        (expert < layers ? ' The last routed expert block is ' + (expert-1) + ' (counting from zero).' : '');
     }
     else if ($('moe').checked) args.push('--cpu-moe');
     if ($('nocache').checked) args.push('--no-kv-offload');
@@ -345,15 +352,14 @@
     $('copy').textContent='Copy command';
     if ($('pyz').checked) {
       const link=el('a','Download the Python bundle');
-      link.href='https://github.com/paul-cch/which-gguf/releases/download/moe-v0.2.0/which-gguf-device.pyz';
+      link.href='https://github.com/paul-cch/which-gguf/releases/download/v1.9.0/which-gguf-device.pyz';
       $('requirements').replaceChildren(link,' and run it with Python 3.10+ in the same folder.');
     } else {
       const link=el('a','uv');
       link.href='https://docs.astral.sh/uv/getting-started/installation/';
       link.target='_blank';
       link.rel='noopener';
-      const note = split ? ' to run a pinned Python script and fetch sizing templates. No model weights.' :
-        ' and Git. The first run downloads the helper and sizing templates. No model weights.';
+      const note = ' to run the Python tool. The first run downloads the tool and sizing templates. No model weights.';
       $('requirements').replaceChildren('Uses ',link,note);
     }
   }
@@ -382,7 +388,7 @@
     const repo=preset ? inkling : p.get('repo');
     const selectedRepo = Object.hasOwn(models,repo) ? repo : 'unsloth/Qwen3.5-9B-GGUF';
     menu('repo',Object.keys(models),selectedRepo);
-    $('kv').value=['f16','q8_0','q4_0'].includes(p.get('kv')) ? p.get('kv') : 'f16';
+    $('kv').value=[...$('kv').options].some(o=>o.value===p.get('kv')) ? p.get('kv') : 'f16';
     const ctx = windows.includes(Number(p.get('ctx'))) ? p.get('ctx') : 32768;
     const layers = !preset && p.get('ncmoe') === '1' && Object.hasOwn(models,repo);
     $('sweep').value = layers ? 'layers' : preset || p.get('moe') === '1' ? 'expert' : 'sample';

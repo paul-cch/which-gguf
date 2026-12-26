@@ -112,6 +112,7 @@
       </div>
       <div class="result-actions">
         <button class="primary" id="command">Run command</button>
+        <button class="outline" id="device-command" aria-expanded="false" aria-controls="device-box">Check GPU split</button>
         <button class="outline" id="csv">Save CSV</button>
         <button class="outline" id="share-file" hidden>Copy public link</button>
         <button class="outline" id="share-table" hidden>Copy memory table</button>
@@ -124,6 +125,24 @@
         <textarea id="command-text" readonly aria-label="Command for this file"></textarea>
         <button class="outline" id="copy-command">Copy command</button>
       </div>
+      <section id="device-box" aria-labelledby="device-title" hidden>
+        <h2 id="device-title">Plan RAM and VRAM on your machine</h2>
+        <p>Compare zero, half and all layers on the GPU with the settings above. You need <code>llama-fit-params</code> from a recent llama.cpp build with your GPU backend.</p>
+        <div class="device-tools">
+          <div class="toggle" role="group" aria-label="Device checker">
+            <button type="button" id="standalone" aria-pressed="true">Python</button>
+            <button type="button" id="extension" aria-pressed="false">hf gguf</button>
+          </div>
+          <a id="device-download" href="https://github.com/paul-cch/which-gguf/releases/download/v1.9.0/which-gguf-device.pyz">Download the Python tool</a>
+        </div>
+        <p id="device-note"></p>
+        <textarea id="device-text" readonly aria-label="Local GPU check command"></textarea>
+        <div class="device-tools">
+          <button type="button" class="outline" id="copy-device">Copy GPU command</button>
+          <a id="device-view" href="https://paul-cch.github.io/which-gguf/device/" target="_blank" rel="noopener noreferrer">Open fit.json locally ↗</a>
+        </div>
+        <p class="note">Run the command in a folder without an existing <code>fit.json</code>. These are allocation estimates. Leave room for other apps. A CPU-only build cannot measure GPU buffers.</p>
+      </section>
       <p id="copy-status" role="status"></p>
     </section>
   </section>

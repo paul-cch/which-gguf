@@ -133,3 +133,33 @@ test('all nine cache settings retain key/value order without exposing other inpu
     assert.equal(view(k).kv,null);
   }
 });
+
+test('GPU layer advice compares measured rows without assuming a linear split', () => {
+  const x = split([['all',8000,400],[20,6400,2600],[0,30,9600],[10,3000,5800]]);
+  x.runs = x.runs.map(({rows,n_cpu_moe})=>({rows,gpu_layers:String(n_cpu_moe)}));
+  const report = Report.parse(JSON.stringify(x));
+  assert.equal(Report.chooseExperts(report,7,7),null);
+  assert.equal(Report.chooseSetting(report,7,7).best.layers,'20');
+  assert.equal(Report.chooseSetting(report,7,7).fits,2);
+  assert.equal(Report.chooseSetting(report,7,6400/1024).best.layers,'10');
+  assert.equal(Report.chooseSetting(report,8,8).best.layers,'all');
+  assert.equal(Report.chooseSetting(report,10,1).best.layers,'0');
+  assert.equal(Report.chooseSetting(report,8,0,true).state,'none');
+  assert.equal(Report.chooseSetting(report,9,0,true).best.layers,'all');
+  report.runs[1].rows = report.runs[1].rows.filter(r=>r.kind!=='device');
+  assert.equal(Report.chooseSetting(report,7,7).state,'unknown');
+  for (const run of report.runs) run.rows = run.rows.filter(r=>r.kind!=='device');
+  assert.equal(Report.chooseSetting(report,7,7),null);
+});
+
+test('expert cache advice picks the largest requested size within both budgets', () => {
+  const x = split([[4096,6158,14415],[6144,8201,14415],[0,2067,14415],[2048,4106,14415]]);
+  x.cpu_moe = true;
+  x.runs = x.runs.map(({n_cpu_moe,...r})=>({...r,moe_cache_mib:n_cpu_moe}));
+  const report = Report.parse(JSON.stringify(x));
+  assert.equal(Report.chooseSetting(report,20,7).best.expertMiB,4096);
+  assert.equal(Report.chooseSetting(report,20,7).fits,3);
+  assert.equal(Report.chooseSetting(report,20,6).best.expertMiB,2048);
+  assert.equal(Report.chooseSetting(report,13,9).state,'none');
+  assert.equal(Report.chooseSetting(report,20,3).best.expertMiB,0);
+});

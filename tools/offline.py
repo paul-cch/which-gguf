@@ -139,6 +139,8 @@ def build(source, *, kit=False):
     elif source == "inspect.html":
         licenses.append(DOCS / "engine-licenses.txt")
         page = page.replace('href="./"', 'href="which-gguf.html"')
+        if kit:
+            page = page.replace('href="https://paul-cch.github.io/which-gguf/device/"', 'href="llama-memory.html"')
         wasm = encoded("planner.wasm")
         worker = (
             "self.bundledWasm=Uint8Array.from(atob('"

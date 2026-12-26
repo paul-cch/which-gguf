@@ -24,6 +24,7 @@ models:
   - Qwen/Qwen2.5-1.5B-Instruct-GGUF
   - unsloth/Qwen3.5-9B-GGUF
   - LiquidAI/LFM2.5-350M-GGUF
+  - magnitudedev/Muse-Glimmer-1.5-30B-GGUF
 ---
 
 # Where does the memory go?
@@ -33,6 +34,16 @@ Find out how much llama.cpp puts in system RAM and how much goes to each GPU. Co
 1. **If you have a log**, paste the table starting with `memory breakdown [MiB]` and include all its rows. The viewer also reads `fit_memory_breakdown` JSON events. It processes the text in your tab and exports just the memory figures, layer settings and standard buffer names.
 2. **If you’re choosing a file**, select **Plan a GGUF**. The command uses your own `llama-fit-params` and a small set of sizing templates. It needs no model weights. Paste the resulting JSON into **Read a log**.
 3. **If you want to try an example**, change the GPU layer count and watch the two bars move. This example used a software Vulkan driver. Switch to **CPU example** to see a buffer that’s easy to miss.
+
+## Can I check a model outside the menu?
+
+[Open the file link](https://paulccg-which-gguf.static.hf.space/inspect.html) in the inspector, choose a context and cache and press **Check GPU split**. With [the CLI extension](https://github.com/paul-cch/hf-gguf#install) and `llama-fit-params` on your PATH, you can also run this example directly.
+
+```sh
+hf gguf fit --hub magnitudedev/Muse-Glimmer-1.5-30B-GGUF:IQ3_XXS -c 32k --kv q8_0/q4_0 --gpu-layers 0,26,all --save fit.json
+```
+
+Open `fit.json` here and enter both budgets. On software Vulkan, 26 layers needed 4,687 MiB on the device and 6,479 MiB in RAM. The checker read 13.17 MB of GGUF data for this 11.29 GB file. Physical GPUs can differ. Use trusted public models and leave room for the runtime. [Method, limits and a sample report](https://github.com/paul-cch/which-gguf/tree/v1.9.0/tools/fit)
 
 ## Can I check a Vulkan driver before downloading Neutrino-2?
 
@@ -74,7 +85,7 @@ Across [2,185 GGUF builds](https://huggingface.co/datasets/paulccg/which-gguf/bl
 
 ## Check whole layers offline
 
-Install a recent [llama.cpp](https://github.com/ggml-org/llama.cpp/releases/tag/b13638) with `llama-fit-params` and `--log-jsonl`. Download the [offline helper](https://github.com/paul-cch/which-gguf/releases/download/moe-v0.2.0/which-gguf-device.pyz) and run it with Python 3.10+.
+Install a recent [llama.cpp](https://github.com/ggml-org/llama.cpp/releases/tag/b13638) with `llama-fit-params` and `--log-jsonl`. Download the [offline helper](https://github.com/paul-cch/which-gguf/releases/download/v1.9.0/which-gguf-device.pyz) and run it with Python 3.10+.
 
 ```sh
 python3 which-gguf-device.pyz unsloth/Qwen3.5-9B-GGUF --quant Q4_K_M --context 32k --gpu-layers 0,8,16,all --offline --json
@@ -88,6 +99,6 @@ python3 which-gguf-device.pyz unsloth/Qwen4-35B-A3B-GGUF --quant UD-IQ4_XS -c 32
 
 The templates describe the tensor shapes, storage types and offsets of the indexed builds. The helper creates temporary sparse files, calls the local planner in offline mode and removes the files. Use a temporary drive that supports sparse files. The helper also accepts a local GGUF with `--file`. Neither check runs inference.
 
-[Offline viewer](https://github.com/paul-cch/which-gguf/releases/download/neutrino-vulkan-v1.0.0/llama-memory.html) · [Pick a GGUF for your RAM budget](https://huggingface.co/spaces/paulccg/which-gguf) · [Source and validation](https://github.com/paul-cch/which-gguf#device-check) · [Report a mismatch](https://github.com/paul-cch/which-gguf/issues/new)
+[Offline viewer](https://github.com/paul-cch/which-gguf/releases/download/v1.9.0/llama-memory.html) · [Pick a GGUF for your RAM budget](https://huggingface.co/spaces/paulccg/which-gguf) · [Source and validation](https://github.com/paul-cch/which-gguf#device-check) · [Report a mismatch](https://github.com/paul-cch/which-gguf/issues/new)
 
 Part of Which GGUF? Code is MIT licensed. The original measurements are CC0. The embedded Inter and IBM Plex Mono fonts use the SIL Open Font License.

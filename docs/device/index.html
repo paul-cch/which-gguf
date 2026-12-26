@@ -25,7 +25,7 @@
   <nav aria-label="Project">
     <a href="https://paulccg-which-gguf.static.hf.space/" target="_blank" rel="noopener">Model picker</a>
     <a href="https://github.com/paul-cch/which-gguf" target="_blank" rel="noopener">GitHub ↗</a>
-    <a class="button" id="offline" href="https://github.com/paul-cch/which-gguf/releases/download/moe-v0.2.0/llama-memory.html">Offline version</a>
+    <a class="button" id="offline" href="https://github.com/paul-cch/which-gguf/releases/download/v1.9.0/llama-memory.html">Offline version</a>
   </nav>
 </header>
 <main class="wrap">
@@ -54,12 +54,13 @@
         <button id="clear" class="link" hidden>Clear my report</button>
       </div>
       <div id="plan" hidden>
+        <p class="note">Have a different file? <a href="https://paul-cch.github.io/which-gguf/inspect.html">Open a GGUF or public link</a> and choose <strong>Check GPU split</strong>.</p>
         <label for="repo">Hugging Face repository</label>
         <select id="repo"></select>
         <div class="pair">
           <div><label for="quant">Weights</label><select id="quant"></select></div>
           <div><label for="ctx">Context</label><select id="ctx"></select></div>
-          <div><label for="kv">KV cache</label><select id="kv"><option value="f16">F16</option><option value="q8_0">Q8_0</option><option value="q4_0">Q4_0</option></select></div>
+          <div><label for="kv">KV cache</label><select id="kv"><option value="f16">F16</option><option value="q8_0">Q8_0</option><option value="q4_0">Q4_0</option><option value="f16/q8_0">F16 K / Q8 V</option><option value="f16/q4_0">F16 K / Q4 V</option><option value="q8_0/f16">Q8 K / F16 V</option><option value="q8_0/q4_0">Q8 K / Q4 V</option><option value="q4_0/f16">Q4 K / F16 V</option><option value="q4_0/q8_0">Q4 K / Q8 V</option></select></div>
           <div><label for="sweep">Offload</label><select id="sweep"><option value="sample">Four settings</option><option id="expert-choice" value="expert" disabled hidden>Expert cache</option><option id="layers-choice" value="layers" disabled hidden>CPU expert layers</option><option value="all">All layers</option><option value="none">CPU only</option></select></div>
         </div>
         <p id="expert-setting" class="note" hidden>Keep expert weights in system RAM. Compare seven GPU cache requests from 0 to 6 GiB with repacking off. Paste the result to see which settings fit.</p>
@@ -115,7 +116,7 @@
       <div id="pick" hidden>
         <p id="best" role="status"></p>
         <button id="use-best" hidden>Show plan</button>
-        <p class="note">Each row gets 1 MiB for rounding. Allow extra room for peak use. Test speed separately.</p>
+        <p class="note">Each row gets 1 MiB for rounding. The backend can keep weights in RAM even with all layers requested. Leave extra room for peak use and test speed separately.</p>
       </div>
       <div class="table-wrap">
         <table>

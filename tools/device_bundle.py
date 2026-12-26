@@ -17,8 +17,11 @@ def main():
         raise ValueError("Check the generated archive digest against the device command")
     target = ROOT / "dist/which-gguf-device.pyz"
     target.parent.mkdir(exist_ok=True)
+    members = [("__main__.py", source), (pack.name, raw)]
+    for name in ("LICENSE", "which_gguf.py", "which_gguf_hub.py"):
+        members.append((name, (ROOT / name).read_bytes()))
     with zipfile.ZipFile(target, "w") as archive:
-        for path, data in [("__main__.py", source), (pack.name, raw), ("LICENSE", (ROOT / "LICENSE").read_bytes())]:
+        for path, data in members:
             entry = zipfile.ZipInfo(path)
             entry.external_attr = 0o100644 << 16
             archive.writestr(entry, data)

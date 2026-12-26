@@ -167,6 +167,33 @@ const GGUFInput = (() => {
   }
   const formats = ['f16','q8_0','q4_0'];
   const cachePairs = [...formats, ...formats.flatMap(k => formats.filter(v => v !== k).map(v => k + ':' + v))];
+  function deviceCommand(model, selected, extension = false) {
+    const {ctx,kv} = selected;
+    if (!Number.isInteger(model.layers) || model.layers < 1 || model.layers > 999 ||
+        !Number.isInteger(ctx) || ctx < 512 || ctx > 1048576 || ctx%256 ||
+        !cachePairs.includes(kv) || !model.plans.some(p => p.ctx === ctx && p.kv === kv)) {
+      error('Choose a supported context and cache first.');
+    }
+    const start = extension ? 'hf gguf fit' : 'python3 -I which-gguf-device.pyz';
+    const middle = Math.floor(model.layers/2);
+    const sweep = middle ? '0,' + middle + ',all' : '0,all';
+    let file, placeholder = false;
+    if (model.remote) {
+      // Only the pinned public identity enters the command. Do not copy the query,
+      // requested fragment, browser path, budget or repository metadata strings.
+      const {repo,revision,files} = model.remote;
+      if (!validRepo(repo) || !/^[0-9a-f]{40}$/.test(revision) ||
+          !safePath(files[0].path) || !/\.gguf$/i.test(files[0].path)) {
+        error('Check the file revision and name.');
+      }
+      file = '--hub ' + publicURL({repo,revision,path:files[0].path});
+    } else {
+      placeholder = !safePath(model.name) || model.name.includes('/') || !/\.gguf$/i.test(model.name);
+      file = '--file ./' + (placeholder ? 'model.gguf' : model.name) + ' --offline';
+    }
+    return {placeholder,command:start + ' ' + file + ' -c ' + ctx + ' --kv ' + kv.replace(':','/') +
+      ' --gpu-layers ' + sweep + ' --save fit.json'};
+  }
   function decodePlan(lines) {
     const [meta,...rows] = lines;
     if (!meta || !rows.length || rows.length > cachePairs.length * 8) error('No supported text plan for this GGUF.');
@@ -204,6 +231,6 @@ const GGUFInput = (() => {
     return {status, count, tensors, bytes, ownEmbedding:!!ownEmbedding, ownNorm:!!ownNorm, ownOutput:!!ownOutput};
   }
   return {parseLink, publicURL, localFiles, manifest, fetchManifest, remoteBudget, prefix,
-    matchingWeights, decodePlan, decodeNextn, safePath, cachePairs};
+    matchingWeights, decodePlan, decodeNextn, safePath, cachePairs, deviceCommand};
 })();
 if (typeof module !== 'undefined') module.exports = GGUFInput;

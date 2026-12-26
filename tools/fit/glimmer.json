@@ -1,0 +1,115 @@
+{
+  "schema": "which-gguf-device/1",
+  "unit": "MiB",
+  "context_tokens": 32768,
+  "kv_type": "q8_0/q4_0",
+  "cpu_moe": false,
+  "kv_offload": true,
+  "source": "hub",
+  "files": [
+    {
+      "path": "IQ3_XXS/Muse-Glimmer-1.5-30B-IQ3_XXS.gguf",
+      "bytes": 11285113248,
+      "hub_sha256": "f2e16f3fdda411b990fb04526c3515382f00a2fe6e30a0e3bfeeebdb2afc8f98",
+      "header_bytes": 13124000,
+      "header_sha256": "3b139055ee63710c5ae3a4309bb83df24f8771bbef919407826c6d4180a7d0c7",
+      "payload_bytes": 11271989248,
+      "template": "04ed6b160459fe673c59885e64a6b96f55e464d80092c41a0c0eb9b89aeedbcd",
+      "prefix_bytes": 13172736,
+      "range_limit": 33554432
+    }
+  ],
+  "architecture": "muse-glimmer",
+  "repo": "magnitudedev/Muse-Glimmer-1.5-30B-GGUF",
+  "revision": "a0b873f58bfa56735dbf948ca50f84178e1c7754",
+  "quant": "IQ3_XXS",
+  "runs": [
+    {
+      "gpu_layers": "0",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 0,
+          "context": 0,
+          "compute": 104,
+          "self": 104
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 10028,
+          "context": 208,
+          "compute": 105,
+          "self": 10342
+        },
+        {
+          "kind": "buffer_type",
+          "name": "CPU_REPACK",
+          "model": 721,
+          "context": 0,
+          "compute": 0,
+          "self": 721
+        }
+      ]
+    },
+    {
+      "gpu_layers": "26",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 4474,
+          "context": 109,
+          "compute": 104,
+          "self": 4687
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 5553,
+          "context": 99,
+          "compute": 105,
+          "self": 5758
+        },
+        {
+          "kind": "buffer_type",
+          "name": "CPU_REPACK",
+          "model": 721,
+          "context": 0,
+          "compute": 0,
+          "self": 721
+        }
+      ]
+    },
+    {
+      "gpu_layers": "all",
+      "rows": [
+        {
+          "kind": "device",
+          "name": "Vulkan0",
+          "model": 9306,
+          "context": 208,
+          "compute": 54,
+          "self": 9569
+        },
+        {
+          "kind": "host",
+          "name": "Host",
+          "model": 721,
+          "context": 0,
+          "compute": 105,
+          "self": 826
+        },
+        {
+          "kind": "buffer_type",
+          "name": "CPU_REPACK",
+          "model": 721,
+          "context": 0,
+          "compute": 0,
+          "self": 721
+        }
+      ]
+    }
+  ]
+}

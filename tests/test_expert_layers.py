@@ -38,6 +38,15 @@ class Experts(unittest.TestCase):
         self.assertEqual(len(marked), 614)
         self.assertEqual(routed, marked)
 
+    def test_expert_limits_use_physical_block_numbers(self):
+        from tools.device_site import expert_limits
+
+        limits = expert_limits()
+        self.assertEqual(len(limits), 614)
+        self.assertEqual(limits["unsloth/Inkling-2-Mini-GGUF", "UD-IQ4_XS"], 24)
+        self.assertEqual(limits["ggml-org/NemoChonk-Nano-95B-A7B-Preview-GGUF", "MXFP4"], 38)
+        self.assertEqual(limits[QWEN, "UD-IQ2_XXS"], 40)
+
     def test_software_vulkan_cpu_endpoints(self):
         ref = json.loads(gzip.decompress((ROOT / "docs/moe/plans.json.gz").read_bytes()))
         available = {}

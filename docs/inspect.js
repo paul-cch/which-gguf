@@ -145,6 +145,7 @@
       result.architecture,result.layers + ' layers',result.limit.toLocaleString('en-US') + ' tokens declared'].join(' · ');
     describeDraft();
     $('command-box').hidden = true;
+    hideDevice();
     $('copy-status').replaceChildren();
     for (const id of ['origin','share-file','share-table','share-badge','sharing-note']) $(id).hidden = !result.remote;
     if (result.remote) $('origin').href = 'https://huggingface.co/' + result.remote.repo + '/tree/' + result.remote.revision;
@@ -246,6 +247,7 @@
     matrix(center);
     $('copy-status').replaceChildren();
     if (!$('command-box').hidden) command();
+    if (!$('device-box').hidden) gpuCommand();
   }
   function compareCache() {
     const at = kv => result.plans.find(p => p.ctx === selected.ctx && p.kv === kv);
@@ -299,6 +301,38 @@
     if (focused) current.focus({preventScroll:true});
     area.scrollLeft = center ? current.getBoundingClientRect().x - area.getBoundingClientRect().x +
       area.scrollLeft - area.clientWidth / 2 : previousX;
+  }
+  function hideDevice() {
+    $('device-box').hidden = true;
+    $('device-command').setAttribute('aria-expanded','false');
+    $('device-text').value = '';
+    $('device-note').textContent = '';
+  }
+  function gpuCommand() {
+    const extension = $('extension').getAttribute('aria-pressed') === 'true';
+    let plan;
+    try {
+      plan = GGUFInput.deviceCommand(result, selected, extension);
+    } catch (e) {
+      $('device-text').value = '';
+      $('device-note').textContent = e.message;
+      $('copy-device').disabled = true;
+      $('device-download').hidden = true;
+      return;
+    }
+    $('device-download').hidden = false;
+    $('copy-device').disabled = false;
+    const {placeholder, command:line} = plan;
+    $('device-text').value = line;
+    const link = $('device-download');
+    link.href = extension ? 'https://github.com/paul-cch/hf-gguf#install' :
+      'https://github.com/paul-cch/which-gguf/releases/download/v1.9.0/which-gguf-device.pyz';
+    link.textContent = extension ? 'Install or update hf gguf' : 'Download the Python tool';
+    const setup = extension ? 'Use hf gguf 1.9 or later. ' : 'Save the tool in your working folder. Use Python 3.10 or later. ';
+    const file = result.remote ? 'The command reads up to 32 MiB from part one and 1 MiB from each other part on the Hub. Only check publishers you trust.' :
+      placeholder ? 'Replace ./model.gguf with the quoted path to your first file. The check runs offline.' :
+        'Run this in the folder containing your GGUF. The check runs offline.';
+    $('device-note').textContent = setup + file;
   }
   function command() {
     const s = settings();
@@ -408,13 +442,34 @@
     $('map').replaceChildren();
     $('file-name').textContent = '';
     $('command-text').value = '';
+    hideDevice();
     $('copy-status').replaceChildren();
     $('origin').removeAttribute('href');
     $('report').hidden = true;
     stop();
     $($('local').hidden ? 'url' : 'choose').focus();
   };
+  $('device-command').onclick = () => {
+    $('copy-status').replaceChildren();
+    if (!$('device-box').hidden) return hideDevice();
+    $('command-box').hidden = true;
+    gpuCommand();
+    $('device-box').hidden = false;
+    $('device-command').setAttribute('aria-expanded','true');
+    $('device-text').focus();
+  };
+  for (const id of ['standalone','extension']) {
+    $(id).onclick = () => {
+      $('standalone').setAttribute('aria-pressed',String(id === 'standalone'));
+      $('extension').setAttribute('aria-pressed',String(id === 'extension'));
+      $('copy-status').replaceChildren();
+      gpuCommand();
+    };
+  }
+  $('copy-device').onclick = () => copy($('device-text').value, 'GPU command copied.');
   $('command').onclick = () => {
+    hideDevice();
+    $('copy-status').replaceChildren();
     $('command-box').hidden = !$('command-box').hidden;
     if (!$('command-box').hidden) {
       command(); $('command-text').focus();
