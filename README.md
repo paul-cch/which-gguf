@@ -66,6 +66,7 @@ hf gguf fit --hub magnitudedev/Muse-Glimmer-1.5-30B-GGUF:IQ3_XXS -c 32k --kv q8_
 
 ## What changes in practice?
 
+- **Same filename, 2.31 GB apart.** [Compare both Puli 1.5 Q4_K_M files](https://paul-cch.github.io/which-gguf/loyal-puli-1-5/split/) or [test your own GPU](https://github.com/paul-cch/which-gguf/tree/puli-split-v1.0.0/tools/puli/split) before downloading either one. Our software Vulkan example fits 39 requested layers with Loyal’s file and 36 with ours.
 - **A 1M-token lookup.** [Puli 1.5 found three codes](https://paul-cch.github.io/which-gguf/recall/) in 19 min 7 s on one A100. Try the same test with fresh codes. This was one synthetic lookup at each length. Powered by Loyal Puli 1.5 by [Loyal](https://loyal.ai).
 - **Image input on a CPU.** [Try Neutrino-2 with the Inkling projector](https://paul-cch.github.io/which-gguf/neutrino-cpu/vision/). The 5.23 GB Trellis build read `583` from a picture of three digits. [Check the setup](tools/neutrino/vision/). Powered by Neutrino, Fermion Research.
 - **Reading charts.** [Changing only Glimmer’s image encoder](https://paul-cch.github.io/which-gguf/muse-glimmer/?a=q8&b=bf16#answers) from BF16 to Q8 saved 1.80 GB and changed six of 100 answers. Inspect the charts and both replies.

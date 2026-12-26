@@ -1,0 +1,109 @@
+{
+  "context": 32768,
+  "csv_sha256": "ec06515d3444b5dd2a71c897f4f92c32d3bcc0664777abe9a1ea907f7a5e0570",
+  "device_backend": "software Vulkan",
+  "from_file": "loyal-q4",
+  "gguf_revision": "cbe12fcefd4a7380bc3fafce8b91f6309e0f79f4",
+  "kv": "f16",
+  "maxStorageBufferRange": 134217728,
+  "request": 53,
+  "shape_check": {
+    "loyal-q4": {
+      "host_model": 1859649792,
+      "model_tensors": 731,
+      "over_limit": 2
+    },
+    "loyal-q5": {
+      "host_model": 2027753728,
+      "model_tensors": 731,
+      "over_limit": 2
+    },
+    "loyal-q6": {
+      "host_model": 2206364160,
+      "model_tensors": 731,
+      "over_limit": 2
+    },
+    "loyal-q8": {
+      "host_model": 24887103488,
+      "model_tensors": 731,
+      "over_limit": 158
+    },
+    "which-10": {
+      "host_model": 2857766912,
+      "model_tensors": 731,
+      "over_limit": 2
+    },
+    "which-15": {
+      "host_model": 2857766912,
+      "model_tensors": 731,
+      "over_limit": 2
+    }
+  },
+  "tensor_changes": [
+    {
+      "count": 26,
+      "difference_bytes": -890892288,
+      "source_type": 14,
+      "target_type": 12,
+      "weight": "ffn_down.weight"
+    },
+    {
+      "count": 52,
+      "difference_bytes": 708837376,
+      "source_type": 12,
+      "target_type": 8,
+      "weight": "attn_gate.weight"
+    },
+    {
+      "count": 52,
+      "difference_bytes": 708837376,
+      "source_type": 12,
+      "target_type": 8,
+      "weight": "attn_output.weight"
+    },
+    {
+      "count": 52,
+      "difference_bytes": 708837376,
+      "source_type": 12,
+      "target_type": 8,
+      "weight": "attn_q.weight"
+    },
+    {
+      "count": 1,
+      "difference_bytes": 672415744,
+      "source_type": 12,
+      "target_type": 8,
+      "weight": "token_embd.weight"
+    },
+    {
+      "count": 1,
+      "difference_bytes": 325701376,
+      "source_type": 14,
+      "target_type": 8,
+      "weight": "output.weight"
+    },
+    {
+      "count": 52,
+      "difference_bytes": 44302336,
+      "source_type": 12,
+      "target_type": 8,
+      "weight": "attn_k.weight"
+    },
+    {
+      "count": 26,
+      "difference_bytes": 22151168,
+      "source_type": 12,
+      "target_type": 8,
+      "weight": "attn_v.weight"
+    },
+    {
+      "count": 26,
+      "difference_bytes": 10729472,
+      "source_type": 14,
+      "target_type": 8,
+      "weight": "attn_v.weight"
+    }
+  ],
+  "to_file": "which-15",
+  "total_plans": 6804
+}

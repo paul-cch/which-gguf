@@ -142,6 +142,10 @@ With [hf gguf 1.11](https://github.com/paul-cch/hf-gguf#install) and `llama-fit-
 hf gguf fit unsloth/Muse-Glimmer-1.5-30B-GGUF --quant UD-IQ3_XXS -c 32k --kv q8_0/q4_0 --ram 12 --vram 6
 ```
 
+### Which Loyal Puli Q4 fits a 12 GiB card?
+
+[Compare the 16.94 GB and 19.25 GB files](https://paulccg-which-gguf.static.hf.space/loyal-puli-1-5/split/index.html). They share a filename. With 11 GiB of usable VRAM and 13 GiB of usable RAM at 32K, the software Vulkan plans allowed 39 and 36 requested layers respectively. [Check your own GPU](https://paulccg-which-gguf.static.hf.space/loyal-puli-1-5/split/index.html#local) with the [96 KB offline checker](https://github.com/paul-cch/which-gguf/releases/download/puli-split-v1.0.0/puli-fit.pyz) before downloading either file.
+
 ### Check a public file link
 
 [Start with Muse Glimmer 1.5 30B](https://paulccg-which-gguf.static.hf.space/inspect.html#url=https://huggingface.co/magnitudedev/Muse-Glimmer-1.5-30B-GGUF/blob/a0b873f58bfa56735dbf948ca50f84178e1c7754/IQ3_XXS/Muse-Glimmer-1.5-30B-IQ3_XXS.gguf&ctx=32768&kv=q8_0%3Aq4_0) or paste another public GGUF link. Choose **Find files**, **Check memory** and **Check GPU split**. Run the command on a machine with `llama-fit-params` and [open the report locally](https://paulccg-which-gguf.static.hf.space/device/index.html). The viewer checks both RAM and VRAM.

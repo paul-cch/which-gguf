@@ -40,7 +40,7 @@ static void measure(const char * path, const char * table, const std::string & p
     mp.no_alloc = true;
     mp.load_mode = LLAMA_LOAD_MODE_NONE;
     mp.use_extra_bufts = false;
-    mp.n_gpu_layers = (placement == "all" || placement == "experts") ? -2 : number(placement, 1, 512);
+    mp.n_gpu_layers = (placement == "all" || placement == "experts") ? -2 : number(placement, 0, 512);
     if (placement == "experts") mp.tensor_buft_overrides = overrides;
     mp.devices = devices;
     const char * paths[] = {path, table};
@@ -84,7 +84,7 @@ static void measure(const char * path, const char * table, const std::string & p
                 dest.context += count.context;
                 dest.compute += count.compute;
             }
-            if (!host.model || !device.model || !device.compute) {
+            if (!host.model || (mp.n_gpu_layers != 0 && !device.model) || !device.compute) {
                 std::cout << "skip " << ggml_type_name(type) << ' ' << n << std::endl;
                 continue;
             }

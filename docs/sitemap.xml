@@ -98,11 +98,15 @@
   </url>
   <url>
     <loc>https://paul-cch.github.io/which-gguf/loyal-puli-1-5/</loc>
-    <lastmod>2026-12-24</lastmod>
+    <lastmod>2026-12-26</lastmod>
+  </url>
+  <url>
+    <loc>https://paul-cch.github.io/which-gguf/loyal-puli-1-5/split/</loc>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://paul-cch.github.io/which-gguf/loyal-puli-30b/</loc>
-    <lastmod>2026-12-24</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://paul-cch.github.io/which-gguf/loyal-puli-30b/cuda.html</loc>

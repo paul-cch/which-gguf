@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Loyal Puli 1.5 VRAM calculator · Compare six Puli GGUF files</title>
+  <meta name="description" content="Check a llama.cpp RAM and VRAM split before downloading Loyal Puli 30B. Compare the 16.94 and 19.25 GB Q4_K_M files or try all 54 settings on your own GPU.">
+  <link rel="canonical" href="https://paul-cch.github.io/which-gguf/loyal-puli-1-5/split/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Two Puli Q4 files. Which fits your GPU?">
+  <meta property="og:description" content="See why two identically named GGUFs differ by 2.31 GB, then check a split on your machine without downloading the weights.">
+  <meta property="og:image" content="https://paul-cch.github.io/which-gguf/loyal-puli-1-5/split/puli-split.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#113c36">
+  <link rel="icon" href="../../icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="split.css">
+  <script defer src="../../device/report.js"></script>
+  <script defer src="plans.js"></script>
+  <script defer src="split.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+<header class="wrap">
+  <a class="brand" href="../../index.html"><img src="../../icon.svg" width="36" height="36" alt="">Which GGUF?</a>
+  <nav aria-label="Project"><a href="../index.html">Puli on CPU</a><a class="star" href="https://github.com/paul-cch/which-gguf"><span aria-hidden="true">☆</span> Star on GitHub</a></nav>
+</header>
+<main class="wrap">
+  <section class="intro" aria-labelledby="heading">
+    <div><p class="eyebrow">Loyal Puli 30B &nbsp; / &nbsp; llama.cpp</p>
+      <h1 id="heading">How much fits on your GPU?</h1>
+      <p>Two Puli 1.5 downloads have the same Q4_K_M filename. <a href="#difference">One is 2.31 GB smaller.</a> Compare the split or <a href="#local">check your GPU</a> without the weights.</p>
+    </div>
+    <a class="primary" href="#local">Check my GPU <span aria-hidden="true">↓</span></a>
+  </section>
+  <noscript>Turn on JavaScript to compare plans or use the <a href="https://github.com/paul-cch/which-gguf/tree/puli-split-v1.0.0/tools/puli/split">offline command</a>.</noscript>
+  <div id="calculator" hidden>
+    <section class="panel controls" aria-label="Memory budgets">
+      <div class="settings">
+        <label>Memory layout<select id="pool"><option value="split">Separate GPU</option><option value="shared">Shared memory</option></select></label>
+        <label id="vl">Usable VRAM<span class="unit"><input id="vram" value="11" type="text" inputmode="decimal" maxlength="11" aria-describedby="hint"><span>GiB</span></span></label>
+        <label><span id="rl">Usable RAM</span><span class="unit"><input id="ram" value="13" type="text" inputmode="decimal" maxlength="11" aria-describedby="hint"><span>GiB</span></span></label>
+        <label>Context<select id="ctx"></select></label>
+        <label>KV cache<select id="kv"><option value="f16">F16</option><option value="q8_0">Q8_0</option><option value="q4_0">Q4_0</option></select></label>
+      </div>
+      <div class="help"><p id="hint">Enter what you can spare after the OS, other apps and peak use.</p><div id="presets"><button class="link" id="reset">12 GiB card + 16 GiB RAM</button><button class="link" id="share">Copy example link</button></div></div>
+      <p id="invalid" role="alert" hidden>Enter a usable budget between 1 MiB and 4,096 GiB. Use a decimal point and up to six decimal places.</p>
+    </section>
+    <div class="source"><span id="origin"></span><button class="link" id="back" hidden>Return to examples</button><a id="local-link" href="#local">Use my report ↓</a></div>
+    <p class="note" id="warning"></p>
+    <div id="results">
+      <div class="panel comparison">
+        <div class="columns" aria-hidden="true"><span>File · download</span><span>GPU request</span><span>Device · MiB</span><span>RAM · MiB</span><span>Budget</span></div>
+        <div id="choices" role="group" aria-label="Select a Puli file to inspect"></div>
+      </div>
+      <p class="note footnote" id="summary" role="status"></p>
+      <section id="detail" class="panel detail" aria-labelledby="selected">
+        <div class="detail-title">
+          <div><h2 id="selected"></h2><p id="fileinfo"></p></div>
+          <a id="repo" href="https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B-GGUF">File on Hugging Face ↗</a>
+        </div>
+        <div class="tune">
+          <div>
+            <div class="spread"><label for="layer">GPU layer request</label><output id="ngl" for="layer"></output></div>
+            <input id="layer" type="range" min="0" max="53" value="39" step="1">
+            <div class="spread note"><span id="start">0</span><button class="link" id="best">Use best fit</button><span id="end">53 · all</span></div>
+          </div>
+          <div><strong id="answer"></strong><p id="margin"></p></div>
+        </div>
+        <div class="bars" id="bars"></div>
+        <div class="breakdown"><div><b>Weights</b><span id="weights"></span></div><div><b>Context</b><span id="context"></span></div><div><b>Compute</b><span id="compute"></span></div></div>
+        <p class="note" id="offload"></p>
+        <div class="actions"><button id="save" class="link">Save these plans as CSV</button><a href="#local" id="test-link">Test this file locally ↓</a></div>
+        <div id="start-server" hidden>
+          <h3>Download and run on your machine</h3>
+          <p>Check the model license first. This shell command downloads <strong id="size"></strong> into a new folder and starts a text server. It uses your selected split. Allow extra headroom and check the startup log.</p>
+          <div class="command"><pre id="launch" tabindex="0" aria-label="Download and server command"></pre><button data-copy="launch">Copy</button></div>
+        </div>
+      </section>
+    </div>
+  </div>
+  <section class="local panel" id="local" aria-labelledby="local-title">
+    <div>
+      <p class="eyebrow">Local check &nbsp; / &nbsp; No weight download</p>
+      <h2 id="local-title">Measure the split on your machine</h2>
+      <p>Use Python 3.10+ and <a href="https://github.com/ggml-org/llama.cpp/releases/tag/b13638">llama-fit-params</a> on your PATH. Save <a href="https://github.com/paul-cch/which-gguf/releases/download/puli-split-v1.0.0/puli-fit.pyz">puli-fit.pyz</a> (96 KB) in a folder without a puli.json.</p>
+      <label id="scope" for="models">Files to check</label><select id="models"><option value="pair">Both Puli 1.5 Q4 files</option><option value="all">All six files</option></select>
+      <div class="command"><pre tabindex="0" id="cmd" aria-label="Offline check command">python3 -I puli-fit.pyz --ram 13 --vram 11 --save puli.json</pre><button data-copy="cmd">Copy</button></div>
+      <p class="note" id="cmd-help">This checks 54 requests per file and can take several minutes. For more than one GPU add <code>--device CUDA0</code> or another name from <code>llama-fit-params --list-devices</code>. For CPU only, replace the VRAM option with <code>--device none</code>.</p>
+      <a href="https://github.com/paul-cch/which-gguf/tree/puli-split-v1.0.0/tools/puli/split">Setup, checksums and troubleshooting ↗</a>
+    </div>
+    <div id="drop">
+      <svg viewBox="0 0 42 46" width="42" height="46" aria-hidden="true"><path d="M8 3h16l10 10v29H8zM24 3v11h10M15 22h12M15 29h9M15 36h5"/></svg>
+      <h3>Open puli.json</h3><p>Drop a report here or select a file. It stays in this tab.</p>
+      <input type="file" id="local-file" accept=".json,application/json" hidden>
+      <button class="primary" id="open">Choose report</button>
+      <p id="feedback" role="status"></p>
+    </div>
+  </section>
+  <section class="explain" id="difference" aria-labelledby="why">
+    <div><h2 id="why">Why two sizes for Q4_K_M?</h2>
+      <p>Both Puli 1.5 files have 731 tensors with matching names and shapes. <strong>288 use different formats.</strong> The Which GGUF? conversion keeps attention, input embeddings and output weights at Q8_0. Loyal uses Q4_K and Q6_K for these.</p>
+      <p>That adds 3.20 GB to our file. Using Q4_K for all the feed-forward down projections saves 0.89 GB. Our download totals 19.25 GB and Loyal’s totals 16.94 GB. <a href="../index.html">Identify your file locally.</a></p>
+      <p>We haven’t compared answer quality between these two files. Loyal’s <a href="../index.html#layout=TQ1_G&amp;ctx=4096">7.60 GB TQ1_G</a> uses a patched runtime and has a separate CPU guide.</p>
+    </div>
+    <div><h2>Why can RAM stay high at 53?</h2>
+      <p>A request of <code>-ngl 53</code> covers 52 transformer blocks and the output layer. llama.cpp keeps the input embeddings on the host. A backend can leave other tensors there too.</p>
+      <p>Our software Vulkan driver has a <a href="https://github.com/ggml-org/llama.cpp/blob/cbe12fcefd4a7380bc3fafce8b91f6309e0f79f4/ggml/src/ggml-vulkan/ggml-vulkan.cpp#L20118-L20148">128 MiB storage buffer limit</a>. In Loyal’s Q8_0, 158 tensors exceed it. They add up to 23,734 MiB of weights, exactly the host model allocation rounded down. Check your own GPU before choosing.</p>
+    </div>
+  </section>
+  <details class="panel method">
+    <summary>How we checked the 6,804 plans</summary>
+    <p>On Linux, llama.cpp b13638 planned six GGUF files at 54 layer settings, seven context lengths and three KV formats. Each run used one sequence, Flash Attention, 512 batch tokens, 128 microbatch tokens, two threads and repacking off. The range ends at 131,072 tokens so all files use the same settings. The two Which GGUF? conversions have identical allocations here. They contain different weights.</p>
+    <p>We compared 87 measurements with the unmodified llama-fit-params on both complete and reduced headers. All model, context, compute and total columns agreed in whole MiB. The checker uses only sizing templates and a sparse temporary file. No GPU inference ran. A plan cannot tell you peak memory, speed or answer quality.</p>
+    <p>We leave 1 MiB per allocation row for rounding and choose the largest requested layer count that fits. When none fits, the table shows the smallest combined shortfall, then the larger request. Shared memory uses one budget for both pools. The local checker may report extra host buffers.</p>
+    <p><a href="https://github.com/paul-cch/which-gguf/releases/download/puli-split-v1.0.0/puli-split.csv">All 6,804 plans (CSV)</a> · <a href="https://github.com/paul-cch/which-gguf/releases/download/puli-split-v1.0.0/puli-layouts.json">Tensor changes (JSON)</a> · <a href="https://github.com/paul-cch/which-gguf/releases/tag/puli-split-v1.0.0">Offline files</a></p>
+  </details>
+  <footer>
+    <p>Powered by Loyal Puli 1.5 by <a href="https://loyal.ai">Loyal</a>. The two independent conversions are based on Loyal Puli 1.5 and Loyal Puli 30B by <a href="https://loyal.ai">Loyal</a>.</p>
+    <p><a href="https://github.com/paul-cch/which-gguf">Source and more calculators</a> · <a href="../../device/index.html">Check another GGUF</a> · <a href="../../loyal-puli-30b/index.html">Puli 1.0</a></p>
+  </footer>
+</main>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>

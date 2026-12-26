@@ -4,6 +4,8 @@
 
 **Check which Q4_K_M you have.** [Loyal’s release](https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B-GGUF) and the Which GGUF? conversion have the same filename. Loyal’s file is 16.94 GB. Ours is 19.25 GB. They have different weights and checksums. The [file picker](https://paul-cch.github.io/which-gguf/loyal-puli-1-5/) checks the length and first 64 KiB on your device. It keeps downloads in separate folders and generates the right whole-file check.
 
+**Using a GPU?** [Compare 54 settings per file](https://paul-cch.github.io/which-gguf/loyal-puli-1-5/split/) or [run the 96 KB checker](split/) with your own llama.cpp backend before you download either Q4. The example uses software Vulkan. The table below covers CPU memory.
+
 | GGUF | Download | 2K with F16 | 128K with F16 |
 | --- | ---: | ---: | ---: |
 | [Loyal TQ1_G](ternary/) | 7.60 GB | 7.22 GiB | 8.86 GiB |
