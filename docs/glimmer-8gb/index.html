@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#113c34">
+  <title>Glimmer 30B GGUF on a 4, 6 or 8 GB GPU · llama.cpp VRAM calculator</title>
+  <meta name="description" content="Check 110 ways to split the 8.05 GB Muse Glimmer 1.5 30B GGUF between VRAM and RAM. Compare -ngl with --n-cpu-ffn and test your own GPU before downloading the model.">
+  <link rel="canonical" href="https://paul-cch.github.io/which-gguf/glimmer-8gb/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Can Glimmer 30B fit on a 4 GiB GPU?">
+  <meta property="og:description" content="Compare GPU layers with feed-forward offload on a single 8.05 GB GGUF. Check your card with a 99 KB file.">
+  <meta property="og:image" content="https://paul-cch.github.io/which-gguf/glimmer-8gb/preview.png">
+  <meta property="og:image:alt" content="With 512 MiB reserved, requesting 27 layers fits a 4 GiB budget on software Vulkan. Requesting 28 goes over.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="plans.js"></script>
+  <script defer src="core.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+<a href="#result" class="skip">Skip to the plan</a>
+<header class="wrap">
+  <a class="brand" href="https://paul-cch.github.io/which-gguf/"><img src="../icon.svg" width="32" height="32" alt="">Which GGUF?</a>
+  <nav aria-label="Project"><a href="#local">Check my GPU</a><a href="#method">Method</a><a href="https://github.com/paul-cch/which-gguf">GitHub ↗</a></nav>
+</header>
+<main class="wrap">
+  <div class="intro">
+    <p class="eyebrow">Muse Glimmer 1.5 · 30B · llama.cpp</p>
+    <h1>How much fits on your GPU?</h1>
+    <p>Split <a href="https://huggingface.co/verycoololiver/Muse-Glimmer-1.5-30B-8GB-GGUF/blob/69a72d12102017b864d27112770d209a0bff0f0a/muse-glimmer-1.5-30b-true8gb-gptq.gguf">Oliver’s 8.05 GB GGUF</a> between a graphics card and system RAM. Compare 110 placements before you download the weights.</p>
+  </div>
+  <noscript>Enable JavaScript for the calculator or <a href="https://github.com/paul-cch/which-gguf/releases/download/glimmer-split-v1.0.0/glimmer-plans.csv">open the measurements as a CSV</a>.</noscript>
+  <p id="notice" role="status" hidden></p>
+  <section class="layout" aria-label="Plan your split">
+    <div class="panel setup">
+      <h2>Memory</h2>
+      <div class="choices" aria-label="VRAM presets" role="group">
+        <button type="button" data-gpu="4">4 GiB</button><button type="button" data-gpu="6">6 GiB</button><button type="button" data-gpu="8">8 GiB</button>
+      </div>
+      <div class="pair">
+        <label>VRAM <span>GiB</span><input id="vram" value="4" type="number" step="any" min="0.001" max="1024" inputmode="decimal"></label>
+        <label>RAM <span>GiB</span><input id="ram" value="8" type="number" step="any" min="0.001" max="1024" inputmode="decimal"></label>
+        <label>GPU reserve <span>MiB</span><input id="gpuFree" value="512" type="number" min="0" inputmode="numeric"></label>
+        <label>RAM reserve <span>MiB</span><input id="ramFree" value="2048" type="number" min="0" inputmode="numeric"></label>
+        <label>Context<select id="ctx"><option value="8192">8K</option><option value="16384">16K</option><option value="32768">32K</option><option value="65536">64K</option></select></label>
+        <label>KV cache<select id="kv"><option value="q4_0">Q4_0</option><option value="q8_0">Q8_0</option><option value="f16">F16</option></select></label>
+      </div>
+      <p class="small" id="cacheNote">Q4 saves memory and can change answers. Try F16 if you have room.</p>
+      <p class="small">For separate memory pools. For a Mac, use the <a href="https://paul-cch.github.io/which-gguf/mac/">unified memory calculator</a>.</p>
+      <p id="invalid" role="alert" hidden></p>
+      <button id="reset" type="button" class="plain">Reset example</button>
+    </div>
+    <div id="result" class="panel result" tabindex="-1">
+      <div class="row"><p class="eyebrow" id="backend">Software Vulkan · b13710</p><span id="status"></span></div>
+      <div aria-live="polite" aria-atomic="true">
+        <h2 id="answer">Checking the split…</h2>
+        <p id="why"></p>
+      </div>
+      <div id="bars"></div>
+      <div class="key"><span>Weights</span><span>KV cache</span><span>Compute</span><span>Reserved</span></div>
+      <div id="line" class="note"></div>
+      <div class="actions">
+        <a class="primary" id="jump" href="#local">Check on my GPU ↓</a>
+        <button type="button" id="share">Copy link</button>
+        <button type="button" id="png">Save PNG</button>
+      </div>
+      <p class="small" id="scope">Text only. Your backend may put the weights elsewhere. These plans exclude driver overhead and vision.</p>
+      <p class="feedback" role="status" id="shareStatus"></p>
+      <div id="manual" hidden><label>Copy this link<input id="address" readonly></label></div>
+    </div>
+  </section>
+  <div id="outputs">
+    <section class="panel compare">
+      <div class="row">
+        <div><p class="eyebrow">Same file and cache</p><h2>Three ways to split it</h2></div>
+        <button type="button" id="auto">Pick automatically</button>
+      </div>
+      <p id="explain">The calculator favors the plan with the most GPU weight memory inside both limits. Speed can differ.</p>
+      <div id="alternatives"></div>
+      <div class="other">
+        <label>Inspect a placement<select id="pick"></select></label>
+        <button type="button" id="csv">Save table as CSV</button>
+      </div>
+      <p class="small" id="detail"></p>
+      <p class="small"><a href="#result">Review this plan ↑</a> · <a href="#local">Check this split on my GPU ↓</a></p>
+      <details>
+        <summary>What moves? How do the three rules differ?</summary>
+        <p><code>-ngl</code> sets a limit on the layers llama.cpp tries to put on the GPU. The count includes the output. A request of 27 put 26 repeating blocks plus the output in scope here. Individual tensors can stay on the CPU.</p>
+        <p><code>--n-cpu-ffn</code> keeps the dense feed-forward weights of the first N blocks in RAM. We request all layers and increase N to make more room on the GPU. The cache stayed on the GPU in these examples.</p>
+        <p>The <a href="https://huggingface.co/verycoololiver/Muse-Glimmer-1.5-30B-8GB-GGUF/blob/69a72d12102017b864d27112770d209a0bff0f0a/README.md#quick-start">model card</a> suggests three different placements. We kept its CPU embedding rule and put the feed-forward weights for blocks 12–35 (4 GB) or 20–29 (6 GB) in RAM. The 8 GB rule moves just the embedding. These adaptations use one <code>-ot</code> and the same cache, batch size and fixed placement settings as the other plans.</p>
+      </details>
+    </section>
+    <section class="panel" id="matrix">
+      <p class="eyebrow">Keep the placement</p>
+      <h2>How much context can I use?</h2>
+      <p id="matrixIntro"></p>
+      <div id="cells"></div>
+      <p class="small">Each cell shows total GPU and host MiB. Choose one to keep this placement and change the context or cache. Quantizing the cache <a href="https://paul-cch.github.io/which-gguf/kv-choices/">can change answers</a>.</p>
+    </section>
+  </div>
+  <section id="local" class="panel">
+    <p class="eyebrow">Before downloading the GGUF</p>
+    <h2>Check your own GPU</h2>
+    <p>Use Linux, Python 3.10+ and <a href="https://github.com/ggml-org/llama.cpp/releases/tag/b13710">llama.cpp b13710</a> for your backend. Review the <a href="https://github.com/paul-cch/which-gguf/tree/glimmer-split-v1.0.0/tools/glimmer/split">checker source</a> and <a href="https://github.com/paul-cch/which-gguf/releases/download/glimmer-split-v1.0.0/SHA256SUMS">checksums</a>, then save <a href="https://github.com/paul-cch/which-gguf/releases/download/glimmer-split-v1.0.0/glimmer-fit.pyz" download>glimmer-fit.pyz (99 KB)</a>. Run <code>llama-fit-params --list-devices</code> and choose the device it prints.</p>
+    <div class="device">
+      <label>Device name<input id="dev" value="Vulkan0" spellcheck="false" maxlength="12" list="suggested" autocomplete="off"></label>
+      <datalist id="suggested"><option value="CUDA0"></option><option value="Vulkan0"></option><option value="ROCm0"></option></datalist>
+      <p class="small">Use one device with its own VRAM. A full scan runs 110 local allocation checks for one context and cache.</p>
+    </div>
+    <div id="probeBlock">
+      <div class="copy"><pre><code id="probe"></code></pre><button type="button" data-copy="probe">Copy check</button></div>
+      <p id="deviceNote" class="small">The checker creates a sparse temporary file with 58,912 bytes of layout data. It removes the file when the scan finishes.</p>
+    </div>
+    <p class="feedback" id="probeStatus" role="status"></p>
+    <p id="probeError" role="alert" hidden></p>
+    <div class="file">
+      <label>Open glimmer.json locally<input type="file" id="report" accept=".json,application/json"></label>
+      <button id="clear" type="button" hidden>Use software example</button>
+    </div>
+    <p id="loaded" role="status" class="small">The report stays in this tab. The calculator makes no network requests when you open it.</p>
+    <p id="fileError" role="alert" hidden></p>
+    <a href="#result" id="review" hidden>See your GPU plan ↑</a>
+  </section>
+  <section id="launch" class="panel" hidden>
+    <div class="row"><h2>Run the text model</h2><a href="https://huggingface.co/verycoololiver/Muse-Glimmer-1.5-30B-8GB-GGUF/blob/69a72d12102017b864d27112770d209a0bff0f0a/muse-glimmer-1.5-30b-true8gb-gptq.gguf">Model file ↗</a></div>
+    <p id="launchNote"></p>
+    <div id="launchBody">
+      <div class="copy"><pre><code id="download"></code></pre><button type="button" data-copy="download">Copy download</button></div>
+      <p class="feedback" role="status" id="downloadStatus"></p>
+      <div class="copy"><pre><code id="serve"></code></pre><button type="button" data-copy="serve">Copy server</button></div>
+      <p class="feedback" role="status" id="serveStatus"></p>
+      <p class="small">The <a href="https://huggingface.co/docs/huggingface_hub/guides/cli#hf-download">Hugging Face CLI</a> downloads only the named text file. Run the server from the same directory in a clean shell. Keep some room for other programs. <code>--fit off</code> prevents automatic adjustments.</p>
+    </div>
+  </section>
+  <section class="panel" id="method">
+    <p class="eyebrow">How to read these numbers</p>
+    <h2>Measured allocations, no speed test</h2>
+    <p>We used the GGUF layout from <a href="https://huggingface.co/verycoololiver/Muse-Glimmer-1.5-30B-8GB-GGUF/tree/69a72d12102017b864d27112770d209a0bff0f0a">revision 69a72d1</a> of Muse Glimmer 1.5 30B, quantized by verycoololiver. Stock <a href="https://github.com/ggml-org/llama.cpp/releases/tag/b13710">llama.cpp b13710</a> planned 110 placements at each of four context sizes and three KV formats. The example uses Mesa’s software Vulkan driver on a Linux CPU. We didn’t load the full weights or measure a physical graphics card.</p>
+    <p>Each total comes from <code>llama-fit-params</code>. We leave an extra MiB on each side because the planner drops fractions. The totals can differ from the sum of the printed components. We used one sequence, flash attention, two threads, 256-token batches and microbatches, and disabled repacking. No projector, image buffers, draft model or LoRA.</p>
+    <details>
+      <summary>Why does the model card command fail on b13710?</summary>
+      <p>The b13710 server rejected <code>--cache-type-k-swa</code> and <code>--cache-type-v-swa</code> separately. Here <code>-ctk</code> and <code>-ctv</code> set one pair of types. This does not reproduce a separate F16 sliding-window cache.</p>
+      <p>Repeated <code>-ot</code> arguments produced a warning. The memory planner applied both rules in our two-block test. Combining them in one comma-separated argument avoided the warning. Using a local <code>-m</code> file also keeps <code>-hf</code> from fetching a vision projector.</p>
+    </details>
+    <p><a href="https://github.com/paul-cch/which-gguf/tree/glimmer-split-v1.0.0/tools/glimmer/split">Reproduce the checks</a> · <a href="https://github.com/paul-cch/which-gguf/releases/download/glimmer-split-v1.0.0/glimmer-plans.csv">Download all 1,320 rows</a> · <a href="https://github.com/paul-cch/which-gguf/releases/download/glimmer-split-v1.0.0/glimmer-split.html">Save this page offline</a></p>
+  </section>
+</main>
+<footer class="wrap"><a href="https://paul-cch.github.io/which-gguf/muse-glimmer/">Compare 59 Glimmer builds</a><a href="https://paul-cch.github.io/which-gguf/muse-glimmer/?a=q8&amp;b=bf16#answers">Check vision quality</a><a href="https://github.com/paul-cch/which-gguf">Which GGUF? on GitHub ↗</a></footer>
+</body>
+</html>

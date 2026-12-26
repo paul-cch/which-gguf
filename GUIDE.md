@@ -397,6 +397,8 @@ Get the [Python tool](https://github.com/paul-cch/which-gguf/releases/download/v
 
 With version 1.10 you can also use an inclusive range. `--gpu-layers 0..45` checks all 46 requests separately. The limit is 129 settings for a range or 32 for a comma-separated list. The checker accepts F16, Q8_0, Q5_1 and Q4_0 on each side of the cache. Support varies by model and backend.
 
+**[Glimmer 30B on a 4, 6 or 8 GiB GPU](https://paul-cch.github.io/which-gguf/glimmer-8gb/).** For verycoololiver’s 8.05 GB GGUF, the software Vulkan plan at 8K with Q4_0 cache needed 3,502 MiB on the GPU and 4,604 MiB in RAM with `-ngl 27`. With [`-ngl all --n-cpu-ffn 33`](https://paul-cch.github.io/which-gguf/glimmer-8gb/#pick=ffn:33) it needed 3,514 and 4,594 MiB. The first setting split the KV cache. The second kept it on the GPU. [Run all 110 checks on your card](tools/glimmer/split/) before downloading the model.
+
 **[Nanbeige 4.3 on a small GPU](https://paul-cch.github.io/which-gguf/nanbeige/).** With this model, [22 blocks run twice](tools/nanbeige/). On software Vulkan we saw only 12 KiB of weights move for requests 1 to 23. The first transformer block moved at 24. A physical GPU can place large matrices differently. Compare your own allocations with the same repacking setting.
 
 ```sh

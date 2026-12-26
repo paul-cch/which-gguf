@@ -66,6 +66,8 @@ hf gguf fit --hub magnitudedev/Muse-Glimmer-1.5-30B-GGUF:IQ3_XXS -c 32k --kv q8_
 
 **What if the cache fills your GPU?** For [Nanbeige 4.3 3B Q8_0 at 32K](https://paul-cch.github.io/which-gguf/coding-models/split/#pick=Nanbeige/Nanbeige4.3-3B-GGUF:Q8_0&all=1&ctx=32768&kv=f16&place=all&vram=8&memory=16), moving the F16 cache to RAM dropped the software Vulkan estimate from 8.65 to 3.26 GiB of VRAM. System RAM went from 1.09 to 6.59 GiB. [Try the same split with `--no-kv-offload`](https://paul-cch.github.io/which-gguf/coding-models/split/#pick=Nanbeige/Nanbeige4.3-3B-GGUF:Q8_0&all=1&ctx=32768&kv=f16&place=all&vram=8&memory=16&kvram=1) or [check your own GPU](tools/coding_gpu/). Attention runs on the CPU with this flag, which can slow generation.
 
+**Glimmer 30B on a small GPU.** With 512 MiB kept free on a 4 GiB card, [27 layers fit the plan and 28 go over](https://paul-cch.github.io/which-gguf/glimmer-8gb/). Compare `-ngl` with `--n-cpu-ffn` across 1,320 software Vulkan plans for verycoololiver’s 8.05 GB file. [Check your own GPU](tools/glimmer/split/) with a 99 KB download.
+
 **Working with 4 GiB of VRAM?** [Try Nanbeige 4.3 3B](https://paul-cch.github.io/which-gguf/nanbeige/) at 24K. The same Q4_K_M file needed 6,115 MiB of planned device memory with an F16 cache and 3,478 MiB with Q5_1. Our software Vulkan build left both large matrices in RAM. Check [all 46 settings on your own GPU](tools/nanbeige/) with `--gpu-layers 0..45`.
 
 ## What changes in practice?

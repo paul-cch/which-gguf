@@ -77,6 +77,7 @@ models:
   - bartowski/Muse-Glimmer-1.5-30B-GGUF
   - AtomicChat/Muse-Glimmer-1.5-30B-GGUF
   - magnitudedev/Muse-Glimmer-1.5-30B-GGUF
+  - verycoololiver/Muse-Glimmer-1.5-30B-8GB-GGUF
   - unsloth/Muse-Glimmer-1.5-30B-GGUF
   - unsloth/Qwen4-35B-A3B-GGUF
   - AtomicChat/Qwen4-35B-A3B-GGUF
@@ -141,6 +142,8 @@ The main grid estimates text buffers. CPU mode uses Linux x86-64 plans. Mac mode
 **Need more room in VRAM?** At 32K with an F16 cache, [Nanbeige 4.3 3B Q8_0](https://paulccg-which-gguf.static.hf.space/coding-models/split/index.html#pick=Nanbeige/Nanbeige4.3-3B-GGUF:Q8_0&all=1&ctx=32768&kv=f16&place=all&vram=8&memory=16) used 8.65 GiB of planned VRAM and 1.09 GiB of RAM. [Moving KV to RAM](https://paulccg-which-gguf.static.hf.space/coding-models/split/index.html#pick=Nanbeige/Nanbeige4.3-3B-GGUF:Q8_0&all=1&ctx=32768&kv=f16&place=all&vram=8&memory=16&kvram=1) changed that to 3.26 and 6.59 GiB. This puts attention on the CPU too. [Test the allocation on your own GPU](https://github.com/paul-cch/which-gguf/tree/coding-fit-v1.2.0/tools/coding_gpu#check-your-own-gpu) before downloading the weights.
 
 ## Check a file on your GPU
+
+**Can Glimmer 30B fit on a 4 GiB GPU?** [Try 27 and 28 layers](https://paulccg-which-gguf.static.hf.space/glimmer-8gb/index.html) with [verycoololiver’s 8.05 GB GGUF](https://huggingface.co/verycoololiver/Muse-Glimmer-1.5-30B-8GB-GGUF). At 8K with a Q4_0 cache, our software Vulkan plans used 3,502 and 3,623 MiB on the GPU. Keeping 512 MiB free leaves a 3,584 MiB budget. [Check your own card](https://github.com/paul-cch/which-gguf/tree/glimmer-split-v1.0.0/tools/glimmer/split) or [save the calculator offline](https://github.com/paul-cch/which-gguf/releases/download/glimmer-split-v1.0.0/glimmer-split.html).
 
 **How many layers fit in 6 GiB?** [Try 26 and 27 layers](https://paulccg-which-gguf.static.hf.space/device/index.html#pick) with Unsloth’s 13.12 GB Glimmer. Our software Vulkan plan went from 6,100 to 6,306 MiB and crossed the budget. Choose **Pick GPU layers** to get a check for your own machine.
 
