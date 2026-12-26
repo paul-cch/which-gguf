@@ -69,6 +69,8 @@ Loyal stores up to five ternary weights per byte. To use standard llama.cpp oper
 | 32,768 | 18.53 GiB |
 | 131,072 | 19.77 GiB |
 
+With 19 GiB available for buffers, [Q8 at 128K](https://paul-cch.github.io/which-gguf/quick/#repo=paulccg/Loyal-Puli-1.5-30B-GGUF&quant=Q4_K_M&ctx=131072&memory=24&reserve=5&kv=q8_0&device=cpu&rev=f2b26e53eb5d8d234c829cac2c63bbad91a7cbd0) leaves just 0.03 GiB to spare. I’d start at 64K, where Q8 needs 18.52 GiB. You can change the reserve and compare all three cache formats for this 19.25 GB file.
+
 [All 24 plans](./memory.csv) cover F16, Q8_0 and Q4_0 caches with one sequence, Flash Attention, 512 batch tokens and a 128-token microbatch. The figures exclude other process memory. [Loyal advertises 131K](https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B), while the [configuration](https://huggingface.co/LoyalAI/Loyal-Puli-1.5-30B/blob/a3a0fa4d2e87904e685058327d790f532a07efcf/config.json) specifies 1,048,576 positions. The 256K entries only show what the allocator reserved. I tested this GGUF with short prompts at 2K on a Linux CPU. I haven’t tested it on GPU or Mac.
 
 ### Can Puli handle 500K or 1M tokens?

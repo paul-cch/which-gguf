@@ -59,6 +59,8 @@ These CPU allocation estimates count every lookup row. They exclude the OS, othe
 
 At 8K on a 16 GiB machine with 2 GiB set aside, you can fit about 3 GiB of the 4.17 GiB lookup table alongside the other buffers. Repeated reads from a slow drive can stall generation. Figures are rounded separately.
 
+**Would a smaller cache close that gap?** With Q4 for both keys and values, [the full 8K plan still needs 15.04 GiB](https://paul-cch.github.io/which-gguf/quick/#repo=paulccg/Pack-of-Pups-IQ2_XS-GGUF&quant=IQ2_XS-Mix&ctx=8192&memory=16&reserve=2&kv=q4_0&device=cpu&rev=ab9b95d4f4dea77ce902165a8088246d6373b5dd). That saves about 0.14 GiB and leaves the lookup table unchanged. [See the calculator and converter on GitHub](https://github.com/paul-cch/which-gguf).
+
 [All 144 CPU plans](./server-memory.csv) · [Compare cache formats at 32K](https://paul-cch.github.io/which-gguf/pack-of-pups/#ram=16&reserve=2&ctx=32&k=q8_0&v=q4_0&variant=iq2_mix)
 
 ## What changes compared with Q2_K?

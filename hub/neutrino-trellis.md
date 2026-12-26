@@ -40,6 +40,8 @@ This is an independent conversion of [Neutrino-2 by Fermion Research](https://hu
 
 These are `llama-fit-params` estimates for weights, context and compute. Leave extra RAM for loading, the tokenizer, your OS and apps. I tested short replies at 2K with F16. I haven’t tested long-context accuracy. [Compare all 126 plans](https://paul-cch.github.io/which-gguf/neutrino-cpu/) or [download the packed CPU table](cpu-fit.csv).
 
+**Using an 8 GiB machine?** With 2 GiB set aside, the 32K estimate drops from 6.26 GiB with F16 to 5.70 GiB with Q8. That leaves about 0.30 GiB for overhead beyond the buffers. [Try your own RAM and reserve](https://paul-cch.github.io/which-gguf/quick/#repo=paulccg/Neutrino-2-Trellis&quant=Trellis&ctx=32768&memory=8&reserve=2&kv=q8_0&device=cpu&rev=1ffaf9b3d2eb8e69c1c874052a2a0835ea418215) or [get the offline calculator and build scripts on GitHub](https://github.com/paul-cch/which-gguf).
+
 ## Run on Linux
 
 Read the [Fermion Community License 1.1](LICENSE.md) first. Use a fresh directory. The package needs glibc 2.34 or newer, libstdc++ and libgomp. I built it on Ubuntu 22.04. It contains CPU binaries only. You can [inspect the code and build it yourself](https://github.com/paul-cch/which-gguf/tree/neutrino-cpu-v1.0.0/tools/neutrino/packed).

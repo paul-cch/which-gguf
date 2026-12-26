@@ -39,7 +39,9 @@ Already have the converted file? Replace `-hf paulccg/Loyal-6GB-TQ1_0-GGUF:TQ1_0
 
 A [short, single-turn test](./inference.json) with thinking off returned the expected answer on the unmodified Linux x86-64 CPU build of llama.cpp b13638. The process peaked at **6.30 GiB** at 2K with an F16 cache. The planned buffer total was 6.13 GiB. Allow extra space for the runtime, operating system and other applications.
 
-The [24 memory plans](./memory.csv) cover 2K to 256K with F16, Q8_0 and Q4_0 caches. These are allocation estimates. We have no GPU, mobile or long-context results for this file.
+**Can you fit 128K on a 16 GiB computer?** If you leave 3 GiB free, the F16 plan at 14.04 GiB exceeds your budget. With Q8 for keys and values, the estimate falls to [10.29 GiB](https://paul-cch.github.io/which-gguf/quick/#repo=paulccg/Loyal-6GB-TQ1_0-GGUF&quant=TQ1_0&ctx=131072&memory=16&reserve=3&kv=q8_0&device=cpu&rev=308080e8ccc5fd73b5a3b66fd5a18c3f224a8080). That checks allocation only. We haven’t tested this file on a GPU or phone, or checked accuracy at long context.
+
+[All 24 plans from 2K to 256K](./memory.csv) · [Calculator and converter source on GitHub](https://github.com/paul-cch/which-gguf)
 
 **Want multi-token prediction?** The [combined 6.40 GB version](https://huggingface.co/paulccg/Loyal-6GB-MTP-GGUF) shares Loyal’s vocabulary weights with a Qwen3.8 prediction layer. You can [add it locally with a 239 MB download](https://paul-cch.github.io/which-gguf/loyal-6gb/#mtp). Start with this smaller model for ordinary chat.
 
