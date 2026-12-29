@@ -1,8 +1,8 @@
 # Which GGUF?
 
-**Check whether a local LLM will fit your RAM or VRAM *before* you download it.** Pick your memory budget, context length, and KV cache type—or paste any Hugging Face GGUF link—to get planned memory use and a ready-to-run `llama.cpp` command.
+**Check whether a local LLM fits your RAM or VRAM at real context lengths (32K–128K) *before* downloading multi-GB weights.** Runs 100% locally in your browser or CLI — zero accounts, zero telemetry, offline-ready.
 
-**[Open the calculator (HF Space)](https://huggingface.co/spaces/paulccg/which-gguf)** · **[64K KV-Cache Study (2,700 evals)](https://paul-cch.github.io/which-gguf/kv-long/)** · **[Inspect any GGUF URL](https://paulccg-which-gguf.static.hf.space/inspect.html)** · **[Offline kit](https://github.com/paul-cch/which-gguf/releases/download/v1.11.0/which-gguf-offline.zip)**
+**[Open the calculator (HF Space)](https://huggingface.co/spaces/paulccg/which-gguf)** · **[64K KV-Cache Study (2,700 evals)](https://paul-cch.github.io/which-gguf/kv-long/)** · **[Inspect any GGUF URL](https://paulccg-which-gguf.static.hf.space/inspect.html)** · **[Offline kit (zero network)](https://github.com/paul-cch/which-gguf/releases/download/v1.11.0/which-gguf-offline.zip)**
 
 [![Qwen3-4B-Instruct-2507 is 2.33 GiB on disk and needs 20.43 GiB of planned CPU memory at 128K. Qwen3.5-4B is 2.55 GiB on disk and needs 6.75 GiB. Both use Q4_K_M weights and an F16 cache.](media/cover.png)](https://paulccg-which-gguf.static.hf.space/#repo=unsloth/Qwen3-4B-Instruct-2507-GGUF&quant=Q4_K_M&ctx=131072&memory=16&reserve=3&kv=f16&device=cpu&pin=unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M&pin=unsloth/Qwen3.5-4B-GGUF:Q4_K_M)
 
@@ -14,6 +14,15 @@ On a **16 GiB laptop** (leaving 3 GiB for the OS), both 4B Q4_K_M files above fi
 - **Qwen3.5-4B** (2.55 GiB on disk) plans **6.75 GiB** (4.05 GiB for cache).
 
 Switching Qwen3's KV cache from `f16` to `q8_0` drops its plan from **20.43 GiB to 12.00 GiB**, fitting the 13 GiB budget. [Open this comparison live](https://paulccg-which-gguf.static.hf.space/#repo=unsloth/Qwen3-4B-Instruct-2507-GGUF&quant=Q4_K_M&ctx=131072&memory=16&reserve=3&kv=f16&device=cpu&pin=unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M&pin=unsloth/Qwen3.5-4B-GGUF:Q4_K_M).
+
+## Does quantizing the KV cache actually hurt at 64K?
+
+We ran **[2,700 paired long-context evaluations](https://paul-cch.github.io/which-gguf/kv-long/)** across four flagship architectures (`Qwen4-35B-A3B`, `Qwen3.8-27B`, `Gemma-4-26B-A4B`, and `Qwen3-Coder-30B-A3B`) at 8K–64K on `llama.cpp b13721` (CUDA Flash Attention):
+
+- **`Q8 / Q8` is lossless** across all four models at 64K (91.1% vs. 91.7% F16 pooled, `n=180`, McNemar `p=1.00`).
+- **On pure full-attention GQA (`Qwen3-Coder-30B-A3B`), Keys matter far more than Values:** `-ctk q8_0 -ctv q4_0` saved 3.48 GiB with zero drop (82.2%), while `-ctk q4_0 -ctv q8_0` dropped to 64.4% at the exact same VRAM (8–0 paired flips, `p=0.0078`).
+- **On sliding-window (`Gemma-4-26B`), `Q4` KV is a trap:** it saves only 0.91 GiB at 64K while losing −13.3 pp (`p=0.031`) and −34% decode speed.
+- **Hidden CUDA speed tax:** `Q4 / Q4` cut 64K decode speed by **−74%** on `Qwen3-Coder` (`123 → 32 tok/s`) and **−42%** on `Qwen3.8-27B`. [Read the full report & raw data →](https://paul-cch.github.io/which-gguf/kv-long/)
 
 ## Use it from the command line
 

@@ -60,12 +60,14 @@ footer{border-top:1px solid var(--line);padding:24px 0;font-size:13.5px;color:va
   </div>
 </header>
 <main class="wrap">
-  <div class="kicker">Empirical Benchmark · December 2026</div>
+  <div class="kicker">Empirical Benchmark · December 2026 · Local Long-Context Reality Check</div>
   <h1>KV-Cache Quantization at 64K: Architecture Decides Everything</h1>
   <p class="lead">
-    We ran <strong>2,700 paired long-context evaluations</strong> across four flagship GGUF architectures
+    Moving 64K coding and document workflows off cloud APIs onto local hardware hits one immediate wall: the KV cache.
+    We ran <strong>2,700 paired long-context evaluations</strong> across four flagship local architectures
     (<code>Qwen3-Coder-30B-A3B</code>, <code>Gemma-4-26B-A4B</code>, <code>Qwen3.8-27B</code>, and <code>Qwen4-35B-A3B</code>)
-    at 8K, 32K, and 64K context using <code>llama.cpp b13721</code> with CUDA Flash Attention on an RTX PRO 6000 Blackwell (96 GB).
+    at 8K, 32K, and 64K using <code>llama.cpp b13721</code> (CUDA Flash Attention, RTX PRO 6000 Blackwell) to measure
+    what actually saves VRAM without silently breaking retrieval or crushing decode speed.
   </p>
 
   <img class="hero-img" src="kv-long-hero.png" alt="Summary chart of 64K KV-cache quantization accuracy, VRAM savings, and decode speed penalty across 4 architectures">
@@ -87,6 +89,15 @@ footer{border-top:1px solid var(--line);padding:24px 0;font-size:13.5px;color:va
       <div class="num">−74% decode speed</div>
       <div class="lbl">Hidden CUDA FA tax: Qwen3-Coder 64K decode fell 122.7 → 31.5 t/s on <code>Q4/Q4</code></div>
     </div>
+  </div>
+
+  <h2>Quick hardware takeaways (measured peak CUDA VRAM at 64K)</h2>
+  <div class="card">
+    <ul>
+      <li><strong>24 GiB GPU (RTX 3090 / 4090):</strong> <code>Gemma-4-26B-A4B</code> (18.2 GiB at F16, 17.7 GiB at Q8), <code>Qwen3.8-27B</code> (19.4 GiB at F16, 17.8 GiB at Q8), and <code>Qwen3-Coder-30B-A3B</code> with <code>-ctk q8_0 -ctv q8_0</code> (21.2 GiB) or <code>-ctk q8_0 -ctv q4_0</code> (20.5 GiB) fit cleanly in VRAM at 64K—whereas <code>Qwen3-Coder</code> at F16 peaks at 23.9 GiB (24,511 MiB), leaving almost no headroom for OS/display buffers.</li>
+      <li><strong>32 GiB GPU (RTX 5090) / 32–48 GiB unified memory:</strong> <code>Qwen4-35B-A3B</code> (23.6 GiB CUDA VRAM at 64K F16; note Engram tables stay in host RAM) and all four models fit cleanly at <code>f16</code> or <code>q8_0</code> without touching 4-bit KV.</li>
+      <li><strong>16 GiB laptop / smaller VRAM:</strong> Check exact memory before pulling weights in the <a href="../">offline-capable Which GGUF? calculator</a> (zero accounts, zero telemetry; covers 2,185 builds across 115 models).</li>
+    </ul>
   </div>
 
   <h2>Practical recommendations by architecture</h2>
